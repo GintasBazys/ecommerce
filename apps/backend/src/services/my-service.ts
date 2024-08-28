@@ -6,6 +6,7 @@ class MySearchService extends AbstractSearchService {
   private client_: any;
 
   constructor(config) {
+    //@ts-expect-error
     super(config)
     // Initialize Supabase client
     this.client_ = createClient(
@@ -19,9 +20,15 @@ class MySearchService extends AbstractSearchService {
     query: string,
     options: Record<string, any>
   ) {
-    const searchQuery = query || ""
+    const searchQuery = query
+    if (!searchQuery.trim()) {
+      return {
+        hits: [],
+        count: 0,
+        facets: [],
+      };
+    }
 
-    console.log('Search query:', searchQuery);
     const { data, error } = await this.client_
     .from('product')
     .select('*')
@@ -34,7 +41,7 @@ class MySearchService extends AbstractSearchService {
     return {
       hits: data,
       count: data.length,
-      facets: [], // Optional, depending on your implementation
+      facets: [],
     }
   }
 
