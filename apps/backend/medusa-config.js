@@ -41,6 +41,14 @@ const plugins = [
         },
     },
     {
+        resolve: `medusa-plugin-sendgrid`,
+        options: {
+            api_key: process.env.SENDGRID_API_KEY,
+            from: process.env.SENDGRID_FROM,
+            customer_password_reset_template: process.env.SENDGRID_CUSTOMER_PASSWORD_RESET_ID,
+        },
+    },
+    {
         resolve: "@medusajs/admin",
         /** @type {import('@medusajs/admin').PluginOptions} */
         options: {
