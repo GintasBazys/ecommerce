@@ -41,6 +41,12 @@ const plugins = [
         },
     },
     {
+        resolve: "medusa-plugin-blogger",
+        options: {
+            enableUI: true,
+        },
+    },
+    {
         resolve: `medusa-plugin-sendgrid`,
         options: {
             api_key: process.env.SENDGRID_API_KEY,
