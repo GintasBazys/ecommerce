@@ -42,7 +42,7 @@ const CollectionImageUploadWidget = ({ productCollection, notify }: ProductColle
 
     return (
         <div className="bg-white p-8 border border-gray-200 rounded-lg">
-            <h1 className="text-grey-90 inter-xlarge-semibold">Upload Image for {productCollection.title}</h1>
+            <h1 className="text-grey-90 inter-xlarge-semibold">Upload Image for {productCollection.title} collection</h1>
             <input type="file" accept="image/*" onChange={handleFileChange} className="my-4" />
             <button className="bg-black text-white rounded p-2" onClick={handleUpload} disabled={isLoading}>
                 {isLoading ? "Uploading..." : "Upload Image"}
