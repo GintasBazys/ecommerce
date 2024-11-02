@@ -1,59 +1,49 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/medusa";
-import Medusa from "@medusajs/medusa-js";
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { IOrderModuleService, IProductModuleService } from "@medusajs/framework/types";
+import { Modules } from "@medusajs/framework/utils";
 
-const medusa = new Medusa({
-    baseUrl: process.env.MEDUSA_BACKEND_URL,
-    maxRetries: 3,
-    apiKey: process.env.MEDUSA_API_TOKEN,
-});
+const PUBLISHABLE_API_KEY = process.env.PUBLISHABLE_API_KEY;
 
-export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
+    if (!PUBLISHABLE_API_KEY) {
+        return res.status(500).json({ error: "Publishable API key is missing" });
+    }
+
+    req.headers["x-publishable-api-key"] = PUBLISHABLE_API_KEY;
+
+    const productModuleService: IProductModuleService = req.scope.resolve(Modules.PRODUCT);
+    const orderModuleService: IOrderModuleService = req.scope.resolve(Modules.ORDER);
+
     try {
-        const { orders } = await medusa.admin.orders.list({
-            limit: 8,
-            offset: 0,
-            fulfillment_status: ["fulfilled"],
-        });
+        const orders = await orderModuleService.listOrders({});
 
-        const productSalesMap: { [productId: string]: number } = {};
+        const productSalesCount = {};
 
         orders.forEach((order) => {
             order.items.forEach((item) => {
-                const productId = item.variant.product_id;
+                const productId = item.product_id;
                 if (productId) {
-                    if (productSalesMap[productId]) {
-                        productSalesMap[productId] += item.quantity;
-                    } else {
-                        productSalesMap[productId] = item.quantity;
-                    }
+                    productSalesCount[productId] = (productSalesCount[productId] || 0) + item.quantity;
                 }
             });
         });
 
-        const bestSellingProductIds = Object.entries(productSalesMap)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8)
-            .map(([productId]) => productId);
+        const bestsellingProductIds = Object.keys(productSalesCount).sort((a, b) => productSalesCount[b] - productSalesCount[a]);
 
-        let products;
+        const topProducts = await productModuleService.listProducts({
+            id: bestsellingProductIds.slice(0, 10),
+        });
 
-        if (bestSellingProductIds.length > 0) {
-            products = await Promise.all(
-                bestSellingProductIds.map(async (id) => {
-                    const { product } = await medusa.admin.products.retrieve(id);
-                    return product;
-                })
-            );
-        } else {
-            const { products: latestProducts } = await medusa.admin.products.list({
-                limit: 8,
-            });
+        const response = topProducts.map((product) => ({
+            id: product.id,
+            title: product.title,
+            salesCount: productSalesCount[product.id] || 0,
+        }));
 
-            products = latestProducts;
-        }
-        res.status(200).json({ products });
+        res.json({
+            bestsellers: response,
+        });
     } catch (error) {
-        console.error("Error fetching products:", error);
-        res.status(500).json({ error: "Failed to fetch products" });
+        res.status(500).json({ error: "An error occurred while fetching bestsellers" });
     }
-}
+};
