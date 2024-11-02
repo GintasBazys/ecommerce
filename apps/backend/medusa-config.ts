@@ -1,4 +1,5 @@
 import { loadEnv, defineConfig } from "@medusajs/framework/utils";
+import { channel } from "process";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
@@ -36,9 +37,9 @@ module.exports = defineConfig({
                         resolve: "@medusajs/medusa/notification-sendgrid",
                         id: "sendgrid",
                         options: {
+                            channels: ["sendgrid"],
                             api_key: process.env.SENDGRID_API_KEY,
                             from: process.env.SENDGRID_FROM,
-                            customer_password_reset_template: process.env.SENDGRID_CUSTOMER_PASSWORD_RESET_ID,
                         },
                     },
                 ],
