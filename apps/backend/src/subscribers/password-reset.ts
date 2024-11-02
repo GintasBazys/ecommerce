@@ -9,7 +9,7 @@ export default async function resetPasswordTokenHandler({
 }: SubscriberArgs<{ entity_id: string; token: string; actor_type: string }>) {
     const notificationModuleService = container.resolve(Modules.NOTIFICATION);
 
-    const urlPrefix = actor_type === "customer" ? "https://storefront.com" : "https://admin.com";
+    const urlPrefix = "http://localhost:3000";
 
     await notificationModuleService.createNotifications({
         to: email,
