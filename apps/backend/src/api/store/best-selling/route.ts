@@ -15,7 +15,13 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     const orderModuleService: IOrderModuleService = req.scope.resolve(Modules.ORDER);
 
     try {
-        const orders = await orderModuleService.listOrders({});
+        const orders = await orderModuleService.listOrders(
+            {},
+            {
+                relations: ["items"],
+                take: 8,
+            }
+        );
 
         const productSalesCount = {};
 
@@ -35,15 +41,13 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         });
 
         const response = topProducts.map((product) => ({
-            id: product.id,
-            title: product.title,
-            salesCount: productSalesCount[product.id] || 0,
+            ...product,
         }));
 
         res.json({
             bestsellers: response,
         });
     } catch (error) {
-        res.status(500).json({ error: "An error occurred while fetching bestsellers" });
+        res.status(500).json({ error: error.message });
     }
 };
