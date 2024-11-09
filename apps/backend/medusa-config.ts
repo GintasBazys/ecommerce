@@ -1,5 +1,4 @@
 import { loadEnv, defineConfig } from "@medusajs/framework/utils";
-import { channel } from "process";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
@@ -49,6 +48,20 @@ module.exports = defineConfig({
             resolve: "@medusajs/medusa/cache-redis",
             options: {
                 redisUrl: process.env.CACHE_REDIS_URL,
+            },
+        },
+        {
+            resolve: "@medusajs/medusa/payment",
+            options: {
+                providers: [
+                    {
+                        resolve: "@medusajs/medusa/payment-stripe",
+                        id: "stripe",
+                        options: {
+                            apiKey: process.env.STRIPE_API_KEY,
+                        },
+                    },
+                ],
             },
         },
     ],
