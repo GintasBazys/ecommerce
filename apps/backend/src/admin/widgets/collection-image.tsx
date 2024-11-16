@@ -4,7 +4,7 @@ import { Container, Heading, Button, Input } from "@medusajs/ui";
 import { ChangeEvent, useState } from "react";
 
 const CollectionImageUploadWidget = ({ data }: { data: ProductCategoryDTO }) => {
-    const [collectionData, _] = useState({
+    const [collectionData, setCollectionData] = useState({
         ...data,
         metadata: data.metadata || {},
     });
@@ -20,6 +20,21 @@ const CollectionImageUploadWidget = ({ data }: { data: ProductCategoryDTO }) => 
         }
     };
 
+    const deletePreviousImage = async (previousImageUrl: string) => {
+        try {
+            await fetch("/admin/digital-products/delete", {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ files: [previousImageUrl] }),
+                credentials: "include",
+            });
+        } catch (error) {
+            console.error("Error deleting previous image:", error);
+        }
+    };
+
     const handleUpload = async () => {
         if (!image) {
             setError("Please select a file first");
@@ -30,9 +45,13 @@ const CollectionImageUploadWidget = ({ data }: { data: ProductCategoryDTO }) => 
         setError(null);
 
         try {
+            if (collectionData.metadata?.collectionImage) {
+                //@ts-ignore
+                await deletePreviousImage(collectionData.metadata.collectionImage);
+            }
+
             const formData = new FormData();
             formData.append("files", image);
-
             const type = "main";
 
             const { files } = await fetch(`/admin/digital-products/upload/${type}`, {
@@ -50,6 +69,10 @@ const CollectionImageUploadWidget = ({ data }: { data: ProductCategoryDTO }) => 
                 };
 
                 await updateCollectionMetadata(collectionData.id, updatedMetadata);
+                setCollectionData((prevData) => ({
+                    ...prevData,
+                    metadata: updatedMetadata,
+                }));
 
                 window.location.reload();
             } else {
