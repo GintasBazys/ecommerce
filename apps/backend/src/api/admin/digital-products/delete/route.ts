@@ -4,13 +4,15 @@ import { MedusaError } from "@medusajs/framework/utils";
 import path from "path";
 
 export const DELETE = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
-    const { files } = req.body; // List of file URLs
+    const { files } = req.body;
 
+    //@ts-ignore
     if (!files || !Array.isArray(files) || files.length === 0) {
         throw new MedusaError(MedusaError.Types.INVALID_DATA, "No files specified for deletion");
     }
 
     try {
+        //@ts-ignore
         const filePaths = files.map((fileUrl) => {
             const filename = path.basename(fileUrl);
             return filename;
