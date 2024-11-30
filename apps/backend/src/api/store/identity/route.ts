@@ -15,7 +15,7 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
             relations: ["provider_identities"],
         });
 
-        if (!authIdentity.provider_identities.length) {
+        if (!authIdentity?.provider_identities?.length) {
             throw new MedusaError(MedusaError.Types.NOT_FOUND, "Provider identity not found");
         }
 

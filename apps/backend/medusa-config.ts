@@ -53,7 +53,7 @@ module.exports = defineConfig({
                         resolve: "@medusajs/medusa/notification-sendgrid",
                         id: "sendgrid",
                         options: {
-                            channels: ["sendgrid"],
+                            channels: ["email"],
                             api_key: process.env.SENDGRID_API_KEY,
                             from: process.env.SENDGRID_FROM,
                         },
@@ -76,6 +76,7 @@ module.exports = defineConfig({
                         id: "stripe",
                         options: {
                             apiKey: process.env.STRIPE_API_KEY,
+                            capture: true,
                         },
                     },
                 ],
