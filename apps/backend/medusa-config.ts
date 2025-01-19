@@ -1,4 +1,4 @@
-import { loadEnv, defineConfig } from "@medusajs/framework/utils";
+import { loadEnv, defineConfig, Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
@@ -35,6 +35,7 @@ module.exports = defineConfig({
                     },
                     {
                         resolve: "@medusajs/medusa/auth-google",
+                        dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
                         id: "google",
                         options: {
                             clientId: process.env.GOOGLE_CLIENT_ID,
