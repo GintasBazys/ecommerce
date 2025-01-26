@@ -1,7 +1,11 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 
-export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+interface AuthRequestBody {
+    auth_id: string;
+}
+
+export const POST = async (req: AuthenticatedMedusaRequest<AuthRequestBody>, res: MedusaResponse) => {
     try {
         const { auth_id } = req.body;
 
