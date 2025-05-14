@@ -83,6 +83,9 @@ module.exports = defineConfig({
                 ],
             },
         },
-        { resolve: "@medusajs/index", options: {} }
+        { resolve: "@medusajs/index", options: {} },
+        {
+            resolve: "./src/modules/product-review",
+        },      
     ],
 });
