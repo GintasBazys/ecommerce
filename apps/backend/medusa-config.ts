@@ -86,6 +86,20 @@ module.exports = defineConfig({
         { resolve: "@medusajs/index", options: {} },
         {
             resolve: "./src/modules/product-review",
-        },      
+        },
+        {
+            resolve: "@medusajs/medusa/analytics",
+            options: {
+                providers: [
+                    {
+                        resolve: "@medusajs/analytics-posthog",
+                        options: {
+                            posthogEventsKey: process.env.POSTHOG_API_KEY,
+                            posthogHost: process.env.POSTHOG_HOST,
+                        }
+                    }
+                ],
+            },
+        },
     ],
 });
