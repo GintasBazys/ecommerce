@@ -43,6 +43,17 @@ module.exports = defineConfig({
                             callbackUrl: process.env.GOOGLE_CALLBACK_URL,
                         },
                     },
+                    {
+                        resolve: "./src/modules/auth-facebook",          // <= path to the files above
+                        dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
+                        id: "facebook",
+                        options: {
+                          clientId: process.env.FACEBOOK_CLIENT_ID,
+                          clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+                          callbackUrl: process.env.FACEBOOK_CALLBACK_URL, // frontend URL that later calls Medusa's /callback
+                          scopes: ["email", "public_profile"],            // optional; defaults to these                    // optional override
+                        },
+                    },
                 ],
             },
         },
