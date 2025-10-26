@@ -74,9 +74,17 @@ module.exports = defineConfig({
             },
         },
         {
-            resolve: "@medusajs/medusa/cache-redis",
+            resolve: "@medusajs/medusa/caching",
             options: {
-                redisUrl: process.env.CACHE_REDIS_URL,
+              providers: [
+                {
+                  id: "caching-redis",
+                  resolve: "@medusajs/caching-redis",
+                  options: {
+                    redisUrl: process.env.CACHE_REDIS_URL,
+                  },
+                },
+              ],
             },
         },
         {
@@ -113,4 +121,7 @@ module.exports = defineConfig({
             },
         },
     ],
+    featureFlags: {
+        caching: true,
+    },
 });
