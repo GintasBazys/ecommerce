@@ -120,8 +120,15 @@ module.exports = defineConfig({
                 ],
             },
         },
+        {
+            resolve: "@medusajs/translation",
+        },
+        {
+            resolve: "./src/modules/product-media",
+        },
     ],
     featureFlags: {
         caching: true,
+        translation: true,
     },
 });
