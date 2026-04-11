@@ -2,10 +2,25 @@ import { loadEnv, defineConfig, Modules, ContainerRegistrationKeys } from "@medu
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
+const databaseDriverOptions = process.env.DATABASE_SSL === "false"
+    ? {
+        ssl: false,
+        sslmode: "disable",
+    }
+    : process.env.DATABASE_SSL === "true"
+        ? {
+            ssl: {
+                rejectUnauthorized: false,
+            },
+            sslmode: "require",
+        }
+        : undefined;
+
 module.exports = defineConfig({
     projectConfig: {
         databaseUrl: process.env.DATABASE_URL,
         redisUrl: process.env.CACHE_REDIS_URL,
+        databaseDriverOptions,
         http: {
             storeCors: process.env.STORE_CORS!,
             adminCors: process.env.ADMIN_CORS!,
@@ -131,5 +146,22 @@ module.exports = defineConfig({
     featureFlags: {
         caching: true,
         translation: true,
+    },
+    admin: {
+        vite: () => ({
+            server: {
+                host: "0.0.0.0",
+                allowedHosts: [
+                    "localhost",
+                    ".localhost",
+                    "127.0.0.1",
+                ],
+                hmr: {
+                    host: process.env.MEDUSA_ADMIN_HMR_HOST || "localhost",
+                    port: 5173,
+                    clientPort: Number(process.env.MEDUSA_ADMIN_HMR_CLIENT_PORT || 5173),
+                },
+            },
+        }),
     },
 });

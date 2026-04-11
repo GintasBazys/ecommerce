@@ -11,15 +11,30 @@ importers:
       '@medusajs/admin-sdk':
         specifier: 2.13.4
         version: 2.13.4
+      '@medusajs/admin-shared':
+        specifier: 2.13.4
+        version: 2.13.4
       '@medusajs/cli':
         specifier: 2.13.4
         version: 2.13.4(@types/node@25.5.0)
+      '@medusajs/dashboard':
+        specifier: 2.13.4
+        version: 2.13.4(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(typescript@5.9.3)
+      '@medusajs/draft-order':
+        specifier: 2.13.4
+        version: 2.13.4(@medusajs/admin-sdk@2.13.4)(@medusajs/cli@2.13.4(@types/node@25.5.0))(@medusajs/framework@2.13.4(@medusajs/cli@2.13.4(@types/node@25.5.0))(@types/node@25.5.0)(ioredis@5.9.2)(vite@8.0.1(@types/node@25.5.0)(esbuild@0.27.3)(jiti@1.21.7))(zod@3.25.76))(@medusajs/icons@2.13.4(react@18.3.1))(@medusajs/test-utils@2.13.4)(@medusajs/ui@4.1.4(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@medusajs/framework':
         specifier: 2.13.4
         version: 2.13.4(@medusajs/cli@2.13.4(@types/node@25.5.0))(@types/node@25.5.0)(ioredis@5.9.2)(vite@8.0.1(@types/node@25.5.0)(esbuild@0.27.3)(jiti@1.21.7))(zod@3.25.76)
+      '@medusajs/icons':
+        specifier: 2.13.4
+        version: 2.13.4(react@18.3.1)
       '@medusajs/index':
         specifier: 2.13.4
         version: 2.13.4(@medusajs/framework@2.13.4(@medusajs/cli@2.13.4(@types/node@25.5.0))(@types/node@25.5.0)(ioredis@5.9.2)(vite@8.0.1(@types/node@25.5.0)(esbuild@0.27.3)(jiti@1.21.7))(zod@3.25.76))
+      '@medusajs/js-sdk':
+        specifier: 2.13.4
+        version: 2.13.4
       '@medusajs/medusa':
         specifier: 2.13.4
         version: 2.13.4(@medusajs/admin-sdk@2.13.4)(@medusajs/cli@2.13.4(@types/node@25.5.0))(@medusajs/framework@2.13.4(@medusajs/cli@2.13.4(@types/node@25.5.0))(@types/node@25.5.0)(ioredis@5.9.2)(vite@8.0.1(@types/node@25.5.0)(esbuild@0.27.3)(jiti@1.21.7))(zod@3.25.76))(@medusajs/icons@2.13.4(react@18.3.1))(@medusajs/test-utils@2.13.4)(@medusajs/ui@4.1.4(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@swc/core@1.15.18(@swc/helpers@0.5.18))(@types/node@25.5.0)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(awilix@8.0.1)(lightningcss@1.32.0)(picomatch@4.0.3)(posthog-node@5.24.2)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
@@ -32,6 +47,12 @@ importers:
       '@react-email/render':
         specifier: ^2.0.4
         version: 2.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-query':
+        specifier: 5.64.2
+        version: 5.64.2(react@18.3.1)
+      react-router-dom:
+        specifier: 6.30.3
+        version: 6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       resend:
         specifier: ^6.9.4
         version: 6.9.4(@react-email/render@2.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
