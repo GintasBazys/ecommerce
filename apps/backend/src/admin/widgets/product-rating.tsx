@@ -3,8 +3,13 @@ import { ProductDTO } from "@medusajs/framework/types"
 import { Container, Heading, Badge } from "@medusajs/ui"
 import { Spinner } from "@medusajs/icons"
 import { useEffect, useState } from "react"
+import { sdk } from "../lib/sdk"
 
 type Props = { data: ProductDTO }
+
+type ReviewSummaryResponse = {
+  average_rating: number
+}
 
 const StarRating = ({ rating }: { rating: number }) => {
   const fullStars = Math.floor(rating)
@@ -34,49 +39,35 @@ const initialAverage: number | null =
     ? parseFloat(rawMeta)
     : null
 
-const [average, setAverage] = useState<number | null>(initialAverage)
+  const [average, setAverage] = useState<number | null>(initialAverage)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const updateProductMetadata = async (id: string, avg: number) => {
-      const newMeta = { averageRating: String(avg) }
+    const newMeta = { averageRating: String(avg) }
 
-    const res = await fetch(`/admin/products/${id}`, {
+    return sdk.client.fetch(`/admin/products/${id}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ metadata: newMeta }),
+      body: { metadata: newMeta },
     })
-
-    if (!res.ok) {
-      throw new Error("Failed to update product metadata")
-    }
-    return await res.json()
   }
 
   useEffect(() => {
     let isMounted = true
 
     const syncRating = async () => {
-        try {
-            if (!isMounted) return
+      try {
+        if (!isMounted) return
 
-            const reviewsData = await fetch(`/store/products/${productId}/reviews`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-publishable-api-key": `${import.meta.env.VITE_PUBLISHABLE_API_KEY}`,
-                  },
-            })
-            if (!reviewsData.ok) {
-                throw new Error("Failed to load product reviews")
-              }
-            const reviews = await reviewsData.json()
+        const reviews = await sdk.client.fetch<ReviewSummaryResponse>(
+          `/admin/products/${productId}/reviews-summary`
+        )
 
-            if (average !== reviews.average_rating) {
-            await updateProductMetadata(productId, reviews.average_rating)
-            }
-            setAverage(reviews.average_rating)
+        if (average !== reviews.average_rating) {
+          await updateProductMetadata(productId, reviews.average_rating)
+        }
+
+        setAverage(reviews.average_rating)
       } catch (err) {
         console.error(err)
         if (isMounted) setError("Could not load rating")
