@@ -7,9 +7,7 @@ type WorkerMode = "shared" | "worker" | "server";
 const normalizeEnv = (value?: string) => value?.trim().replace(/^['"“”]+|['"“”]+$/g, "") || undefined;
 
 const workerMode =
-    (process.env.WORKER_MODE as WorkerMode | undefined) ||
-    (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) ||
-    "shared";
+    (process.env.WORKER_MODE as WorkerMode | undefined) || (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) || "shared";
 
 const backendBaseUrl = (normalizeEnv(process.env.MEDUSA_BACKEND_URL) || "http://localhost:9000").replace(/\/$/, "");
 const s3FileUrl = normalizeEnv(process.env.S3_FILE_URL);
@@ -29,17 +27,10 @@ const missingS3Vars = [
     !s3Bucket ? "S3_BUCKET" : null,
     !usesS3IamRole && !hasS3AccessKeys ? "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY" : null,
 ].filter(Boolean);
-const isS3Configured = Boolean(
-    s3FileUrl &&
-        s3Region &&
-        s3Bucket &&
-        (usesS3IamRole || hasS3AccessKeys)
-);
+const isS3Configured = Boolean(s3FileUrl && s3Region && s3Bucket && (usesS3IamRole || hasS3AccessKeys));
 
 if (!isS3Configured && process.env.NODE_ENV === "production") {
-    console.warn(
-        `S3 file storage is disabled. Falling back to local storage. Missing configuration: ${missingS3Vars.join(", ")}`
-    );
+    console.warn(`S3 file storage is disabled. Falling back to local storage. Missing configuration: ${missingS3Vars.join(", ")}`);
 }
 
 // Production platforms with ephemeral filesystems make local uploads unsafe.
@@ -53,15 +44,8 @@ const fileProviders = isS3Configured
                   access_key_id: s3AccessKeyId,
                   secret_access_key: s3SecretAccessKey,
                   session_token: s3SessionToken,
-                  authentication_method: s3AuthenticationMethod,
                   region: s3Region!,
                   bucket: s3Bucket!,
-                  prefix: s3Prefix,
-                  endpoint: s3Endpoint,
-                  additional_client_config:
-                      normalizeEnv(process.env.S3_FORCE_PATH_STYLE) === "true"
-                          ? { forcePathStyle: true }
-                          : undefined,
               },
           },
       ]
@@ -75,19 +59,20 @@ const fileProviders = isS3Configured
           },
       ];
 
-const databaseDriverOptions = process.env.DATABASE_SSL === "false"
-    ? {
-        ssl: false,
-        sslmode: "disable",
-    }
-    : process.env.DATABASE_SSL === "true"
+const databaseDriverOptions =
+    process.env.DATABASE_SSL === "false"
         ? {
-            ssl: {
-                rejectUnauthorized: false,
-            },
-            sslmode: "require",
-        }
-        : undefined;
+              ssl: false,
+              sslmode: "disable",
+          }
+        : process.env.DATABASE_SSL === "true"
+          ? {
+                ssl: {
+                    rejectUnauthorized: false,
+                },
+                sslmode: "require",
+            }
+          : undefined;
 
 module.exports = defineConfig({
     projectConfig: {
@@ -129,14 +114,14 @@ module.exports = defineConfig({
                         },
                     },
                     {
-                        resolve: "./src/modules/auth-facebook",          // <= path to the files above
+                        resolve: "./src/modules/auth-facebook", // <= path to the files above
                         dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
                         id: "facebook",
                         options: {
-                          clientId: process.env.FACEBOOK_CLIENT_ID,
-                          clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
-                          callbackUrl: process.env.FACEBOOK_CALLBACK_URL, // frontend URL that later calls Medusa's /callback
-                          scopes: ["email", "public_profile"],            // optional; defaults to these                    // optional override
+                            clientId: process.env.FACEBOOK_CLIENT_ID,
+                            clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+                            callbackUrl: process.env.FACEBOOK_CALLBACK_URL, // frontend URL that later calls Medusa's /callback
+                            scopes: ["email", "public_profile"], // optional; defaults to these                    // optional override
                         },
                     },
                 ],
@@ -150,11 +135,11 @@ module.exports = defineConfig({
                         resolve: "./src/modules/resend",
                         id: "resend",
                         options: {
-                          channels: ["email"],
-                          api_key: process.env.RESEND_API_KEY,
-                          from: process.env.RESEND_FROM_EMAIL,
+                            channels: ["email"],
+                            api_key: process.env.RESEND_API_KEY,
+                            from: process.env.RESEND_FROM_EMAIL,
                         },
-                    },            
+                    },
                 ],
             },
         },
@@ -177,15 +162,15 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/caching",
             options: {
-              providers: [
-                {
-                  id: "caching-redis",
-                  resolve: "@medusajs/caching-redis",
-                  options: {
-                    redisUrl: process.env.CACHE_REDIS_URL,
-                  },
-                },
-              ],
+                providers: [
+                    {
+                        id: "caching-redis",
+                        resolve: "@medusajs/caching-redis",
+                        options: {
+                            redisUrl: process.env.CACHE_REDIS_URL,
+                        },
+                    },
+                ],
             },
         },
         {
@@ -216,8 +201,8 @@ module.exports = defineConfig({
                         options: {
                             posthogEventsKey: process.env.POSTHOG_API_KEY,
                             posthogHost: process.env.POSTHOG_HOST,
-                        }
-                    }
+                        },
+                    },
                 ],
             },
         },
@@ -236,11 +221,7 @@ module.exports = defineConfig({
         vite: () => ({
             server: {
                 host: "0.0.0.0",
-                allowedHosts: [
-                    "localhost",
-                    ".localhost",
-                    "127.0.0.1",
-                ],
+                allowedHosts: ["localhost", ".localhost", "127.0.0.1"],
                 hmr: {
                     host: process.env.MEDUSA_ADMIN_HMR_HOST || "localhost",
                     port: 5173,
