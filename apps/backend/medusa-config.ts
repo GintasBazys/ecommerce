@@ -9,14 +9,27 @@ const workerMode =
     (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) ||
     "shared";
 
+const backendBaseUrl = (process.env.MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/$/, "");
 const usesS3IamRole = process.env.S3_AUTHENTICATION_METHOD === "s3-iam-role";
 const hasS3AccessKeys = Boolean(process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+const missingS3Vars = [
+    !process.env.S3_FILE_URL ? "S3_FILE_URL" : null,
+    !process.env.S3_REGION ? "S3_REGION" : null,
+    !process.env.S3_BUCKET ? "S3_BUCKET" : null,
+    !usesS3IamRole && !hasS3AccessKeys ? "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY" : null,
+].filter(Boolean);
 const isS3Configured = Boolean(
     process.env.S3_FILE_URL &&
         process.env.S3_REGION &&
         process.env.S3_BUCKET &&
         (usesS3IamRole || hasS3AccessKeys)
 );
+
+if (!isS3Configured && process.env.NODE_ENV === "production") {
+    console.warn(
+        `S3 file storage is disabled. Falling back to local storage. Missing configuration: ${missingS3Vars.join(", ")}`
+    );
+}
 
 // Production platforms with ephemeral filesystems make local uploads unsafe.
 const fileProviders = isS3Configured
@@ -45,6 +58,9 @@ const fileProviders = isS3Configured
           {
               resolve: "@medusajs/medusa/file-local",
               id: "local",
+              options: {
+                  backend_url: `${backendBaseUrl}/static`,
+              },
           },
       ];
 
