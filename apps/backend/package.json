@@ -30,6 +30,7 @@
         "@medusajs/cli": "2.13.4",
         "@medusajs/dashboard": "2.13.4",
         "@medusajs/draft-order": "2.13.4",
+        "@medusajs/file-s3": "2.13.4",
         "@medusajs/framework": "2.13.4",
         "@medusajs/icons": "2.13.4",
         "@medusajs/index": "2.13.4",
@@ -39,6 +40,7 @@
         "@react-email/components": "^1.0.10",
         "@react-email/render": "^2.0.4",
         "@tanstack/react-query": "5.64.2",
+        "multer": "^2.1.1",
         "react-router-dom": "6.30.3",
         "resend": "^6.9.4"
     },
@@ -49,6 +51,7 @@
         "@swc/core": "1.15.18",
         "@swc/jest": "^0.2.39",
         "@types/jest": "^30.0.0",
+        "@types/multer": "^2.1.0",
         "@types/node": "^25.5.0",
         "@types/react": "^18.3.1",
         "@types/react-dom": "^18.3.1",

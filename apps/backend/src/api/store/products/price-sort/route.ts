@@ -22,6 +22,31 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
   const take = Number(offset) + Number(limit)
 
+  let productIds: string[] | undefined
+
+  if (category_id) {
+    const { data: categories } = await query.graph({
+      entity: "product_category",
+      fields: ["products.id"],
+      filters: { id: category_id },
+    })
+
+    productIds = Array.from(
+      new Set(
+        (categories[0]?.products ?? [])
+          .map((product: any) => product?.id)
+          .filter((id: unknown): id is string => typeof id === "string")
+      )
+    )
+
+    if (!productIds.length) {
+      return res.json({
+        products: [],
+        count: 0,
+      })
+    }
+  }
+
   const ctx =
     region_id ? { variants: { calculated_price: QueryContext({ region_id }) } } : undefined
 
@@ -37,7 +62,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       "*",
     ],
     filters: {
-      ...(category_id ? { categories: { id: category_id } } : {}),
+      ...(productIds ? { id: productIds } : {}),
       ...(q ? { q } : {}),
     },
     context: ctx,

@@ -2,5 +2,5 @@
 
 set -e
 
-echo "Starting Medusa development server..."
-pnpm dev
+echo "Starting Medusa server..."
+exec pnpm start

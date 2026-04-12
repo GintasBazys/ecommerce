@@ -42,6 +42,71 @@ Visit the [Quickstart Guide](https://docs.medusajs.com/learn) to set up a server
 
 Visit the [Docs](https://docs.medusajs.com/learn#get-started) to learn more about our system requirements.
 
+## Deployment
+
+This backend is set up for a minimal production deployment on:
+
+- Supabase for PostgreSQL
+- Render Key Value or Upstash for Redis
+- Render for the Dockerized Medusa app
+
+### Required environment variables
+
+Set these in Render:
+
+```env
+NODE_ENV=production
+PORT=9000
+WORKER_MODE=shared
+DATABASE_URL=postgresql://...
+DATABASE_SSL=true
+CACHE_REDIS_URL=redis://...
+JWT_SECRET=...
+COOKIE_SECRET=...
+STORE_CORS=https://your-storefront-domain
+ADMIN_CORS=https://your-admin-domain
+AUTH_CORS=https://your-storefront-domain,https://your-admin-domain
+MEDUSA_BACKEND_URL=https://your-render-service-url
+```
+
+Notes:
+
+- Use Supabase's direct connection string or session pooler for `DATABASE_URL`.
+- Use either a Render Key Value connection string or the Upstash Redis connection string for `CACHE_REDIS_URL`.
+- Render should run this app with `WORKER_MODE=shared` so the server and worker run in one process.
+- Configure the Render health check path as `/health`.
+
+### File storage
+
+This project uploads files, so local storage is only safe for development. For production, configure an S3-compatible provider by setting:
+
+```env
+S3_FILE_URL=https://your-public-files-base-url
+S3_REGION=...
+S3_BUCKET=...
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_ENDPOINT=
+S3_PREFIX=
+S3_FORCE_PATH_STYLE=false
+```
+
+If you use IAM-based auth instead of access keys, set:
+
+```env
+S3_AUTHENTICATION_METHOD=s3-iam-role
+```
+
+Without S3 configured, Medusa falls back to the local file provider, which is not reliable on Render's ephemeral filesystem.
+
+### Render checklist
+
+For the repo-specific Render deployment steps, use [`docs/deploy/render.md`](docs/deploy/render.md).
+
+### Render Blueprint
+
+This repo also includes a sample [`render.yaml`](render.yaml) Blueprint for creating the web service and a Render Key Value instance in Render.
+
 ## What is Medusa
 
 Medusa is a set of commerce modules and tools that allow you to build rich, reliable, and performant commerce applications without reinventing core commerce logic. The modules can be customized and used to build advanced ecommerce stores, marketplaces, or any product that needs foundational commerce primitives. All modules are open-source and freely available on npm.

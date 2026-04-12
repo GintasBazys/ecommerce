@@ -2,9 +2,15 @@ import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/
 import { uploadFilesWorkflow } from "@medusajs/medusa/core-flows";
 import { MedusaError } from "@medusajs/framework/utils";
 
+type UploadedFile = {
+    originalname: string;
+    mimetype: string;
+    buffer: Buffer;
+};
+
 export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
     const access = req.params.type === "main" ? "private" : "public";
-    const input = req.files as Express.Multer.File[];
+    const input = (req as AuthenticatedMedusaRequest & { files?: UploadedFile[] }).files;
 
     if (!input?.length) {
         throw new MedusaError(MedusaError.Types.INVALID_DATA, "No files were uploaded");

@@ -7,6 +7,7 @@ import { GetStoreReviewsSchema } from "./store/products/[id]/reviews/route";
 import { CreateCategoryImagesSchema } from "./admin/categories/[category_id]/images/route";
 import { UpdateCategoryImagesSchema } from "./admin/categories/[category_id]/images/batch/route";
 import { DeleteCategoryImagesSchema } from "./admin/categories/[category_id]/images/batch/route";
+import { DeleteDigitalProductFilesSchema } from "./admin/digital-products/delete/route";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -16,6 +17,11 @@ export default defineMiddlewares({
             matcher: "/admin/digital-products/upload**",
             method: "POST",
             middlewares: [upload.array("files")],
+        },
+        {
+            matcher: "/admin/digital-products/delete",
+            method: ["DELETE"],
+            middlewares: [validateAndTransformBody(DeleteDigitalProductFilesSchema)],
         },
         {
             method: ["POST"],

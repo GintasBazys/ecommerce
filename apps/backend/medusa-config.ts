@@ -2,6 +2,52 @@ import { loadEnv, defineConfig, Modules, ContainerRegistrationKeys } from "@medu
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
+type WorkerMode = "shared" | "worker" | "server";
+
+const workerMode =
+    (process.env.WORKER_MODE as WorkerMode | undefined) ||
+    (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) ||
+    "shared";
+
+const usesS3IamRole = process.env.S3_AUTHENTICATION_METHOD === "s3-iam-role";
+const hasS3AccessKeys = Boolean(process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+const isS3Configured = Boolean(
+    process.env.S3_FILE_URL &&
+        process.env.S3_REGION &&
+        process.env.S3_BUCKET &&
+        (usesS3IamRole || hasS3AccessKeys)
+);
+
+// Production platforms with ephemeral filesystems make local uploads unsafe.
+const fileProviders = isS3Configured
+    ? [
+          {
+              resolve: "@medusajs/file-s3",
+              id: "s3",
+              options: {
+                  file_url: process.env.S3_FILE_URL!,
+                  access_key_id: process.env.S3_ACCESS_KEY_ID,
+                  secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
+                  session_token: process.env.S3_SESSION_TOKEN,
+                  authentication_method: process.env.S3_AUTHENTICATION_METHOD,
+                  region: process.env.S3_REGION!,
+                  bucket: process.env.S3_BUCKET!,
+                  prefix: process.env.S3_PREFIX,
+                  endpoint: process.env.S3_ENDPOINT,
+                  additional_client_config:
+                      process.env.S3_FORCE_PATH_STYLE === "true"
+                          ? { forcePathStyle: true }
+                          : undefined,
+              },
+          },
+      ]
+    : [
+          {
+              resolve: "@medusajs/medusa/file-local",
+              id: "local",
+          },
+      ];
+
 const databaseDriverOptions = process.env.DATABASE_SSL === "false"
     ? {
         ssl: false,
@@ -20,6 +66,7 @@ module.exports = defineConfig({
     projectConfig: {
         databaseUrl: process.env.DATABASE_URL,
         redisUrl: process.env.CACHE_REDIS_URL,
+        workerMode,
         databaseDriverOptions,
         http: {
             storeCors: process.env.STORE_CORS!,
@@ -33,12 +80,7 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/file",
             options: {
-                providers: [
-                    {
-                        resolve: "@medusajs/medusa/file-local",
-                        id: "local",
-                    },
-                ],
+                providers: fileProviders,
             },
         },
         {
