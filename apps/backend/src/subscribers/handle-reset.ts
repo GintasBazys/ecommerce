@@ -20,10 +20,10 @@ import {
     let urlPrefix = ""
   
     if (actor_type === "customer") {
-      urlPrefix = config.admin.storefrontUrl || "http://localhost:3000"
+      urlPrefix = process.env.STOREFRONT_URL || config.admin.storefrontUrl || "http://localhost:3000"
     } else {
-      const backendUrl = config.admin.backendUrl !== "/" ? config.admin.backendUrl :
-        "http://localhost:9000"
+      const backendUrl = process.env.MEDUSA_BACKEND_URL ||
+        (config.admin.backendUrl !== "/" ? config.admin.backendUrl : "")
       const adminPath = config.admin.path
       urlPrefix = `${backendUrl}${adminPath}`
     }

@@ -132,6 +132,22 @@ module.exports = defineConfig({
             },
         },
         {
+            resolve: "@medusajs/medusa/event-bus-redis",
+            options: {
+                redisUrl: process.env.EVENTS_REDIS_URL || process.env.CACHE_REDIS_URL,
+                jobOptions: {
+                    removeOnComplete: {
+                        age: 3600,
+                        count: 1000,
+                    },
+                    removeOnFail: {
+                        age: 3600,
+                        count: 1000,
+                    },
+                },
+            },
+        },
+        {
             resolve: "@medusajs/medusa/caching",
             options: {
               providers: [

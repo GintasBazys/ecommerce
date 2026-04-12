@@ -26,6 +26,11 @@ services:
           name: medusa-redis
           type: keyvalue
           property: connectionString
+      - key: EVENTS_REDIS_URL
+        fromService:
+          name: medusa-redis
+          type: keyvalue
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SECRET
