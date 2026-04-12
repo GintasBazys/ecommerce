@@ -4,24 +4,35 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
 type WorkerMode = "shared" | "worker" | "server";
 
+const normalizeEnv = (value?: string) => value?.trim().replace(/^['"“”]+|['"“”]+$/g, "") || undefined;
+
 const workerMode =
     (process.env.WORKER_MODE as WorkerMode | undefined) ||
     (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) ||
     "shared";
 
-const backendBaseUrl = (process.env.MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/$/, "");
-const usesS3IamRole = process.env.S3_AUTHENTICATION_METHOD === "s3-iam-role";
-const hasS3AccessKeys = Boolean(process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+const backendBaseUrl = (normalizeEnv(process.env.MEDUSA_BACKEND_URL) || "http://localhost:9000").replace(/\/$/, "");
+const s3FileUrl = normalizeEnv(process.env.S3_FILE_URL);
+const s3Region = normalizeEnv(process.env.S3_REGION);
+const s3Bucket = normalizeEnv(process.env.S3_BUCKET);
+const s3AccessKeyId = normalizeEnv(process.env.S3_ACCESS_KEY_ID) || normalizeEnv(process.env.AWS_ACCESS_KEY_ID);
+const s3SecretAccessKey = normalizeEnv(process.env.S3_SECRET_ACCESS_KEY) || normalizeEnv(process.env.AWS_SECRET_ACCESS_KEY);
+const s3SessionToken = normalizeEnv(process.env.S3_SESSION_TOKEN) || normalizeEnv(process.env.AWS_SESSION_TOKEN);
+const s3AuthenticationMethod = normalizeEnv(process.env.S3_AUTHENTICATION_METHOD) || "access-key";
+const s3Prefix = normalizeEnv(process.env.S3_PREFIX);
+const s3Endpoint = normalizeEnv(process.env.S3_ENDPOINT);
+const usesS3IamRole = s3AuthenticationMethod === "s3-iam-role";
+const hasS3AccessKeys = Boolean(s3AccessKeyId && s3SecretAccessKey);
 const missingS3Vars = [
-    !process.env.S3_FILE_URL ? "S3_FILE_URL" : null,
-    !process.env.S3_REGION ? "S3_REGION" : null,
-    !process.env.S3_BUCKET ? "S3_BUCKET" : null,
-    !usesS3IamRole && !hasS3AccessKeys ? "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY" : null,
+    !s3FileUrl ? "S3_FILE_URL" : null,
+    !s3Region ? "S3_REGION" : null,
+    !s3Bucket ? "S3_BUCKET" : null,
+    !usesS3IamRole && !hasS3AccessKeys ? "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY" : null,
 ].filter(Boolean);
 const isS3Configured = Boolean(
-    process.env.S3_FILE_URL &&
-        process.env.S3_REGION &&
-        process.env.S3_BUCKET &&
+    s3FileUrl &&
+        s3Region &&
+        s3Bucket &&
         (usesS3IamRole || hasS3AccessKeys)
 );
 
@@ -35,20 +46,20 @@ if (!isS3Configured && process.env.NODE_ENV === "production") {
 const fileProviders = isS3Configured
     ? [
           {
-              resolve: "@medusajs/file-s3",
+              resolve: "@medusajs/medusa/file-s3",
               id: "s3",
               options: {
-                  file_url: process.env.S3_FILE_URL!,
-                  access_key_id: process.env.S3_ACCESS_KEY_ID,
-                  secret_access_key: process.env.S3_SECRET_ACCESS_KEY,
-                  session_token: process.env.S3_SESSION_TOKEN,
-                  authentication_method: process.env.S3_AUTHENTICATION_METHOD,
-                  region: process.env.S3_REGION!,
-                  bucket: process.env.S3_BUCKET!,
-                  prefix: process.env.S3_PREFIX,
-                  endpoint: process.env.S3_ENDPOINT,
+                  file_url: s3FileUrl!,
+                  access_key_id: s3AccessKeyId,
+                  secret_access_key: s3SecretAccessKey,
+                  session_token: s3SessionToken,
+                  authentication_method: s3AuthenticationMethod,
+                  region: s3Region!,
+                  bucket: s3Bucket!,
+                  prefix: s3Prefix,
+                  endpoint: s3Endpoint,
                   additional_client_config:
-                      process.env.S3_FORCE_PATH_STYLE === "true"
+                      normalizeEnv(process.env.S3_FORCE_PATH_STYLE) === "true"
                           ? { forcePathStyle: true }
                           : undefined,
               },
