@@ -13,5 +13,9 @@ if [ ! -f "public/admin/index.html" ] && [ -f ".medusa/server/public/admin/index
   cp -R .medusa/server/public/. public/
 fi
 
+if [ "$#" -gt 0 ]; then
+  exec "$@"
+fi
+
 echo "Starting Medusa server..."
 exec pnpm start

@@ -22,7 +22,9 @@
         "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit",
         "dev:email": "email dev --dir ./src/modules/resend/emails",
         "docker:up": "docker compose up --build -d",
-        "docker:down": "docker compose down"
+        "docker:down": "docker compose down",
+        "docker:prod:up": "docker compose -f docker-compose.prod.yml up --build -d",
+        "docker:prod:down": "docker compose -f docker-compose.prod.yml down"
     },
     "dependencies": {
         "@medusajs/admin-sdk": "2.13.4",

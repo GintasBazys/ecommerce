@@ -44,15 +44,15 @@ Visit the [Docs](https://docs.medusajs.com/learn#get-started) to learn more abou
 
 ## Deployment
 
-This backend is set up for a minimal production deployment on:
+This backend supports Docker-based deployment with:
 
-- Supabase for PostgreSQL
-- Render Key Value or Upstash for Redis
-- Render for the Dockerized Medusa app
+- PostgreSQL
+- Redis
+- Medusa running in a single `WORKER_MODE=shared` process
 
 ### Required environment variables
 
-Set these in Render:
+Set these in your runtime environment:
 
 ```env
 NODE_ENV=production
@@ -66,15 +66,16 @@ COOKIE_SECRET=...
 STORE_CORS=https://your-storefront-domain
 ADMIN_CORS=https://your-admin-domain
 AUTH_CORS=https://your-storefront-domain,https://your-admin-domain
-MEDUSA_BACKEND_URL=https://your-render-service-url
+MEDUSA_BACKEND_URL=https://your-backend-url
 ```
 
 Notes:
 
-- Use Supabase's direct connection string or session pooler for `DATABASE_URL`.
-- Use either a Render Key Value connection string or the Upstash Redis connection string for `CACHE_REDIS_URL`.
-- Render should run this app with `WORKER_MODE=shared` so the server and worker run in one process.
-- Configure the Render health check path as `/health`.
+- Use a direct PostgreSQL connection string for `DATABASE_URL`.
+- Set `DATABASE_SSL=true` for managed/cloud Postgres and `DATABASE_SSL=false` for local Postgres in Docker.
+- Set `CACHE_REDIS_URL` and optionally `EVENTS_REDIS_URL` to your Redis instance.
+- Run with `WORKER_MODE=shared` so the server and worker run in one process.
+- Health check path is `/health`.
 
 ### File storage
 
@@ -99,9 +100,13 @@ S3_AUTHENTICATION_METHOD=s3-iam-role
 
 Without S3 configured, Medusa falls back to the local file provider, which is not reliable on Render's ephemeral filesystem.
 
+### Hetzner checklist
+
+For a fresh Hetzner Ubuntu server setup (local Postgres + local Redis in Docker), use [`docs/deploy/hetzner.md`](docs/deploy/hetzner.md).
+
 ### Render checklist
 
-For the repo-specific Render deployment steps, use [`docs/deploy/render.md`](docs/deploy/render.md).
+Render-specific steps are still available in [`docs/deploy/render.md`](docs/deploy/render.md).
 
 ### Render Blueprint
 
