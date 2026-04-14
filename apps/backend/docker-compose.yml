@@ -19,8 +19,7 @@ services:
     environment:
       NODE_ENV: development
       CACHE_REDIS_URL: redis://redis:6379
-      MEDUSA_ADMIN_HMR_HOST: localhost
-      MEDUSA_ADMIN_HMR_CLIENT_PORT: "5173"
+    command: pnpm dev
     env_file:
       - .env
     volumes:

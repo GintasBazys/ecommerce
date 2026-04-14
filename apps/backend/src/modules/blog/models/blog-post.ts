@@ -1,0 +1,36 @@
+import { model } from "@medusajs/framework/utils";
+
+const BlogPost = model
+  .define("blog_post", {
+    id: model.id().primaryKey(),
+    title: model.text(),
+    slug: model.text(),
+    excerpt: model.text().nullable(),
+    content_html: model.text(),
+    thumbnail: model.text().nullable(),
+    status: model.enum(["draft", "published", "archived"]).default("draft"),
+    published_at: model.dateTime().nullable(),
+    author_id: model.text().nullable(),
+    category_id: model.text().nullable(),
+  })
+  .indexes([
+    {
+      on: ["slug"],
+      unique: true,
+      name: "IDX_BLOG_POST_SLUG_UNIQUE",
+    },
+    {
+      on: ["status"],
+      name: "IDX_BLOG_POST_STATUS",
+    },
+    {
+      on: ["published_at"],
+      name: "IDX_BLOG_POST_PUBLISHED_AT",
+    },
+    {
+      on: ["category_id"],
+      name: "IDX_BLOG_POST_CATEGORY_ID",
+    },
+  ]);
+
+export default BlogPost;

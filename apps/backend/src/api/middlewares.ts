@@ -8,6 +8,12 @@ import { CreateCategoryImagesSchema } from "./admin/categories/[category_id]/ima
 import { UpdateCategoryImagesSchema } from "./admin/categories/[category_id]/images/batch/route";
 import { DeleteCategoryImagesSchema } from "./admin/categories/[category_id]/images/batch/route";
 import { DeleteDigitalProductFilesSchema } from "./admin/digital-products/delete/route";
+import { GetAdminBlogCategoriesSchema, PostAdminCreateBlogCategorySchema } from "./admin/blog/categories/route";
+import { PostAdminUpdateBlogCategorySchema } from "./admin/blog/categories/[id]/route";
+import { GetAdminBlogPostsSchema, PostAdminCreateBlogPostSchema } from "./admin/blog/posts/route";
+import { PostAdminUpdateBlogPostSchema } from "./admin/blog/posts/[id]/route";
+import { GetStoreBlogPostsSchema } from "./store/blog/posts/route";
+import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -78,6 +84,91 @@ export default defineMiddlewares({
             matcher: "/admin/categories/:category_id/images/batch",
             method: ["DELETE"],
             middlewares: [validateAndTransformBody(DeleteCategoryImagesSchema)],
+        },
+        {
+            matcher: "/admin/blog/categories",
+            method: ["GET"],
+            middlewares: [
+                validateAndTransformQuery(GetAdminBlogCategoriesSchema, {
+                    isList: true,
+                    defaults: ["id", "name", "slug", "description", "is_active", "created_at", "updated_at"],
+                }),
+            ],
+        },
+        {
+            matcher: "/admin/blog/categories",
+            method: ["POST"],
+            middlewares: [validateAndTransformBody(PostAdminCreateBlogCategorySchema)],
+        },
+        {
+            matcher: "/admin/blog/categories/:id",
+            method: ["POST"],
+            middlewares: [validateAndTransformBody(PostAdminUpdateBlogCategorySchema)],
+        },
+        {
+            matcher: "/admin/blog/posts",
+            method: ["GET"],
+            middlewares: [
+                validateAndTransformQuery(GetAdminBlogPostsSchema, {
+                    isList: true,
+                    defaults: [
+                        "id",
+                        "title",
+                        "slug",
+                        "excerpt",
+                        "content_html",
+                        "thumbnail",
+                        "status",
+                        "published_at",
+                        "category_id",
+                        "author_id",
+                        "created_at",
+                        "updated_at",
+                    ],
+                }),
+            ],
+        },
+        {
+            matcher: "/admin/blog/posts",
+            method: ["POST"],
+            middlewares: [validateAndTransformBody(PostAdminCreateBlogPostSchema)],
+        },
+        {
+            matcher: "/admin/blog/posts/:id",
+            method: ["POST"],
+            middlewares: [validateAndTransformBody(PostAdminUpdateBlogPostSchema)],
+        },
+        {
+            matcher: "/store/blog/posts",
+            method: ["GET"],
+            middlewares: [
+                validateAndTransformQuery(GetStoreBlogPostsSchema, {
+                    isList: true,
+                    defaults: [
+                        "id",
+                        "title",
+                        "slug",
+                        "excerpt",
+                        "content_html",
+                        "thumbnail",
+                        "status",
+                        "published_at",
+                        "category_id",
+                        "created_at",
+                        "updated_at",
+                    ],
+                }),
+            ],
+        },
+        {
+            matcher: "/store/blog/categories",
+            method: ["GET"],
+            middlewares: [
+                validateAndTransformQuery(GetStoreBlogCategoriesSchema, {
+                    isList: true,
+                    defaults: ["id", "name", "slug", "description", "is_active", "created_at", "updated_at"],
+                }),
+            ],
         },
     ],
 });

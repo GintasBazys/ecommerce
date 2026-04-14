@@ -1,0 +1,95 @@
+import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { z } from "@medusajs/framework/zod";
+import { createFindParams } from "@medusajs/medusa/api/utils/validators";
+import sanitizeHtml from "sanitize-html";
+import { BLOG_MODULE } from "../../../../modules/blog";
+import BlogModuleService from "../../../../modules/blog/service";
+import { createBlogPostWorkflow } from "../../../../workflows/create-blog-post";
+
+export const GetAdminBlogPostsSchema = createFindParams().merge(
+  z.object({
+    q: z.string().optional(),
+    status: z.enum(["draft", "published", "archived"]).optional(),
+    category_id: z.string().optional(),
+  })
+);
+
+export const PostAdminCreateBlogPostSchema = z.object({
+  title: z.string().min(1),
+  slug: z.string().min(1),
+  excerpt: z.string().nullable().optional(),
+  content_html: z.string().min(1),
+  thumbnail: z.string().nullable().optional(),
+  status: z.enum(["draft", "published", "archived"]).optional(),
+  published_at: z.preprocess(
+    (val) => {
+      if (!val) {
+        return null;
+      }
+
+      if (typeof val === "string") {
+        return new Date(val);
+      }
+
+      return val;
+    },
+    z.date().nullable().optional()
+  ),
+  category_id: z.string().nullable().optional(),
+});
+
+type GetAdminBlogPostsQuery = z.infer<typeof GetAdminBlogPostsSchema>;
+type PostAdminCreateBlogPostBody = z.infer<typeof PostAdminCreateBlogPostSchema>;
+
+export async function GET(req: MedusaRequest<GetAdminBlogPostsQuery>, res: MedusaResponse) {
+  const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
+  const { limit = 15, offset = 0, q, status, category_id } = req.validatedQuery;
+
+  const filters: Record<string, unknown> = {};
+
+  if (q) {
+    filters.title = { $like: `%${q}%` };
+  }
+
+  if (status) {
+    filters.status = status;
+  }
+
+  if (category_id) {
+    filters.category_id = category_id;
+  }
+
+  const [posts, count] = await blogService.listAndCountBlogPosts(filters, {
+    take: limit,
+    skip: offset,
+    order: {
+      created_at: "DESC",
+    },
+  });
+
+  res.json({
+    posts,
+    count,
+    limit,
+    offset,
+  });
+}
+
+export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res: MedusaResponse) {
+  const sanitizedContent = sanitizeHtml(req.validatedBody.content_html);
+
+  const { result } = await createBlogPostWorkflow(req.scope).run({
+    input: {
+      title: req.validatedBody.title,
+      slug: req.validatedBody.slug,
+      excerpt: req.validatedBody.excerpt,
+      content_html: sanitizedContent,
+      thumbnail: req.validatedBody.thumbnail,
+      status: req.validatedBody.status,
+      published_at: req.validatedBody.published_at,
+      category_id: req.validatedBody.category_id,
+    },
+  });
+
+  res.status(200).json(result);
+}

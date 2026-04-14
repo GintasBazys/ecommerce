@@ -1,0 +1,32 @@
+import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
+import { BLOG_MODULE } from "../../modules/blog";
+import BlogModuleService from "../../modules/blog/service";
+
+export type CreateBlogPostStepInput = {
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  content_html: string;
+  thumbnail?: string | null;
+  status?: "draft" | "published" | "archived";
+  published_at?: Date | null;
+  author_id?: string | null;
+  category_id?: string | null;
+};
+
+export const createBlogPostStep = createStep(
+  "create-blog-post",
+  async (input: CreateBlogPostStepInput, { container }) => {
+    const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
+    const post = await blogModuleService.createBlogPosts(input);
+    return new StepResponse(post, post.id);
+  },
+  async (postId, { container }) => {
+    if (!postId) {
+      return;
+    }
+
+    const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
+    await blogModuleService.deleteBlogPosts(postId);
+  }
+);

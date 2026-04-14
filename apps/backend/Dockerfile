@@ -11,11 +11,11 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-RUN pnpm build
-RUN mkdir -p public && cp -R .medusa/server/public/. public/
-
 ENV NODE_ENV=production
 ENV PORT=9000
+
+RUN pnpm build
+RUN mkdir -p public && cp -R .medusa/server/public/. public/
 
 EXPOSE 9000
 

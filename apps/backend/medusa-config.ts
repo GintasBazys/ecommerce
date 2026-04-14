@@ -193,6 +193,9 @@ module.exports = defineConfig({
             resolve: "./src/modules/product-review",
         },
         {
+            resolve: "./src/modules/blog",
+        },
+        {
             resolve: "@medusajs/medusa/analytics",
             options: {
                 providers: [
@@ -222,11 +225,6 @@ module.exports = defineConfig({
             server: {
                 host: "0.0.0.0",
                 allowedHosts: ["localhost", ".localhost", "127.0.0.1"],
-                hmr: {
-                    host: process.env.MEDUSA_ADMIN_HMR_HOST || "localhost",
-                    port: 5173,
-                    clientPort: Number(process.env.MEDUSA_ADMIN_HMR_CLIENT_PORT || 5173),
-                },
             },
         }),
     },
