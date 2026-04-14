@@ -4,7 +4,7 @@ Use this guide to deploy this Medusa backend on a fresh Hetzner Cloud Ubuntu ser
 
 - local PostgreSQL in Docker
 - local Redis in Docker
-- app temporarily exposed on `http://SERVER_IP:9000`
+- domain + HTTPS reverse proxy
 
 ## 1) Hetzner Console Setup
 
@@ -73,10 +73,10 @@ EVENTS_REDIS_URL=redis://redis:6379
 JWT_SECRET=replace-with-long-random-secret
 COOKIE_SECRET=replace-with-long-random-secret
 
-MEDUSA_BACKEND_URL=http://SERVER_IP:9000
-STORE_CORS=http://SERVER_IP:9000
-ADMIN_CORS=http://SERVER_IP:9000
-AUTH_CORS=http://SERVER_IP:9000
+MEDUSA_BACKEND_URL=https://api.medusa-commerce.de
+STORE_CORS=https://medusa-commerce.de
+ADMIN_CORS=https://api.medusa-commerce.de
+AUTH_CORS=https://medusa-commerce.de,https://api.medusa-commerce.de
 ```
 
 In this setup Redis is local and private inside Docker network.
@@ -104,17 +104,17 @@ docker compose -f docker-compose.prod.yml run --rm medusa npx medusa db:migrate
 Health check:
 
 ```bash
-curl http://SERVER_IP:9000/health
+curl https://api.medusa-commerce.de/health
 ```
 
 Admin:
 
-- `http://SERVER_IP:9000/app`
+- `https://api.medusa-commerce.de/app`
 
 Store API smoke test:
 
 ```bash
-curl http://SERVER_IP:9000/store/products
+curl https://api.medusa-commerce.de/store/products
 ```
 
 ## 7) Database Migration From Existing Remote Postgres
@@ -169,7 +169,6 @@ docker compose -f docker-compose.prod.yml down
 ## 9) Important Production Notes
 
 - Running directly on `http://SERVER_IP:9000` is fine temporarily.
-- Move to a domain + HTTPS reverse proxy before accepting real traffic.
 - Rotate any old secrets copied from previous environments.
 - Back up Docker volume `postgres_data` regularly.
 - Back up Docker volume `redis_data` regularly if you need Redis persistence.
