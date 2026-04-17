@@ -14,6 +14,7 @@ import { GetAdminBlogPostsSchema, PostAdminCreateBlogPostSchema } from "./admin/
 import { PostAdminUpdateBlogPostSchema } from "./admin/blog/posts/[id]/route";
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route";
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route";
+import { GetStoreBestsellingProductsSchema } from "./store/products/bestselling/route";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -59,6 +60,13 @@ export default defineMiddlewares({
             matcher: "/admin/reviews/status",
             method: ["POST"],
             middlewares: [validateAndTransformBody(PostAdminUpdateReviewsStatusSchema)],
+        },
+        {
+            matcher: "/store/products/bestselling",
+            method: ["GET"],
+            middlewares: [validateAndTransformQuery(GetStoreBestsellingProductsSchema, {
+                isList: true,
+            })],
         },
         {
             matcher: "/store/products/:id/reviews",
