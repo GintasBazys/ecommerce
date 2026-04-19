@@ -32,9 +32,10 @@ enum Templates {
   }
   
   const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
-      [Templates.ORDER_PLACED]: orderPlacedEmail,
-      [Templates.PASSWORD_RESET]: passwordResetEmail,
-
+      [Templates.ORDER_PLACED]: (props) =>
+        orderPlacedEmail(props as Parameters<typeof orderPlacedEmail>[0]),
+      [Templates.PASSWORD_RESET]: (props) =>
+        passwordResetEmail(props as Parameters<typeof passwordResetEmail>[0]),
   }
   
   

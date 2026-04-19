@@ -31,8 +31,10 @@ export const POST = async (req: AuthenticatedMedusaRequest<AuthRequestBody>, res
     } catch (error) {
         if (error instanceof MedusaError) {
             res.status(Number(error.code) || 400).json({ type: error.type, message: error.message });
-        } else {
-            res.status(500).json({ message: "An unexpected error occurred", error: error.message });
+            return;
         }
+
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        res.status(500).json({ message: "An unexpected error occurred", error: errorMessage });
     }
 };
