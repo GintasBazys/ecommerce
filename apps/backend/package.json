@@ -59,18 +59,18 @@
         "@swc/jest": "^0.2.39",
         "@types/jest": "^30.0.0",
         "@types/multer": "^2.1.0",
-        "@types/node": "^25.6.0",
-        "@types/react": "^19.2.14",
-        "@types/react-dom": "^19.2.3",
+        "@types/node": "^25.5.0",
+        "@types/react": "^18.3.1",
+        "@types/react-dom": "^18.3.1",
         "@types/sanitize-html": "^2.16.1",
         "jest": "^30.3.0",
         "prop-types": "^15.8.1",
-        "react": "^19.2.5",
-        "react-dom": "^19.2.5",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
         "react-email": "^6.0.0",
         "ts-node": "^10.9.2",
         "typescript": "^6.0.3",
-        "vite": "^8.0.8"
+        "vite": "^8.0.1"
     },
     "engines": {
         "node": ">=20"
