@@ -33,7 +33,16 @@ export const GET = async (
     ContainerRegistrationKeys.PG_CONNECTION
   )
 
-  const { limit = 20, offset = 0, region_id } = req.validatedQuery
+  const requestQuery = (req.validatedQuery ?? req.query ?? {}) as Partial<
+    GetStoreBestsellingProductsQuery
+  >
+
+  const parsedLimit = Number(requestQuery.limit ?? 20)
+  const parsedOffset = Number(requestQuery.offset ?? 0)
+
+  const limit = Number.isFinite(parsedLimit) ? Math.max(0, parsedLimit) : 20
+  const offset = Number.isFinite(parsedOffset) ? Math.max(0, parsedOffset) : 0
+  const region_id = requestQuery.region_id
 
   const rankedProducts = (await pgConnection.raw(
     `
@@ -115,14 +124,15 @@ export const GET = async (
     ? { variants: { calculated_price: QueryContext(pricingContext) } }
     : undefined
 
+  const productFields = ["*", "variants.*", "images.*"]
+
+  if (pricingContext) {
+    productFields.push("variants.calculated_price.*")
+  }
+
   const { data: products } = await query.graph({
     entity: "product",
-    fields: [
-      "*",
-      "variants.*",
-      "variants.calculated_price.*",
-      "images.*",
-    ],
+    fields: productFields,
     filters: {
       id: productIds,
     },
