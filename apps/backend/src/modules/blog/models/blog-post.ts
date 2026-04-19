@@ -8,6 +8,7 @@ const BlogPost = model
     excerpt: model.text().nullable(),
     content_html: model.text(),
     thumbnail: model.text().nullable(),
+    thumbnail_file_id: model.text().nullable(),
     status: model.enum(["draft", "published", "archived"]).default("draft"),
     published_at: model.dateTime().nullable(),
     author_id: model.text().nullable(),
@@ -30,6 +31,10 @@ const BlogPost = model
     {
       on: ["category_id"],
       name: "IDX_BLOG_POST_CATEGORY_ID",
+    },
+    {
+      on: ["thumbnail_file_id"],
+      name: "IDX_BLOG_POST_THUMBNAIL_FILE_ID",
     },
   ]);
 

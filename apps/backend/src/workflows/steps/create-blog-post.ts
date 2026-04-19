@@ -8,6 +8,7 @@ export type CreateBlogPostStepInput = {
   excerpt?: string | null;
   content_html: string;
   thumbnail?: string | null;
+  thumbnail_file_id?: string | null;
   status?: "draft" | "published" | "archived";
   published_at?: Date | null;
   author_id?: string | null;

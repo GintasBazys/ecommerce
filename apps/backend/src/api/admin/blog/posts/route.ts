@@ -20,6 +20,7 @@ export const PostAdminCreateBlogPostSchema = z.object({
   excerpt: z.string().nullable().optional(),
   content_html: z.string().min(1),
   thumbnail: z.string().nullable().optional(),
+  thumbnail_file_id: z.string().nullable().optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
   published_at: z.preprocess(
     (val) => {
@@ -43,7 +44,8 @@ type PostAdminCreateBlogPostBody = z.infer<typeof PostAdminCreateBlogPostSchema>
 
 export async function GET(req: MedusaRequest<GetAdminBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0, q, status, category_id } = req.validatedQuery;
+  const query = req.validatedQuery ?? {};
+  const { limit = 15, offset = 0, q, status, category_id } = query;
 
   const filters: Record<string, unknown> = {};
 
@@ -76,18 +78,31 @@ export async function GET(req: MedusaRequest<GetAdminBlogPostsQuery>, res: Medus
 }
 
 export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res: MedusaResponse) {
-  const sanitizedContent = sanitizeHtml(req.validatedBody.content_html);
+  const parsedBody = PostAdminCreateBlogPostSchema.safeParse(req.validatedBody ?? req.body);
+
+  if (!parsedBody.success) {
+    res.status(400).json({
+      type: "invalid_data",
+      message: "Invalid request body",
+      errors: parsedBody.error.flatten(),
+    });
+    return;
+  }
+
+  const body = parsedBody.data;
+  const sanitizedContent = sanitizeHtml(body.content_html);
 
   const { result } = await createBlogPostWorkflow(req.scope).run({
     input: {
-      title: req.validatedBody.title,
-      slug: req.validatedBody.slug,
-      excerpt: req.validatedBody.excerpt,
+      title: body.title,
+      slug: body.slug,
+      excerpt: body.excerpt,
       content_html: sanitizedContent,
-      thumbnail: req.validatedBody.thumbnail,
-      status: req.validatedBody.status,
-      published_at: req.validatedBody.published_at,
-      category_id: req.validatedBody.category_id,
+      thumbnail: body.thumbnail,
+      thumbnail_file_id: body.thumbnail_file_id,
+      status: body.status,
+      published_at: body.published_at,
+      category_id: body.category_id,
     },
   });
 

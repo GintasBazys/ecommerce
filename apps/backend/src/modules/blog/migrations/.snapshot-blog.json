@@ -177,6 +177,15 @@
           "nullable": true,
           "mappedType": "text"
         },
+        "thumbnail_file_id": {
+          "name": "thumbnail_file_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -300,6 +309,15 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_BLOG_POST_CATEGORY_ID\" ON \"blog_post\" (\"category_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_BLOG_POST_THUMBNAIL_FILE_ID",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_BLOG_POST_THUMBNAIL_FILE_ID\" ON \"blog_post\" (\"thumbnail_file_id\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "blog_post_pkey",

@@ -12,6 +12,7 @@ export const PostAdminUpdateBlogPostSchema = z.object({
   excerpt: z.string().nullable().optional(),
   content_html: z.string().min(1).optional(),
   thumbnail: z.string().nullable().optional(),
+  thumbnail_file_id: z.string().nullable().optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
   published_at: z.preprocess(
     (val) => {
@@ -40,19 +41,34 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 }
 
 export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res: MedusaResponse) {
-  const sanitizedContent = req.validatedBody.content_html ? sanitizeHtml(req.validatedBody.content_html) : undefined;
+  const parsedBody = PostAdminUpdateBlogPostSchema.safeParse(req.validatedBody ?? req.body);
+
+  if (!parsedBody.success) {
+    res.status(400).json({
+      type: "invalid_data",
+      message: "Invalid request body",
+      errors: parsedBody.error.flatten(),
+    });
+    return;
+  }
+
+  const body = parsedBody.data;
+  const sanitizedContent = body.content_html ? sanitizeHtml(body.content_html) : undefined;
+  const thumbnailFileIdProvided = Object.prototype.hasOwnProperty.call(body, "thumbnail_file_id");
 
   const { result } = await updateBlogPostWorkflow(req.scope).run({
     input: {
       id: req.params.id,
-      title: req.validatedBody.title,
-      slug: req.validatedBody.slug,
-      excerpt: req.validatedBody.excerpt,
+      title: body.title,
+      slug: body.slug,
+      excerpt: body.excerpt,
       content_html: sanitizedContent,
-      thumbnail: req.validatedBody.thumbnail,
-      status: req.validatedBody.status,
-      published_at: req.validatedBody.published_at,
-      category_id: req.validatedBody.category_id,
+      thumbnail: body.thumbnail,
+      thumbnail_file_id: body.thumbnail_file_id,
+      status: body.status,
+      published_at: body.published_at,
+      category_id: body.category_id,
+      thumbnail_file_id_provided: thumbnailFileIdProvided,
     },
   });
 

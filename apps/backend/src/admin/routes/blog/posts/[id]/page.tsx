@@ -15,9 +15,15 @@ type BlogPost = {
   excerpt?: string | null;
   content_html: string;
   thumbnail?: string | null;
+  thumbnail_file_id?: string | null;
   status: "draft" | "published" | "archived";
   category_id?: string | null;
   published_at?: string | null;
+};
+
+type UploadedThumbnail = {
+  id: string;
+  url: string;
 };
 
 type BlogCategory = {
@@ -63,6 +69,9 @@ const BlogPostEditorPage = () => {
   const [excerpt, setExcerpt] = useState("");
   const [contentHtml, setContentHtml] = useState("");
   const [thumbnail, setThumbnail] = useState("");
+  const [thumbnailFileId, setThumbnailFileId] = useState("");
+  const [pendingThumbnailFile, setPendingThumbnailFile] = useState<File | null>(null);
+  const [pendingThumbnailPreviewUrl, setPendingThumbnailPreviewUrl] = useState("");
   const [status, setStatus] = useState<"draft" | "published" | "archived">("draft");
   const [categoryId, setCategoryId] = useState("");
   const [publishedAt, setPublishedAt] = useState("");
@@ -133,12 +142,21 @@ const BlogPostEditorPage = () => {
     setExcerpt(postData.post.excerpt || "");
     setContentHtml(postData.post.content_html);
     setThumbnail(postData.post.thumbnail || "");
+    setThumbnailFileId(postData.post.thumbnail_file_id || "");
     setStatus(postData.post.status);
     setCategoryId(postData.post.category_id || "");
     setPublishedAt(postData.post.published_at ? new Date(postData.post.published_at).toISOString().slice(0, 16) : "");
-    editor?.commands.setContent(postData.post.content_html || "<p></p>", false);
+    editor?.commands.setContent(postData.post.content_html || "<p></p>");
     setDidInitializeForm(true);
   }, [didInitializeForm, editor, isCreate, postData]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingThumbnailPreviewUrl) {
+        URL.revokeObjectURL(pendingThumbnailPreviewUrl);
+      }
+    };
+  }, [pendingThumbnailPreviewUrl]);
 
   const categorySelectValue = useMemo(() => categoryId || "none", [categoryId]);
 
@@ -161,23 +179,69 @@ const BlogPostEditorPage = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const uploadThumbnailMutation = useMutation({
-    mutationFn: async (file: File) => {
+  const uploadThumbnailMutation = useMutation<UploadedThumbnail, Error, File>({
+    mutationFn: async (file) => {
       const response = await sdk.admin.upload.create({ files: [file] });
       const uploadedFile = response.files?.[0];
 
-      if (!uploadedFile?.url) {
+      if (!uploadedFile?.url || !uploadedFile?.id) {
         throw new Error("Upload completed but no file URL was returned");
       }
 
-      return uploadedFile.url;
+      return {
+        id: uploadedFile.id,
+        url: uploadedFile.url,
+      };
     },
-    onSuccess: (url) => {
-      setThumbnail(url);
-      toast.success("Thumbnail uploaded");
+  });
+
+  const removeThumbnailMutation = useMutation({
+    mutationFn: async () => {
+      if (!thumbnail && !thumbnailFileId && !pendingThumbnailFile) {
+        return;
+      }
+
+      if (pendingThumbnailFile) {
+        return;
+      }
+
+      if (!isCreate && params.id) {
+        await sdk.client.fetch<{ post: BlogPost }>(`/admin/blog/posts/${params.id}`, {
+          method: "POST",
+          body: {
+            thumbnail: null,
+            thumbnail_file_id: null,
+          },
+        });
+
+        return;
+      }
+
+    },
+    onSuccess: () => {
+      if (pendingThumbnailPreviewUrl) {
+        URL.revokeObjectURL(pendingThumbnailPreviewUrl);
+      }
+
+      if (pendingThumbnailFile) {
+        setPendingThumbnailFile(null);
+        setPendingThumbnailPreviewUrl("");
+        toast.success("Pending thumbnail removed");
+        return;
+      }
+
+      setThumbnail("");
+      setThumbnailFileId("");
+
+      if (!isCreate && params.id) {
+        queryClient.invalidateQueries({ queryKey: ["blog-post", params.id] });
+        queryClient.invalidateQueries({ queryKey: ["blog-posts"] });
+      }
+
+      toast.success("Thumbnail removed");
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, "Failed to upload thumbnail"));
+      toast.error(getErrorMessage(error, "Failed to remove thumbnail"));
     },
   });
 
@@ -186,7 +250,15 @@ const BlogPostEditorPage = () => {
       return;
     }
 
-    uploadThumbnailMutation.mutate(files[0]);
+    if (pendingThumbnailPreviewUrl) {
+      URL.revokeObjectURL(pendingThumbnailPreviewUrl);
+    }
+
+    const file = files[0];
+    const previewUrl = URL.createObjectURL(file);
+
+    setPendingThumbnailFile(file);
+    setPendingThumbnailPreviewUrl(previewUrl);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -222,32 +294,51 @@ const BlogPostEditorPage = () => {
     editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   };
 
-  const saveMutation = useMutation({
+  const saveMutation = useMutation<{ post: BlogPost }, Error, void>({
     mutationFn: async () => {
+      let nextThumbnail = thumbnail.trim() ? thumbnail.trim() : null;
+      let nextThumbnailFileId = thumbnailFileId.trim() ? thumbnailFileId.trim() : null;
+
+      if (pendingThumbnailFile) {
+        const uploadedThumbnail = await uploadThumbnailMutation.mutateAsync(pendingThumbnailFile);
+        nextThumbnail = uploadedThumbnail.url;
+        nextThumbnailFileId = uploadedThumbnail.id;
+      }
+
       const body = {
         title: title.trim(),
         slug: slug.trim(),
         excerpt: excerpt.trim() ? excerpt.trim() : null,
         content_html: contentHtml,
-        thumbnail: thumbnail.trim() ? thumbnail.trim() : null,
+        thumbnail: nextThumbnail,
+        thumbnail_file_id: nextThumbnailFileId,
         status,
         category_id: categoryId || null,
         published_at: publishedAt ? new Date(publishedAt).toISOString() : null,
       };
 
       if (isCreate) {
-        return sdk.client.fetch("/admin/blog/posts", {
+        return sdk.client.fetch<{ post: BlogPost }>("/admin/blog/posts", {
           method: "POST",
           body,
         });
       }
 
-      return sdk.client.fetch(`/admin/blog/posts/${params.id}`, {
+      return sdk.client.fetch<{ post: BlogPost }>(`/admin/blog/posts/${params.id}`, {
         method: "POST",
         body,
       });
     },
     onSuccess: (response: { post: BlogPost }) => {
+      if (pendingThumbnailPreviewUrl) {
+        URL.revokeObjectURL(pendingThumbnailPreviewUrl);
+      }
+
+      setPendingThumbnailFile(null);
+      setPendingThumbnailPreviewUrl("");
+      setThumbnail(response.post.thumbnail || "");
+      setThumbnailFileId(response.post.thumbnail_file_id || "");
+
       toast.success(isCreate ? "Post created" : "Post updated");
       queryClient.invalidateQueries({ queryKey: ["blog-posts"] });
 
@@ -369,23 +460,39 @@ const BlogPostEditorPage = () => {
               hidden
             />
             <div className="flex items-center gap-2">
-              <Button
-                size="small"
-                variant="secondary"
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                isLoading={uploadThumbnailMutation.isPending}
-                disabled={uploadThumbnailMutation.isPending}
-              >
-                Upload image
-              </Button>
-              {thumbnail ? (
-                <Button size="small" variant="secondary" type="button" onClick={() => setThumbnail("")}>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  isLoading={saveMutation.isPending && uploadThumbnailMutation.isPending}
+                  disabled={uploadThumbnailMutation.isPending || removeThumbnailMutation.isPending}
+                >
+                  Upload image
+                </Button>
+              {thumbnail || pendingThumbnailFile ? (
+                <Button
+                  size="small"
+                  variant="secondary"
+                  type="button"
+                  onClick={() => removeThumbnailMutation.mutate()}
+                  isLoading={removeThumbnailMutation.isPending}
+                  disabled={uploadThumbnailMutation.isPending || removeThumbnailMutation.isPending}
+                >
                   Remove
                 </Button>
               ) : null}
             </div>
-            {thumbnail ? (
+            {pendingThumbnailFile ? (
+              <>
+                <Text size="small" className="text-ui-fg-subtle">Pending upload: {pendingThumbnailFile.name}</Text>
+                <img
+                  src={pendingThumbnailPreviewUrl}
+                  alt="Pending thumbnail preview"
+                  className="border-ui-border-base h-20 w-20 rounded-md border object-cover"
+                />
+              </>
+            ) : thumbnail ? (
               <>
                 <Text size="small" className="text-ui-fg-subtle">{thumbnail}</Text>
                 <img

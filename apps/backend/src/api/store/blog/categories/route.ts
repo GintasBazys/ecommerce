@@ -10,7 +10,8 @@ type GetStoreBlogCategoriesQuery = z.infer<typeof GetStoreBlogCategoriesSchema>;
 
 export async function GET(req: MedusaRequest<GetStoreBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0 } = req.validatedQuery;
+  const query = req.validatedQuery ?? {};
+  const { limit = 15, offset = 0 } = query;
 
   const [categories, count] = await blogService.listAndCountBlogCategories(
     {

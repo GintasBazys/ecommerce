@@ -15,7 +15,8 @@ type GetStoreBlogPostsQuery = z.infer<typeof GetStoreBlogPostsSchema>;
 
 export async function GET(req: MedusaRequest<GetStoreBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0, q, category_id } = req.validatedQuery;
+  const query = req.validatedQuery ?? {};
+  const { limit = 15, offset = 0, q, category_id } = query;
 
   const filters: Record<string, unknown> = {
     status: "published",

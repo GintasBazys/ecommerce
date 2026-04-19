@@ -27,6 +27,7 @@ export const deleteBlogPostStep = createStep(
       excerpt: original.excerpt,
       content_html: original.content_html,
       thumbnail: original.thumbnail,
+      thumbnail_file_id: original.thumbnail_file_id,
       status: original.status,
       published_at: original.published_at,
       author_id: original.author_id,

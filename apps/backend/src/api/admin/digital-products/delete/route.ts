@@ -14,7 +14,18 @@ export const DELETE = async (
     req: AuthenticatedMedusaRequest<DeleteDigitalProductFilesInput>,
     res: MedusaResponse
 ) => {
-    const { files } = req.validatedBody;
+    const parsedBody = DeleteDigitalProductFilesSchema.safeParse(req.validatedBody ?? req.body);
+
+    if (!parsedBody.success) {
+        res.status(400).json({
+            type: "invalid_data",
+            message: "Invalid request body",
+            errors: parsedBody.error.flatten(),
+        });
+        return;
+    }
+
+    const { files } = parsedBody.data;
 
     if (!files.length) {
         throw new MedusaError(MedusaError.Types.INVALID_DATA, "No files specified for deletion");
@@ -22,7 +33,7 @@ export const DELETE = async (
 
     try {
         const filePaths = files.map((fileUrl) => {
-            return path.basename(fileUrl);
+            return decodeURIComponent(path.basename(fileUrl));
         });
 
         const { result } = await deleteFilesWorkflow(req.scope).run({

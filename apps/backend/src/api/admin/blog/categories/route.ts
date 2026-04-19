@@ -37,7 +37,8 @@ type PostAdminCreateBlogCategoryBody = z.infer<typeof PostAdminCreateBlogCategor
 
 export async function GET(req: MedusaRequest<GetAdminBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0, q, is_active } = req.validatedQuery;
+  const query = req.validatedQuery ?? {};
+  const { limit = 15, offset = 0, q, is_active } = query;
 
   const filters: Record<string, unknown> = {};
 
@@ -66,12 +67,25 @@ export async function GET(req: MedusaRequest<GetAdminBlogCategoriesQuery>, res: 
 }
 
 export async function POST(req: MedusaRequest<PostAdminCreateBlogCategoryBody>, res: MedusaResponse) {
+  const parsedBody = PostAdminCreateBlogCategorySchema.safeParse(req.validatedBody ?? req.body);
+
+  if (!parsedBody.success) {
+    res.status(400).json({
+      type: "invalid_data",
+      message: "Invalid request body",
+      errors: parsedBody.error.flatten(),
+    });
+    return;
+  }
+
+  const body = parsedBody.data;
+
   const { result } = await createBlogCategoryWorkflow(req.scope).run({
     input: {
-      name: req.validatedBody.name,
-      slug: req.validatedBody.slug,
-      description: req.validatedBody.description,
-      is_active: req.validatedBody.is_active,
+      name: body.name,
+      slug: body.slug,
+      description: body.description,
+      is_active: body.is_active,
     },
   });
 

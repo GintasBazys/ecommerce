@@ -22,13 +22,26 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 }
 
 export async function POST(req: MedusaRequest<PostAdminUpdateBlogCategoryBody>, res: MedusaResponse) {
+  const parsedBody = PostAdminUpdateBlogCategorySchema.safeParse(req.validatedBody ?? req.body);
+
+  if (!parsedBody.success) {
+    res.status(400).json({
+      type: "invalid_data",
+      message: "Invalid request body",
+      errors: parsedBody.error.flatten(),
+    });
+    return;
+  }
+
+  const body = parsedBody.data;
+
   const { result } = await updateBlogCategoryWorkflow(req.scope).run({
     input: {
       id: req.params.id,
-      name: req.validatedBody.name,
-      slug: req.validatedBody.slug,
-      description: req.validatedBody.description,
-      is_active: req.validatedBody.is_active,
+      name: body.name,
+      slug: body.slug,
+      description: body.description,
+      is_active: body.is_active,
     },
   });
 
