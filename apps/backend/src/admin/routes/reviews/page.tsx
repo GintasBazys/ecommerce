@@ -34,6 +34,8 @@ type Review = {
   customer?: HttpTypes.AdminCustomer
 }
 
+const isReview = (review: Review | null | undefined): review is Review => Boolean(review?.id)
+
 const limit = 15
 
 const ReviewsPage = () => {
@@ -48,7 +50,7 @@ const ReviewsPage = () => {
   }, [pagination])
 
   const { data, isLoading, refetch } = useQuery<{
-    reviews: Review[]
+    reviews: Array<Review | null>
     count: number
     limit: number
     offset: number
@@ -62,6 +64,10 @@ const ReviewsPage = () => {
       }
     })
   })
+
+  const reviews = useMemo(() => {
+    return (data?.reviews || []).filter(isReview)
+  }, [data?.reviews])
     
   const handleDelete = (reviewId: string) => {
     const confirmed = window.confirm("Are you sure you want to delete this review? This action cannot be undone.")
@@ -182,7 +188,7 @@ const ReviewsPage = () => {
 
   const table = useDataTable({
     columns,
-    data: data?.reviews || [],
+    data: reviews,
     rowCount: data?.count || 0,
     isLoading,
     pagination: {
@@ -194,7 +200,7 @@ const ReviewsPage = () => {
       state: rowSelection,
       onRowSelectionChange: setRowSelection
     },
-    getRowId: (row) => row.id
+    getRowId: (row) => row.id || ""
   })
 
   return (

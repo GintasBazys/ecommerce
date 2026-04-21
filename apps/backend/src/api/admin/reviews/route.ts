@@ -1,33 +1,44 @@
 import {
-    MedusaRequest,
-    MedusaResponse,
-  } from "@medusajs/framework/http"
-  import { createFindParams } from "@medusajs/medusa/api/utils/validators"
-  
-  export const GetAdminReviewsSchema = createFindParams()
-  
-  export const GET = async (
-    req: MedusaRequest,
-    res: MedusaResponse
-  ) => {
-    const query = req.scope.resolve("query")
-    
-    const { 
-      data: reviews, 
-      metadata: { count, take, skip } = {
-        count: 0,
-        take: 20,
-        skip: 0,
+  MedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http"
+import { createFindParams } from "@medusajs/medusa/api/utils/validators"
+import { z } from "@medusajs/framework/zod"
+import { PRODUCT_REVIEW_MODULE } from "../../../modules/product-review"
+import ProductReviewModuleService from "../../../modules/product-review/service"
+
+export const GetAdminReviewsSchema = createFindParams()
+
+type GetAdminReviewsQuery = z.infer<typeof GetAdminReviewsSchema>
+
+export const GET = async (
+  req: MedusaRequest<GetAdminReviewsQuery>,
+  res: MedusaResponse
+) => {
+  const reviewModuleService: ProductReviewModuleService = req.scope.resolve(
+    PRODUCT_REVIEW_MODULE
+  )
+
+  const query = (req.validatedQuery ?? req.query ?? {}) as Partial<
+    GetAdminReviewsQuery
+  >
+  const { limit = 20, offset = 0 } = query
+
+  const [reviews, count] = await reviewModuleService.listAndCountReviews(
+    {},
+    {
+      take: limit,
+      skip: offset,
+      order: {
+        created_at: "DESC",
       },
-    } = await query.graph({
-      entity: "review",
-      ...req.queryConfig,
-    })
-  
-    res.json({ 
-      reviews,
-      count,
-      limit: take,
-      offset: skip,
-    })
-  }
+    }
+  )
+
+  res.json({
+    reviews,
+    count,
+    limit,
+    offset,
+  })
+}
