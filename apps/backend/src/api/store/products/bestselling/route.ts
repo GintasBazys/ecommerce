@@ -1,5 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { createFindParams } from "@medusajs/medusa/api/utils/validators"
+import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 import { z } from "@medusajs/framework/zod"
 import {
   ContainerRegistrationKeys,
@@ -11,6 +12,8 @@ import {
 export const GetStoreBestsellingProductsSchema = createFindParams().merge(
   z.object({
     region_id: z.string().optional(),
+    country_code: z.string().optional(),
+    province: z.string().optional(),
   })
 )
 
@@ -43,6 +46,8 @@ export const GET = async (
   const limit = Number.isFinite(parsedLimit) ? Math.max(0, parsedLimit) : 20
   const offset = Number.isFinite(parsedOffset) ? Math.max(0, parsedOffset) : 0
   const region_id = requestQuery.region_id
+  const country_code = requestQuery.country_code
+  const province = requestQuery.province
 
   const rankedProducts = (await pgConnection.raw(
     `
@@ -96,17 +101,19 @@ export const GET = async (
     | {
         region_id: string
         currency_code: string
+        country_code?: string
       }
     | undefined
 
   if (region_id) {
     const { data: regions } = await query.graph({
       entity: "region",
-      fields: ["id", "currency_code"],
+      fields: ["id", "currency_code", "automatic_taxes"],
       filters: { id: region_id },
     })
 
-    const currencyCode = regions[0]?.currency_code
+    const region = regions[0]
+    const currencyCode = region?.currency_code
 
     if (!currencyCode) {
       return res.status(400).json({
@@ -117,6 +124,22 @@ export const GET = async (
     pricingContext = {
       region_id: String(region_id),
       currency_code: currencyCode,
+      ...(country_code ? { country_code: String(country_code) } : {}),
+    }
+
+    if (region?.automatic_taxes && country_code) {
+      ;(req as any).taxContext = {
+        taxLineContext: {
+          address: {
+            country_code: String(country_code),
+            ...(province ? { province_code: String(province) } : {}),
+          },
+          locale: req.locale,
+        },
+        taxInclusivityContext: {
+          automaticTaxes: true,
+        },
+      }
     }
   }
 
@@ -168,6 +191,8 @@ export const GET = async (
       variant.inventory_quantity = availability[variant.id]?.availability ?? 0
     }
   }
+
+  await wrapProductsWithTaxPrices(req as any, products as any)
 
   const productsById = new Map(
     products.map((product: any) => [product.id, product])
