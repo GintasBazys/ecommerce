@@ -87,6 +87,9 @@ module.exports = defineConfig({
             jwtSecret: process.env.JWT_SECRET || "supersecret",
             cookieSecret: process.env.COOKIE_SECRET || "supersecret",
         },
+        sessionOptions: {
+            ttl: 7 * 24 * 60 * 60 * 1000, // 7 days
+        },
     },
     modules: [
         {
