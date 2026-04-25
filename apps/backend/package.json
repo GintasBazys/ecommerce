@@ -55,6 +55,7 @@
         "@medusajs/test-utils": "2.14.0",
         "@mikro-orm/cli": "6.6.12",
         "@react-email/preview-server": "^5.2.10",
+        "@react-email/ui": "6.0.0",
         "@swc/core": "1.15.30",
         "@swc/jest": "^0.2.39",
         "@types/jest": "^30.0.0",

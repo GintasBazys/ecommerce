@@ -1,518 +1,307 @@
-import { 
-    Text, 
-    Column, 
-    Container, 
-    Heading, 
-    Html, 
-    Img, 
-    Row, 
-    Section, 
-    Tailwind, 
-    Head, 
-    Preview, 
-    Body, 
-    Link, 
-  } from "@react-email/components"
-  import { BigNumberValue, CustomerDTO, OrderDTO } from "@medusajs/framework/types"
-  
-  type OrderPlacedEmailProps = {
-    order: OrderDTO & {
-      customer: CustomerDTO
-    }
-    email_banner?: {
-      body: string
-      title: string
-      url: string
-    }
+import {
+  Body,
+  Column,
+  Container,
+  Head,
+  Heading,
+  Html,
+  Img,
+  Link,
+  Preview,
+  Row,
+  Section,
+  Tailwind,
+  Text,
+} from "@react-email/components"
+import { BigNumberValue, CustomerDTO, OrderDTO } from "@medusajs/framework/types"
+
+type OrderPlacedEmailProps = {
+  order: OrderDTO & {
+    customer?: CustomerDTO
   }
-  
-  function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProps) {
-    const shouldDisplayBanner = email_banner && "title" in email_banner
-  
-    const formatter = new Intl.NumberFormat([], {
-      style: "currency",
-      currencyDisplay: "narrowSymbol",
-      currency: order.currency_code,
-    })
-  
-    const formatPrice = (price: BigNumberValue) => {
-      if (typeof price === "number") {
-        return formatter.format(price)
-      }
-  
-      if (typeof price === "string") {
-        return formatter.format(parseFloat(price))
-      }
-  
-      return price?.toString() || ""
+  email_banner?: {
+    body: string
+    title: string
+    url: string
+  }
+}
+
+const storeUrl = "https://medusa-commerce.de"
+const supportEmail = "admin@medusa-commerce.de"
+
+function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProps) {
+  const formatter = new Intl.NumberFormat([], {
+    style: "currency",
+    currencyDisplay: "narrowSymbol",
+    currency: order.currency_code,
+  })
+
+  const formatPrice = (price: BigNumberValue) => {
+    if (typeof price === "number") {
+      return formatter.format(price)
     }
-  
-    return (
-      <Tailwind>
-        <Html className="font-sans bg-gray-100">
-          <Head />
-          <Preview>Thank you for your order from Medusa</Preview>
-          <Body className="bg-white my-10 mx-auto w-full max-w-2xl">
-            {/* Header */}
-            <Section className="bg-[#27272a] text-white px-6 py-4">
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.2447 3.92183L12.1688 1.57686C10.8352 0.807712 9.20112 0.807712 7.86753 1.57686L3.77285 3.92183C2.45804 4.69098 1.63159 6.11673 1.63159 7.63627V12.345C1.63159 13.8833 2.45804 15.2903 3.77285 16.0594L7.84875 18.4231C9.18234 19.1923 10.8165 19.1923 12.15 18.4231L16.2259 16.0594C17.5595 15.2903 18.3672 13.8833 18.3672 12.345V7.63627C18.4048 6.11673 17.5783 4.69098 16.2447 3.92183ZM10.0088 14.1834C7.69849 14.1834 5.82019 12.3075 5.82019 10C5.82019 7.69255 7.69849 5.81657 10.0088 5.81657C12.3191 5.81657 14.2162 7.69255 14.2162 10C14.2162 12.3075 12.3379 14.1834 10.0088 14.1834Z" fill="currentColor"></path></svg>
-            </Section>
-  
-            {/* Thank You Message */}
-            <Container className="p-6">
-              <Heading className="text-2xl font-bold text-center text-gray-800">
-                Thank you for your order, {order.customer?.first_name || order.shipping_address?.first_name}
-              </Heading>
-              <Text className="text-center text-gray-600 mt-2">
-                We're processing your order and will notify you when it ships.
-              </Text>
-            </Container>
-  
-            {/* Promotional Banner */}
-            {shouldDisplayBanner && (
-              <Container
-                className="mb-4 rounded-lg p-7"
-                style={{
-                  background: "linear-gradient(to right, #3b82f6, #4f46e5)",
-                }}
-              >
-                <Section>
-                  <Row>
-                    <Column align="left">
-                      <Heading className="text-white text-xl font-semibold">
-                        {email_banner.title}
-                      </Heading>
-                      <Text className="text-white mt-2">{email_banner.body}</Text>
-                    </Column>
-                    <Column align="right">
-                      <Link href={email_banner.url} className="font-semibold px-2 text-white underline">
-                        Shop Now
-                      </Link>
-                    </Column>
-                  </Row>
-                </Section>
-              </Container>
-            )}
-  
-            {/* Order Items */}
-            <Container className="px-6">
-              <Heading className="text-xl font-semibold text-gray-800 mb-4">
-                Your Items
-              </Heading>
+
+    if (typeof price === "string") {
+      return formatter.format(parseFloat(price))
+    }
+
+    return price?.toString() || ""
+  }
+
+  const customerName =
+    order.customer?.first_name ||
+    order.shipping_address?.first_name ||
+    order.email?.split("@")[0] ||
+    "there"
+
+  const shippingAddress = [
+    order.shipping_address?.address_1,
+    order.shipping_address?.address_2,
+    order.shipping_address?.postal_code,
+    order.shipping_address?.city,
+    order.shipping_address?.country_code?.toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join(", ")
+
+  return (
+    <Tailwind>
+      <Html className="bg-[#f5f1eb] font-sans">
+        <Head />
+        <Preview>Your Medusa Commerce order is confirmed</Preview>
+        <Body className="mx-auto my-0 w-full bg-[#f5f1eb] py-8">
+          <Container className="mx-auto w-full max-w-2xl overflow-hidden rounded-[28px] bg-white">
+            <Section className="bg-[#171717] px-8 py-7 text-white">
               <Row>
-                <Column>
-                  <Text className="text-sm m-0 my-2 text-gray-500">Order ID: #{order.display_id}</Text>
+                <Column align="left">
+                  <Img
+                    src={`${storeUrl}/images/logo.svg`}
+                    alt="Medusa Commerce"
+                    width="144"
+                    height="32"
+                  />
+                </Column>
+                <Column align="right">
+                  <Text className="m-0 text-[12px] uppercase tracking-[0.24em] text-[#d6c4aa]">
+                    Order confirmed
+                  </Text>
                 </Column>
               </Row>
-              {order.items?.map((item) => (
-                <Section key={item.id} className="border-b border-gray-200 py-4">
-                  <Row>
-                    <Column className="w-1/3">
-                      <Img
-                        src={item.thumbnail ?? ""}
-                        alt={item.product_title ?? ""}
-                        className="rounded-lg"
-                        width="100%"
-                      />
-                    </Column>
-                    <Column className="w-2/3 pl-4">
-                      <Text className="text-lg font-semibold text-gray-800">
-                        {item.product_title}
-                      </Text>
-                      <Text className="text-gray-600">{item.variant_title}</Text>
-                      <Text className="text-gray-800 mt-2 font-bold">
-                        {formatPrice(item.total)}
-                      </Text>
-                    </Column>
-                  </Row>
+              <Heading className="m-0 mt-8 text-[34px] font-semibold leading-[1.15] text-white">
+                Thank you, {customerName}.
+              </Heading>
+              <Text className="m-0 mt-4 text-[16px] leading-[28px] text-[#d4d4d8]">
+                Your order has been received and is now being prepared with the same calm,
+                premium care as the storefront experience.
+              </Text>
+              <Row className="mt-7">
+                <Column>
+                  <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#a1a1aa]">
+                    Order number
+                  </Text>
+                  <Text className="m-0 mt-2 text-[18px] font-semibold text-white">#{order.display_id}</Text>
+                </Column>
+                <Column>
+                  <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#a1a1aa]">
+                    Order total
+                  </Text>
+                  <Text className="m-0 mt-2 text-[18px] font-semibold text-white">
+                    {formatPrice(order.total)}
+                  </Text>
+                </Column>
+              </Row>
+            </Section>
+
+            <Container className="px-8 py-8">
+              {email_banner ? (
+                <Section
+                  className="mb-8 rounded-[22px] px-6 py-5"
+                  style={{ backgroundColor: "#efe5d8" }}
+                >
+                  <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#7c5a2e]">
+                    Featured update
+                  </Text>
+                  <Heading className="m-0 mt-3 text-[24px] font-semibold leading-[1.25] text-[#171717]">
+                    {email_banner.title}
+                  </Heading>
+                  <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
+                    {email_banner.body}
+                  </Text>
+                  <Text className="m-0 mt-4">
+                    <Link href={email_banner.url} className="text-[14px] font-semibold text-[#171717] underline">
+                      Explore now
+                    </Link>
+                  </Text>
                 </Section>
-              ))}
-  
-              {/* Order Summary */}
-              <Section className="mt-8">
-                <Heading className="text-xl font-semibold text-gray-800 mb-4">
-                  Order Summary
-                </Heading>
-                <Row className="text-gray-600">
+              ) : null}
+
+              <Section className="rounded-[22px] border border-[#ece7de] bg-[#faf8f4] px-6 py-6">
+                <Row>
+                  <Column>
+                    <Heading className="m-0 text-[24px] font-semibold text-[#171717]">
+                      Order details
+                    </Heading>
+                  </Column>
+                  <Column align="right">
+                    <Text className="m-0 text-[13px] text-[#6b7280]">{order.items?.length || 0} item(s)</Text>
+                  </Column>
+                </Row>
+
+                {order.items?.map((item) => (
+                  <Section key={item.id} className="border-b border-[#e7e1d7] py-5 last:border-b-0">
+                    <Row>
+                      <Column className="w-[108px] align-top">
+                        <Img
+                          src={item.thumbnail || `${storeUrl}/images/hero-main.jpg`}
+                          alt={item.product_title || "Product image"}
+                          width="96"
+                          height="96"
+                          className="rounded-[18px] object-cover"
+                        />
+                      </Column>
+                      <Column className="pl-4 align-top">
+                        <Text className="m-0 text-[17px] font-semibold leading-[24px] text-[#171717]">
+                          {item.product_title}
+                        </Text>
+                        <Text className="m-0 mt-1 text-[14px] leading-[22px] text-[#71717a]">
+                          {item.variant_title || "Selected variant"}
+                          {item.quantity ? ` • Qty ${item.quantity}` : ""}
+                        </Text>
+                        <Text className="m-0 mt-3 text-[16px] font-semibold text-[#171717]">
+                          {formatPrice(item.total)}
+                        </Text>
+                      </Column>
+                    </Row>
+                  </Section>
+                ))}
+              </Section>
+
+              <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
+                <Heading className="m-0 text-[24px] font-semibold text-[#171717]">Summary</Heading>
+                <Row className="mt-5 text-[#52525b]">
                   <Column className="w-1/2">
-                    <Text className="m-0">Subtotal</Text>
+                    <Text className="m-0 text-[15px]">Subtotal</Text>
                   </Column>
                   <Column className="w-1/2 text-right">
-                    <Text className="m-0">
-                      {formatPrice(order.item_total)}
-                    </Text>
+                    <Text className="m-0 text-[15px]">{formatPrice(order.item_total)}</Text>
                   </Column>
                 </Row>
                 {order.shipping_methods?.map((method) => (
-                  <Row className="text-gray-600" key={method.id}>
+                  <Row className="mt-3 text-[#52525b]" key={method.id}>
                     <Column className="w-1/2">
-                      <Text className="m-0">{method.name}</Text>
+                      <Text className="m-0 text-[15px]">{method.name}</Text>
                     </Column>
                     <Column className="w-1/2 text-right">
-                      <Text className="m-0">{formatPrice(method.total)}</Text>
+                      <Text className="m-0 text-[15px]">{formatPrice(method.total)}</Text>
                     </Column>
                   </Row>
                 ))}
-                <Row className="text-gray-600">
+                <Row className="mt-3 text-[#52525b]">
                   <Column className="w-1/2">
-                    <Text className="m-0">Tax</Text>
+                    <Text className="m-0 text-[15px]">Tax</Text>
                   </Column>
                   <Column className="w-1/2 text-right">
-                    <Text className="m-0">{formatPrice(order.tax_total || 0)}</Text>
+                    <Text className="m-0 text-[15px]">{formatPrice(order.tax_total || 0)}</Text>
                   </Column>
                 </Row>
-                <Row className="border-t border-gray-200 mt-4 text-gray-800 font-bold">
+                <Row className="mt-5 border-t border-[#ece7de] pt-5 text-[#171717]">
                   <Column className="w-1/2">
-                    <Text>Total</Text>
+                    <Text className="m-0 text-[16px] font-semibold">Total</Text>
                   </Column>
                   <Column className="w-1/2 text-right">
-                    <Text>{formatPrice(order.total)}</Text>
+                    <Text className="m-0 text-[18px] font-semibold">{formatPrice(order.total)}</Text>
                   </Column>
                 </Row>
               </Section>
-            </Container>
-  
-            {/* Footer */}
-            <Section className="bg-gray-50 p-6 mt-10">
-              <Text className="text-center text-gray-500 text-sm">
-                If you have any questions, reply to this email or contact our support team at support@medusajs.com.
-              </Text>
-              <Text className="text-center text-gray-500 text-sm">
-                Order Token: {order.id}
-              </Text>
-              <Text className="text-center text-gray-400 text-xs mt-4">
-                © {new Date().getFullYear()} Medusajs, Inc. All rights reserved.
-              </Text>
-            </Section>
-          </Body>
-        </Html>
-      </Tailwind >
-    )
-  }
-  
-  export const orderPlacedEmail = (props: OrderPlacedEmailProps) => (
-    <OrderPlacedEmailComponent {...props} />
-  )
 
-  const mockOrder = {
-    "order": {
-      "id": "order_01JSNXDH9BPJWWKVW03B9E9KW8",
-      "display_id": 1,
-      "email": "afsaf@gmail.com",
-      "currency_code": "eur",
-      "total": 20,
-      "subtotal": 20,
-      "discount_total": 0,
-      "shipping_total": 10,
-      "tax_total": 0,
-      "item_subtotal": 10,
-      "item_total": 10,
-      "item_tax_total": 0,
-      "customer_id": "cus_01JSNXD6VQC1YH56E4TGC81NWX",
-      "items": [
-        {
-          "id": "ordli_01JSNXDH9C47KZ43WQ3TBFXZA9",
-          "title": "L",
-          "subtitle": "Medusa Sweatshirt",
-          "thumbnail": "https://medusa-public-images.s3.eu-west-1.amazonaws.com/sweatshirt-vintage-front.png",
-          "variant_id": "variant_01JSNXAQCZ5X81A3NRSVFJ3ZHQ",
-          "product_id": "prod_01JSNXAQBQ6MFV5VHKN420NXQW",
-          "product_title": "Medusa Sweatshirt",
-          "product_description": "Reimagine the feeling of a classic sweatshirt. With our cotton sweatshirt, everyday essentials no longer have to be ordinary.",
-          "product_subtitle": null,
-          "product_type": null,
-          "product_type_id": null,
-          "product_collection": null,
-          "product_handle": "sweatshirt",
-          "variant_sku": "SWEATSHIRT-L",
-          "variant_barcode": null,
-          "variant_title": "L",
-          "variant_option_values": null,
-          "requires_shipping": true,
-          "is_giftcard": false,
-          "is_discountable": true,
-          "is_tax_inclusive": false,
-          "is_custom_price": false,
-          "metadata": {},
-          "raw_compare_at_unit_price": null,
-          "raw_unit_price": {
-            "value": "10",
-            "precision": 20,
-          },
-          "created_at": new Date(),
-          "updated_at": new Date(),
-          "deleted_at": null,
-          "tax_lines": [],
-          "adjustments": [],
-          "compare_at_unit_price": null,
-          "unit_price": 10,
-          "quantity": 1,
-          "raw_quantity": {
-            "value": "1",
-            "precision": 20,
-          },
-          "detail": {
-            "id": "orditem_01JSNXDH9DK1XMESEZPADYFWKY",
-            "version": 1,
-            "metadata": null,
-            "order_id": "order_01JSNXDH9BPJWWKVW03B9E9KW8",
-            "raw_unit_price": null,
-            "raw_compare_at_unit_price": null,
-            "raw_quantity": {
-              "value": "1",
-              "precision": 20,
-            },
-            "raw_fulfilled_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_delivered_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_shipped_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_return_requested_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_return_received_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_return_dismissed_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "raw_written_off_quantity": {
-              "value": "0",
-              "precision": 20,
-            },
-            "created_at": new Date(),
-            "updated_at": new Date(),
-            "deleted_at": null,
-            "item_id": "ordli_01JSNXDH9C47KZ43WQ3TBFXZA9",
-            "unit_price": null,
-            "compare_at_unit_price": null,
-            "quantity": 1,
-            "fulfilled_quantity": 0,
-            "delivered_quantity": 0,
-            "shipped_quantity": 0,
-            "return_requested_quantity": 0,
-            "return_received_quantity": 0,
-            "return_dismissed_quantity": 0,
-            "written_off_quantity": 0,
-          },
-          "subtotal": 10,
-          "total": 10,
-          "original_total": 10,
-          "discount_total": 0,
-          "discount_subtotal": 0,
-          "discount_tax_total": 0,
-          "tax_total": 0,
-          "original_tax_total": 0,
-          "refundable_total_per_unit": 10,
-          "refundable_total": 10,
-          "fulfilled_total": 0,
-          "shipped_total": 0,
-          "return_requested_total": 0,
-          "return_received_total": 0,
-          "return_dismissed_total": 0,
-          "write_off_total": 0,
-          "raw_subtotal": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_total": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_original_total": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_discount_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_discount_subtotal": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_discount_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_original_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_refundable_total_per_unit": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_refundable_total": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_fulfilled_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_shipped_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_return_requested_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_return_received_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_return_dismissed_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_write_off_total": {
-            "value": "0",
-            "precision": 20,
-          },
-        },
-      ],
-      "shipping_address": {
-        "id": "caaddr_01JSNXD6W0TGPH2JQD18K97B25",
-        "customer_id": null,
-        "company": "",
-        "first_name": "safasf",
-        "last_name": "asfaf",
-        "address_1": "asfasf",
-        "address_2": "",
-        "city": "asfasf",
-        "country_code": "dk",
-        "province": "",
-        "postal_code": "asfasf",
-        "phone": "",
-        "metadata": null,
-        "created_at": "2025-04-25T07:25:48.801Z",
-        "updated_at": "2025-04-25T07:25:48.801Z",
-        "deleted_at": null,
-      },
-      "billing_address": {
-        "id": "caaddr_01JSNXD6W0V7RNZH63CPG26K5W",
-        "customer_id": null,
-        "company": "",
-        "first_name": "safasf",
-        "last_name": "asfaf",
-        "address_1": "asfasf",
-        "address_2": "",
-        "city": "asfasf",
-        "country_code": "dk",
-        "province": "",
-        "postal_code": "asfasf",
-        "phone": "",
-        "metadata": null,
-        "created_at": "2025-04-25T07:25:48.801Z",
-        "updated_at": "2025-04-25T07:25:48.801Z",
-        "deleted_at": null,
-      },
-      "shipping_methods": [
-        {
-          "id": "ordsm_01JSNXDH9B9DDRQXJT5J5AE5V1",
-          "name": "Standard Shipping",
-          "description": null,
-          "is_tax_inclusive": false,
-          "is_custom_amount": false,
-          "shipping_option_id": "so_01JSNXAQA64APG6BNHGCMCTN6V",
-          "data": {},
-          "metadata": null,
-          "raw_amount": {
-            "value": "10",
-            "precision": 20,
-          },
-          "created_at": new Date(),
-          "updated_at": new Date(),
-          "deleted_at": null,
-          "tax_lines": [],
-          "adjustments": [],
-          "amount": 10,
-          "order_id": "order_01JSNXDH9BPJWWKVW03B9E9KW8",
-          "detail": {
-            "id": "ordspmv_01JSNXDH9B5RAF4FH3M1HH3TEA",
-            "version": 1,
-            "order_id": "order_01JSNXDH9BPJWWKVW03B9E9KW8",
-            "return_id": null,
-            "exchange_id": null,
-            "claim_id": null,
-            "created_at": new Date(),
-            "updated_at": new Date(),
-            "deleted_at": null,
-            "shipping_method_id": "ordsm_01JSNXDH9B9DDRQXJT5J5AE5V1",
-          },
-          "subtotal": 10,
-          "total": 10,
-          "original_total": 10,
-          "discount_total": 0,
-          "discount_subtotal": 0,
-          "discount_tax_total": 0,
-          "tax_total": 0,
-          "original_tax_total": 0,
-          "raw_subtotal": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_total": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_original_total": {
-            "value": "10",
-            "precision": 20,
-          },
-          "raw_discount_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_discount_subtotal": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_discount_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-          "raw_original_tax_total": {
-            "value": "0",
-            "precision": 20,
-          },
-        },
-      ],
-      "customer": {
-        "id": "cus_01JSNXD6VQC1YH56E4TGC81NWX",
-        "company_name": null,
-        "first_name": null,
-        "last_name": null,
-        "email": "afsaf@gmail.com",
-        "phone": null,
-        "has_account": false,
-        "metadata": null,
-        "created_by": null,
-        "created_at": "2025-04-25T07:25:48.791Z",
-        "updated_at": "2025-04-25T07:25:48.791Z",
-        "deleted_at": null,
-      },
+              <Section className="mt-8 rounded-[22px] bg-[#171717] px-6 py-6 text-white">
+                <Heading className="m-0 text-[22px] font-semibold text-white">
+                  Need anything before delivery?
+                </Heading>
+                <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#d4d4d8]">
+                  For product questions, address changes, or order updates, reply to this email
+                  or contact us directly.
+                </Text>
+                <Text className="m-0 mt-5 text-[14px] leading-[24px] text-white">{supportEmail}</Text>
+                <Text className="m-0 text-[14px] leading-[24px] text-white">+370 600 00000</Text>
+              </Section>
+
+              {shippingAddress ? (
+                <Section className="mt-8">
+                  <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#71717a]">
+                    Shipping address
+                  </Text>
+                  <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#171717]">
+                    {shippingAddress}
+                  </Text>
+                </Section>
+              ) : null}
+
+              <Section className="mt-8 border-t border-[#ece7de] pt-6">
+                <Text className="m-0 text-[13px] leading-[22px] text-[#71717a]">Order token: {order.id}</Text>
+                <Text className="m-0 mt-2 text-[13px] leading-[22px] text-[#71717a]">
+                  Medusa Commerce, curated essentials with a calmer premium shopping experience.
+                </Text>
+                <Text className="m-0 mt-2 text-[12px] leading-[20px] text-[#a1a1aa]">
+                  © {new Date().getFullYear()} Medusa Commerce. All rights reserved.
+                </Text>
+              </Section>
+            </Container>
+          </Container>
+        </Body>
+      </Html>
+    </Tailwind>
+  )
+}
+
+export const orderPlacedEmail = (props: OrderPlacedEmailProps) => (
+  <OrderPlacedEmailComponent {...props} />
+)
+
+const mockOrder: OrderPlacedEmailProps = {
+  order: {
+    id: "order_01JSNXDH9BPJWWKVW03B9E9KW8",
+    display_id: 1042,
+    email: "customer@example.com",
+    currency_code: "EUR",
+    total: 387.2,
+    item_total: 352,
+    tax_total: 35.2,
+    shipping_address: {
+      first_name: "Alex",
+      address_1: "Gedimino pr",
+      postal_code: "01103",
+      city: "Vilnius",
+      country_code: "lt",
     },
-  }
-  // @ts-ignore
-  export default () => <OrderPlacedEmailComponent {...mockOrder} />
+    items: [
+      {
+        id: "item_1",
+        product_title: "Linen Pants",
+        variant_title: "L",
+        quantity: 1,
+        total: 352,
+        thumbnail: `${storeUrl}/images/hero-main.jpg`,
+      },
+    ],
+    shipping_methods: [
+      {
+        id: "ship_1",
+        name: "Express delivery",
+        total: 0,
+      },
+    ],
+    customer: {
+      id: "cus_1",
+      first_name: "Alex",
+      email: "customer@example.com",
+    },
+  } as OrderDTO & { customer?: CustomerDTO },
+  email_banner: {
+    title: "Fresh arrivals with the same premium tone",
+    body: "Explore new curated picks, selective offers, and a calmer browsing rhythm across the store.",
+    url: `${storeUrl}/category/all-products`,
+  },
+}
+
+export default () => <OrderPlacedEmailComponent {...mockOrder} />

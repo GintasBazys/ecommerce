@@ -132,9 +132,9 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         }
         switch(template) {
           case Templates.ORDER_PLACED:
-                return "Order Confirmation"
+                return "Your Medusa Commerce order is confirmed"
           case Templates.PASSWORD_RESET:
-                return "Reset Your Password"
+                return "Reset your Medusa Commerce password"
           default:
             return "New Email"
         }

@@ -1,95 +1,127 @@
-import { 
-    Text, 
-    Container, 
-    Heading, 
-    Html, 
-    Section, 
-    Tailwind, 
-    Head, 
-    Preview, 
-    Body, 
-    Link,
-    Button, 
-  } from "@react-email/components"
-  
-  type PasswordResetEmailProps = {
-    reset_url: string
-    email?: string
-  }
-  
-  function PasswordResetEmailComponent({ reset_url, email }: PasswordResetEmailProps) {
-    return (
-      <Html>
-        <Head />
-        <Preview>Reset your password</Preview>
-        <Tailwind>
-          <Body className="bg-white my-auto mx-auto font-sans px-2">
-            <Container className="border border-solid border-[#eaeaea] rounded my-[40px] mx-auto p-[20px] max-w-[465px]">
-              <Section className="mt-[32px]">
-                <Heading className="text-black text-[24px] font-normal text-center p-0 my-[30px] mx-0">
-                  Reset Your Password
-                </Heading>
-              </Section>
-  
-              <Section className="my-[32px]">
-                <Text className="text-black text-[14px] leading-[24px]">
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Html,
+  Img,
+  Link,
+  Preview,
+  Section,
+  Tailwind,
+  Text,
+} from "@react-email/components"
+
+type PasswordResetEmailProps = {
+  reset_url: string
+  email?: string
+}
+
+const storeUrl = "https://medusa-commerce.de"
+
+function PasswordResetEmailComponent({ reset_url, email }: PasswordResetEmailProps) {
+  return (
+    <Html>
+      <Head />
+      <Preview>Reset your Medusa Commerce password</Preview>
+      <Tailwind>
+        <Body className="mx-auto my-0 bg-[#f5f1eb] px-4 py-8 font-sans">
+          <Container className="mx-auto my-0 max-w-[560px] overflow-hidden rounded-[28px] bg-white">
+            <Section className="bg-[#171717] px-8 py-7 text-white">
+              <Img
+                src={`${storeUrl}/images/logo.svg`}
+                alt="Medusa Commerce"
+                width="144"
+                height="32"
+              />
+              <Text className="m-0 mt-8 text-[11px] uppercase tracking-[0.24em] text-[#d6c4aa]">
+                Account security
+              </Text>
+              <Heading className="m-0 mt-3 text-[34px] font-semibold leading-[1.15] text-white">
+                Reset your password
+              </Heading>
+              <Text className="m-0 mt-4 text-[16px] leading-[28px] text-[#d4d4d8]">
+                Keep your account secure and get back to shopping with the same calm,
+                polished experience as the storefront.
+              </Text>
+            </Section>
+
+            <Container className="px-8 py-8">
+              <Section>
+                <Text className="m-0 text-[15px] leading-[28px] text-[#171717]">
                   Hello{email ? ` ${email}` : ""},
                 </Text>
-                <Text className="text-black text-[14px] leading-[24px]">
-                  We received a request to reset your password. Click the button below to create a new password for your account.
+                <Text className="m-0 mt-4 text-[15px] leading-[28px] text-[#52525b]">
+                  We received a request to reset your password. Use the secure link below to
+                  choose a new one.
                 </Text>
               </Section>
-  
-              <Section className="text-center mt-[32px] mb-[32px]">
+
+              <Section className="mt-8 rounded-[22px] bg-[#faf8f4] px-6 py-6 text-center">
                 <Button
-                  className="bg-[#000000] rounded text-white text-[12px] font-semibold no-underline text-center px-5 py-3"
+                  className="rounded-[999px] bg-[#171717] px-6 py-4 text-[14px] font-semibold text-white no-underline"
                   href={reset_url}
                 >
-                  Reset Password
+                  Create new password
                 </Button>
+                <Text className="m-0 mt-4 text-[13px] leading-[22px] text-[#71717a]">
+                  This secure link will expire soon for safety.
+                </Text>
               </Section>
-  
-              <Section className="my-[32px]">
-                <Text className="text-black text-[14px] leading-[24px]">
-                  Or copy and paste this URL into your browser:
+
+              <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
+                <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#71717a]">
+                  Manual reset link
+                </Text>
+                <Text className="m-0 mt-3 text-[14px] leading-[24px] text-[#52525b]">
+                  If the button does not open correctly, copy and paste this URL into your
+                  browser:
                 </Text>
                 <Link
                   href={reset_url}
-                  className="text-blue-600 no-underline text-[14px] leading-[24px] break-all"
+                  className="mt-3 block break-all text-[14px] leading-[24px] text-[#171717] underline"
                 >
                   {reset_url}
                 </Link>
               </Section>
-  
-              <Section className="my-[32px]">
-                <Text className="text-[#666666] text-[12px] leading-[24px]">
-                  This password reset link will expire soon for security reasons.
-                </Text>
-                <Text className="text-[#666666] text-[12px] leading-[24px] mt-2">
-                  If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.
+
+              <Section className="mt-8">
+                <Text className="m-0 text-[14px] leading-[24px] text-[#71717a]">
+                  If you did not request a password reset, you can safely ignore this email and
+                  your password will remain unchanged.
                 </Text>
               </Section>
-  
-              <Section className="mt-[32px] pt-[20px] border-t border-solid border-[#eaeaea]">
-                <Text className="text-[#666666] text-[12px] leading-[24px]">
-                  For security reasons, never share this reset link with anyone. If you're having trouble with the button above, copy and paste the URL into your web browser.
+
+              <Section className="mt-8 rounded-[22px] bg-[#171717] px-6 py-6">
+                <Text className="m-0 text-[11px] uppercase tracking-[0.18em] text-[#d6c4aa]">
+                  Need support?
+                </Text>
+                <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#d4d4d8]">
+                  For account access help, reply to this email or contact admin@medusa-commerce.de.
+                </Text>
+              </Section>
+
+              <Section className="mt-8 border-t border-[#ece7de] pt-6">
+                <Text className="m-0 text-[12px] leading-[20px] text-[#a1a1aa]">
+                  © {new Date().getFullYear()} Medusa Commerce. All rights reserved.
                 </Text>
               </Section>
             </Container>
-          </Body>
-        </Tailwind>
-      </Html>
-    )
-  }
-  
-  export const passwordResetEmail = (props: PasswordResetEmailProps) => (
-    <PasswordResetEmailComponent {...props} />
+          </Container>
+        </Body>
+      </Tailwind>
+    </Html>
   )
-  
-  // Mock data for preview/development
-  const mockPasswordReset: PasswordResetEmailProps = {
-    reset_url: "https://your-app.com/reset-password?token=sample-reset-token-123",
-    email: "user@example.com",
-  }
-  
-  export default () => <PasswordResetEmailComponent {...mockPasswordReset} />
+}
+
+export const passwordResetEmail = (props: PasswordResetEmailProps) => (
+  <PasswordResetEmailComponent {...props} />
+)
+
+const mockPasswordReset: PasswordResetEmailProps = {
+  reset_url: "https://medusa-commerce.de/reset-password?token=sample-reset-token-123",
+  email: "user@example.com",
+}
+
+export default () => <PasswordResetEmailComponent {...mockPasswordReset} />
