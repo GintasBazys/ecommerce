@@ -9,9 +9,15 @@ import {
   GetStoreReviewsSchema,
   PostStoreReviewSchema,
 } from "./store/reviews/route"
+import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/auth/:actor_type/:auth_provider/update",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAuthUpdateSchema)],
+    },
     {
       matcher: "/admin/reviews/status",
       methods: ["POST"],

@@ -1,8 +1,14 @@
-import {
+  import {
     SubscriberArgs,
     type SubscriberConfig,
   } from "@medusajs/medusa"
   import { Modules } from "@medusajs/framework/utils"
+  import type { ICacheService } from "@medusajs/framework/types"
+  import {
+    createPasswordResetTokenState,
+    getPasswordResetTokenCacheKey,
+    getRemainingPasswordResetTokenTtl,
+  } from "../lib/password-reset"
 
   const normalizeUrl = (value?: string) => value?.trim().replace(/^['\"]+|['\"]+$/g, "").replace(/\/$/, "") || ""
 
@@ -19,6 +25,7 @@ import {
     const notificationModuleService = container.resolve(
       Modules.NOTIFICATION
     )
+    const cacheService = container.resolve<ICacheService>(Modules.CACHE)
     const config = container.resolve("configModule")
     const adminConfig = config.admin || {}
   
@@ -37,6 +44,14 @@ import {
       urlPrefix = `${backendUrl}${adminPath}`
     }
   
+    const tokenState = createPasswordResetTokenState()
+
+    await cacheService.set(
+      getPasswordResetTokenCacheKey(token),
+      tokenState,
+      getRemainingPasswordResetTokenTtl(tokenState)
+    )
+
     await notificationModuleService.createNotifications({
       to: email,
       channel: "email",
