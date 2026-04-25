@@ -20,7 +20,7 @@ export const DELETE = async (
         res.status(400).json({
             type: "invalid_data",
             message: "Invalid request body",
-            errors: parsedBody.error.flatten(),
+            errors: z.treeifyError(parsedBody.error),
         });
         return;
     }

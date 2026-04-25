@@ -47,7 +47,7 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
     res.status(400).json({
       type: "invalid_data",
       message: "Invalid request body",
-      errors: parsedBody.error.flatten(),
+      errors: z.treeifyError(parsedBody.error),
     });
     return;
   }
