@@ -3,6 +3,10 @@ import {
     type SubscriberConfig,
   } from "@medusajs/medusa"
   import { Modules } from "@medusajs/framework/utils"
+
+  const normalizeUrl = (value?: string) => value?.trim().replace(/^['\"]+|['\"]+$/g, "").replace(/\/$/, "") || ""
+
+  const firstOrigin = (value?: string) => normalizeUrl(value?.split(",")[0])
   
   export default async function resetPasswordTokenHandler({
     event: { data: {
@@ -16,15 +20,20 @@ import {
       Modules.NOTIFICATION
     )
     const config = container.resolve("configModule")
+    const adminConfig = config.admin || {}
   
     let urlPrefix = ""
   
     if (actor_type === "customer") {
-      urlPrefix = process.env.STOREFRONT_URL || config.admin.storefrontUrl || "http://localhost:3000"
+      urlPrefix =
+        normalizeUrl(process.env.STOREFRONT_URL) ||
+        firstOrigin(process.env.STORE_CORS) ||
+        normalizeUrl(adminConfig.storefrontUrl) ||
+        "http://localhost:3000"
     } else {
-      const backendUrl = process.env.MEDUSA_BACKEND_URL ||
-        (config.admin.backendUrl !== "/" ? config.admin.backendUrl : "")
-      const adminPath = config.admin.path
+      const backendUrl = normalizeUrl(process.env.MEDUSA_BACKEND_URL) ||
+        (adminConfig.backendUrl !== "/" ? normalizeUrl(adminConfig.backendUrl) : "")
+      const adminPath = adminConfig.path || "/app"
       urlPrefix = `${backendUrl}${adminPath}`
     }
   
