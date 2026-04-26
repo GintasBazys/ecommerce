@@ -4,6 +4,11 @@ import {
   validateAndTransformQuery,
 } from "@medusajs/framework/http"
 
+import {
+  GetAdminAnnouncementMessagesSchema,
+  PostAdminCreateAnnouncementMessageSchema,
+} from "./admin/announcement-bar/messages/route"
+import { PostAdminUpdateAnnouncementMessageSchema } from "./admin/announcement-bar/messages/[id]/route"
 import { PostAdminUpdateReviewsStatusSchema } from "./admin/reviews/status/route"
 import {
   GetStoreReviewsSchema,
@@ -13,6 +18,27 @@ import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/announcement-bar/messages",
+      methods: ["GET"],
+      middlewares: [
+        validateAndTransformQuery(GetAdminAnnouncementMessagesSchema, {
+          defaults: ["id", "message", "link_url", "is_active", "starts_at", "ends_at", "sort_order", "created_at", "updated_at"],
+          isList: true,
+          defaultLimit: 50,
+        }),
+      ],
+    },
+    {
+      matcher: "/admin/announcement-bar/messages",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminCreateAnnouncementMessageSchema)],
+    },
+    {
+      matcher: "/admin/announcement-bar/messages/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminUpdateAnnouncementMessageSchema)],
+    },
     {
       matcher: "/auth/:actor_type/:auth_provider/update",
       methods: ["POST"],

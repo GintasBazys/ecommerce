@@ -13,6 +13,9 @@ services:
     restart: unless-stopped
     depends_on:
       - redis
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     ports:
       - "9000:9000"
       - "5173:5173"
