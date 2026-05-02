@@ -10,6 +10,11 @@ import {
 } from "./admin/announcement-bar/messages/route"
 import { PostAdminUpdateAnnouncementMessageSchema } from "./admin/announcement-bar/messages/[id]/route"
 import { PostAdminUpdateReviewsStatusSchema } from "./admin/reviews/status/route"
+import { CreateCategoryImagesSchema } from "./admin/categories/[category_id]/images/route"
+import {
+  DeleteCategoryImagesSchema,
+  UpdateCategoryImagesSchema,
+} from "./admin/categories/[category_id]/images/batch/route"
 import {
   GetStoreReviewsSchema,
   PostStoreReviewSchema,
@@ -48,6 +53,21 @@ export default defineMiddlewares({
       matcher: "/admin/reviews/status",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostAdminUpdateReviewsStatusSchema)],
+    },
+    {
+      matcher: "/admin/categories/:category_id/images",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(CreateCategoryImagesSchema)],
+    },
+    {
+      matcher: "/admin/categories/:category_id/images/batch",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(UpdateCategoryImagesSchema)],
+    },
+    {
+      matcher: "/admin/categories/:category_id/images/batch",
+      methods: ["DELETE"],
+      middlewares: [validateAndTransformBody(DeleteCategoryImagesSchema)],
     },
     {
       matcher: "/store/reviews",
