@@ -74,12 +74,15 @@ function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProp
             <Section className="bg-[#171717] px-8 py-7 text-white">
               <Row>
                 <Column align="left">
-                  <Img
-                    src={`${storeUrl}/images/logo.svg`}
-                    alt="Medusa Commerce"
-                    width="144"
-                    height="32"
-                  />
+                  <div style={{ display: "inline-block", backgroundColor: "#ffffff", borderRadius: "18px", padding: "16px 20px" }}>
+                    <Img
+                      className="block"
+                      src={`${storeUrl}/images/logo.svg`}
+                      alt="Medusa Commerce"
+                      width="144"
+                      height="32"
+                    />
+                  </div>
                 </Column>
                 <Column align="right">
                   <Text className="m-0 text-[12px] uppercase tracking-[0.24em] text-[#d6c4aa]">
