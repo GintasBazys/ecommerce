@@ -20,9 +20,15 @@ import {
   PostStoreReviewSchema,
 } from "./store/reviews/route"
 import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
+import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/invoice-config",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostInvoiceConfigSchema)],
+    },
     {
       matcher: "/admin/announcement-bar/messages",
       methods: ["GET"],

@@ -71,16 +71,32 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
           subject: this.getTemplateSubject(notification.template as Templates),
         }
     
+        const attachments = (notification as ProviderSendNotificationDTO & {
+          attachments?: Array<{
+            content?: Buffer | Uint8Array | number[] | string
+            filename?: string
+            content_type?: string
+            disposition?: string
+          }>
+        }).attachments?.map((attachment) => ({
+          filename: attachment.filename,
+          content: Array.isArray(attachment.content) ? Buffer.from(attachment.content) : attachment.content,
+          contentType: attachment.content_type,
+          disposition: attachment.disposition,
+        }))
+
         let emailOptions: CreateEmailOptions
         if (typeof template === "string") {
           emailOptions = {
             ...commonOptions,
             html: template,
+            attachments,
           }
         } else {
           emailOptions = {
             ...commonOptions,
             react: template(notification.data),
+            attachments,
           }
         }
     

@@ -1,8 +1,10 @@
-import { 
+  import { 
     createWorkflow, 
+    transform,
     WorkflowResponse,
   } from "@medusajs/framework/workflows-sdk"
   import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
+  import { generateInvoicePdfWorkflow } from "./generate-invoice-pdf"
   import { sendNotificationStep } from "./steps/send-notification"
   
   type WorkflowInput = {
@@ -39,14 +41,30 @@ import {
         },
       })
       
-      const notification = sendNotificationStep([{
-        to: orders[0].email!,
+      const { pdf_buffer } = generateInvoicePdfWorkflow.runAsStep({
+        input: {
+          order_id: id,
+        },
+      })
+
+      const notifications = transform({ orders, pdf_buffer }, (data) => [{
+        to: data.orders[0].email!,
         channel: "email",
         template: "order-placed",
         data: {
-          order: orders[0],
+          order: data.orders[0],
         },
+        attachments: [
+          {
+            filename: `invoice-${data.orders[0].id}.pdf`,
+            content: data.pdf_buffer,
+            content_type: "application/pdf",
+            disposition: "attachment",
+          },
+        ],
       }])
+
+      const notification = sendNotificationStep(notifications as any)
   
       return new WorkflowResponse(notification)
     }

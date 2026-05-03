@@ -199,6 +199,9 @@ module.exports = defineConfig({
             resolve: "./src/modules/blog",
         },
         {
+            resolve: "./src/modules/invoice-generator",
+        },
+        {
             resolve: "./src/modules/announcement-bar",
         },
         {
