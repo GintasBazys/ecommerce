@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
+import ImageExtension from "@tiptap/extension-image";
 import LinkExtension from "@tiptap/extension-link";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -19,10 +20,22 @@ type BlogPost = {
   status: "draft" | "published" | "archived";
   category_id?: string | null;
   published_at?: string | null;
+  images?: BlogPostImage[];
 };
 
 type UploadedThumbnail = {
   id: string;
+  url: string;
+};
+
+type UploadedInlineImage = {
+  id: string;
+  url: string;
+};
+
+type BlogPostImage = {
+  id?: string;
+  file_id: string;
   url: string;
 };
 
@@ -57,6 +70,49 @@ const getPlainTextFromHtml = (html: string) => {
   return html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim();
 };
 
+const BlogImageExtension = ImageExtension.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      "data-file-id": {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-file-id"),
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const fileId = attributes["data-file-id"];
+
+          if (!fileId || typeof fileId !== "string") {
+            return {};
+          }
+
+          return { "data-file-id": fileId };
+        },
+      },
+    };
+  },
+});
+
+const extractInlineImagesFromHtml = (html: string): BlogPostImage[] => {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+  const imageByFileId = new Map<string, BlogPostImage>();
+
+  doc.querySelectorAll("img[data-file-id]").forEach((image) => {
+    const fileId = image.getAttribute("data-file-id")?.trim();
+    const url = image.getAttribute("src")?.trim();
+
+    if (!fileId || !url) {
+      return;
+    }
+
+    imageByFileId.set(fileId, {
+      file_id: fileId,
+      url,
+    });
+  });
+
+  return Array.from(imageByFileId.values());
+};
+
 const BlogPostEditorPage = () => {
   const params = useParams();
   const navigate = useNavigate();
@@ -72,11 +128,62 @@ const BlogPostEditorPage = () => {
   const [thumbnailFileId, setThumbnailFileId] = useState("");
   const [pendingThumbnailFile, setPendingThumbnailFile] = useState<File | null>(null);
   const [pendingThumbnailPreviewUrl, setPendingThumbnailPreviewUrl] = useState("");
+  const [uploadedInlineImages, setUploadedInlineImages] = useState<UploadedInlineImage[]>([]);
+  const [selectedInlineImageFileId, setSelectedInlineImageFileId] = useState<string | null>(null);
   const [status, setStatus] = useState<"draft" | "published" | "archived">("draft");
   const [categoryId, setCategoryId] = useState("");
   const [publishedAt, setPublishedAt] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+
+  const uploadInlineImageMutation = useMutation<UploadedInlineImage, Error, File>({
+    mutationFn: async (file) => {
+      const response = await sdk.admin.upload.create({ files: [file] });
+      const uploadedFile = response.files?.[0];
+
+      if (!uploadedFile?.url || !uploadedFile?.id) {
+        throw new Error("Upload completed but no file URL was returned");
+      }
+
+      return {
+        id: uploadedFile.id,
+        url: uploadedFile.url,
+      };
+    },
+  });
+
+  const uploadAndInsertInlineImages = async (files: File[]) => {
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+
+    if (!imageFiles.length) {
+      return;
+    }
+
+    try {
+      for (const file of imageFiles) {
+        const uploadedImage = await uploadInlineImageMutation.mutateAsync(file);
+
+        setUploadedInlineImages((prev) => {
+          if (prev.some((image) => image.id === uploadedImage.id)) {
+            return prev;
+          }
+
+          return [...prev, uploadedImage];
+        });
+
+        (editorRef.current?.chain().focus() as { setImage: (attrs: Record<string, string>) => { run: () => void } } | undefined)?.setImage({
+          src: uploadedImage.url,
+          alt: file.name,
+          "data-file-id": uploadedImage.id,
+        }).run();
+      }
+
+      toast.success(imageFiles.length === 1 ? "Image pasted" : "Images pasted");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to upload pasted image"));
+    }
+  };
 
   const editor = useEditor({
     extensions: [
@@ -86,6 +193,9 @@ const BlogPostEditorPage = () => {
         },
       }),
       Underline,
+      BlogImageExtension.configure({
+        allowBase64: false,
+      }),
       LinkExtension.configure({
         openOnClick: false,
         autolink: true,
@@ -96,8 +206,42 @@ const BlogPostEditorPage = () => {
     editorProps: {
       attributes: {
         class:
-          "min-h-[240px] p-4 text-sm leading-6 text-ui-fg-base focus:outline-none [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:my-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:my-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:my-2 [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-ui-fg-interactive [&_a]:underline",
+          "min-h-[240px] p-4 text-sm leading-6 text-ui-fg-base focus:outline-none [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:my-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:my-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:my-2 [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img]:border-ui-border-base [&_a]:text-ui-fg-interactive [&_a]:underline",
       },
+      handlePaste: (_view, event) => {
+        const files = Array.from(event.clipboardData?.files || []).filter((file) => file.type.startsWith("image/"));
+
+        if (!files.length) {
+          return false;
+        }
+
+        event.preventDefault();
+        void uploadAndInsertInlineImages(files);
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const files = Array.from(event.dataTransfer?.files || []).filter((file) => file.type.startsWith("image/"));
+
+        if (!files.length) {
+          return false;
+        }
+
+        event.preventDefault();
+        void uploadAndInsertInlineImages(files);
+        return true;
+      },
+    },
+    onSelectionUpdate: ({ editor: currentEditor }) => {
+      const selection = currentEditor.state.selection as { node?: { type?: { name?: string }; attrs?: Record<string, unknown> } };
+      const node = selection.node;
+
+      if (node?.type?.name !== "image") {
+        setSelectedInlineImageFileId(null);
+        return;
+      }
+
+      const fileId = node.attrs?.["data-file-id"];
+      setSelectedInlineImageFileId(typeof fileId === "string" ? fileId : null);
     },
     onUpdate: ({ editor: currentEditor }) => {
       const nextHtml = currentEditor.getHTML();
@@ -114,6 +258,10 @@ const BlogPostEditorPage = () => {
       }
     },
   });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   const { data: postData, isLoading: isLoadingPost } = useQuery<{ post: BlogPost }>({
     queryKey: ["blog-post", params.id],
@@ -294,6 +442,17 @@ const BlogPostEditorPage = () => {
     editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   };
 
+  const handleRemoveSelectedInlineImage = () => {
+    if (!editor || !selectedInlineImageFileId) {
+      toast.error("Select an image in the body first");
+      return;
+    }
+
+    editor.chain().focus().deleteSelection().run();
+    setSelectedInlineImageFileId(null);
+    toast.success("Image removed. Save the post to delete it from storage.");
+  };
+
   const saveMutation = useMutation<{ post: BlogPost }, Error, void>({
     mutationFn: async () => {
       let nextThumbnail = thumbnail.trim() ? thumbnail.trim() : null;
@@ -305,6 +464,12 @@ const BlogPostEditorPage = () => {
         nextThumbnailFileId = uploadedThumbnail.id;
       }
 
+      const inlineImages = extractInlineImagesFromHtml(contentHtml);
+      const inlineImageFileIds = new Set(inlineImages.map((image) => image.file_id));
+      const deletedInlineImageFileIds = uploadedInlineImages
+        .filter((image) => !inlineImageFileIds.has(image.id))
+        .map((image) => image.id);
+
       const body = {
         title: title.trim(),
         slug: slug.trim(),
@@ -312,6 +477,8 @@ const BlogPostEditorPage = () => {
         content_html: contentHtml,
         thumbnail: nextThumbnail,
         thumbnail_file_id: nextThumbnailFileId,
+        images: inlineImages,
+        deleted_inline_image_file_ids: deletedInlineImageFileIds,
         status,
         category_id: categoryId || null,
         published_at: publishedAt ? new Date(publishedAt).toISOString() : null,
@@ -336,6 +503,7 @@ const BlogPostEditorPage = () => {
 
       setPendingThumbnailFile(null);
       setPendingThumbnailPreviewUrl("");
+      setUploadedInlineImages([]);
       setThumbnail(response.post.thumbnail || "");
       setThumbnailFileId(response.post.thumbnail_file_id || "");
 
@@ -374,7 +542,7 @@ const BlogPostEditorPage = () => {
             size="small"
             onClick={handleSave}
             isLoading={saveMutation.isPending}
-            disabled={saveMutation.isPending || uploadThumbnailMutation.isPending}
+            disabled={saveMutation.isPending || uploadThumbnailMutation.isPending || uploadInlineImageMutation.isPending}
           >
             Save
           </Button>
@@ -572,9 +740,23 @@ const BlogPostEditorPage = () => {
               >
                 Link
               </button>
+              <button
+                type="button"
+                className="bg-ui-bg-base border-ui-border-base disabled:text-ui-fg-disabled rounded-md border px-2 py-1 text-xs"
+                onClick={handleRemoveSelectedInlineImage}
+                disabled={!selectedInlineImageFileId}
+              >
+                Remove image
+              </button>
+              {uploadInlineImageMutation.isPending ? (
+                <Text size="small" className="text-ui-fg-subtle">Uploading image...</Text>
+              ) : null}
             </div>
             <EditorContent editor={editor} />
           </div>
+          <Text size="small" className="text-ui-fg-subtle">
+            Paste or drop images into the body. Removed saved images are deleted from storage only after saving.
+          </Text>
           {fieldErrors.contentHtml ? <Text size="small" className="text-ui-fg-error">{fieldErrors.contentHtml}</Text> : null}
         </div>
       </div>

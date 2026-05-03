@@ -6,6 +6,22 @@ import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogPostWorkflow } from "../../../../workflows/create-blog-post";
 
+const sanitizeBlogContent = (content: string) => {
+  return sanitizeHtml(content, {
+    allowedTags: [...sanitizeHtml.defaults.allowedTags, "img"],
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ["src", "alt", "title", "width", "height", "data-file-id"],
+    },
+    allowedSchemes: ["http", "https"],
+  });
+};
+
+const BlogPostImageSchema = z.object({
+  file_id: z.string().min(1),
+  url: z.string().min(1),
+});
+
 export const GetAdminBlogPostsSchema = createFindParams().merge(
   z.object({
     q: z.string().optional(),
@@ -21,6 +37,8 @@ export const PostAdminCreateBlogPostSchema = z.object({
   content_html: z.string().min(1),
   thumbnail: z.string().nullable().optional(),
   thumbnail_file_id: z.string().nullable().optional(),
+  images: z.array(BlogPostImageSchema).optional(),
+  deleted_inline_image_file_ids: z.array(z.string().min(1)).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
   published_at: z.preprocess(
     (val) => {
@@ -90,7 +108,7 @@ export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res:
   }
 
   const body = parsedBody.data;
-  const sanitizedContent = sanitizeHtml(body.content_html);
+  const sanitizedContent = sanitizeBlogContent(body.content_html);
 
   const { result } = await createBlogPostWorkflow(req.scope).run({
     input: {
@@ -100,6 +118,8 @@ export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res:
       content_html: sanitizedContent,
       thumbnail: body.thumbnail,
       thumbnail_file_id: body.thumbnail_file_id,
+      images: body.images,
+      deleted_inline_image_file_ids: body.deleted_inline_image_file_ids,
       status: body.status,
       published_at: body.published_at,
       category_id: body.category_id,

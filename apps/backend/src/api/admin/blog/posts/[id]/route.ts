@@ -6,6 +6,22 @@ import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogPostWorkflow } from "../../../../../workflows/delete-blog-post";
 import { updateBlogPostWorkflow } from "../../../../../workflows/update-blog-post";
 
+const sanitizeBlogContent = (content: string) => {
+  return sanitizeHtml(content, {
+    allowedTags: [...sanitizeHtml.defaults.allowedTags, "img"],
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ["src", "alt", "title", "width", "height", "data-file-id"],
+    },
+    allowedSchemes: ["http", "https"],
+  });
+};
+
+const BlogPostImageSchema = z.object({
+  file_id: z.string().min(1),
+  url: z.string().min(1),
+});
+
 export const PostAdminUpdateBlogPostSchema = z.object({
   title: z.string().min(1).optional(),
   slug: z.string().min(1).optional(),
@@ -13,6 +29,8 @@ export const PostAdminUpdateBlogPostSchema = z.object({
   content_html: z.string().min(1).optional(),
   thumbnail: z.string().nullable().optional(),
   thumbnail_file_id: z.string().nullable().optional(),
+  images: z.array(BlogPostImageSchema).optional(),
+  deleted_inline_image_file_ids: z.array(z.string().min(1)).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
   published_at: z.preprocess(
     (val) => {
@@ -36,8 +54,9 @@ type PostAdminUpdateBlogPostBody = z.infer<typeof PostAdminUpdateBlogPostSchema>
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const post = await blogService.retrieveBlogPost(req.params.id);
+  const images = await blogService.listBlogPostImages({ post_id: req.params.id });
 
-  res.status(200).json({ post });
+  res.status(200).json({ post: { ...post, images } });
 }
 
 export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res: MedusaResponse) {
@@ -53,8 +72,9 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
   }
 
   const body = parsedBody.data;
-  const sanitizedContent = body.content_html ? sanitizeHtml(body.content_html) : undefined;
+  const sanitizedContent = body.content_html ? sanitizeBlogContent(body.content_html) : undefined;
   const thumbnailFileIdProvided = Object.prototype.hasOwnProperty.call(body, "thumbnail_file_id");
+  const imagesProvided = Object.prototype.hasOwnProperty.call(body, "images");
 
   const { result } = await updateBlogPostWorkflow(req.scope).run({
     input: {
@@ -65,10 +85,13 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
       content_html: sanitizedContent,
       thumbnail: body.thumbnail,
       thumbnail_file_id: body.thumbnail_file_id,
+      images: body.images,
+      deleted_inline_image_file_ids: body.deleted_inline_image_file_ids,
       status: body.status,
       published_at: body.published_at,
       category_id: body.category_id,
       thumbnail_file_id_provided: thumbnailFileIdProvided,
+      images_provided: imagesProvided,
     },
   });
 

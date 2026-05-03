@@ -13,13 +13,19 @@ export type CreateBlogPostStepInput = {
   published_at?: Date | null;
   author_id?: string | null;
   category_id?: string | null;
+  images?: {
+    file_id: string;
+    url: string;
+  }[];
+  deleted_inline_image_file_ids?: string[];
 };
 
 export const createBlogPostStep = createStep(
   "create-blog-post",
   async (input: CreateBlogPostStepInput, { container }) => {
     const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
-    const post = await blogModuleService.createBlogPosts(input);
+    const { images: _images, deleted_inline_image_file_ids: _deletedInlineImageFileIds, ...postInput } = input;
+    const post = await blogModuleService.createBlogPosts(postInput);
     return new StepResponse(post, post.id);
   },
   async (postId, { container }) => {
