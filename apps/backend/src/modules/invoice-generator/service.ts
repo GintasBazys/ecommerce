@@ -8,6 +8,11 @@ type GeneratePdfInput = {
   order: OrderDTO & {
     payment_status?: string | null;
     fulfillment_status?: string | null;
+    payment_collections?: Array<{
+      payment_providers?: Array<{ id?: string | null }>;
+      payment_sessions?: Array<{ provider_id?: string | null }>;
+      payments?: Array<{ provider_id?: string | null }>;
+    }>;
   };
   items: OrderLineItemDTO[];
   invoice_id: string;
@@ -34,6 +39,7 @@ const muted = "#697386";
 const border = "#dfe3ea";
 const panel = "#f7f9fc";
 const panelStrong = "#f1f4f8";
+const invoiceTemplateVersion = "invoice-template-v3";
 
 function normalizeDate(value?: string | Date | null) {
   if (!value) {
@@ -53,6 +59,41 @@ function normalizeStatus(value?: string | null) {
   }
 
   return value.replace(/[_-]+/g, " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function normalizeProviderName(value?: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const parts = value
+    .replace(/^pp_/, "")
+    .split(/[_-]+/)
+    .filter((part, index, allParts) => part && part !== allParts[index - 1]);
+
+  return normalizeStatus(parts.join(" "));
+}
+
+function uniqueValues(values: Array<string | null | undefined>) {
+  return [...new Set(values.filter(Boolean))] as string[];
+}
+
+function paymentMethod(order: GeneratePdfInput["order"]) {
+  const methods = uniqueValues(
+    (order.payment_collections || []).flatMap((collection) => [
+      ...(collection.payments || []).map((payment) => normalizeProviderName(payment.provider_id)),
+      ...(collection.payment_sessions || []).map((session) => normalizeProviderName(session.provider_id)),
+      ...(collection.payment_providers || []).map((provider) => normalizeProviderName(provider.id)),
+    ])
+  );
+
+  return methods.length ? methods.join(", ") : "-";
+}
+
+function shippingOption(order: GeneratePdfInput["order"]) {
+  const methods = uniqueValues((order.shipping_methods || []).map((method) => method.name));
+
+  return methods.length ? methods.join(", ") : "-";
 }
 
 function compactLine(parts: Array<string | undefined | null>) {
@@ -76,6 +117,10 @@ function addressLines(address: any, email?: string | null) {
   ].filter(Boolean);
 
   return lines.length ? lines : ["Not provided"];
+}
+
+function isCurrentInvoiceContent(content: any) {
+  return content?.info?.keywords === invoiceTemplateVersion;
 }
 
 class InvoiceGeneratorService extends MedusaService({
@@ -147,6 +192,11 @@ class InvoiceGeneratorService extends MedusaService({
     ]);
 
     return {
+      info: {
+        title: invoiceNumber,
+        subject: "Order invoice",
+        keywords: invoiceTemplateVersion,
+      },
       pageSize: "A4",
       pageMargins: [40, 42, 40, 48],
       defaultStyle: {
@@ -199,12 +249,12 @@ class InvoiceGeneratorService extends MedusaService({
             body: [
               [
                 { text: "Payment", style: "statLabel" },
-                { text: "Fulfillment", style: "statLabel" },
+                { text: "Shipping", style: "statLabel" },
                 { text: "Order date", style: "statLabel" },
               ],
               [
-                { text: normalizeStatus(input.order.payment_status), style: "statValue" },
-                { text: normalizeStatus(input.order.fulfillment_status), style: "statValue" },
+                { text: paymentMethod(input.order), style: "statValue" },
+                { text: shippingOption(input.order), style: "statValue" },
                 { text: normalizeDate(input.order.created_at), style: "statValue" },
               ],
             ],
@@ -285,8 +335,8 @@ class InvoiceGeneratorService extends MedusaService({
         muted: { fontSize: 9, color: muted },
         summaryLabel: { fontSize: 8, color: muted, bold: true, margin: [8, 5, 4, 5] },
         summaryValue: { fontSize: 9, color: ink, bold: true, alignment: "right", margin: [4, 5, 8, 5] },
-        statLabel: { fontSize: 8, color: muted, bold: true, alignment: "center", margin: [0, 8, 0, 2] },
-        statValue: { fontSize: 10, color: ink, bold: true, alignment: "center", margin: [0, 0, 0, 8] },
+        statLabel: { fontSize: 8, color: muted, bold: true, alignment: "center", margin: [0, 6, 0, 6] },
+        statValue: { fontSize: 10, color: ink, bold: true, alignment: "center", margin: [0, 5, 0, 5] },
         sectionEyebrow: { fontSize: 8, color: brand, bold: true, characterSpacing: 0.8, margin: [0, 0, 0, 8] },
         sectionTitle: { fontSize: 16, color: ink, bold: true },
         addressLine: { fontSize: 9, color: muted, lineHeight: 1.3, margin: [0, 0, 0, 2] },
@@ -336,9 +386,11 @@ class InvoiceGeneratorService extends MedusaService({
 
   async generatePdf(input: GeneratePdfInput) {
     const invoice = await this.retrieveInvoice(input.invoice_id);
-    const content = invoice.pdf_content || (await this.createInvoiceContent(input, invoice));
+    const content = (isCurrentInvoiceContent(invoice.pdf_content)
+      ? invoice.pdf_content
+      : await this.createInvoiceContent(input, invoice)) as Record<string, unknown>;
 
-    if (!invoice.pdf_content) {
+    if (!isCurrentInvoiceContent(invoice.pdf_content)) {
       await this.updateInvoices({
         id: invoice.id,
         pdf_content: content,

@@ -1,5 +1,5 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
-import { useQueryGraphStep } from "@medusajs/medusa/core-flows";
+import { getOrderDetailWorkflow } from "@medusajs/medusa/core-flows";
 import { generateInvoicePdfStep, GenerateInvoicePdfStepInput } from "./steps/generate-invoice-pdf";
 import { getOrderInvoiceStep } from "./steps/get-order-invoice";
 
@@ -8,41 +8,41 @@ type WorkflowInput = {
 };
 
 export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf", function (input: WorkflowInput) {
-  const { data: orders } = useQueryGraphStep({
-    entity: "order",
-    fields: [
-      "id",
-      "display_id",
-      "created_at",
-      "email",
-      "currency_code",
-      "total",
-      "subtotal",
-      "shipping_total",
-      "tax_total",
-      "discount_total",
-      "payment_status",
-      "fulfillment_status",
-      "items.*",
-      "shipping_address.*",
-      "billing_address.*",
-      "shipping_methods.*",
-    ],
-    filters: {
-      id: input.order_id,
+  const order = getOrderDetailWorkflow.runAsStep({
+    input: {
+      order_id: input.order_id,
+      fields: [
+        "id",
+        "status",
+        "display_id",
+        "created_at",
+        "email",
+        "currency_code",
+        "total",
+        "subtotal",
+        "shipping_total",
+        "tax_total",
+        "discount_total",
+        "payment_status",
+        "fulfillment_status",
+        "payment_collections.*",
+        "payment_collections.payments.*",
+        "payment_collections.payment_sessions.*",
+        "items.*",
+        "shipping_address.*",
+        "billing_address.*",
+        "shipping_methods.*",
+      ],
     },
-    options: {
-      throwIfKeyNotFound: true,
-    },
-  }).config({ name: "query-order-for-invoice" });
+  });
 
   const invoice = getOrderInvoiceStep({
     order_id: input.order_id,
   });
 
-  const stepInput = transform({ orders, invoice }, (data) => ({
-    order: data.orders[0],
-    items: data.orders[0].items || [],
+  const stepInput = transform({ order, invoice }, (data) => ({
+    order: data.order,
+    items: data.order.items || [],
     invoice_id: data.invoice.id,
   }));
 
