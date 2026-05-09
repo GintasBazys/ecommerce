@@ -3,6 +3,7 @@
     transform,
     WorkflowResponse,
   } from "@medusajs/framework/workflows-sdk"
+  import { CreateNotificationDTO } from "@medusajs/framework/types"
   import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
   import { generateInvoicePdfWorkflow } from "./generate-invoice-pdf"
   import { sendNotificationStep } from "./steps/send-notification"
@@ -47,24 +48,27 @@
         },
       })
 
-      const notifications = transform({ orders, pdf_buffer }, (data) => [{
-        to: data.orders[0].email!,
-        channel: "email",
-        template: "order-placed",
-        data: {
-          order: data.orders[0],
-        },
-        attachments: [
-          {
-            filename: `invoice-${data.orders[0].id}.pdf`,
-            content: data.pdf_buffer,
-            content_type: "application/pdf",
-            disposition: "attachment",
+      const notifications = transform(
+        { orders, pdf_buffer },
+        (data): CreateNotificationDTO[] => [{
+          to: data.orders[0].email!,
+          channel: "email",
+          template: "order-placed",
+          data: {
+            order: data.orders[0],
           },
-        ],
-      }])
+          attachments: [
+            {
+              filename: `invoice-${data.orders[0].id}.pdf`,
+              content: Buffer.from(data.pdf_buffer).toString("base64"),
+              content_type: "application/pdf",
+              disposition: "attachment",
+            },
+          ],
+        }]
+      )
 
-      const notification = sendNotificationStep(notifications as any)
+      const notification = sendNotificationStep(notifications)
   
       return new WorkflowResponse(notification)
     }

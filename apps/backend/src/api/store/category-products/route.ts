@@ -1,4 +1,5 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaResponse } from "@medusajs/framework/http"
+import { HttpTypes } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
   getTotalVariantAvailability,
@@ -6,6 +7,7 @@ import {
   QueryContext,
 } from "@medusajs/framework/utils"
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
+import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 type CategoryProductsQuery = {
   region_id?: string
@@ -14,6 +16,21 @@ type CategoryProductsQuery = {
   province?: string
   limit?: string | number
   offset?: string | number
+}
+
+type CategoryProductReference = {
+  id?: unknown
+}
+
+type ProductVariant = {
+  id?: string
+  manage_inventory?: boolean
+  inventory_quantity?: number
+}
+
+type ProductWithVariants = {
+  id: string
+  variants?: ProductVariant[]
 }
 
 function parsePositiveInteger(value: string | number | undefined, fallback: number) {
@@ -27,7 +44,7 @@ function parsePositiveInteger(value: string | number | undefined, fallback: numb
 }
 
 export const GET = async (
-  req: MedusaRequest<CategoryProductsQuery>,
+  req: StoreRequestWithContext<unknown, CategoryProductsQuery>,
   res: MedusaResponse
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -56,11 +73,7 @@ export const GET = async (
     productIds = Array.from(
       new Set(
         (categories[0]?.products ?? [])
-          .map((product: unknown) =>
-            typeof product === "object" && product !== null && "id" in product
-              ? product.id
-              : null
-          )
+          .map((product: CategoryProductReference) => product.id)
           .filter((id): id is string => typeof id === "string")
       )
     )
@@ -90,7 +103,7 @@ export const GET = async (
   }
 
   if (region?.automatic_taxes && countryCode) {
-    ;(req as any).taxContext = {
+    req.taxContext = {
       taxLineContext: {
         address: {
           country_code: String(countryCode),
@@ -104,7 +117,7 @@ export const GET = async (
     }
   }
 
-  const { data: products, metadata } = await query.graph({
+  const { data: rawProducts, metadata } = await query.graph({
     entity: "product",
     fields: [
       "*",
@@ -124,13 +137,16 @@ export const GET = async (
     },
     pagination: { skip: offset, take: limit },
   })
+  const products = rawProducts as ProductWithVariants[]
 
-  const variants = products.flatMap((product: any) => product.variants ?? [])
-  const variantIds = variants.map((variant: any) => variant.id).filter(Boolean)
+  const variants = products.flatMap((product) => product.variants ?? [])
+  const variantIds = variants
+    .map((variant) => variant.id)
+    .filter((id): id is string => typeof id === "string")
 
   if (variantIds.length) {
     const publishableKeySalesChannelIds =
-      (req as any).publishable_key_context?.sales_channel_ids ?? []
+      req.publishable_key_context?.sales_channel_ids ?? []
 
     const salesChannelId =
       publishableKeySalesChannelIds.length === 1
@@ -138,16 +154,16 @@ export const GET = async (
         : undefined
 
     const availability = salesChannelId
-      ? await getVariantAvailability(query as any, {
+      ? await getVariantAvailability(query, {
           variant_ids: variantIds,
           sales_channel_id: salesChannelId,
         })
-      : await getTotalVariantAvailability(query as any, {
+      : await getTotalVariantAvailability(query, {
           variant_ids: variantIds,
         })
 
     for (const variant of variants) {
-      if (!variant?.manage_inventory) {
+      if (!variant.id || !variant.manage_inventory) {
         continue
       }
 
@@ -155,7 +171,7 @@ export const GET = async (
     }
   }
 
-  await wrapProductsWithTaxPrices(req as any, products as any)
+  await wrapProductsWithTaxPrices(req, products as unknown as HttpTypes.StoreProduct[])
 
   return res.json({
     products,

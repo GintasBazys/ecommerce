@@ -14,8 +14,30 @@ type GeneratePdfInput = {
       payments?: Array<{ provider_id?: string | null }>;
     }>;
   };
-  items: OrderLineItemDTO[];
+  items: Array<OrderLineItemDTO & {
+    product_title?: string | null;
+    variant_title?: string | null;
+  }>;
   invoice_id: string;
+};
+
+type AddressLike = {
+  first_name?: string | null;
+  last_name?: string | null;
+  company?: string | null;
+  address_1?: string | null;
+  address_2?: string | null;
+  city?: string | null;
+  province?: string | null;
+  postal_code?: string | null;
+  country_code?: string | null;
+  phone?: string | null;
+};
+
+type InvoiceContentLike = {
+  info?: {
+    keywords?: unknown;
+  };
 };
 
 const fonts = {
@@ -100,7 +122,7 @@ function compactLine(parts: Array<string | undefined | null>) {
   return parts.map((part) => part?.trim()).filter(Boolean).join(", ");
 }
 
-function addressLines(address: any, email?: string | null) {
+function addressLines(address?: AddressLike | null, email?: string | null) {
   if (!address) {
     return ["Not provided"];
   }
@@ -119,8 +141,13 @@ function addressLines(address: any, email?: string | null) {
   return lines.length ? lines : ["Not provided"];
 }
 
-function isCurrentInvoiceContent(content: any) {
-  return content?.info?.keywords === invoiceTemplateVersion;
+function isCurrentInvoiceContent(content: unknown): content is Record<string, unknown> {
+  if (!content || typeof content !== "object") {
+    return false;
+  }
+
+  const invoiceContent = content as InvoiceContentLike;
+  return invoiceContent.info?.keywords === invoiceTemplateVersion;
 }
 
 class InvoiceGeneratorService extends MedusaService({
@@ -179,7 +206,7 @@ class InvoiceGeneratorService extends MedusaService({
     const currency = input.order.currency_code;
     const items = input.items || [];
 
-    const itemRows = items.map((item: any) => [
+    const itemRows = items.map((item) => [
       {
         stack: [
           { text: item.product_title || item.title || "Order item", style: "tableTitle" },

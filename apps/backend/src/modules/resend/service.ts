@@ -115,7 +115,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
       }
     
 
-    static validateOptions(options: Record<any, any>) {
+    static validateOptions(options: Record<string, unknown>) {
         if (!options.api_key) {
           throw new MedusaError(
             MedusaError.Types.INVALID_DATA,
