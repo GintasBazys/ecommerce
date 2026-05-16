@@ -205,6 +205,9 @@ module.exports = defineConfig({
             resolve: "./src/modules/announcement-bar",
         },
         {
+            resolve: "./src/modules/wishlist",
+        },
+        {
             resolve: "@medusajs/medusa/analytics",
             options: {
                 providers: [

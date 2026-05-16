@@ -1,4 +1,5 @@
 import {
+  authenticate,
   defineMiddlewares,
   validateAndTransformBody,
   validateAndTransformQuery,
@@ -21,6 +22,7 @@ import {
 } from "./store/reviews/route"
 import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
+import { PostStoreWishlistSchema } from "./store/wishlists/route"
 
 export default defineMiddlewares({
   routes: [
@@ -121,6 +123,24 @@ export default defineMiddlewares({
       matcher: "/store/reviews",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostStoreReviewSchema)],
+    },
+    {
+      matcher: "/store/wishlists",
+      methods: ["GET"],
+      middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      matcher: "/store/wishlists",
+      methods: ["POST"],
+      middlewares: [
+        authenticate("customer", ["session", "bearer"]),
+        validateAndTransformBody(PostStoreWishlistSchema),
+      ],
+    },
+    {
+      matcher: "/store/wishlists/:id",
+      methods: ["DELETE"],
+      middlewares: [authenticate("customer", ["session", "bearer"])],
     },
   ],
 })
