@@ -2,7 +2,7 @@
     SubscriberArgs,
     type SubscriberConfig,
   } from "@medusajs/medusa"
-  import { Modules } from "@medusajs/framework/utils"
+  import { Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils"
   import type { ICacheService } from "@medusajs/framework/types"
   import {
     createPasswordResetTokenState,
@@ -26,7 +26,7 @@
       Modules.NOTIFICATION
     )
     const cacheService = container.resolve<ICacheService>(Modules.CACHE)
-    const config = container.resolve("configModule")
+    const config = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE)
     const adminConfig = config.admin || {}
   
     let urlPrefix = ""

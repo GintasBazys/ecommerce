@@ -11,7 +11,7 @@ import {
   }[]
   
   export const updateReviewsStep = createStep(
-    "update-review-step",
+    "update-reviews",
     async (input: UpdateReviewsStepInput, { container }) => {
       const reviewModuleService: ProductReviewModuleService = container.resolve(
         PRODUCT_REVIEW_MODULE

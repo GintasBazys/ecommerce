@@ -132,9 +132,9 @@ export const GET = async (
     filters: {
       ...(productIds ? { id: productIds } : {}),
     },
-    context: {
+    context: QueryContext({
       variants: { calculated_price: QueryContext(pricingContext) },
-    },
+    }),
     pagination: { skip: offset, take: limit },
   })
   const products = rawProducts as ProductWithVariants[]

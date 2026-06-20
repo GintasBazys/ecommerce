@@ -35,6 +35,11 @@ export const POST = async (
   const { http } = req.scope.resolve(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig
   const authHeader = req.headers.authorization
   const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : ""
+
+  if (!http.jwtSecret) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "JWT secret is not configured")
+  }
+
   const authContext = getAuthContextFromJwtToken(
     authHeader,
     http.jwtSecret,
