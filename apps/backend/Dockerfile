@@ -1,9 +1,9 @@
 # Production Dockerfile for Medusa
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /server
 
-RUN npm install pnpm -g
+RUN npm install pnpm@10.33.0 -g
 
 COPY package.json pnpm-lock.yaml* ./
 
@@ -14,7 +14,7 @@ COPY . .
 ENV NODE_ENV=production
 ENV PORT=9000
 
-RUN pnpm build
+RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm build
 RUN mkdir -p public && cp -R .medusa/server/public/. public/
 
 EXPOSE 9000

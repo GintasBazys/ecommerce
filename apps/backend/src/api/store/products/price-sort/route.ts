@@ -84,13 +84,9 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const { data: rawProducts } = await query.graph({
     entity: "product",
     fields: [
-      "id",
-      "title",
-      "handle",
-      "created_at",
+      "*",
       "variants.id",
       "variants.calculated_price.calculated_amount",
-      "*",
     ],
     filters: {
       ...(productIds ? { id: productIds } : {}),

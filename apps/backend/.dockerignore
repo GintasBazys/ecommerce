@@ -1,4 +1,9 @@
 node_modules
+.medusa
+.cache
+public
+static
+uploads
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
