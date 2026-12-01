@@ -8,6 +8,11 @@ allowBuilds:
   '@sentry/cli': true
   protobufjs: true
   vue-demi: true
+overrides:
+  '@simple-git/argv-parser': ^3.0.0
+  '@nuxt/devtools': ^4.3.0
+  shell-quote: ^1.11.0
+  simple-git: ^4.1.0
 minimumReleaseAgeExclude:
   - '@posthog/core@1.35.3'
   - '@posthog/types@1.390.2'
