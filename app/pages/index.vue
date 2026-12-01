@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MainBanner from "~/components/islands/MainBanner.vue"
 import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 
 const route = useRoute()
@@ -38,7 +39,7 @@ useStructuredData(
 
 <template>
     <section>
-        <NuxtIsland name="MainBanner" />
+        <MainBanner />
         <NuxtIsland name="AboutCta" :props="{ linkShown: true, extraSpacerClass: 'pb-0' }" />
         <DeferredLatestProducts />
         <DeferredBestSellers />
