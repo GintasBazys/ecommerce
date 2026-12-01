@@ -1,7 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it } from 'vitest'
+
 import type { AddressErrors } from '~/types/checkout'
 import type { Address } from '~/types/interfaces'
-import { afterEach, describe, expect, it } from 'vitest'
 
 import CheckoutAddressStep from '~/components/Checkout/CheckoutAddressStep.vue'
 import { cleanupMountedWrappers, trackWrapper } from '~~/test/utils/dom'

@@ -1,3 +1,5 @@
+import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
+
 import type { CustomerDTO } from "@medusajs/types"
 
 import {
@@ -11,7 +13,6 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { verifyTurnstileToken } from "#server/utils/turnstile"
-import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 
 type LoginBody = {
     email?: string

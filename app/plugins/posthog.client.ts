@@ -1,5 +1,5 @@
-import { disablePostHogClient, initPostHogClient } from "~/utils/posthog-client"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
+import { disablePostHogClient, initPostHogClient } from "~/utils/posthog-client"
 
 export default defineNuxtPlugin(() => {
     const runtimeConfig = useRuntimeConfig()

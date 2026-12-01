@@ -1,8 +1,8 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { LocationQuery } from "vue-router"
-
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage } from "~/types/category-listing"
+
 import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 import { getCanonicalRouteParam, localizePath } from "~/utils/locale"
 

@@ -1,10 +1,10 @@
+import type { StoreBlogPostsResponse } from "#server/utils/blog"
 import type { HttpTypes, ProductCategoryDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
-import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import type { StoreBlogPostsResponse } from "#server/utils/blog"
-import { fetchAllStoreProducts } from "#server/utils/products"
 import { expandLocalizedPaths } from "#server/utils/locale"
+import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { fetchAllStoreProducts } from "#server/utils/products"
 
 type SitemapProduct = Pick<HttpTypes.StoreProduct, "handle" | "updated_at">
 type SitemapCategory = Pick<ProductCategoryDTO, "handle" | "updated_at">
@@ -82,9 +82,7 @@ export default defineSitemapEventHandler(async (event) => {
         }))
 
     const blogEntries: SitemapEntry[] = blogPosts
-        .filter((post): post is { slug: string; updated_at?: string | null; published_at?: string | null; created_at?: string | null } => {
-            return typeof post?.slug === "string" && post.slug.length > 0
-        })
+        .filter((post): post is { slug: string; updated_at?: string | null; published_at?: string | null; created_at?: string | null } => typeof post?.slug === "string" && post.slug.length > 0)
         .map((post) => ({
             loc: `/blog/${post.slug}`,
             lastmod: toLastmod(post.updated_at ?? post.published_at ?? post.created_at)

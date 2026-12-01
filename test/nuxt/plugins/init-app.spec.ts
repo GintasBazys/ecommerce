@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { useNuxtApp } from '#app'
 
+import { useNuxtApp } from '#app'
 import { hasReadyRegionalContext } from '~/plugins/init-app'
 import { useRegionStore } from '~/stores/region'
 import { REGION_ERROR_MESSAGE } from '~/utils/region'

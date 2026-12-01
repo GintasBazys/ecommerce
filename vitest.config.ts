@@ -18,7 +18,25 @@ const publicAssetStubPlugin = {
     },
 }
 
+const nuxtTestInternalsPlugin = {
+    name: 'test-nuxt-internals',
+    enforce: 'pre' as const,
+    resolveId(id: string) {
+        const aliases: Record<string, string> = {
+            '#app/components/utils': './test/mocks/nuxt-component-utils.ts',
+            '#app/components/injections': './test/mocks/nuxt-component-injections.ts',
+            '#app/components/route-provider': './test/mocks/nuxt-route-provider.ts',
+        }
+        const replacement = aliases[id]
+        return replacement ? fileURLToPath(new URL(replacement, import.meta.url)) : undefined
+    },
+}
+
 const nuxtTestAliases = [
+    {
+        find: /^~~\/(.*)$/,
+        replacement: fileURLToPath(new URL('./$1', import.meta.url)),
+    },
     {
         find: /^~\/(.*)$/,
         replacement: fileURLToPath(new URL('./app/$1', import.meta.url)),
@@ -63,9 +81,6 @@ const nuxtTestAliases = [
 
 export default defineConfig({
     plugins: [publicAssetStubPlugin],
-    resolve: {
-        alias: nuxtTestAliases,
-    },
     test: {
         clearMocks: true,
         restoreMocks: true,
@@ -86,10 +101,7 @@ export default defineConfig({
                 },
             },
             await defineVitestProject({
-                plugins: [publicAssetStubPlugin],
-                resolve: {
-                    alias: nuxtTestAliases,
-                },
+                plugins: [publicAssetStubPlugin, nuxtTestInternalsPlugin],
                 test: {
                     name: 'nuxt',
                     include: ['test/nuxt/**/*.{test,spec}.ts'],

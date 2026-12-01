@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, canonicalizePath, localizePath } from "~~/shared/route-slugs"
+
 export {
     DEFAULT_LOCALE,
     NON_DEFAULT_LOCALES,
@@ -14,8 +16,6 @@ export {
     type AppLocale,
     type RouteSlugKey
 } from "~~/shared/route-slugs"
-
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, canonicalizePath, localizePath } from "~~/shared/route-slugs"
 
 export const LOCALE_COOKIE_NAME = "locale"
 

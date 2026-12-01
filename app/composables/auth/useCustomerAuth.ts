@@ -124,7 +124,7 @@ export function useCustomerAuth() {
     async function startSocialLogin(provider: SocialProvider, callbackPath: string) {
         error.value = null
 
-        if (import.meta.server) return
+        if (import.meta.server) {return}
 
         try {
             const normalizedCallbackPath = callbackPath.startsWith("/") ? callbackPath : `/${callbackPath}`

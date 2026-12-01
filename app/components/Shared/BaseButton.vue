@@ -70,6 +70,6 @@ defineExpose({
 
 <template>
     <button ref="buttonRef" :type="type" :disabled="isDisabled" :aria-busy="loading || undefined" :class="buttonClasses" v-bind="buttonAttrs">
-        <slot></slot>
+        <slot />
     </button>
 </template>

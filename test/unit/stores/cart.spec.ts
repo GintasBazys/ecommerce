@@ -1,8 +1,9 @@
-import type { CartDTO as MedusaCart } from '@medusajs/types'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createSetupStore } from '../../utils/stores'
+
+import type { CartDTO as MedusaCart } from '@medusajs/types'
 
 type CartStore = ReturnType<typeof import('../../../app/stores/cart').useCartStore>
 

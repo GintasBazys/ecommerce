@@ -1,7 +1,8 @@
-import type { ComputedRef } from "vue"
 import type { Address } from "@/types/interfaces"
 import type { CustomerAddressDTO } from "@medusajs/types"
+import type { ComputedRef } from "vue"
 import type { AddressErrors, CheckoutCart, EditableAddressField } from "~/types/checkout"
+
 import { checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
 
 const addressFields = ["first_name", "last_name", "address_1", "city", "province", "postal_code", "country_code", "phone"] as const

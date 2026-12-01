@@ -1,5 +1,5 @@
-import { LIMIT } from "@/utils/consts"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { LIMIT } from "@/utils/consts"
 
 export default defineEventHandler(async (event) => {
     const accessToken = getCookie(event, "connect.sid")

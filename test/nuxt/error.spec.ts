@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import type { NuxtError } from 'nuxt/app'
 import { afterEach, describe, expect, it } from 'vitest'
+
+import type { NuxtError } from 'nuxt/app'
 
 import ErrorPage from '~/error.vue'
 import { useLocaleStore } from '~/stores/locale'

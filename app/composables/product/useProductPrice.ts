@@ -1,7 +1,8 @@
+import { computed } from "vue"
+
 import type { ProductVariantDTO } from "@medusajs/types"
 import type { Ref } from "vue"
 
-import { computed } from "vue"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
@@ -29,7 +30,7 @@ export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | n
 
     const amountToShow = computed<number | null>(() => {
         const price = selectedVariant.value?.calculated_price
-        if (!price) return null
+        if (!price) {return null}
 
         if (price.is_calculated_price_tax_inclusive) {
             return calculatedAmount.value

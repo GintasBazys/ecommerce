@@ -1,4 +1,3 @@
-import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import {
     createBlogCategoryMap,
     normalizeBlogCategory,
@@ -6,6 +5,7 @@ import {
     type StoreBlogCategoriesResponse,
     type StoreBlogPostsResponse
 } from "#server/utils/blog"
+import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 function parsePositiveInteger(value: unknown, fallbackValue: number) {
     const parsedValue = Number(value)

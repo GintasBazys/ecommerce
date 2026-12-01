@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import type { Ref } from 'vue'
 
 import { createSetupStore } from '../../utils/stores'
+
+import type { Ref } from 'vue'
+
 
 type ProductStore = ReturnType<typeof import('../../../app/stores/product').useProductStore>
 

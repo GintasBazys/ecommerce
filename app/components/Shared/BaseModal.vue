@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
                 </BaseButton>
 
                 <div :class="['min-h-0 flex-1 overflow-y-auto', contentClass]">
-                    <slot :close="close"></slot>
+                    <slot :close="close" />
                 </div>
             </section>
         </div>

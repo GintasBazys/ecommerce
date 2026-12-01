@@ -1,7 +1,7 @@
-import { LIMIT } from "@/utils/consts"
 
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
+import { LIMIT } from "@/utils/consts"
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)

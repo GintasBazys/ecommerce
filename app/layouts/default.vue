@@ -6,7 +6,7 @@ const { cart, openCartDrawer } = storeToRefs(useCartStore())
 <template>
     <main>
         <div>
-            <slot></slot>
+            <slot />
         </div>
         <NuxtIsland name="PoliciesBlock" />
         <LazyCartDrawer v-if="cart && openCartDrawer" />

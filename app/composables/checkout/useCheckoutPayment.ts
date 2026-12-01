@@ -1,9 +1,11 @@
 import { loadStripe } from "@stripe/stripe-js/pure"
-import type { ComputedRef, Ref, ShallowRef } from "vue"
+
 import type { ShippingOption } from "@/types/interfaces"
 import type { CartDTO } from "@medusajs/types"
 import type { Stripe, StripeElements, StripeLinkAuthenticationElement, StripePaymentElement } from "@stripe/stripe-js"
+import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentIntentPayload } from "~/types/checkout"
+
 import { formatPrice } from "@/utils/formatPrice"
 import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
 

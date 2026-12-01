@@ -1,4 +1,5 @@
 import type { H3Event } from "h3"
+
 import { getRequestMedusaLocale } from "#server/utils/locale"
 
 type ErrorPayload = {

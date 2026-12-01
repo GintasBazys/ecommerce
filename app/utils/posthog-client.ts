@@ -1,6 +1,6 @@
+import type { PostHog } from "posthog-js"
 import type { Router } from "vue-router"
 
-import type { PostHog } from "posthog-js"
 
 type PostHogConfig = {
     publicKey?: string

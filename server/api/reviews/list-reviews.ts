@@ -1,5 +1,5 @@
-import { LIMIT } from "@/utils/consts"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { LIMIT } from "@/utils/consts"
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)

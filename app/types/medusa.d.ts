@@ -1,5 +1,5 @@
-import type { StoreCartPromotion } from "@medusajs/types"
 import type { StoreFulfillmentStatus, StorePaymentStatus } from "@/enumerators/order"
+import type { StoreCartPromotion } from "@medusajs/types"
 
 declare module "@medusajs/types" {
     interface OrderDTO {

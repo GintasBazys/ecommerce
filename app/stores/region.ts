@@ -1,4 +1,5 @@
 import type { RegionCountryDTO, RegionDTO } from "@medusajs/types"
+
 import { REGION_ERROR_MESSAGE } from "~/utils/region"
 
 export type RegionStatus = "idle" | "loading" | "ready" | "error"
@@ -9,6 +10,15 @@ export type RegionFetchResult =
 
 type RegionsResponse = {
     regions?: unknown
+}
+
+const MAX_REGION_ID_LENGTH = 128
+
+function hasControlCharacters(value: string): boolean {
+    return [...value].some((character) => {
+        const code = character.charCodeAt(0)
+        return code <= 31 || code === 127
+    })
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -28,7 +38,15 @@ function getValidatedRegions(payload: unknown): RegionDTO[] {
         }
 
         const id = typeof regionValue.id === "string" ? regionValue.id.trim() : ""
-        if (!id || id.length > 255 || regionIds.has(id) || !Array.isArray(regionValue.countries)) {
+        if (
+            !id ||
+            id.length > MAX_REGION_ID_LENGTH ||
+            hasControlCharacters(id) ||
+            id.toLowerCase() === "null" ||
+            id.toLowerCase() === "undefined" ||
+            regionIds.has(id) ||
+            !Array.isArray(regionValue.countries)
+        ) {
             return []
         }
 

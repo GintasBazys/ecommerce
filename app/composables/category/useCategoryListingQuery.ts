@@ -1,6 +1,6 @@
 import type { LocationQuery, LocationQueryRaw, LocationQueryValue } from "vue-router"
-
 import type { CategoryListingFilterState } from "~/composables/category/useCategoryListingFilters"
+
 import { categorySortOptions } from "~/composables/category/useCategoryListingFilters"
 
 type UseCategoryListingQueryOptions = {

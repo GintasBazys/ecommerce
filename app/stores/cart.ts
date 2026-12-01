@@ -73,8 +73,7 @@ export const useCartStore = defineStore("cart", () => {
         },
         quantityToAdd = 1,
         updateItem = false
-    ): Promise<void> => {
-        return queueCartMutation(async () => {
+    ): Promise<void> => queueCartMutation(async () => {
             if (!cart.value || !cart.value.items) {
                 throw new Error("Cart is not ready yet. Please try again.")
             }
@@ -141,10 +140,9 @@ export const useCartStore = defineStore("cart", () => {
                 throw error
             }
         })
-    }
 
     const removeLineItem = (lineItemId: string): Promise<void> => {
-        if (!cart.value?.id) return Promise.resolve()
+        if (!cart.value?.id) {return Promise.resolve()}
 
         return queueCartMutation(async () => {
             try {

@@ -1,7 +1,7 @@
 import type { Ref } from "vue"
+import type { CategoryProductsResponse } from "~/types/category-listing"
 
 import { useSiteIdentity, type SchemaNode, createBreadcrumbSchema, useStructuredData } from "~/composables/shared/useStructuredData"
-import type { CategoryProductsResponse } from "~/types/category-listing"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
 import { createLocalizedAlternateLinks, localizePath, type HeadLink } from "~/utils/locale"
 

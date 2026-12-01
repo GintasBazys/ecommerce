@@ -1,4 +1,4 @@
-export type ShippingOption = {
+export type ShippingInfoOption = {
     title: string
     detail: string
 }

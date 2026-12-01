@@ -1,10 +1,11 @@
-import type { ProductVariantDTO } from '@medusajs/types'
-import type { Ref } from 'vue'
 
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 
 import { useProductPrice } from '../../../app/composables/product/useProductPrice'
+
+import type { ProductVariantDTO } from '@medusajs/types'
+import type { Ref } from 'vue'
 
 type TestCalculatedPrice = {
     calculated_amount: number

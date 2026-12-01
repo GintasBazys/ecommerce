@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clearNuxtState } from '#app'
 
+import { clearNuxtState } from '#app'
 import AppSnackbar from '~/components/Shared/AppSnackbar.vue'
 import { useSnackbar } from '~/composables/shared/useSnackbar'
 import { flushNuxtUpdates } from "~~/test/utils/async"

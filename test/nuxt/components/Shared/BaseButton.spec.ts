@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
-import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+
+import type { VueWrapper } from '@vue/test-utils'
 
 import BaseButton from '~/components/Shared/BaseButton.vue'
 

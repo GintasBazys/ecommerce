@@ -1,7 +1,7 @@
 {
     "name": "nuxt-app",
     "private": true,
-    "packageManager": "pnpm@11.22.0",
+    "packageManager": "pnpm@12.25.1",
     "engines": {
         "node": ">=26.0.0 <27"
     },

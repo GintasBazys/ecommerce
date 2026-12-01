@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { PolicyBlock, ShippingFaqItem, ShippingOption } from "~/types/content-pages"
+import type { PolicyBlock, ShippingFaqItem, ShippingInfoOption } from "~/types/content-pages"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
@@ -10,7 +10,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: l
 const contactPath = computed<string>(() => localizedPath("/contact"))
 const faqPath = computed<string>(() => localizedPath("/faq"))
 
-const shippingOptions: ShippingOption[] = [
+const shippingOptions: ShippingInfoOption[] = [
     {
         title: "Standard shipping",
         detail: "Delivery within 5-7 business days for most domestic orders."

@@ -1,9 +1,9 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { Ref } from "vue"
-
 import type { CategoryListingFilterState } from "~/composables/category/useCategoryListingFilters"
-import { createEmptyPriceRange } from "~/composables/category/useCategoryListingFilters"
 import type { CategoryPriceRange, CategoryProductsFacets, CategoryProductsResponse } from "~/types/category-listing"
+
+import { createEmptyPriceRange } from "~/composables/category/useCategoryListingFilters"
 import { getErrorMessages } from "~/utils/messages"
 
 export type CategoryListingFetchSource = "initial" | "sort" | "filters" | "pagination"
@@ -42,6 +42,7 @@ export function useCategoryProductsFetch({
     const filterLoading = ref<boolean>(false)
     const { status: regionStatus } = storeToRefs(useRegionStore())
     const { currentLocale } = storeToRefs(useLocaleStore())
+    let latestRequestId = 0
 
     const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
     const errorRef = computed<string | null>(() =>
@@ -52,6 +53,7 @@ export function useCategoryProductsFetch({
     )
 
     function resetProductState(): void {
+        latestRequestId++
         products.value = []
         totalCount.value = 0
     }
@@ -79,6 +81,7 @@ export function useCategoryProductsFetch({
             return
         }
 
+        const requestId = ++latestRequestId
         loadingRef.value = true
         requestErrorRef.value = null
         sortLoading.value = source === "sort"
@@ -88,6 +91,10 @@ export function useCategoryProductsFetch({
             const response = await $fetch<CategoryProductsResponse>("/api/products/category-products", {
                 query: buildProductQuery(page)
             })
+
+            if (requestId !== latestRequestId) {
+                return
+            }
 
             const newProducts = Array.isArray(response?.products) ? response.products : []
             const nextTotalPages = Math.max(1, Math.ceil(response.count / limit))
@@ -103,12 +110,16 @@ export function useCategoryProductsFetch({
             facets.value = response.facets
             priceRange.value = response.priceRange ?? createEmptyPriceRange()
         } catch (error) {
-            console.error("Error fetching category products", error)
-            requestErrorRef.value = "We could not load products right now. Please try again."
+            if (requestId === latestRequestId) {
+                console.error("Error fetching category products", error)
+                requestErrorRef.value = "We could not load products right now. Please try again."
+            }
         } finally {
-            loadingRef.value = false
-            sortLoading.value = false
-            filterLoading.value = false
+            if (requestId === latestRequestId) {
+                loadingRef.value = false
+                sortLoading.value = false
+                filterLoading.value = false
+            }
         }
     }
 

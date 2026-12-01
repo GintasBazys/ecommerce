@@ -1,4 +1,5 @@
 import type { LocationItem } from "~/types/navigation"
+
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, normalizeLocale, type AppLocale } from "~/utils/locale"
 
 export const useLocaleStore = defineStore("localeStore", () => {

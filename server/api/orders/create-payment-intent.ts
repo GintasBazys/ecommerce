@@ -1,6 +1,6 @@
-import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
 import { assertCartOwnership } from "#server/utils/cart"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
 
 type StripeSessionData = {
     client_secret?: string

@@ -1,9 +1,10 @@
-import type { RegionDTO } from '@medusajs/types'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
 import { createSetupStore } from '../../utils/stores'
+
+import type { RegionDTO } from '@medusajs/types'
 
 type RegionStore = ReturnType<typeof import('../../../app/stores/region').useRegionStore>
 
@@ -145,5 +146,22 @@ describe('useRegionStore', () => {
         expect(store.regions.value).toEqual([])
         expect(store.regionStoreId.value).toBeNull()
         expect(cookies.region_id.value).toBeNull()
+    })
+
+    it('rejects region identifiers that violate the server boundary contract', async () => {
+        requestFetch.mockResolvedValueOnce({
+            regions: [
+                region(`reg_${'x'.repeat(125)}`, ['lt']),
+                region('reg_\u0000eu', ['de']),
+                region('undefined', ['us']),
+                region('reg_eu', ['lt']),
+            ],
+        })
+        const store = await createRegionStore()
+
+        await expect(store.fetchRegion()).resolves.toEqual({ success: true })
+
+        expect(store.regions.value.map(({ id }) => id)).toEqual(['reg_eu'])
+        expect(store.regionStoreId.value).toBe('reg_eu')
     })
 })

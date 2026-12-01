@@ -1,8 +1,9 @@
-import type { ProductDTO } from '@medusajs/types'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createSetupStore } from '../../utils/stores'
+
+import type { ProductDTO } from '@medusajs/types'
 
 type WishlistStore = ReturnType<typeof import('../../../app/stores/wishlist').useWishlistStore>
 

@@ -1,13 +1,12 @@
 import type { HttpTypes } from "@medusajs/types"
 
+import { toUpstreamError } from "#server/utils/medusa-proxy"
 import {
     fetchAllStoreProducts,
-    fetchStoreProducts,
     getAggregatedProductPrice,
     getProductCurrencyCode,
     isProductInStock
 } from "#server/utils/products"
-import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
 
 const DEFAULT_ORDER = "-created_at"
@@ -206,26 +205,6 @@ function compareProducts(leftProduct: ProductWithRelations, rightProduct: Produc
     return 0
 }
 
-function hasClientSideFilters(filters: {
-    selectedChildCategoryIds: string[]
-    selectedCollectionIds: string[]
-    selectedTypeIds: string[]
-    selectedTagIds: string[]
-    inStockOnly: boolean
-    minPrice: number | null
-    maxPrice: number | null
-}) {
-    return Boolean(
-        filters.selectedChildCategoryIds.length ||
-            filters.selectedCollectionIds.length ||
-            filters.selectedTypeIds.length ||
-            filters.selectedTagIds.length ||
-            filters.inStockOnly ||
-            filters.minPrice !== null ||
-            filters.maxPrice !== null
-    )
-}
-
 function filterProducts(
     products: ProductWithRelations[],
     filters: {
@@ -305,10 +284,6 @@ function filterProductsWithoutPriceRange(
     })
 }
 
-function requiresClientSideSort(order: string) {
-    return order === "price_asc" || order === "price_desc" || order === "title" || order === "-title"
-}
-
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
 
@@ -345,33 +320,6 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const canUseUpstreamPagination = !hasClientSideFilters(filters) && !requiresClientSideSort(order)
-
-        if (canUseUpstreamPagination) {
-            const pageSearchParams = new URLSearchParams(searchParams)
-            pageSearchParams.set("order", order)
-            pageSearchParams.set("limit", String(limit))
-            pageSearchParams.set("offset", String(offset))
-
-            const [pageResponse, allProductsResponse] = await Promise.all([
-                fetchStoreProducts<ProductWithRelations>(event, pageSearchParams, "/store/category-products"),
-                fetchAllStoreProducts<ProductWithRelations>(event, searchParams, {
-                    endpoint: "/store/category-products"
-                })
-            ])
-            const products = Array.isArray(pageResponse.products) ? pageResponse.products : []
-            const sortedProducts = [...products].sort((leftProduct, rightProduct) => compareProducts(leftProduct, rightProduct, order))
-
-            setHeader(event, "Cache-Control", "no-store")
-
-            return {
-                products: sortedProducts,
-                count: Number(pageResponse.count ?? products.length),
-                facets: buildFacets(allProductsResponse.products),
-                priceRange: buildPriceRange(allProductsResponse.products)
-            }
-        }
-
         const { products } = await fetchAllStoreProducts<ProductWithRelations>(event, searchParams, {
             endpoint: "/store/category-products"
         })

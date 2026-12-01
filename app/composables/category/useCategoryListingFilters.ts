@@ -1,6 +1,5 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { Ref } from "vue"
-
 import type {
     ActiveCategoryFilterChip,
     CategoryPriceRange,
@@ -9,6 +8,7 @@ import type {
     CategorySortOption,
     FacetItem
 } from "~/types/category-listing"
+
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 

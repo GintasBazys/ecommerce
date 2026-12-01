@@ -1,5 +1,6 @@
 import enMessages from "../../messages/en.json"
 import ltMessages from "../../messages/lt.json"
+
 import type { AppLocale } from "../../shared/route-slugs"
 
 export type ErrorMessages = typeof enMessages.errors

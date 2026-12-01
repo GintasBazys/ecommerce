@@ -1,5 +1,6 @@
-import type { RegionDTO } from "@medusajs/types"
 import { randomUUID } from "node:crypto"
+
+import type { RegionDTO } from "@medusajs/types"
 
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { normalizeRegionsPayload } from "#server/utils/region"
@@ -11,10 +12,10 @@ type FailureCategory = "configuration" | "invalid_response" | "network" | "timeo
 function getFailureCategory(error: unknown): FailureCategory {
     const typedError = error as { statusCode?: number; dependencyFailure?: "network" | "timeout" }
 
-    if (typedError.dependencyFailure) return typedError.dependencyFailure
-    if (typedError.statusCode === 503) return "network"
-    if (typedError.statusCode === 500) return "configuration"
-    if (typedError.statusCode === 502) return "upstream_server"
+    if (typedError.dependencyFailure) {return typedError.dependencyFailure}
+    if (typedError.statusCode === 503) {return "network"}
+    if (typedError.statusCode === 500) {return "configuration"}
+    if (typedError.statusCode === 502) {return "upstream_server"}
     return "upstream_client"
 }
 

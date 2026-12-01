@@ -1,6 +1,8 @@
 import type { H3Event } from "h3"
 import type { AppLocale } from "~~/shared/route-slugs"
 
+import { DEFAULT_LOCALE, getPathLocale, normalizeLocale } from "~~/shared/route-slugs"
+
 export {
     DEFAULT_LOCALE,
     NON_DEFAULT_LOCALES,
@@ -16,8 +18,6 @@ export {
     type AppLocale,
     type RouteSlugKey
 } from "~~/shared/route-slugs"
-
-import { DEFAULT_LOCALE, getPathLocale, normalizeLocale } from "~~/shared/route-slugs"
 
 export const LOCALE_COOKIE_NAME = "locale"
 

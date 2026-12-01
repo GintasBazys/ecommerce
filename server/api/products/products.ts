@@ -1,7 +1,7 @@
-import { LIMIT } from "@/utils/consts"
 import { getRequestMedusaLocale } from "#server/utils/locale"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
+import { LIMIT } from "@/utils/consts"
 
 type ProductsResponse = {
     products?: unknown[]
@@ -61,9 +61,9 @@ export default defineEventHandler(async (event) => {
         order
     })
 
-    if (handle) queryParams.set("handle", handle)
-    if (categoryId) queryParams.set("category_id", categoryId)
-    if (countryCode) queryParams.set("country_code", countryCode)
+    if (handle) {queryParams.set("handle", handle)}
+    if (categoryId) {queryParams.set("category_id", categoryId)}
+    if (countryCode) {queryParams.set("country_code", countryCode)}
 
     if (!countryCode) {
         throw createError({ statusCode: 400, statusMessage: "country_code is required for tax pricing" })
@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
 
                     await assertMedusaResponse(response, "Failed to fetch products")
 
-                    return await safeJson<ProductsResponse>(response)
+                    return safeJson<ProductsResponse>(response)
                 })
             )
 

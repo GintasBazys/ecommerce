@@ -1,9 +1,9 @@
 import type { ProductDTO } from "@medusajs/types"
 
-import { LIMIT } from "@/utils/consts"
-import { fetchAllStoreProducts, getAggregatedProductPrice } from "#server/utils/products"
 import { toUpstreamError } from "#server/utils/medusa-proxy"
+import { fetchAllStoreProducts, getAggregatedProductPrice } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
+import { LIMIT } from "@/utils/consts"
 
 type VariantPriceField = "calculated_amount" | "original_amount"
 
