@@ -103,7 +103,7 @@ describe('GET /api/regions', () => {
 
     it('aborts after three seconds and returns temporary unavailability', async () => {
         vi.useFakeTimers()
-        vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => await new Promise((_resolve, reject) => {
+        vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
             init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('timed out'), { name: 'AbortError' })))
         })))
 

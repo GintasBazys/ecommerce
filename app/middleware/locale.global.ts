@@ -12,7 +12,7 @@ export default defineNuxtRouteMiddleware((to) => {
             return navigateTo(localizedPath, { redirectCode: 301 })
         }
 
-        return
+        return undefined
     }
 
     const selectedLocale = normalizeLocale(localeStore.currentLocale) ?? DEFAULT_LOCALE
@@ -22,4 +22,5 @@ export default defineNuxtRouteMiddleware((to) => {
     }
 
     localeStore.setLocale(DEFAULT_LOCALE)
+    return undefined
 })

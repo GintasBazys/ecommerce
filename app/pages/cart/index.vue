@@ -37,13 +37,13 @@ watch(
 
         Object.keys(qtyMap).forEach((itemId) => {
             if (!nextItemIds.has(itemId)) {
-                delete qtyMap[itemId]
+                Reflect.deleteProperty(qtyMap, itemId)
             }
         })
 
         Object.keys(updating).forEach((itemId) => {
             if (!nextItemIds.has(itemId)) {
-                delete updating[itemId]
+                Reflect.deleteProperty(updating, itemId)
             }
         })
 

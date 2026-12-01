@@ -10,11 +10,15 @@ const publicAssetStubPlugin = {
         if (id.startsWith('virtual:public?')) {
             return id
         }
+
+        return undefined
     },
     load(id: string) {
         if (id.startsWith('virtual:public?')) {
             return 'export default ""'
         }
+
+        return undefined
     },
 }
 

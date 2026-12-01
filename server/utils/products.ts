@@ -166,7 +166,7 @@ export async function fetchAllStoreProducts<Product>(event: H3Event, searchParam
 }
 
 export async function fetchStoreProducts<Product>(event: H3Event, searchParams: URLSearchParams, endpoint = "/store/products") {
-    return await fetchMedusaJson<StoreProductsResponse<Product>>(event, `${endpoint}?${searchParams.toString()}`)
+    return fetchMedusaJson<StoreProductsResponse<Product>>(event, `${endpoint}?${searchParams.toString()}`)
 }
 
 async function fetchStoreProductsPage<Product>(

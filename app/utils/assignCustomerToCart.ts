@@ -33,7 +33,8 @@ export async function assignCustomerToCart(cartStore: CartStore): Promise<void> 
     let response: { cart: CartStore["cart"] }
 
     try {
-        response = await $fetch<{ cart: CartStore["cart"] }>("/api/account/assign-customer", {
+        const requestFetch = import.meta.server ? useRequestFetch() : $fetch
+        response = await requestFetch<{ cart: CartStore["cart"] }>("/api/account/assign-customer", {
             method: "POST",
             credentials: "include",
             body: {

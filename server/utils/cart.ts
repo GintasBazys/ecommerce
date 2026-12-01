@@ -151,7 +151,7 @@ export async function createCartForRegion(event: H3Event, regionId: string, coun
         throw createError({ statusCode: 502, statusMessage: "Invalid Medusa cart response" })
     }
 
-    return await syncCartCountry(event, cart, countryCode)
+    return syncCartCountry(event, cart, countryCode)
 }
 
 export async function retrieveExpandedCart(event: H3Event, cartId: string) {

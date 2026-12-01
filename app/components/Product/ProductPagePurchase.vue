@@ -17,10 +17,10 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-    (_e: "select-variant", _variantId: string): void
-    (_e: "decrement"): void
-    (_e: "increment"): void
-    (_e: "add-to-cart"): void
+    "select-variant": [variantId: string]
+    decrement: []
+    increment: []
+    "add-to-cart": []
 }>()
 
 function isVariantAvailable(variant: ProductVariantDTO): boolean {

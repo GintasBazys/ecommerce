@@ -7,7 +7,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const isAccountRoute = routeName.startsWith("account")
 
     if (!isAccountRoute || customerStore.isAuthenticated) {
-        return
+        return undefined
     }
 
     try {
@@ -24,4 +24,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (!customerStore.isAuthenticated) {
         return navigateTo(localizePath("/signin", localeStore.currentLocale))
     }
+
+    return undefined
 })

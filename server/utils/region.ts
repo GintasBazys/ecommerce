@@ -1,6 +1,12 @@
 const MAX_REGION_ID_LENGTH = 128
-const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/
 const COUNTRY_CODE = /^[A-Za-z]{2}$/
+
+function hasControlCharacters(value: string): boolean {
+    return [...value].some((character) => {
+        const code = character.charCodeAt(0)
+        return code <= 31 || code === 127
+    })
+}
 
 type UnknownRecord = Record<string, unknown>
 
@@ -32,7 +38,7 @@ function normalizeRegionId(value: unknown): string | null {
     if (
         !regionId ||
         regionId.length > MAX_REGION_ID_LENGTH ||
-        CONTROL_CHARACTERS.test(regionId) ||
+        hasControlCharacters(regionId) ||
         regionId.toLowerCase() === "null" ||
         regionId.toLowerCase() === "undefined"
     ) {

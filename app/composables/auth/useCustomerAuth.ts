@@ -4,8 +4,18 @@ type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
-function normalizeError(e: any): string {
-    return e?.data?.message || e?.data?.statusMessage || e?.statusMessage || e?.message || "Something went wrong"
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null
+}
+
+function normalizeError(error: unknown): string {
+    const errorRecord = isRecord(error) ? error : {}
+    const data = isRecord(errorRecord.data) ? errorRecord.data : {}
+    const message = [data.message, data.statusMessage, errorRecord.statusMessage, errorRecord.message].find(
+        (value): value is string => typeof value === "string" && value.length > 0
+    )
+
+    return message ?? "Something went wrong"
 }
 
 export function useCustomerAuth() {

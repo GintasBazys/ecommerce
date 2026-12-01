@@ -41,7 +41,7 @@ describe('BaseHeaderSearchDialog regional guard', () => {
     it('does not navigate on submit before regional context is ready', async () => {
         const navigate = vi.fn()
         vi.stubGlobal('navigateTo', navigate)
-        const wrapper = trackWrapper(await mountSuspended(BaseHeaderSearchDialog, {
+        trackWrapper(await mountSuspended(BaseHeaderSearchDialog, {
             props: {
                 open: true,
                 regionId: '',

@@ -124,7 +124,7 @@ async function searchProducts(event: H3Event, baseSearchParams: URLSearchParams,
     const searchParams = new URLSearchParams(baseSearchParams)
     searchParams.set("q", term)
 
-    return await fetchStoreProducts<ProductDTO>(event, searchParams)
+    return fetchStoreProducts<ProductDTO>(event, searchParams)
 }
 
 export default defineEventHandler(async (event) => {

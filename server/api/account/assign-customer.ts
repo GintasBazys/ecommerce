@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
     const trustedCartId = assertCartOwnership(event, body.cartId)
 
-    return await fetchMedusaJson(
+    return fetchMedusaJson(
         event,
         `/store/carts/${trustedCartId}/customer`,
         { method: "POST" },
