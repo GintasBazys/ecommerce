@@ -138,33 +138,18 @@ watch(currentPage, async (page, previousPage) => {
 
         <div class="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:pb-20">
             <Teleport to="body">
-                <Transition
-                    enter-active-class="transition duration-300 ease-out"
-                    enter-from-class="opacity-0"
-                    enter-to-class="opacity-100"
-                    leave-active-class="transition duration-200 ease-in"
-                    leave-from-class="opacity-100"
-                    leave-to-class="opacity-0"
-                >
-                    <div v-if="isMobileFilterDrawerOpen" class="fixed inset-0 z-50 xl:hidden">
+                <template v-if="isMobileFilterDrawerOpen">
+                    <div class="fixed inset-0 z-50 xl:hidden">
                         <BaseButton
                             type="button"
-                            class="absolute inset-0 bg-slate-950/45 backdrop-blur-xs"
+                            class="absolute inset-0 bg-slate-950/45"
                             aria-label="Close filters"
                             @click="closeMobileFilters"
                         />
-                        <Transition
-                            enter-active-class="transition duration-300 ease-out"
-                            enter-from-class="translate-y-full"
-                            enter-to-class="translate-y-0"
-                            leave-active-class="transition duration-200 ease-in"
-                            leave-from-class="translate-y-0"
-                            leave-to-class="translate-y-full"
-                        >
+                        <template v-if="isMobileFilterDrawerOpen">
                             <div
-                                v-if="isMobileFilterDrawerOpen"
                                 ref="mobileFilterDrawerRef"
-                                class="mobile-filter-drawer rounded-t-panel absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl will-change-transform sm:p-5"
+                                class="mobile-filter-drawer rounded-t-panel absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl sm:p-5"
                                 :style="mobileFilterDrawerStyle"
                                 role="dialog"
                                 aria-modal="true"
@@ -194,9 +179,9 @@ watch(currentPage, async (page, previousPage) => {
                                     @close="closeMobileFilters"
                                 />
                             </div>
-                        </Transition>
+                        </template>
                     </div>
-                </Transition>
+                </template>
             </Teleport>
 
             <div class="grid gap-6 xl:flex xl:items-start xl:gap-8">

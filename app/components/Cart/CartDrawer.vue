@@ -199,13 +199,11 @@ function closeDrawer(): void {
 <template>
     <Teleport to="body">
         <div v-if="isHydrated">
-            <transition name="fade">
-                <div v-if="openCartDrawer" class="fixed inset-0 z-80 bg-slate-950/55 backdrop-blur-sm" @click="closeDrawer"></div>
-            </transition>
+            <div v-if="openCartDrawer" class="fixed inset-0 z-80 bg-slate-950/55" @click="closeDrawer"></div>
 
             <aside
                 ref="drawerRef"
-                class="fixed top-0 right-0 bottom-0 z-85 w-full max-w-110 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-2xl transition-transform duration-300 ease-out"
+                class="fixed top-0 right-0 bottom-0 z-85 w-full max-w-110 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-2xl"
                 :class="openCartDrawer ? 'translate-x-0' : 'translate-x-full'"
                 :aria-labelledby="titleId"
                 role="search"

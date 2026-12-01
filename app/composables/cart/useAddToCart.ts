@@ -2,6 +2,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
 
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 type AddToCartSource = "product_page" | "product_card"
 
@@ -15,6 +16,7 @@ const DEFAULT_ADD_TO_CART_ERROR = "Could not add this product to your cart. Plea
 export function useAddToCart(options: UseAddToCartOptions = {}) {
     const cartStore = useCartStore()
     const posthog = usePostHog()
+    const { showSnackbar } = useSnackbar()
     const adding = ref<boolean>(false)
     const errorMessage = ref<string | null>(null)
 
@@ -32,6 +34,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
 
         try {
             await cartStore.updateLineItem(variant, quantity)
+            showSnackbar("Added to cart", "success")
 
             const product = options.product ? toValue(options.product) : null
 

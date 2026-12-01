@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" fill="none">
+  <title>Tailored jacket in a warm studio</title>
+  <defs>
+    <linearGradient id="studio" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3A4244"/>
+      <stop offset=".52" stop-color="#9C958B"/>
+      <stop offset="1" stop-color="#DED5C8"/>
+    </linearGradient>
+    <radialGradient id="spotlight" cx="0" cy="0" r="1" gradientTransform="matrix(496 538 -463 427 1167 280)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2E5D1" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#D8C8B1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="1000" y1="255" x2="1390" y2="712" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#43515B"/>
+      <stop offset=".48" stop-color="#202D37"/>
+      <stop offset="1" stop-color="#101A21"/>
+    </linearGradient>
+    <linearGradient id="coatLight" x1="1054" y1="310" x2="1250" y2="647" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66727A" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#293640" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="plinth" x1="1120" y1="680" x2="1420" y2="826" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C7B69F"/>
+      <stop offset="1" stop-color="#94816A"/>
+    </linearGradient>
+    <filter id="softShadow" x="828" y="196" width="800" height="702" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+  <path fill="url(#studio)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#spotlight)" d="M0 0h1600v900H0z"/>
+  <path fill="#E9E1D5" fill-opacity=".16" d="M0 0h610v900H0z"/>
+  <path stroke="#F4EEE5" stroke-opacity=".2" stroke-width="2" d="M730 0v690M1528 0v690"/>
+  <path fill="#18242B" fill-opacity=".2" d="M0 730c402-59 762-49 1060 0s402 66 540 2v168H0V730Z"/>
+  <path fill="#161D20" fill-opacity=".44" filter="url(#softShadow)" d="M1010 299c67-45 276-46 345 0l157 392c-191 83-477 81-660 0l158-392Z"/>
+
+  <!-- A simple display plinth grounds the apparel illustration without competing with the headline. -->
+  <path fill="url(#plinth)" d="M1115 708h318l-26 119h-267l-25-119Z"/>
+  <path fill="#E3D6C4" fill-opacity=".58" d="M1115 708h318l-23 15h-291l-4-15Z"/>
+  <path stroke="#786A58" stroke-opacity=".45" d="M1137 741h276M1144 777h261"/>
+
+  <!-- Hanger and garment: original vector artwork for the storefront hero. -->
+  <path stroke="#725A40" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M1227 183c-2-27 4-52 23-68 9-8 8-24-5-28-13-4-24 5-24 18"/>
+  <path fill="#9A7E5E" d="m1221 187-168 105 14 18 160-82 162 82 14-18-169-105a14 14 0 0 0-13 0Z"/>
+  <path fill="url(#coat)" d="m1073 291-113 72 83 134-24 209c134 47 282 47 416 0l-24-209 83-134-113-72-70-32-93 60-94-60-51 32Z"/>
+  <path fill="url(#coatLight)" d="m1073 291-113 72 83 134-24 209c70 25 140 35 213 36V319l-93-60-51 32Z"/>
+  <path fill="#B6A083" fill-opacity=".94" d="m1124 259 95 62-73 107-75-65 53-104ZM1324 259l-95 62 73 107 75-65-53-104Z"/>
+  <path fill="#E2D0B4" fill-opacity=".78" d="m1219 321 10 0 4 377h-17l3-377Z"/>
+  <path stroke="#D1B58B" stroke-opacity=".65" stroke-width="2" d="m1070 493 37 55-24 158M1368 493l-37 55 24 158M1095 626c82 25 165 31 252 0"/>
+  <circle cx="1222" cy="465" r="6" fill="#C5A97F"/>
+  <circle cx="1222" cy="506" r="6" fill="#C5A97F"/>
+  <circle cx="1222" cy="547" r="6" fill="#C5A97F"/>
+  <path stroke="#D6C2A3" stroke-opacity=".56" stroke-width="3" stroke-linecap="round" d="M1152 352 1113 420M1288 352l39 68"/>
+</svg>

@@ -1,8 +1,9 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import type { CartDTO, CustomerDTO, RegionDTO } from '@medusajs/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearNuxtData } from '#app'
 
+import type { CartDTO, CustomerDTO, RegionDTO } from '@medusajs/types'
+
+import { clearNuxtData } from '#app'
 import BaseHeader from '~/components/Header/BaseHeader.vue'
 import { useCartStore } from '~/stores/cart'
 import { useCustomerStore } from '~/stores/customer'
@@ -129,6 +130,19 @@ describe('BaseHeader', () => {
         expect(wrapper.get('a[href="/category/new-arrivals"]').text()).toContain('New arrivals')
         expect(wrapper.find('img[alt="New arrivals category image"]').exists()).toBe(true)
         expect(wrapper.get('a[href="/category/accessories"]').text()).toContain('Accessories')
+    })
+
+    it('closes the catalog menu with the Escape key', async () => {
+        const wrapper = await mountHeader()
+
+        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
+        await flushNuxtUpdates()
+        expect(wrapper.find('#catalog-menu').exists()).toBe(true)
+
+        await wrapper.get('#catalog-menu').trigger('keydown', { key: 'Escape' })
+        await flushNuxtUpdates()
+
+        expect(wrapper.find('#catalog-menu').exists()).toBe(false)
     })
 
     it('shows a capped cart quantity badge', async () => {

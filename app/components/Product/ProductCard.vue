@@ -131,10 +131,10 @@ async function toggleWishlist(): Promise<void> {
 
 <template>
     <article
-        class="group rounded-card shadow-card focus-within:shadow-elevated hover:shadow-elevated grid h-full overflow-hidden border border-white/80 bg-linear-to-b from-white to-slate-50 transition duration-300 focus-within:-translate-y-1 focus-within:border-amber-200 hover:-translate-y-1 hover:border-amber-200 motion-reduce:transition-none"
+        class="group rounded-card shadow-card grid h-full overflow-hidden border border-white/80 bg-linear-to-b from-white to-slate-50 focus-within:border-amber-200 hover:border-amber-200"
         :class="
             compact
-                ? 'rounded-card-sm shadow-card focus-within:shadow-card hover:shadow-card focus-within:translate-y-0 hover:translate-y-0'
+                ? 'rounded-card-sm shadow-card'
                 : ''
         "
     >
@@ -149,7 +149,7 @@ async function toggleWishlist(): Promise<void> {
                     :sizes="compact ? '50vw sm:33vw lg:25vw' : '280px md:33vw xl:22vw'"
                     loading="lazy"
                     decoding="async"
-                    class="h-full w-full object-cover transition duration-500 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:transition-none"
+                    class="h-full w-full object-cover"
                 />
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-slate-950/18 to-transparent"></div>
             </NuxtLink>

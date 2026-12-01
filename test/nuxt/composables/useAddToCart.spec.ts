@@ -1,0 +1,58 @@
+import { mountSuspended } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { defineComponent, h } from "vue"
+
+import type { ProductVariantDTO } from "@medusajs/types"
+
+import { clearNuxtState } from "#app"
+import { useAddToCart } from "~/composables/cart/useAddToCart"
+import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { useCartStore } from "~/stores/cart"
+import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
+
+const variant = {
+    id: "variant_motion",
+    title: "Medium",
+    inventory_quantity: 4,
+    calculated_price: { calculated_amount: 4200 }
+} as ProductVariantDTO
+
+const AddToCartHarness = defineComponent({
+    setup() {
+        const { addToCart, errorMessage } = useAddToCart()
+
+        return () => h("div", [
+            h("button", { onClick: () => addToCart(variant) }, "Add to cart"),
+            h("p", { role: "alert" }, errorMessage.value)
+        ])
+    }
+})
+
+describe("useAddToCart feedback", () => {
+    afterEach(() => cleanupMountedWrappers())
+
+    it("announces a successful add-to-cart action", async () => {
+        clearNuxtState("app-snackbar")
+        vi.spyOn(useCartStore(), "updateLineItem").mockResolvedValue()
+        const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+
+        expect(useSnackbar().snackbar.value).toMatchObject({ visible: true, message: "Added to cart", tone: "success" })
+        expect(wrapper.get('[role="alert"]').text()).toBe("")
+    })
+
+    it("keeps failure feedback distinct from success", async () => {
+        clearNuxtState("app-snackbar")
+        vi.spyOn(useCartStore(), "updateLineItem").mockRejectedValue(new Error("Network unavailable"))
+        const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.get('[role="alert"]').text()).toContain("Could not add this product to your cart")
+        expect(useSnackbar().snackbar.value.visible).toBe(false)
+    })
+})

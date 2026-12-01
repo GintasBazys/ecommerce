@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
             <svg
                 viewBox="0 0 20 20"
                 fill="currentColor"
-                class="h-4 w-4 transition-transform duration-200"
+                class="h-4 w-4"
                 :class="open ? 'rotate-180' : ''"
                 aria-hidden="true"
             >
@@ -83,16 +83,8 @@ onBeforeUnmount(() => {
             </svg>
         </BaseButton>
 
-        <transition
-            enter-active-class="transition duration-200 ease-out"
-            enter-from-class="translate-y-2 opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transition duration-150 ease-in"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="translate-y-2 opacity-0"
-        >
+        <template v-if="open">
             <div
-                v-if="open"
                 id="catalog-menu"
                 class="absolute top-full left-1/2 mt-5 w-screen max-w-5xl -translate-x-1/2 overflow-hidden rounded-4xl border border-white/70 bg-white/96 p-5 shadow-2xl ring-1 ring-slate-900/5 backdrop-blur-xl"
             >
@@ -114,7 +106,7 @@ onBeforeUnmount(() => {
                     <NuxtLink
                         v-for="(cat, index) in categories"
                         :key="cat.id"
-                        class="group rounded-3xl border border-slate-200/80 bg-linear-to-b from-slate-50 to-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-200 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
+                        class="group rounded-3xl border border-slate-200/80 bg-linear-to-b from-slate-50 to-white p-3 shadow-sm hover:border-amber-200 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
                         :to="getCategoryPath(cat.handle)"
                         @click="closeCatalogMenu"
                     >
@@ -126,7 +118,7 @@ onBeforeUnmount(() => {
                                 width="360"
                                 height="270"
                                 loading="lazy"
-                                class="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                class="absolute inset-0 h-full w-full object-cover"
                             />
                             <span class="absolute inset-0 bg-linear-to-t from-slate-950/28 via-transparent to-white/8"></span>
                             <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-sm font-bold text-amber-900 shadow-lg" aria-hidden="true">
@@ -142,6 +134,6 @@ onBeforeUnmount(() => {
                     </NuxtLink>
                 </div>
             </div>
-        </transition>
+        </template>
     </div>
 </template>
