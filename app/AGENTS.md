@@ -13,4 +13,4 @@ These instructions apply within `app/` and override the repository root `AGENTS.
 - Reuse existing shared types and helpers before creating new ones.
 - Follow existing naming and file placement conventions in nearby frontend files.
 - For UI work, prefer minimal changes that preserve current behavior and visual consistency.
-- Validation after frontend changes: start with the narrowest relevant check, then prefer `pnpm run lint` and `pnpm run type-check` if the change touches shared or cross-cutting app code.
+- Validation after frontend changes: follow the required repository-wide checks in the root `AGENTS.md`; run focused checks first when useful.

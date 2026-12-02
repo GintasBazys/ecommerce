@@ -24,7 +24,7 @@ const AddToCartHarness = defineComponent({
 
         return () => h("div", [
             h("button", { onClick: () => addToCart(variant) }, "Add to cart"),
-            h("p", { role: "alert" }, errorMessage.value)
+            h("p", { role: "alert" }, errorMessage.value ?? "")
         ])
     }
 })

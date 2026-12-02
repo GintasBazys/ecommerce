@@ -1,0 +1,21 @@
+---
+name: project-conventions
+description: Describes storefront coding, Vue and Nuxt, accessibility, and ecommerce conventions. Use when implementing or reviewing project changes.
+---
+
+# Project conventions
+
+- Inspect nearby code and extend established patterns. Keep changes focused, fix root causes, and preserve API contracts, routes, and business logic unless a change or clear defect requires otherwise.
+- Keep code readable and appropriately typed; avoid `any`, unnecessary dependencies, and abstractions without a clear benefit. Reuse shared types and helpers where appropriate.
+- Prefer Vue Composition API with `<script setup>` and TypeScript, and use Nuxt data fetching, routing, runtime config, and server utilities when they fit. Keep components and composables focused, and clean up listeners and watchers.
+- Follow `app/AGENTS.md` and the existing Vue, Pinia, and related skills for frontend-specific work. Preserve visual consistency, responsive behavior, semantic markup, labeled controls, keyboard access, and relevant SEO metadata.
+- Handle missing, malformed, and inconsistent ecommerce data; provide useful loading, empty, and error states where relevant. User-facing text should be professional; do not invent product, customer, or checkout content.
+- For comments, see `project-code-comments`; for trust boundaries and secrets, see `project-security`.
+
+## Project-specific decisions
+
+- **Formatting:** `.prettierrc.json` specifies four-space indentation, double quotes, no semicolons, 140-character print width, and no trailing commas. `eslint.config.mjs` defines Vue and import rules. Existing tests may differ: follow the surrounding file and avoid reformatting unrelated code.
+- **Localization:** Use `useLocalizedPath()` for locale-aware frontend links and `messages/en.json` / `messages/lt.json` for translated copy. For translated route segments, inspect `shared/route-slugs.ts`, route generation in `nuxt.config.ts`, and affected sitemap/robots behavior rather than hard-coding a locale prefix.
+- **Region and price:** Respect `useRegionStore()` readiness and selected country before region-dependent requests. Reuse existing product price logic in `app/composables/product/useProductPrice.ts`; do not assume one price or currency applies to every region.
+- **SSR:** `app/plugins/init-app.ts` uses request-aware fetching and forwards relevant request headers for server-side initialization. Guard browser-only APIs with the appropriate client check; avoid sharing request-specific customer or cart state across SSR requests.
+- **UI:** Reuse existing shared controls under `app/components/Shared/` when they fit. For dialogs and drawers, preserve focus, Escape/close behavior, and accessible naming; check the existing component and its tests before extending it.

@@ -1,8 +1,6 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { CartDTO } from "@medusajs/types"
-
 import CartDrawer from "~/components/Cart/CartDrawer.vue"
 import { useCartStore } from "~/stores/cart"
 import { flushNuxtUpdates } from "~~/test/utils/async"
@@ -18,7 +16,7 @@ describe("CartDrawer interactions", () => {
 
     it("opens and closes by backdrop pointer and Escape key", async () => {
         const cartStore = useCartStore()
-        cartStore.cart = { id: "cart_motion", items: [] } as CartDTO
+        cartStore.cart = undefined
         cartStore.openCartDrawer = true
 
         trackWrapper(await mountSuspended(CartDrawer))

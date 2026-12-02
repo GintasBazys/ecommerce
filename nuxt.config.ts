@@ -35,6 +35,8 @@ function withLocalizedConfigPaths(paths: readonly string[]): string[] {
 }
 
 export default defineNuxtConfig({
+    compatibilityDate: "2025-07-15",
+
     experimental: {
         componentIslands: true
     },
@@ -119,7 +121,27 @@ export default defineNuxtConfig({
     plugins: ["~/plugins/init-app"],
 
     vite: {
-        plugins: [tailwindcss()],
+        plugins: [
+            {
+                name: "migrate-css-dev-sourcemap",
+                enforce: "pre",
+                config(config) {
+                    // Nuxt 4.7 still supplies Vite's deprecated CSS sourcemap option.
+                    const cssSourcemap = config.css?.devSourcemap
+                    if (cssSourcemap === undefined) {return}
+
+                    delete config.css?.devSourcemap
+                    const dev = config.dev ?? {}
+                    if (dev.sourcemap === undefined) {
+                        dev.sourcemap = { css: cssSourcemap }
+                    } else if (typeof dev.sourcemap === "object") {
+                        dev.sourcemap.css ??= cssSourcemap
+                    }
+                    config.dev = dev
+                }
+            },
+            tailwindcss()
+        ],
         optimizeDeps: {
             include: ["@stripe/stripe-js"]
         }

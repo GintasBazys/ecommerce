@@ -19,18 +19,18 @@ export {
 
 export const LOCALE_COOKIE_NAME = "locale"
 
-export type HeadLink = {
-    rel: string
-    href: string
-    hreflang?: string
-}
+export type HeadLink =
+    | { rel: "canonical"; href: string }
+    | { rel: "prev"; href: string }
+    | { rel: "next"; href: string }
+    | { rel: "alternate"; href: string; hreflang: string }
 
 export function createLocalizedAlternateLinks(path: string, absoluteUrl: (_path: string) => string): HeadLink[] {
     const canonicalPath = canonicalizePath(path)
 
     return [
         ...SUPPORTED_LOCALES.map((locale) => ({
-            rel: "alternate",
+            rel: "alternate" as const,
             hreflang: locale,
             href: absoluteUrl(localizePath(canonicalPath, locale))
         })),

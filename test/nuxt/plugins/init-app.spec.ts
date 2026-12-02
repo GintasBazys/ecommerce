@@ -5,21 +5,15 @@ import { hasReadyRegionalContext } from '~/plugins/init-app'
 import { useRegionStore } from '~/stores/region'
 import { REGION_ERROR_MESSAGE } from '~/utils/region'
 
-type SerializedRegionState = {
-    status: string
-    errorMessage: string | null
-    regionStoreId: string | null
-}
-
 describe('init-app regional hydration', () => {
-    it('preserves an SSR regional failure and blocks dependent initialization after hydration', () => {
+    it('preserves an SSR regional failure and blocks dependent initialization after hydration', async () => {
         const nuxtApp = useNuxtApp()
-        const regionStore = nuxtApp.runWithContext(() => useRegionStore())
+        const regionStore = await nuxtApp.runWithContext(() => useRegionStore())
         regionStore.status = 'error'
         regionStore.errorMessage = REGION_ERROR_MESSAGE
 
         try {
-            const hydratedState = JSON.parse(JSON.stringify(regionStore.$state)) as SerializedRegionState
+            const hydratedState = JSON.parse(JSON.stringify(regionStore.$state)) as typeof regionStore.$state
 
             expect(hydratedState).toMatchObject({
                 status: 'error',
