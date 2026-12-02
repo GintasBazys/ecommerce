@@ -186,7 +186,7 @@ watch(currentPage, async (page, previousPage) => {
 
             <div class="grid gap-6 xl:flex xl:items-start xl:gap-8">
                 <aside
-                    class="xl:max-h-screen-sticky-header hidden xl:sticky xl:top-20 xl:grid xl:w-96 xl:shrink-0 xl:self-start xl:overflow-y-auto xl:pr-2 xl:pb-2"
+                    class="hidden xl:grid xl:w-96 xl:shrink-0 xl:self-start xl:pr-2 xl:pb-2"
                 >
                     <CategoryFiltersPanel
                         v-model:selected-child-category-ids="selectedChildCategoryIds"
