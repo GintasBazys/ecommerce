@@ -129,12 +129,6 @@ Notes:
 - `NUXT_PUBLIC_STRIPE_PUBLIC_KEY` is passed as a build argument during image creation.
 - Runtime configuration such as Medusa, PostHog, Turnstile, and site settings should be provided through the environment file.
 
-## Notes
-
-- The frontend is being migrated incrementally toward Tailwind-based ecommerce UI patterns.
-- Keep changes focused and prefer preserving existing business logic when updating UI.
-- Do not edit generated directories such as `.nuxt/`, `.output/`, `dist/`, or `node_modules/`.
-
 ## TODO
 
 - Back-in-stock notifications.

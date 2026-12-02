@@ -1,0 +1,53 @@
+name: Tag release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.ref == 'changeset-release/master' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - name: Checkout merged commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Create version tag
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          previous_version=$(git show "$BASE_SHA:package.json" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+          version=$(node -p 'require("./package.json").version')
+          if [ "$version" = "$previous_version" ]; then
+            echo "Application version did not change; skipping tag."
+            exit 0
+          fi
+          tag="v$version"
+          git check-ref-format "refs/tags/$tag"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            if [ "$(git rev-list -n 1 "$tag")" = "$(git rev-parse HEAD)" ]; then
+              echo "Tag $tag already exists at this commit."
+              exit 0
+            fi
+            echo "Tag $tag already exists at a different commit." >&2
+            exit 1
+          fi
+          git tag "$tag"
+          git push origin "refs/tags/$tag"
