@@ -49,8 +49,6 @@
         "happy-dom": "^21.0.4",
         "prettier": "3.10.1",
         "prettier-plugin-tailwindcss": "^0.8.1",
-        "sass": "1.108.2",
-        "sass-loader": "^17.1.1",
         "tailwindcss": "^4.3.5",
         "typescript": "^5.9.3",
         "vitest": "^4.1.12",

@@ -40,7 +40,7 @@ Repository-wide:
 - `project-code-comments`: writing and maintaining useful comments.
 - `project-security`: security, secrets, input handling, and configuration boundaries.
 
-Storefront: `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `scss-best-practices`, `web-design-guidelines`, `integration-nuxt-4`.
+Storefront: `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `web-design-guidelines`, `integration-nuxt-4`.
 
 Backend: `building-with-medusa`, `db-generate`, `db-migrate`, `building-admin-dashboard-customizations`, `learning-medusa`, `new-user`. Medusa's `building-storefronts` and `storefront-best-practices` describe generic Medusa storefront patterns; prefer the existing storefront code and project skills when they differ.
 

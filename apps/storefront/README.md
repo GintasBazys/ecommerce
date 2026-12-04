@@ -17,10 +17,11 @@ Medusa Commerce is a Nuxt 4 ecommerce storefront built for product discovery, ac
 - Vue 3
 - TypeScript
 - Pinia
-- Tailwind CSS
+- Tailwind CSS v4 (`@tailwindcss/vite`)
 - Medusa APIs via Nuxt server routes
 - Stripe
 - PostHog
+- Sentry
 - Cloudflare Turnstile
 
 ## Main Application Areas
@@ -44,34 +45,43 @@ Medusa Commerce is a Nuxt 4 ecommerce storefront built for product discovery, ac
 
 ## Getting Started
 
-This repository uses `pnpm`.
+This app is part of a pnpm workspace. Install dependencies once from the repository root, then start the storefront:
 
 ```bash
 pnpm install
-pnpm run dev
+pnpm dev
 ```
 
-The local development server runs at `http://localhost:3000`.
+The local development server runs at `http://127.0.0.1:3000`. It expects the Medusa backend from `apps/backend` to be running (`pnpm dev:backend`).
+
+## Styling
+
+Styles use Tailwind CSS v4 through the `@tailwindcss/vite` plugin; there is no PostCSS or SCSS setup. The entry stylesheet `app/assets/css/tailwind.css` imports Tailwind, loads the theme tokens (brand colors, label sizes, radii, shadows) from `tailwind.config.ts` with `@config`, and defines the shared `ui-*` component classes.
 
 ## Environment Variables
 
-The app reads runtime configuration from environment variables. Common variables used by the project include:
+The app reads runtime configuration from `apps/storefront/.env` (copy `.env.example`). Variables read in `nuxt.config.ts` include:
 
 ```bash
+NUXT_MEDUSA_URL=                    # server-side Medusa URL
 NUXT_PUBLIC_MEDUSA_URL=
 NUXT_PUBLIC_PUBLISHABLE_KEY=
 NUXT_PUBLIC_STRIPE_PUBLIC_KEY=
 NUXT_PUBLIC_TURNSTILE_SITE_KEY=
+NUXT_TURNSTILE_SECRET_KEY=
 SITE_NAME=Medusa Commerce
 NUXT_PUBLIC_SITE_URL=
 MAILCHIMP_API_KEY=
 MAILCHIMP_AUDIENCE_ID=
-NUXT_PUBLIC_POSTHOG_PUBLIC_KEY=
-NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN=
-NUXT_PUBLIC_POSTHOG_HOST=
+NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN=  # or NUXT_PUBLIC_POSTHOG_PUBLIC_KEY
+NUXT_PUBLIC_POSTHOG_HOST=           # defaults to https://eu.i.posthog.com
+NUXT_PUBLIC_SENTRY_DSN=
+NUXT_SENTRY_DSN=
 ```
 
 ## Available Scripts
+
+Run from this directory, or from the repository root with `pnpm --filter @ecommerce/storefront <script>`:
 
 ```bash
 pnpm run dev
@@ -80,6 +90,9 @@ pnpm run preview
 pnpm run lint
 pnpm run lint:fix
 pnpm run type-check
+pnpm run test        # all Vitest projects (watch mode; `pnpm test` at the root runs once)
+pnpm run test:unit
+pnpm run test:nuxt
 ```
 
 ## Production

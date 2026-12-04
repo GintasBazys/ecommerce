@@ -4,7 +4,7 @@ Monorepo for the Medusa Commerce shop: a Nuxt 4 storefront and the Medusa v2 bac
 
 | App | Path | Package | Docs |
 | --- | --- | --- | --- |
-| Storefront (Nuxt 4, Vue 3, Pinia, Tailwind) | `apps/storefront` | `@ecommerce/storefront` | [README](apps/storefront/README.md) |
+| Storefront (Nuxt 4, Vue 3, Pinia, Tailwind v4) | `apps/storefront` | `@ecommerce/storefront` | [README](apps/storefront/README.md) |
 | Backend (Medusa v2, Postgres, Redis, Docker) | `apps/backend` | `@ecommerce/backend` | [README](apps/backend/README.md), [deploy](apps/backend/docs/deploy) |
 
 ## Requirements
@@ -19,7 +19,7 @@ pnpm install
 cp apps/backend/.env.example apps/backend/.env         # fill in values
 cp apps/storefront/.env.example apps/storefront/.env   # fill in values
 pnpm dev:backend                                       # Medusa + Redis in Docker on :9000 (admin at /app)
-pnpm dev                                               # storefront on http://localhost:3000
+pnpm dev                                               # storefront on http://127.0.0.1:3000
 ```
 
 Run migrations inside the backend container:

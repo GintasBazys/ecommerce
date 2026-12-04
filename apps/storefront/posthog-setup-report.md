@@ -1,14 +1,14 @@
 <wizard-report>
 # PostHog post-wizard report
 
-The wizard has completed a deep integration of PostHog analytics into this Nuxt 4 ecommerce project. The `nuxt-posthog` module was installed and configured. A `usePostHog()` composable was created to expose the PostHog client throughout the app. Twelve events were instrumented across nine files — covering the full customer journey from registration and sign-in through product discovery, cart management, checkout, and order completion. Server-side events are correlated to client sessions via `x-posthog-session-id` and `x-posthog-distinct-id` headers. User identification is called on login and registration so individual journeys are trackable across sessions.
+The wizard has completed a deep integration of PostHog analytics into this Nuxt 4 ecommerce project. The client is set up without a Nuxt module: `app/plugins/posthog.client.ts` starts `posthog-js` (via `app/utils/posthog-client.ts`) only after analytics cookie consent, and the `usePostHog()` composable in `app/composables/analytics/usePostHog.ts` exposes it to the app. Server-side events use `posthog-node` from `server/utils/posthog.ts`. Twelve events are instrumented across eleven files — covering the full customer journey from registration and sign-in through product discovery, cart management, checkout, and order completion. Server-side events are correlated to client sessions via `x-posthog-session-id` and `x-posthog-distinct-id` headers. User identification is called on login and registration so individual journeys are trackable across sessions.
 
 | Event | Description | File |
 |---|---|---|
 | `user_signed_in` | User logs in with email/password or social provider | `app/pages/signin.vue` |
 | `user_registered` | New user creates an account | `app/pages/register/index.vue` |
-| `product_added_to_cart` | User adds a product variant to the cart | `app/pages/product/[id].vue` |
-| `product_review_submitted` | Logged-in user submits a product review | `app/pages/product/[id].vue` |
+| `product_added_to_cart` | User adds a product variant to the cart | `app/composables/cart/useAddToCart.ts` |
+| `product_review_submitted` | Logged-in user submits a product review | `app/composables/product/useProductReviews.ts` |
 | `cart_item_removed` | User removes a line item from the cart drawer | `app/components/Cart/CartDrawer.vue` |
 | `checkout_started` | User begins the checkout flow | `app/pages/checkout.vue` |
 | `order_completed` | Order confirmation page loads with a valid order | `app/pages/order-completed.vue` |
