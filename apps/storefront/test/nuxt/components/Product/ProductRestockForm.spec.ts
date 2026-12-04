@@ -1,43 +1,86 @@
-import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { flushPromises } from "@vue/test-utils"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { createError, readBody } from "h3"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { defineComponent } from "vue"
 
 import ProductRestockForm from "~/components/Product/ProductRestockForm.vue"
-import { requestRestock } from "~/utils/restock"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
-vi.mock("~/utils/restock", () => ({ requestRestock: vi.fn() }))
+const restockEndpoint = vi.fn()
+registerEndpoint("/api/restock-requests", { method: "POST", handler: restockEndpoint })
+
+const TurnstileWidgetStub = defineComponent({
+    setup(_, { expose }) {
+        expose({ execute: () => Promise.resolve("turnstile-token") })
+        return () => null
+    }
+})
+const global = { stubs: { FormsTurnstileWidget: TurnstileWidgetStub } }
 
 describe("ProductRestockForm", () => {
-    afterEach(() => cleanupMountedWrappers())
+    beforeEach(() => {
+        useRuntimeConfig().public.TURNSTILE_SITE_KEY = "site-key"
+    })
+
+    afterEach(() => {
+        cleanupMountedWrappers()
+        restockEndpoint.mockReset()
+    })
 
     it("lets a customer change the prefilled email before requesting an alert", async () => {
-        vi.mocked(requestRestock).mockResolvedValue({ success: true })
+        let body: unknown
+        restockEndpoint.mockImplementation(async (event) => {
+            body = await readBody(event)
+            return { success: true }
+        })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_1", variantTitle: "Large", customerEmail: "account@example.com" }
+            props: { variantId: "variant_1", variantTitle: "Large", customerEmail: "account@example.com" },
+            global
         }))
         expect((wrapper.get("input").element as HTMLInputElement).value).toBe("account@example.com")
-        await wrapper.get("input").setValue("other@example.com")
+        await wrapper.get("input").setValue(" other@example.com ")
         await wrapper.get("form").trigger("submit")
-        await flushPromises()
-        expect(requestRestock).toHaveBeenCalledWith("variant_1", "other@example.com")
+        await vi.waitFor(() => expect(wrapper.find('[role="status"]').exists()).toBe(true))
+        expect(body).toEqual({ variant_id: "variant_1", email: "other@example.com", turnstileToken: "turnstile-token" })
         expect(wrapper.get('[role="status"]').text()).toContain("one email")
     })
 
-    it("shows an actionable message when stock returns before submission", async () => {
+    it.each([
+        [409, "Refresh"],
+        [500, "couldn't save"]
+    ])("shows an actionable message for a %i response and links it to the input", async (statusCode, message) => {
+        restockEndpoint.mockImplementation(() => {
+            throw createError({ statusCode })
+        })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_2", variantTitle: "Small" }
+            props: { variantId: "variant_2", variantTitle: "Small" },
+            global
         }))
-        vi.mocked(requestRestock).mockRejectedValue({ statusCode: 409 })
         await wrapper.get("input").setValue("guest@example.com")
         await wrapper.get("form").trigger("submit")
-        await flushPromises()
-        expect(wrapper.get('[role="alert"]').text()).toContain("Refresh")
+        await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+        const alert = wrapper.get('[role="alert"]')
+        expect(alert.text()).toContain(message)
+        expect(wrapper.get("input").attributes("aria-describedby")).toBe(alert.attributes("id"))
+    })
+
+    it("does not submit when security verification is not configured", async () => {
+        useRuntimeConfig().public.TURNSTILE_SITE_KEY = ""
+        const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
+            props: { variantId: "variant_1", variantTitle: "Large" },
+            global
+        }))
+        await wrapper.get("input").setValue("guest@example.com")
+        await wrapper.get("form").trigger("submit")
+        await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+        expect(wrapper.get('[role="alert"]').text()).toContain("unavailable")
+        expect(restockEndpoint).not.toHaveBeenCalled()
     })
 
     it("updates a late customer prefill without overwriting edits and clears it on sign-out", async () => {
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_1", variantTitle: "Large" }
+            props: { variantId: "variant_1", variantTitle: "Large" },
+            global
         }))
         const input = wrapper.get("input")
         await wrapper.setProps({ customerEmail: "account@example.com" })

@@ -24,14 +24,16 @@ import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
 import { PostRestockRequestSchema } from "./store/restock-requests/validators"
-import { restockRateLimit } from "./store/restock-requests/rate-limit"
 
 export default defineMiddlewares({
   routes: [
     {
       matcher: "/store/restock-requests",
       methods: ["POST"],
-      middlewares: [restockRateLimit, authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(PostRestockRequestSchema)],
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+        validateAndTransformBody(PostRestockRequestSchema),
+      ],
     },
     {
       matcher: "/admin/invoice-config",

@@ -1,13 +1,13 @@
 import { MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
-import createRestockRequest from "../../../workflows/create-restock-request"
+import createRestockRequestWorkflow from "../../../workflows/create-restock-request"
 import { PostRestockRequestSchema } from "./validators"
 
 export async function POST(req: StoreRequestWithContext<PostRestockRequestSchema>, res: MedusaResponse) {
   const channels = req.publishable_key_context?.sales_channel_ids ?? []
   if (channels.length !== 1) throw new MedusaError(MedusaError.Types.INVALID_DATA, "The publishable key must authorize exactly one sales channel.")
-  await createRestockRequest(req.scope).run({ input: {
+  await createRestockRequestWorkflow(req.scope).run({ input: {
     ...req.validatedBody,
     sales_channel_id: channels[0],
     customer_id: req.auth_context?.actor_id,
