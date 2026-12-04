@@ -1,0 +1,102 @@
+{
+    "name": "ecommerce-backend",
+    "version": "0.0.1",
+    "description": "",
+    "author": "Medusa (https://medusajs.com)",
+    "license": "MIT",
+    "keywords": [
+        "sqlite",
+        "postgres",
+        "typescript",
+        "ecommerce",
+        "headless",
+        "medusa"
+    ],
+    "scripts": {
+        "build": "medusa build",
+        "lint": "medusa lint",
+        "seed": "medusa exec ./src/scripts/seed.ts",
+        "start": "medusa start",
+        "dev": "medusa develop",
+        "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
+        "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit",
+        "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit",
+        "dev:email": "email dev --dir ./src/modules/resend/emails",
+        "docker:up": "docker compose up --build -d",
+        "docker:down": "docker compose down",
+        "docker:prod:up": "docker compose -f docker-compose.prod.yml up --build -d",
+        "docker:prod:down": "docker compose -f docker-compose.prod.yml down"
+    },
+    "dependencies": {
+        "@medusajs/admin-sdk": "2.23.1",
+        "@medusajs/admin-shared": "2.23.1",
+        "@medusajs/analytics-posthog": "2.23.1",
+        "@medusajs/caching-redis": "2.23.1",
+        "@medusajs/cli": "2.23.1",
+        "@medusajs/cloud": "2.23.1",
+        "@medusajs/dashboard": "2.23.1",
+        "@medusajs/draft-order": "2.23.1",
+        "@medusajs/file-s3": "2.23.1",
+        "@medusajs/framework": "2.23.1",
+        "@medusajs/icons": "2.23.1",
+        "@medusajs/js-sdk": "2.23.1",
+        "@medusajs/medusa": "2.23.1",
+        "@medusajs/translation": "2.23.1",
+        "@medusajs/ui": "4.3.1",
+        "@react-email/components": "^1.0.12",
+        "@react-email/render": "^2.3.1",
+        "@tanstack/react-query": "5.107.1",
+        "@tiptap/extension-image": "^3.35.1",
+        "@tiptap/extension-link": "^3.35.1",
+        "@tiptap/extension-underline": "^3.35.1",
+        "@tiptap/react": "^3.35.1",
+        "@tiptap/starter-kit": "^3.35.1",
+        "multer": "2.5.0",
+        "pdfmake": "^0.3.15",
+        "posthog-node": "5.57.0",
+        "react-router": "7.18.5",
+        "react-router-dom": "7.18.5",
+        "resend": "^6.41.0",
+        "sanitize-html": "^2.18.2",
+        "tailwindcss": "4.3.5"
+    },
+    "devDependencies": {
+        "@medusajs/eslint-plugin": "2.23.1",
+        "@medusajs/test-utils": "2.23.1",
+        "@medusajs/utils": "2.23.1",
+        "@mikro-orm/cli": "6.6.17",
+        "@react-email/preview-server": "^5.2.10",
+        "@react-email/ui": "6.11.17",
+        "@swc/core": "1.16.22",
+        "@swc/jest": "^0.2.39",
+        "@types/jest": "^30.0.0",
+        "@types/multer": "^2.3.0",
+        "@types/node": "^22.20.1",
+        "@types/pdfmake": "^0.3.5",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "@types/sanitize-html": "^2.16.2",
+        "eslint": "9.39.5",
+        "jest": "^30.5.2",
+        "jiti": "^2.7.0",
+        "picomatch": "3.0.1",
+        "prop-types": "^15.8.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-email": "^6.11.17",
+        "ts-node": "^10.9.2",
+        "typescript": "6.0.3",
+        "vite": "7.3.6"
+    },
+    "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+    },
+    "packageManager": "pnpm@10.33.0",
+    "pnpm": {
+        "peerDependencyRules": {
+            "allowedVersions": {
+                "cva>typescript": "6"
+            }
+        }
+    }
+}

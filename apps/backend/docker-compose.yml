@@ -1,0 +1,37 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - medusa_network
+
+  medusa:
+    build:
+      context: .
+    restart: unless-stopped
+    depends_on:
+      - redis
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    ports:
+      - "9000:9000"
+      - "5173:5173"
+    environment:
+      NODE_ENV: development
+      CACHE_REDIS_URL: redis://redis:6379
+      STOREFRONT_URL: ${STOREFRONT_URL:-http://localhost:3000}
+    command: pnpm dev
+    env_file:
+      - .env
+    volumes:
+      - .:/server
+      - /server/node_modules
+    networks:
+      - medusa_network
+
+networks:
+  medusa_network:
+    driver: bridge
