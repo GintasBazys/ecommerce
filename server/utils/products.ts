@@ -27,8 +27,9 @@ type ProductPrice = {
 
 type ProductVariantPricing = {
     calculated_price?: ProductPrice | null
-    inventory_quantity?: number | null
 }
+
+export const VARIANT_AVAILABILITY_FIELDS = "+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder"
 
 type ProductFetchOptions = {
     pageSize?: number
@@ -210,8 +211,4 @@ export function getProductCurrencyCode(product: ProductWithUnknownVariants) {
     ) as ProductVariantPricing | undefined
 
     return variantWithCurrency?.calculated_price?.currency_code ?? null
-}
-
-export function isProductInStock(product: ProductWithUnknownVariants) {
-    return (product.variants ?? []).some((variant) => Number((variant as ProductVariantPricing).inventory_quantity ?? 0) > 0)
 }

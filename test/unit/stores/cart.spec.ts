@@ -34,11 +34,7 @@ function lineItem(id: string, variantId: string, quantity: number) {
 function variant(overrides: Partial<Parameters<CartStore['updateLineItem']>[0]> = {}): Parameters<CartStore['updateLineItem']>[0] {
     return {
         id: 'variant_123',
-        title: 'Black / Medium',
         inventory_quantity: 10,
-        calculated_price: {
-            calculated_amount: 1999,
-        },
         ...overrides,
     }
 }
@@ -164,6 +160,18 @@ describe('useCartStore', () => {
         })
         expect(store.cart.value).toEqual(updatedCart)
         expect(store.openCartDrawer.value).toBe(false)
+    })
+
+    it('sends an existing item quantity change even when inventory is zero', async () => {
+        $fetchMock.mockResolvedValueOnce({ success: true, cart: cart() })
+        const store = await createCartStore()
+        store.cart.value = cart({ items: [lineItem('item_123', 'variant_123', 3)] as MedusaCart['items'] })
+
+        await store.updateLineItem(variant({ inventory_quantity: 0 }), 2, true)
+
+        expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/cart_123/item_123', expect.objectContaining({
+            body: { variant_id: 'variant_123', quantity: 2 },
+        }))
     })
 
     it('adds quantity to existing line items during add-to-cart flows', async () => {

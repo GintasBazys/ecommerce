@@ -5,9 +5,10 @@ import {
     fetchAllStoreProducts,
     getAggregatedProductPrice,
     getProductCurrencyCode,
-    isProductInStock
+    VARIANT_AVAILABILITY_FIELDS
 } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
+import { isProductInStock } from "~~/shared/variant-availability"
 
 const DEFAULT_ORDER = "-created_at"
 const MAX_LIMIT = 48
@@ -307,7 +308,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const searchParams = new URLSearchParams({
-        fields: "+metadata,*collection,*type,*tags,*categories,*variants.calculated_price,+variants.inventory_quantity",
+        fields: `+metadata,*collection,*type,*tags,*categories,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`,
         region_id: regionId
     })
 

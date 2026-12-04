@@ -1,5 +1,6 @@
 
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 
@@ -21,8 +22,10 @@ export default defineEventHandler(async (event) => {
     if (view === "card") {
         searchParams.set(
             "fields",
-            "id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants.calculated_price,+variants.inventory_quantity"
+            `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
         )
+    } else {
+        searchParams.set("fields", VARIANT_AVAILABILITY_FIELDS)
     }
 
     if (countryCode) {

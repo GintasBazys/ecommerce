@@ -7,6 +7,7 @@ import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
 
@@ -23,14 +24,6 @@ const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCa
     product: () => product,
     source: "product_card"
 })
-
-function isVariantAvailable(variant: ProductVariantDTO | null): boolean {
-    if (!variant?.id) {
-        return false
-    }
-
-    return variant.inventory_quantity > 0
-}
 
 const selectedVariant = computed<ProductVariantDTO | null>(() => {
     const variants = product.variants ?? []
@@ -78,7 +71,7 @@ const isWishlistLoading = computed<boolean>(() => wishlistStore.isProductMutatin
 
 const wishlistLabel = computed<string>(() => (isWishlistSaved.value ? "Remove from wishlist" : "Add to wishlist"))
 
-const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? "Ready to ship" : "Currently unavailable"))
+const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? "Available to order" : "Currently unavailable"))
 
 const ratingLabel = computed<string>(() => (averageRating.value ? `Rated ${averageRating.value.toFixed(1)} out of 5` : ""))
 
@@ -188,7 +181,7 @@ async function toggleWishlist(): Promise<void> {
                     class="text-label-2xs tracking-label-tight inline-flex min-h-8 items-center rounded-full border px-3 py-1 font-semibold uppercase"
                     :class="[
                         compact ? 'min-h-7 px-2 py-1 text-xs tracking-widest' : '',
-                        selectedVariant?.inventory_quantity
+                        canAddSelectedVariantToCart
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                             : 'border-slate-300 bg-slate-100 text-slate-700'
                     ]"

@@ -2,6 +2,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 
 type MedusaWishlistItem = {
@@ -27,7 +28,7 @@ type StoreProductResponse = {
     product?: ProductDTO | null
 }
 
-const PRODUCT_FIELDS = "id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+const PRODUCT_FIELDS = `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
 
 function getRequiredString(value: unknown, name: string): string {
     const text = typeof value === "string" ? value.trim() : ""

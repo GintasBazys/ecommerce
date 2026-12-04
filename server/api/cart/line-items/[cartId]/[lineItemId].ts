@@ -3,17 +3,16 @@ import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type UpdateLineItemBody = {
     quantity?: number
-    variant_id?: string
 }
 
 export default defineEventHandler(async (event) => {
     const cartId = getRouterParam(event, "cartId")
     const lineItemId = getRouterParam(event, "lineItemId")
     const body = await readBody<UpdateLineItemBody>(event)
-    const { quantity, variant_id } = body
+    const { quantity } = body
 
-    if (!cartId || !lineItemId || !variant_id || typeof quantity !== "number" || quantity <= 0) {
-        throw createError({ statusCode: 400, statusMessage: "cartId, lineItemId, variant_id, and a positive quantity are required" })
+    if (!cartId || !lineItemId || typeof quantity !== "number" || quantity <= 0) {
+        throw createError({ statusCode: 400, statusMessage: "cartId, lineItemId, and a positive quantity are required" })
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)
@@ -24,19 +23,9 @@ export default defineEventHandler(async (event) => {
         await fetchMedusaJson(
             event,
             `/store/carts/${trustedCartId}/line-items/${lineItemId}`,
-            { method: "DELETE" },
-            "Could not update this cart."
-        )
-
-        await fetchMedusaJson(
-            event,
-            `/store/carts/${trustedCartId}/line-items`,
             {
                 method: "POST",
-                body: JSON.stringify({
-                    variant_id,
-                    quantity
-                })
+                body: JSON.stringify({ quantity })
             },
             "Could not update this cart."
         )
@@ -53,9 +42,11 @@ export default defineEventHandler(async (event) => {
             const currentItems = currentCart.items ?? []
             const existingItem = currentItems.find((item) => item.id === lineItemId)
 
-            const nextItems = existingItem
-                ? currentItems.map((item) => item.id === lineItemId ? { ...item, variant_id, quantity } : item)
-                : [...currentItems, { id: `pending-${variant_id}`, variant_id, quantity }]
+            if (!existingItem?.variant_id) {
+                throw createError({ statusCode: 404, statusMessage: "Cart line item not found." })
+            }
+
+            const nextItems = currentItems.map((item) => item.id === lineItemId ? { ...item, quantity } : item)
 
             const recoveredCart = await recoverPoisonedCart({
                 event,

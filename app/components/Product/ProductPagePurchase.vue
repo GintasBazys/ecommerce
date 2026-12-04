@@ -3,6 +3,7 @@ import type { ProductVariantDTO } from "@medusajs/types"
 import type { ProductFact } from "~/types/product"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { canRequestRestock, isVariantAvailable } from "~~/shared/variant-availability"
 
 defineProps<{
     variants: ProductVariantDTO[]
@@ -14,6 +15,7 @@ defineProps<{
     quantity: number
     maxStock: number
     adding: boolean
+    customerEmail?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -23,9 +25,6 @@ const emit = defineEmits<{
     "add-to-cart": []
 }>()
 
-function isVariantAvailable(variant: ProductVariantDTO): boolean {
-    return typeof variant.inventory_quantity !== "number" || variant.inventory_quantity > 0
-}
 </script>
 
 <template>
@@ -49,7 +48,6 @@ function isVariantAvailable(variant: ProductVariantDTO): boolean {
                                 ? 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-200 hover:text-slate-950'
                                 : 'border-slate-200 bg-slate-100 text-slate-400 line-through'
                     "
-                    :disabled="!isVariantAvailable(variant)"
                     :aria-checked="variant.id === selectedVariantId"
                     :aria-label="`${variant.title}${isVariantAvailable(variant) ? '' : ', unavailable'}`"
                     @click="emit('select-variant', variant.id)"
@@ -103,6 +101,7 @@ function isVariantAvailable(variant: ProductVariantDTO): boolean {
             </BaseButton>
         </div>
 
+        <ProductRestockForm v-else-if="selectedVariant && canRequestRestock(selectedVariant)" :key="selectedVariant.id" :variant-id="selectedVariant.id" :variant-title="selectedVariantTitle" :customer-email="customerEmail" />
         <div v-else class="rounded-card-sm mt-5 border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-600">
             This variant is currently unavailable. Try another option or browse related products below.
         </div>

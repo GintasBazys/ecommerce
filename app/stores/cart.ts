@@ -67,9 +67,9 @@ export const useCartStore = defineStore("cart", () => {
     const updateLineItem = (
         selectedVariant: {
             inventory_quantity?: number | null
+            manage_inventory?: boolean
+            allow_backorder?: boolean
             id: string | null
-            title: string
-            calculated_price: { calculated_amount: number }
         },
         quantityToAdd = 1,
         updateItem = false
@@ -82,7 +82,8 @@ export const useCartStore = defineStore("cart", () => {
                 throw new Error("This product option is unavailable.")
             }
 
-            if (typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
+            if (!updateItem && selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
+                typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
                 throw new Error("This product option is currently out of stock.")
             }
 
