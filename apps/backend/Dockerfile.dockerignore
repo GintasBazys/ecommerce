@@ -1,0 +1,25 @@
+# Used by BuildKit for apps/backend/Dockerfile (context = repository root).
+# Allow-list: only workspace manifests and the backend app enter the image.
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!apps/backend
+
+# Never send secrets, local state or generated output to the daemon.
+**/.env
+**/.env.*
+!apps/backend/.env.example
+**/node_modules
+apps/backend/.medusa
+apps/backend/public
+apps/backend/static
+apps/backend/uploads
+apps/backend/coverage
+apps/backend/build
+apps/backend/tsconfig.tsbuildinfo
+apps/backend/dump.rdb
+apps/backend/docker-compose*.yml
+apps/backend/.vscode
+**/*.log
+**/.DS_Store

@@ -84,7 +84,8 @@ Create a new **Web Service** in Render.
 Use these settings:
 
 - Runtime: `Docker`
-- Dockerfile path: `./Dockerfile`
+- Docker build context: `.` (repository root)
+- Dockerfile path: `./apps/backend/Dockerfile`
 - Docker command override: leave empty
 - Instance type: `Starter` or the instance size you want
 - Port: `9000`
@@ -131,7 +132,7 @@ Add any app-specific optional variables you use in this repo, such as:
 
 ## Blueprint Option
 
-This repo includes a sample `render.yaml` Blueprint for creating the web service. It intentionally leaves secrets and external service URLs unsynced so you can provide them safely in Render.
+The repository root includes a sample `render.yaml` Blueprint for creating the web service. It intentionally leaves secrets and external service URLs unsynced so you can provide them safely in Render.
 
 The Blueprint also creates a Render Key Value instance and wires `CACHE_REDIS_URL` from it automatically.
 

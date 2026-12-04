@@ -1,15 +1,20 @@
-# Production Dockerfile for Medusa
-FROM node:22-alpine
+# Medusa backend image. Build context is the repository root:
+#   docker build -f apps/backend/Dockerfile .
+FROM node:26-alpine
 
-WORKDIR /server
+WORKDIR /repo
 
-RUN npm install pnpm@10.33.0 -g
+# Node 25+ images no longer ship corepack; install the pinned pnpm directly.
+RUN npm install -g pnpm@12.25.1
 
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/backend/package.json apps/backend/
 
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @ecommerce/backend...
 
-COPY . .
+COPY apps/backend apps/backend
+
+WORKDIR /repo/apps/backend
 
 ENV NODE_ENV=production
 ENV PORT=9000

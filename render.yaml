@@ -1,0 +1,89 @@
+services:
+  - type: keyvalue
+    name: medusa-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: medusa-backend
+    runtime: docker
+    rootDir: .
+    dockerContext: .
+    dockerfilePath: ./apps/backend/Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 9000
+      - key: WORKER_MODE
+        value: shared
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: true
+      - key: CACHE_REDIS_URL
+        fromService:
+          name: medusa-redis
+          type: keyvalue
+          property: connectionString
+      - key: EVENTS_REDIS_URL
+        fromService:
+          name: medusa-redis
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: MEDUSA_BACKEND_URL
+        sync: false
+      - key: STORE_CORS
+        sync: false
+      - key: ADMIN_CORS
+        sync: false
+      - key: AUTH_CORS
+        sync: false
+      - key: STRIPE_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: FACEBOOK_CLIENT_ID
+        sync: false
+      - key: FACEBOOK_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_CALLBACK_URL
+        sync: false
+      - key: POSTHOG_API_KEY
+        sync: false
+      - key: POSTHOG_HOST
+        sync: false
+      - key: S3_FILE_URL
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_SESSION_TOKEN
+        sync: false
+      - key: S3_AUTHENTICATION_METHOD
+        value: access-key
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_PREFIX
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: false

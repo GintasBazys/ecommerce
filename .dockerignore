@@ -1,14 +1,38 @@
+# Fallback for builds that use the repository root as context.
+# BuildKit prefers each app's `apps/<app>/Dockerfile.dockerignore` allow-list;
+# this file only applies when a builder ignores those (for example
+# DOCKER_BUILDKIT=0), so secrets and local state never reach an image.
+
+# Env files and secrets, at any depth
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies, VCS and local tooling
+**/node_modules
 .git
-.gitignore
+.pnpm-store
 .idea
 .vscode
-.nuxt
-node_modules
-.env
-.env.*
-npm-debug.log*
-pnpm-debug.log*
-docker-compose*.yml
-test
-.data
-dump.rdb
+.agents
+.claude
+.opencode
+openspec
+--port
+
+# Generated output and local data
+**/.nuxt
+**/.output
+**/.data
+**/.nitro
+**/.medusa
+**/dist
+**/build
+**/coverage
+**/*.log
+**/dump.rdb
+**/.DS_Store
+apps/backend/public
+apps/backend/static
+apps/backend/uploads
+apps/backend/tsconfig.tsbuildinfo

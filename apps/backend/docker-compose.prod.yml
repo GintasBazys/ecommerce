@@ -31,8 +31,13 @@ services:
       - medusa_network
 
   medusa:
+    # Run an init as PID 1 so signals reach pnpm/medusa and child processes are
+    # reaped; without it a zombie child can block `docker compose` from stopping
+    # or recreating the container.
+    init: true
     build:
-      context: .
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:

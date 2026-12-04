@@ -1,4 +1,21 @@
+packages:
+  - apps/*
+
+# Medusa admin (Vite) resolves these from the workspace root.
+publicHoistPattern:
+  - "*@medusajs/*"
+  - "@tanstack/react-query"
+  - react-i18next
+  - react-router-dom
+
+peerDependencyRules:
+  allowedVersions:
+    cva>typescript: "6"
+
 allowBuilds:
+  '@medusajs/telemetry': false
+  '@swc/core': true
+  msgpackr-extract: true
   better-sqlite3: true
   '@parcel/watcher': false
   core-js: false

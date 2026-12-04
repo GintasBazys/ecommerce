@@ -49,8 +49,8 @@ docker compose version
 
 ```bash
 git clone <YOUR_REPO_URL>
-cd medusajs
-cp .env.template .env.production
+cd <repo>/apps/backend
+cp .env.example .env.production
 ```
 
 Edit `.env.production` and set at least:

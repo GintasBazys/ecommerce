@@ -1,0 +1,60 @@
+{
+    "name": "@ecommerce/storefront",
+    "version": "1.0.1",
+    "private": true,
+    "engines": {
+        "node": ">=26.0.0 <27"
+    },
+    "type": "module",
+    "scripts": {
+        "build": "nuxt build",
+        "dev": "nuxt dev --host 127.0.0.1",
+        "generate": "nuxt generate",
+        "preview": "nuxt preview",
+        "postinstall": "nuxt prepare",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "test": "vitest",
+        "test:unit": "vitest --project unit",
+        "test:nuxt": "vitest --project nuxt",
+        "type-check": "nuxt typecheck"
+    },
+    "dependencies": {
+        "@medusajs/types": "^2.23.1",
+        "@nuxt/eslint": "^1.17.0",
+        "@nuxt/image": "^2.2.1",
+        "@nuxtjs/robots": "6.2.0",
+        "@nuxtjs/sitemap": "^8.6.2",
+        "@pinia/nuxt": "^1.0.3",
+        "@sentry/nuxt": "^10.78.0",
+        "@stripe/stripe-js": "^9.17.0",
+        "@vueuse/core": "^14.4.0",
+        "@vueuse/integrations": "^14.4.0",
+        "jwt-decode": "^4.0.0",
+        "nuxt": "^4.7.0",
+        "pinia": "^4.1.0",
+        "posthog-js": "^1.455.4",
+        "posthog-node": "^5.74.0",
+        "querystring-es3": "^0.2.1",
+        "vue": "^3.5.46"
+    },
+    "devDependencies": {
+        "@nuxt/test-utils": "^4.4.0",
+        "@tailwindcss/vite": "^4.3.5",
+        "@typescript-eslint/parser": "^8.74.0",
+        "@vue/language-core": "^3.3.14",
+        "@vue/test-utils": "^2.6.0",
+        "devalue": "5.9.4",
+        "eslint": "^10.16.0",
+        "happy-dom": "^21.0.4",
+        "prettier": "3.10.1",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "sass": "1.108.2",
+        "sass-loader": "^17.1.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.12",
+        "vue-eslint-parser": "^10.4.2",
+        "vue-tsc": "^3.3.14"
+    }
+}

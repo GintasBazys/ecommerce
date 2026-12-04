@@ -1,28 +1,45 @@
-# Nuxt dev/build outputs
-.output
-.data
-.nuxt
-.nitro
-.cache
-dist
-.vercel
-
-# Node dependencies
+# Dependencies
 node_modules
+.pnpm-store
 
-# Logs
+# Local env files (every app). Only committed templates are allowed.
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Logs and debug output
 logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Misc
 .DS_Store
 .fleet
 .idea
-
-# Local env files
-.env
-.env.*
-!.env.example
+.cache
+coverage
 dump.rdb
-# Sentry Config File
-.env.sentry-build-plugin
+
+# Nuxt generated outputs (any depth)
+.output
+.data
+.nuxt
+.nitro
+.vercel
+dist
+
+# Stray folder created by a mistyped `nuxt dev --port` invocation
+/--port/
+
+# Backend (Medusa) generated outputs and local file storage
+.medusa
+apps/backend/build
+apps/backend/public
+apps/backend/static
+apps/backend/uploads
+apps/backend/tsconfig.tsbuildinfo
+apps/backend/medusa-db.sql

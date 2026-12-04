@@ -1,37 +1,61 @@
 # Repository agent instructions
 
-These instructions apply throughout the repository. Follow more specific guidance in nested `AGENTS.md` files, including `app/AGENTS.md` for frontend work.
+These instructions apply throughout the repository. Follow more specific guidance in nested `AGENTS.md` files: `apps/storefront/AGENTS.md`, `apps/storefront/app/AGENTS.md`, and `apps/backend/AGENTS.md`. Every `CLAUDE.md` is a symlink to the `AGENTS.md` beside it; edit `AGENTS.md` only.
+
+## Repository layout
+
+This is a pnpm workspace monorepo for an ecommerce shop:
+
+- `apps/storefront/` (`@ecommerce/storefront`): Nuxt 4 storefront using Vue, TypeScript, Pinia, Tailwind CSS, and Nuxt server routes that proxy the Medusa store API.
+- `apps/backend/` (`@ecommerce/backend`): Medusa v2 commerce server (custom modules, workflows, API routes, admin extensions). It runs in Docker for local development and production.
+- Root: workspace configuration (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`), changesets, CI (`.github/`), the Render blueprint (`render.yaml`), and agent configuration (`.agents/`, `.claude/`).
 
 ## Working in this repository
 
-- This is a Nuxt 4 ecommerce storefront using Vue, TypeScript, Pinia, Tailwind CSS, and Nuxt server routes. Use pnpm; the project requires Node.js `>=26.0.0 <27` and pins `pnpm@12.25.1`.
-- Inspect relevant code and nearby conventions before editing. Keep changes focused, preserve existing user changes, and review the final diff.
+- Use Node.js `>=26.0.0 <27` (`.nvmrc`, `mise.toml`) and the root-pinned `pnpm@12.25.1`. Install once from the root with `pnpm install`; there is one lockfile. Do not add per-app lockfiles, `.npmrc`, or `packageManager` fields; workspace settings live in `pnpm-workspace.yaml`.
+- Run app scripts from the root with `pnpm --filter @ecommerce/storefront <script>` or `pnpm --filter @ecommerce/backend <script>`, or use the root shortcuts (`pnpm dev`, `pnpm dev:backend`, `pnpm backend:down`).
+- The backend is started with Docker (`pnpm dev:backend` runs `docker compose up --build -d` in `apps/backend`). Run Medusa CLI commands such as migrations inside the container; see `apps/backend/AGENTS.md`.
+- Inspect relevant code and nearby conventions before editing. Keep changes focused, preserve existing user changes, and review the final diff. Changes that span both apps (for example a new store API route and its storefront consumer) must keep the contract consistent on both sides.
 - Load the applicable project skills below for detailed guidance. If your agent cannot load skills, read their `SKILL.md` files directly.
-- Do not edit generated outputs such as `.nuxt/`, `.output/`, `dist/`, or `node_modules/`. Keep secrets and local environment files out of commits and client code.
+- Do not edit generated outputs such as `.nuxt/`, `.output/`, `.medusa/`, `dist/`, or `node_modules/`.
+
+## Environment files and secrets
+
+- Each app keeps its own env files next to its code: `apps/storefront/.env` (+ `.env.sentry-build-plugin`) and `apps/backend/.env` (+ `.env.production` on servers).
+- Real env files are git-ignored, excluded from Docker build contexts by each `Dockerfile.dockerignore`, and denied to Claude in `.claude/settings.json`. Never read, print, copy, or commit them, and never bake them into images; Docker Compose supplies them at runtime through `env_file`.
+- Document new variables with placeholder values in the app's `.env.example`. Keep secrets out of client code and Nuxt `runtimeConfig.public`.
 
 ## Project skills
 
-All paths are under `.agents/skills/`; load the relevant skill when working on its topic.
+All paths are under `.agents/skills/` (exposed to Claude through the `.claude/skills` symlink); load the relevant skill when working on its topic.
 
-- `project-info`: project purpose, stack, and integrations.
-- `project-setup`: prerequisites, installation, environment, and local development.
-- `project-commands`: package scripts and command usage.
-- `project-architecture`: repository layout and application boundaries.
+Repository-wide:
+
+- `project-info`: project purpose, stack, and integrations for both apps.
+- `project-setup`: prerequisites, installation, environment, Docker, and local development.
+- `project-commands`: root and per-app scripts and command usage.
+- `project-architecture`: monorepo layout and application boundaries.
 - `project-testing`: test organization, test design, and focused runs.
-- `project-conventions`: implementation, frontend, and ecommerce conventions.
+- `project-conventions`: implementation, frontend, backend, and ecommerce conventions.
 - `project-code-comments`: writing and maintaining useful comments.
-- `project-security`: security, input handling, and configuration boundaries.
+- `project-security`: security, secrets, input handling, and configuration boundaries.
+
+Storefront: `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `scss-best-practices`, `web-design-guidelines`, `integration-nuxt-4`.
+
+Backend: `building-with-medusa`, `db-generate`, `db-migrate`, `building-admin-dashboard-customizations`, `learning-medusa`, `new-user`. Medusa's `building-storefronts` and `storefront-best-practices` describe generic Medusa storefront patterns; prefer the existing storefront code and project skills when they differ.
 
 ## Required validation
 
-After every change, including documentation and agent instructions, run the following from the repository root before finishing. Run focused checks first when useful.
+After every change, including documentation and agent instructions, run the following from the repository root before finishing. Run focused checks first when useful (for example `pnpm --filter @ecommerce/storefront run lint`).
 
 ```bash
 pnpm run lint
 pnpm run type-check
-pnpm run test -- --run
+pnpm run test
 ```
 
-Also run `pnpm run build` for build configuration, dependency, or deployment changes. For user-facing changes, verify relevant responsive and accessible behavior where feasible.
+`pnpm run test` runs the storefront Vitest projects once and the backend unit tests. Backend integration tests need a database and are run on request only.
+
+Also run `pnpm run build` for build configuration, dependency, or deployment changes, and build the affected image for Docker changes (`docker compose -f apps/backend/docker-compose.yml build`, `docker compose -f apps/storefront/docker-compose.prod.yml build`). For user-facing changes, verify relevant responsive and accessible behavior where feasible.
 
 Fix failures caused by your changes and rerun affected checks. Do not change unrelated code to resolve pre-existing failures. In the final response, report the commands run and whether each passed, failed, or could not run, including relevant blockers or pre-existing failures.

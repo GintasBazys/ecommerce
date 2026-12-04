@@ -1,0 +1,21 @@
+# Used by BuildKit for apps/storefront/Dockerfile (context = repository root).
+# Allow-list: only workspace manifests and the storefront app enter the image.
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!apps/storefront
+
+# Never send secrets, local state or generated output to the daemon.
+**/.env
+**/.env.*
+!apps/storefront/.env.example
+**/node_modules
+apps/storefront/.nuxt
+apps/storefront/.output
+apps/storefront/.data
+apps/storefront/test
+apps/storefront/dump.rdb
+apps/storefront/docker-compose*.yml
+**/*.log
+**/.DS_Store

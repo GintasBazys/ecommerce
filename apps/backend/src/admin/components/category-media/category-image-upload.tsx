@@ -2,7 +2,7 @@ import { RefObject } from "react";
 import { ArrowDownTray } from "@medusajs/icons";
 
 type CategoryImageUploadProps = {
-    fileInputRef: RefObject<HTMLInputElement>;
+    fileInputRef: RefObject<HTMLInputElement | null>;
     isUploading: boolean;
     onFileSelect: (files: FileList | null) => void;
 };

@@ -1,0 +1,16 @@
+{
+  // Server-side type-check only. `src/admin` is Vite/ESM code (it uses
+  // `import.meta.env`) and is checked separately with `src/admin/tsconfig.json`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "exclude": [
+    "node_modules",
+    ".medusa/server",
+    ".medusa/admin",
+    ".cache",
+    "eslint.config.*",
+    "src/admin"
+  ]
+}

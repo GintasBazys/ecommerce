@@ -1,30 +1,51 @@
 ---
 name: project-commands
-description: Lists pnpm scripts for development, validation, testing, and builds. Use when running or selecting repository commands.
+description: Lists root and per-app pnpm scripts for development, Docker, validation, testing, and builds. Use when running or selecting repository commands.
 ---
 
 # Project commands
 
-Run commands from the repository root using the versions specified in `package.json`.
+Run commands from the repository root using the versions pinned in the root `package.json`. Target one app with `pnpm --filter @ecommerce/storefront …` or `pnpm --filter @ecommerce/backend …`.
+
+## Root scripts
 
 | Purpose | Command |
 | --- | --- |
-| Install dependencies | `pnpm install` |
-| Start development server | `pnpm run dev` |
-| Lint | `pnpm run lint` |
-| Apply ESLint fixes | `pnpm run lint:fix` |
-| Type-check | `pnpm run type-check` |
-| Run all tests once | `pnpm run test -- --run` |
-| Run unit tests once | `pnpm run test:unit -- --run` |
-| Run Nuxt tests once | `pnpm run test:nuxt -- --run` |
-| Build | `pnpm run build` |
-| Preview a production build | `pnpm run preview` |
+| Install all dependencies | `pnpm install` |
+| Start storefront dev server | `pnpm run dev` |
+| Start backend (Docker) | `pnpm run dev:backend` |
+| Stop backend / follow logs | `pnpm run backend:down` / `pnpm run backend:logs` |
+| Lint both apps | `pnpm run lint` |
+| Type-check both apps | `pnpm run type-check` |
+| Run all tests once | `pnpm run test` |
+| Build both apps | `pnpm run build` |
+| Version packages (changesets) | `pnpm run version-packages` |
 
-The test scripts invoke Vitest; `--run` makes them exit after one run rather than entering watch mode. `lint:fix` can modify files, so review its changes. Follow the mandatory validation policy in root `AGENTS.md`; use `project-testing` for focused testing guidance.
+## Storefront (`pnpm --filter @ecommerce/storefront <script>`)
+
+| Purpose | Script |
+| --- | --- |
+| Lint / apply fixes | `lint` / `lint:fix` |
+| Type-check | `type-check` (`nuxt typecheck`) |
+| Unit / Nuxt tests once | `test:unit --run` / `test:nuxt --run` |
+| Build / preview | `build` / `preview` |
+
+## Backend (`pnpm --filter @ecommerce/backend <script>`)
+
+| Purpose | Script |
+| --- | --- |
+| Lint | `lint` (`medusa lint`) |
+| Type-check | `type-check` (`tsc --noEmit`) |
+| Unit tests | `test:unit` |
+| Integration tests (need a database) | `test:integration:http`, `test:integration:modules` |
+| Build | `build` (`medusa build`) |
+| Docker dev / prod | `docker:up`, `docker:down`, `docker:prod:up`, `docker:prod:down` |
+| Email template preview | `dev:email` |
+
+Medusa CLI commands that touch the database run inside the dev container, for example `docker compose -f apps/backend/docker-compose.yml exec medusa pnpm medusa db:migrate` or `… exec medusa pnpm seed`.
 
 ## Practical details
 
-- `pnpm run type-check` executes `npx nuxt typecheck`; it checks application and test types and relies on Nuxt's generated configuration.
-- To select one test file, use `pnpm exec vitest run test/unit/server/utils/cart.spec.ts`; use `pnpm exec vitest run --project nuxt test/nuxt/components/Shared/BaseModal.spec.ts` for a Nuxt component example.
-- `pnpm run build` runs `nuxt build`; `pnpm run preview` requires a production build. `pnpm run generate` invokes `nuxt generate` and is a separate static-generation operation.
-- Do not assume a check succeeded because another did: lint, type-check, and Vitest exercise different things. Record the actual result of each required check, including environment or dependency failures.
+- To run one storefront test file: `pnpm --filter @ecommerce/storefront exec vitest run test/unit/server/utils/cart.spec.ts`, or `… exec vitest run --project nuxt test/nuxt/components/Shared/BaseModal.spec.ts` for a Nuxt component.
+- `lint:fix` can modify files, so review its changes. `preview` requires a production build. `generate` runs `nuxt generate`, a separate static-generation operation.
+- Do not assume a check succeeded because another did: lint, type-check, and tests exercise different things. Record the actual result of each required check, including environment or dependency failures. Follow the mandatory validation policy in root `AGENTS.md`; use `project-testing` for focused testing guidance.

@@ -1,5 +1,5 @@
 ---
-"nuxt-app": minor
+"@ecommerce/storefront": minor
 ---
 
 Add restock notifications support
