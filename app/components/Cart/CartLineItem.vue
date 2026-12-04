@@ -9,7 +9,6 @@ import { PRODUCT_URL_HANDLE } from "~/utils/consts"
 const props = defineProps<{
     item: CartLineItemDTO
     quantity: number
-    maxQuantity: number
     amountWithTax: number
     amountWithoutTax: number
 }>()
@@ -105,7 +104,6 @@ const variantSku = computed<string>(() => props.item.variant_sku || "N/A")
                                 :value="quantity"
                                 type="number"
                                 min="1"
-                                :max="maxQuantity"
                                 inputmode="numeric"
                                 class="h-9 w-10 border-0 bg-transparent px-1 text-center text-sm font-semibold text-slate-950 outline-hidden"
                                 :aria-label="`Quantity for ${item.product_title}`"
@@ -115,7 +113,6 @@ const variantSku = computed<string>(() => props.item.variant_sku || "N/A")
                             <BaseButton
                                 type="button"
                                 class="inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-slate-700 transition hover:bg-white hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
-                                :disabled="quantity >= maxQuantity"
                                 :aria-label="`Increase quantity for ${item.product_title}`"
                                 @click="emit('increment')"
                             >

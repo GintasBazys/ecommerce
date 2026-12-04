@@ -20,6 +20,7 @@ await callOnce(async () => {
 })
 
 const railRef = useTemplateRef<HTMLElement>('railRef')
+const hasScrolled = shallowRef(false)
 
 const { onPointerDown, onClickCapture, onDragStart } = useDragScroll(railRef)
 </script>
@@ -54,6 +55,7 @@ const { onPointerDown, onClickCapture, onDragStart } = useDragScroll(railRef)
 
             <div class="relative mt-9">
                 <div
+                    v-show="hasScrolled"
                     class="pointer-events-none absolute inset-y-0 left-0 hidden w-16 bg-linear-to-r from-slate-50 to-transparent lg:block"
                 ></div>
                 <div
@@ -62,12 +64,13 @@ const { onPointerDown, onClickCapture, onDragStart } = useDragScroll(railRef)
 
                 <div
                     ref="railRef"
-                    class="flex cursor-grab gap-4 overflow-x-auto overflow-y-visible pt-1 pr-6 pb-4 pl-0 sm:gap-5 sm:pr-8 [&.is-pointer-down]:cursor-grabbing"
+                    class="flex cursor-grab gap-4 overflow-x-auto overflow-y-visible pt-1 pr-6 pb-4 pl-0 sm:gap-5 sm:pr-8"
                     aria-label="Bestselling products"
                     tabindex="0"
                     @pointerdown="onPointerDown"
                     @click.capture="onClickCapture"
                     @dragstart="onDragStart"
+                    @scroll="hasScrolled = ($event.target as HTMLElement).scrollLeft > 0"
                 >
                     <div
                         v-for="product in bestSellers"

@@ -2,8 +2,9 @@ import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { toUpstreamError } from "#server/utils/medusa-proxy"
-import { fetchAllStoreProducts, fetchStoreProducts } from "#server/utils/products"
+import { fetchAllStoreProducts, fetchStoreProducts, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
+import { isProductInStock } from "~~/shared/variant-availability"
 
 type SearchRequestBody = {
     q?: string
@@ -70,10 +71,6 @@ function getProductPrice(product: ProductDTO): number | null {
     return prices.length ? Math.min(...prices) : null
 }
 
-function isProductInStock(product: ProductDTO): boolean {
-    return (product.variants ?? []).some((variant) => typeof variant.inventory_quantity !== "number" || variant.inventory_quantity > 0)
-}
-
 function parsePositiveInteger(value: unknown, fallbackValue: number): number {
     const parsedValue = Number(value)
 
@@ -104,7 +101,7 @@ function sortProducts(products: ProductDTO[], sort: string): ProductDTO[] {
 
 function buildBaseSearchParams(regionId: string | null, countryCode: string | null) {
     const searchParams = new URLSearchParams({
-        fields: "*variants.calculated_price,*variants.inventory_quantity",
+        fields: `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`,
         limit: "100",
         offset: "0"
     })

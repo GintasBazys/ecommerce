@@ -1,5 +1,6 @@
 import { getRequestMedusaLocale } from "#server/utils/locale"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 
@@ -50,8 +51,8 @@ export default defineEventHandler(async (event) => {
     const countryCode = query.country_code ? String(query.country_code) : ""
     const fields =
         view === "card"
-            ? "id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
-            : "*variants.calculated_price,+variants.inventory_quantity,*categories,+metadata"
+            ? `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
+            : `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
 
     const queryParams = new URLSearchParams({
         fields,

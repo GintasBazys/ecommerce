@@ -1,5 +1,7 @@
-import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { afterEach, describe, expect, it } from "vitest"
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import type { CartDTO } from "@medusajs/types"
 
 import CartDrawer from "~/components/Cart/CartDrawer.vue"
 import { useCartStore } from "~/stores/cart"
@@ -38,5 +40,53 @@ describe("CartDrawer interactions", () => {
         await flushNuxtUpdates()
 
         expect(cartStore.openCartDrawer).toBe(false)
+    })
+
+    it("allows editing a zero-stock item and reports a rejected quantity", async () => {
+        const cartStore = useCartStore()
+        cartStore.cart = { id: "cart_1", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }] } as CartDTO
+        cartStore.openCartDrawer = true
+        const update = vi.spyOn(cartStore, "updateLineItem").mockRejectedValue(new Error("Insufficient inventory"))
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        trackWrapper(await mountSuspended(CartDrawer))
+        await flushNuxtUpdates()
+
+        const increase = document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity for Coat"]')!
+        expect(increase.disabled).toBe(false)
+        increase.click()
+        await flushNuxtUpdates()
+        const save = [...document.body.querySelectorAll("button")].find((button) => button.textContent?.includes("Update cart"))!
+        save.click()
+        await flushNuxtUpdates()
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 3, true)
+        expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("Could not update")
+    })
+
+    it("reflects an add to an existing line while preserving unrelated drafts", async () => {
+        const store = useCartStore()
+        const items = [
+            { id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 },
+            { id: "item_2", variant_id: "variant_2", product_title: "Hat", quantity: 1, unit_price: 10 }
+        ]
+        store.cart = { id: "cart_1", items } as CartDTO
+        store.openCartDrawer = true
+        trackWrapper(await mountSuspended(CartDrawer))
+        await flushNuxtUpdates()
+
+        document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity for Hat"]')!.click()
+        registerEndpoint("/api/cart/line-items/cart_1/item_1", {
+            method: "POST",
+            handler: () => ({ success: true, cart: { id: "cart_1", items: [{ ...items[0], quantity: 2 }, items[1]] } })
+        })
+        await store.updateLineItem({ id: "variant_1" }, 1)
+        await flushNuxtUpdates()
+
+        const quantity = (name: string) => document.body.querySelector(`[aria-label="Increase quantity for ${name}"]`)!.previousElementSibling!.textContent!.trim()
+        expect(quantity("Coat")).toBe("2")
+        expect(quantity("Hat")).toBe("2")
+        expect([...document.body.querySelectorAll("button")].some((button) => button.textContent?.includes("Update cart"))).toBe(true)
+        document.body.querySelector<HTMLButtonElement>('[aria-label="Decrease quantity for Hat"]')!.click()
+        await flushNuxtUpdates()
+        expect([...document.body.querySelectorAll("button")].some((button) => button.textContent?.includes("Update cart"))).toBe(false)
     })
 })

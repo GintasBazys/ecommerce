@@ -1,7 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
 
 import { toUpstreamError } from "#server/utils/medusa-proxy"
-import { fetchAllStoreProducts, getAggregatedProductPrice } from "#server/utils/products"
+import { fetchAllStoreProducts, getAggregatedProductPrice, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     const aggregateMode = query.agg === "max" ? "max" : "min"
 
     const searchParams = new URLSearchParams({
-        fields: "+metadata,*variants.calculated_price,*variants.inventory_quantity",
+        fields: `+metadata,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`,
         region_id: regionId
     })
 

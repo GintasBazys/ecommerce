@@ -5,6 +5,7 @@ import type { PricedCartLineItem } from "~/types/checkout"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
@@ -21,8 +22,9 @@ const titleId = useId()
 const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 const cartPath = computed<string>(() => localizedPath("/cart"))
 
-const qtyMap = reactive<Record<string, number | undefined>>({})
+const { quantities: qtyMap, isDirty: isCartDirty, startSaving, finishSaving } = useCartQuantityDrafts(cart)
 const updating = reactive<Record<string, boolean>>({})
+const cartActionError = ref<string | null>(null)
 
 const router = useRouter()
 const unregisterAfterEach = router.afterEach(() => {
@@ -66,38 +68,19 @@ watch(
     (newCart) => {
         const newIds = newCart?.items?.map((item) => item.id) || []
 
-        Object.keys(qtyMap).forEach((id) => {
+        Object.keys(updating).forEach((id) => {
             if (!newIds.includes(id)) {
-                Reflect.deleteProperty(qtyMap, id)
                 Reflect.deleteProperty(updating, id)
             }
         })
 
         newCart?.items?.forEach((item) => {
-            if (qtyMap[item.id] === undefined) {
-                qtyMap[item.id] = Number(item.quantity)
-            }
-
             if (updating[item.id] === undefined) {
                 updating[item.id] = false
             }
         })
     },
     { immediate: true }
-)
-
-const originalQtys = computed<Record<string, number>>(() => {
-    const map: Record<string, number> = {}
-
-    cart.value?.items?.forEach((item) => {
-        map[item.id] = Number(item.quantity)
-    })
-
-    return map
-})
-
-const isCartDirty = computed<boolean>(() =>
-    Object.entries(qtyMap).some(([id, qty]) => (qty ?? originalQtys.value[id]) !== originalQtys.value[id])
 )
 
 const isAnyUpdating = computed<boolean>(() => Object.values(updating).some(Boolean))
@@ -152,40 +135,33 @@ function decrementQty(itemId: string): void {
 
 function incrementQty(item: CartLineItemDTO): void {
     const quantity = qtyMap[item.id] ?? Number(item.quantity)
-    const max = item.stocked_quantity ?? Infinity
-
-    if (quantity < max) {
-        qtyMap[item.id] = quantity + 1
-    }
+    qtyMap[item.id] = quantity + 1
 }
 
 async function updateCount(item: CartLineItemDTO): Promise<void> {
     const desiredQty = qtyMap[item.id] ?? Number(item.quantity)
     const currentQty = Number(item.quantity)
 
-    if (desiredQty === currentQty || desiredQty < 1 || desiredQty > (item.stocked_quantity ?? Infinity) || !cart.value?.id) {
+    if (desiredQty === currentQty || desiredQty < 1 || !cart.value?.id) {
         return
     }
 
     updating[item.id] = true
+    startSaving(item.id, desiredQty)
 
     try {
-        const variant = {
-            inventory_quantity: item.stocked_quantity ?? desiredQty,
-            id: item.variant_id ?? null,
-            title: item.variant_title ?? "",
-            calculated_price: { calculated_amount: Number(item.unit_price) }
-        }
-
-        await updateLineItem(variant, desiredQty, true)
+        await updateLineItem({ id: item.variant_id ?? null }, desiredQty, true)
     } catch (error) {
         console.error("Failed to update count:", error)
+        cartActionError.value = "Could not update your cart quantity. Please check availability and try again."
     } finally {
+        finishSaving(item.id)
         updating[item.id] = false
     }
 }
 
 function updateCart(): void {
+    cartActionError.value = null
     cart.value?.items?.forEach((item) => {
         void updateCount(item)
     })
@@ -263,6 +239,8 @@ function closeDrawer(): void {
                             </BaseButton>
                         </div>
 
+                        <p v-if="cartActionError" class="rounded-card-sm mb-3 border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{{ cartActionError }}</p>
+
                         <div v-if="cart?.items?.length" class="grid gap-3.5">
                             <article
                                 v-for="item in cart.items"
@@ -305,9 +283,6 @@ function closeDrawer(): void {
                                             <BaseButton
                                                 type="button"
                                                 class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-0 bg-transparent text-slate-700 transition hover:bg-white hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-                                                :disabled="
-                                                    (qtyMap[item.id] ?? Number(item.quantity)) >= (item.stocked_quantity ?? Infinity)
-                                                "
                                                 :aria-label="`Increase quantity for ${item.product_title}`"
                                                 @click="incrementQty(item)"
                                             >

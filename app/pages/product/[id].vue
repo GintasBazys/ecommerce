@@ -15,6 +15,7 @@ import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { getCanonicalRouteParam } from "~/utils/locale"
+import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
 const event = useRequestEvent()
@@ -68,12 +69,9 @@ const primaryPurchaseRef = useTemplateRef<HTMLElement>("primaryPurchaseRef")
 const productReviewTitleId = "product-review-dialog-title"
 let primaryInfoObserver: IntersectionObserver | null = null
 
-watch(
-    () => product.value?.id,
-    () => {
-        selectedVariantId.value = null
-    }
-)
+watch([() => product.value?.id, () => route.query.variant], ([, variant]) => {
+    selectedVariantId.value = typeof variant === "string" ? variant : null
+}, { immediate: true })
 
 const selectedVariant = computed<ProductVariantDTO | null>(
     () => productVariants.value.find((variant) => variant.id === selectedVariantId.value) ?? productVariants.value[0] ?? null
@@ -96,8 +94,8 @@ if (productNotFound.value && event) {
     setResponseStatus(event, 404)
 }
 
-const maxStock = computed<number>(() => selectedVariant.value?.inventory_quantity ?? 99)
-const inStock = computed<boolean>(() => typeof selectedVariant.value?.inventory_quantity !== "number" || selectedVariant.value.inventory_quantity > 0)
+const maxStock = computed<number>(() => selectedVariant.value?.manage_inventory === false || selectedVariant.value?.allow_backorder ? 99 : selectedVariant.value?.inventory_quantity ?? 0)
+const inStock = computed<boolean>(() => isVariantAvailable(selectedVariant.value))
 const { reviews, reviewAverage, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
     product,
     productMetadata,
@@ -236,6 +234,7 @@ onUnmounted(() => {
                                     :quantity="quantity"
                                     :max-stock="maxStock"
                                     :adding="adding"
+                                    :customer-email="customer?.email"
                                     @select-variant="selectedVariantId = $event"
                                     @decrement="decrement"
                                     @increment="increment"

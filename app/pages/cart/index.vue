@@ -6,6 +6,7 @@ import CartHero from "~/components/Cart/CartHero.vue"
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
 import CartSummary from "~/components/Cart/CartSummary.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
 import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
 import { formatPrice } from "~/utils/formatPrice"
@@ -21,7 +22,7 @@ const cartStore = useCartStore()
 const { cart, recoveryMessage } = storeToRefs(cartStore)
 const { removeLineItem, updateLineItem, loadCart, clearRecoveryMessage } = cartStore
 const { localizedPath } = useLocalizedPath()
-const qtyMap = reactive<Record<string, number>>({})
+const { quantities: qtyMap, isDirty: isCartDirty, startSaving, finishSaving } = useCartQuantityDrafts(cart)
 const updating = reactive<Record<string, boolean>>({})
 const isApplyingCoupon = ref<boolean>(false)
 const isCartLoading = ref<boolean>(true)
@@ -35,12 +36,6 @@ watch(
     (newCart) => {
         const nextItemIds = new Set((newCart?.items ?? []).map((item) => item.id))
 
-        Object.keys(qtyMap).forEach((itemId) => {
-            if (!nextItemIds.has(itemId)) {
-                Reflect.deleteProperty(qtyMap, itemId)
-            }
-        })
-
         Object.keys(updating).forEach((itemId) => {
             if (!nextItemIds.has(itemId)) {
                 Reflect.deleteProperty(updating, itemId)
@@ -48,7 +43,6 @@ watch(
         })
 
         newCart?.items?.forEach((item: CartLineItemDTO) => {
-            qtyMap[item.id] = Number(item.quantity)
             if (updating[item.id] === undefined) {
                 updating[item.id] = false
             }
@@ -57,15 +51,6 @@ watch(
     { immediate: true }
 )
 
-const originalQtys = computed<Record<string, number>>(() => {
-    const map: Record<string, number> = {}
-    cart.value?.items?.forEach((item) => {
-        map[item.id] = Number(item.quantity)
-    })
-    return map
-})
-
-const isCartDirty = computed<boolean>(() => Object.entries(qtyMap).some(([id, qty]) => qty !== originalQtys.value[id]))
 const hasCartItems = computed<boolean>(() => Boolean(cart.value?.items?.length))
 const isUpdatingCart = computed<boolean>(() => Object.values(updating).some(Boolean))
 const trimmedCouponCode = computed<string>(() => couponCode.value.trim())
@@ -75,9 +60,9 @@ const displayTaxAmount = computed<number>(() => (hasCartItems.value ? Number(car
 const displayTotalAmount = computed<number>(() =>
     Math.max(0, hasCartItems.value ? Number(cart.value?.total || 0) - displayShippingAmount.value : 0)
 )
-const isCheckoutDisabled = computed<boolean>(() => !hasCartItems.value || isCartDirty.value || displayTotalAmount.value <= 0)
+const isCheckoutDisabled = computed<boolean>(() => !hasCartItems.value || isCartDirty.value || isUpdatingCart.value || displayTotalAmount.value <= 0)
 const isCouponDisabled = computed<boolean>(
-    () => !hasCartItems.value || isCartDirty.value || isApplyingCoupon.value || !trimmedCouponCode.value
+    () => !hasCartItems.value || isCartDirty.value || isUpdatingCart.value || isApplyingCoupon.value || !trimmedCouponCode.value
 )
 const currencyCode = computed<string>(() => cart.value?.currency_code ?? DEFAULT_CURENCY)
 const cartItemCount = computed<number>(() => (cart.value?.items ?? []).reduce((total, item) => total + Number(item.quantity || 0), 0))
@@ -101,13 +86,13 @@ const couponHint = computed<string>(() => {
     return "Promo codes apply to your current saved cart."
 })
 
-const debouncedQtyUpdate = debounce((id: string, value: number, max: number) => {
-    qtyMap[id] = Math.max(1, Math.min(value, max))
+const debouncedQtyUpdate = debounce((id: string, value: number) => {
+    qtyMap[id] = Math.max(1, value)
 }, 300)
 
 function onQuantityInput(item: CartLineItemDTO, event: Event): void {
     const value = event.target instanceof HTMLInputElement ? Number(event.target.value) : Number(item.quantity)
-    debouncedQtyUpdate(item.id, value, item.stocked_quantity ?? Infinity)
+    debouncedQtyUpdate(item.id, value)
 }
 
 async function removeItem(lineItemId: string): Promise<void> {
@@ -134,36 +119,26 @@ function decrementQty(itemId: string): void {
 
 function incrementQty(item: CartLineItemDTO): void {
     const current = qtyMap[item.id] ?? 0
-    const max = item.stocked_quantity ?? Infinity
-    if (current < max) {
-        qtyMap[item.id] = current + 1
-    }
+    qtyMap[item.id] = current + 1
 }
 
-async function updateCount(item: CartLineItemDTO): Promise<void> {
+async function updateCount(item: CartLineItemDTO): Promise<string | null> {
     const desiredQty = qtyMap[item.id] ?? Number(item.quantity)
     const currentQty = Number(item.quantity)
-    const max = item.stocked_quantity ?? Infinity
-
-    if (desiredQty === currentQty || desiredQty < 1 || desiredQty > max || !cart.value?.id) {
-        return
+    if (desiredQty === currentQty || desiredQty < 1 || !cart.value?.id) {
+        return null
     }
 
     updating[item.id] = true
-    cartActionError.value = null
-
+    startSaving(item.id, desiredQty)
     try {
-        const variant = {
-            inventory_quantity: item.stocked_quantity ?? desiredQty,
-            id: item.variant_id ?? null,
-            title: item.variant_title ?? "",
-            calculated_price: { calculated_amount: Number(item.unit_price) }
-        }
-        await updateLineItem(variant, desiredQty, true)
+        await updateLineItem({ id: item.variant_id ?? null }, desiredQty, true)
+        return null
     } catch (err) {
         console.error("Failed to update count:", err)
-        cartActionError.value = "Could not update your cart quantity. Please try again."
+        return item.product_title || "an item"
     } finally {
+        finishSaving(item.id)
         updating[item.id] = false
     }
 }
@@ -249,7 +224,10 @@ async function updateCart(): Promise<void> {
     }
 
     cartActionError.value = null
-    await Promise.all(cart.value.items.map((item) => updateCount(item)))
+    const failures = (await Promise.all(cart.value.items.map((item) => updateCount(item)))).filter((name): name is string => name !== null)
+    if (failures.length) {
+        cartActionError.value = `Could not update the quantity for ${failures.join(", ")}. Please check availability and try again.`
+    }
 }
 
 function getPromotionValue(promo: { application_method?: { value?: number | string | null } | null }): string {
@@ -306,7 +284,6 @@ function getPromotionValue(promo: { application_method?: { value?: number | stri
                                     :key="item.id"
                                     :item="item"
                                     :quantity="qtyMap[item.id] ?? Number(item.quantity)"
-                                    :max-quantity="item.stocked_quantity ?? Infinity"
                                     :amount-with-tax="getAmountWithTax(item)"
                                     :amount-without-tax="getAmountWithoutTax(item)"
                                     @remove="removeItem(item.id)"
