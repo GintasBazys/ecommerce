@@ -14,6 +14,7 @@ import {
   Text,
 } from "@react-email/components"
 import { BigNumberValue, CustomerDTO, OrderDTO } from "@medusajs/framework/types"
+import { BrandWordmark } from "../brand-wordmark"
 
 type OrderPlacedEmailProps = {
   order: OrderDTO & {
@@ -74,15 +75,7 @@ function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProp
             <Section className="bg-[#171717] px-8 py-7 text-white">
               <Row>
                 <Column align="left">
-                  <div style={{ display: "inline-block", backgroundColor: "#ffffff", borderRadius: "18px", padding: "16px 20px" }}>
-                    <Img
-                      className="block"
-                      src={`${storeUrl}/images/logo.svg`}
-                      alt="Medusa Commerce"
-                      width="144"
-                      height="32"
-                    />
-                  </div>
+                  <BrandWordmark />
                 </Column>
                 <Column align="right">
                   <Text className="m-0 text-[12px] uppercase tracking-[0.24em] text-[#d6c4aa]">

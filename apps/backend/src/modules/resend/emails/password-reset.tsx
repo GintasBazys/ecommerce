@@ -5,20 +5,18 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
   Tailwind,
   Text,
 } from "@react-email/components"
+import { BrandWordmark } from "../brand-wordmark"
 
 type PasswordResetEmailProps = {
   reset_url: string
   email?: string
 }
-
-const storeUrl = "https://medusa-commerce.de"
 
 function PasswordResetEmailComponent({ reset_url, email }: PasswordResetEmailProps) {
   return (
@@ -29,15 +27,7 @@ function PasswordResetEmailComponent({ reset_url, email }: PasswordResetEmailPro
         <Body className="mx-auto my-0 bg-[#f5f1eb] px-4 py-8 font-sans">
           <Container className="mx-auto my-0 max-w-[560px] overflow-hidden rounded-[28px] bg-white">
             <Section className="bg-[#171717] px-8 py-7 text-white">
-              <div style={{ display: "inline-block", backgroundColor: "#ffffff", borderRadius: "18px", padding: "16px 20px" }}>
-                <Img
-                  className="block"
-                  src={`${storeUrl}/images/logo.svg`}
-                  alt="Medusa Commerce"
-                  width="144"
-                  height="32"
-                />
-              </div>
+              <BrandWordmark />
               <Text className="m-0 mt-8 text-[11px] uppercase tracking-[0.24em] text-[#d6c4aa]">
                 Account security
               </Text>

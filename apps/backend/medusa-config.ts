@@ -191,7 +191,6 @@ module.exports = defineConfig({
                 ],
             },
         },
-        { resolve: "@medusajs/index", options: {} },
         {
             resolve: "./src/modules/product-review",
         },
@@ -206,6 +205,9 @@ module.exports = defineConfig({
         },
         {
             resolve: "./src/modules/wishlist",
+        },
+        {
+            resolve: "./src/modules/restock",
         },
         {
             resolve: "@medusajs/medusa/analytics",

@@ -12,6 +12,7 @@ import {
   } from "resend"
 import { orderPlacedEmail } from "./emails/order-placed"
 import { passwordResetEmail } from "./emails/password-reset"
+import { backInStockEmail, BackInStockEmailProps } from "./emails/back-in-stock"
   
   type ResendOptions = {
     api_key: string
@@ -28,7 +29,8 @@ type InjectedDependencies = {
 
 enum Templates {
     ORDER_PLACED = "order-placed",
-    PASSWORD_RESET = "password-reset"
+    PASSWORD_RESET = "password-reset",
+    BACK_IN_STOCK = "back-in-stock"
   }
   
   const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
@@ -36,6 +38,7 @@ enum Templates {
         orderPlacedEmail(props as Parameters<typeof orderPlacedEmail>[0]),
       [Templates.PASSWORD_RESET]: (props) =>
         passwordResetEmail(props as Parameters<typeof passwordResetEmail>[0]),
+      [Templates.BACK_IN_STOCK]: (props) => backInStockEmail(props as BackInStockEmailProps),
   }
   
   
@@ -113,6 +116,18 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
     
         return { id: data.id }
       }
+
+    // This path returns only verified provider acceptance and uses a stable Resend key.
+    async sendRestock(to: string, data: BackInStockEmailProps, idempotencyKey: string): Promise<string> {
+      const { data: result, error } = await this.resendClient.emails.send({
+        from: this.options.from,
+        to: [to],
+        subject: this.getTemplateSubject(Templates.BACK_IN_STOCK),
+        react: backInStockEmail(data),
+      }, { idempotencyKey })
+      if (error || !result?.id) throw new Error("Restock email was not confirmed by Resend")
+      return result.id
+    }
     
 
     static validateOptions(options: Record<string, unknown>) {
@@ -151,6 +166,8 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
                 return "Your Medusa Commerce order is confirmed"
           case Templates.PASSWORD_RESET:
                 return "Reset your Medusa Commerce password"
+          case Templates.BACK_IN_STOCK:
+                return "Your item is back in stock"
           default:
             return "New Email"
         }
