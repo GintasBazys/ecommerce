@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { BlogCategory } from "~/types/blog"
+import type { BlogCategory } from "~~/shared/blog"
 
-import { BLOG_HANDLE } from "~/utils/consts"
+import { BLOG_PATH, blogCategoryPath } from "~~/shared/blog"
 
 // Crawlable category tabs: each is a real link to the category's own listing page.
 const { categories, activeSlug = null } = defineProps<{
@@ -11,14 +11,22 @@ const { categories, activeSlug = null } = defineProps<{
 
 const { localizedPath } = useLocalizedPath()
 
-const items = computed(() => [
-    { key: "all", label: "All articles", to: localizedPath(BLOG_HANDLE), active: !activeSlug, count: null as number | null },
+type CategoryNavItem = {
+    key: string
+    label: string
+    to: string
+    active: boolean
+    count: number | null
+}
+
+const items = computed<CategoryNavItem[]>(() => [
+    { key: "all", label: "All articles", to: localizedPath(BLOG_PATH), active: !activeSlug, count: null },
     ...categories
         .filter((category) => category.postCount > 0 || category.slug === activeSlug)
         .map((category) => ({
             key: category.id,
             label: category.name,
-            to: localizedPath(`${BLOG_HANDLE}/category/${category.slug}`),
+            to: localizedPath(blogCategoryPath(category.slug)),
             active: category.slug === activeSlug,
             count: category.postCount
         }))

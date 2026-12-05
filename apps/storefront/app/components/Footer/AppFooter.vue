@@ -5,7 +5,8 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, BLOG_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { BLOG_PATH } from "~~/shared/blog"
 
 const { categories } = storeToRefs(useProductStore())
 const footerCategories = computed(() => getTopLevelCategories(categories.value).slice(0, 10))
@@ -23,7 +24,7 @@ const helpLinks = computed<NavLink[]>(() => [
 
 const aboutLinks = computed<NavLink[]>(() => [
     { label: "About Us", to: "/about" },
-    { label: "Blog", to: BLOG_HANDLE },
+    { label: "Blog", to: BLOG_PATH },
     { label: "Contact Us", to: "/contact" },
     { label: "Facebook", to: "https://facebook.com" },
     { label: "Instagram", to: "https://instagram.com" }

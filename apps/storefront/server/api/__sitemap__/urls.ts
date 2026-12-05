@@ -1,10 +1,11 @@
-import type { StoreBlogCategoriesResponse, StoreBlogPostsResponse } from "#server/utils/blog"
 import type { HttpTypes, ProductCategoryDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
+import { fetchBlogCategories, type StoreBlogPostsResponse } from "#server/utils/blog"
 import { expandLocalizedPaths, localizePath, SUPPORTED_LOCALES, type AppLocale } from "#server/utils/locale"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { fetchAllStoreProducts } from "#server/utils/products"
+import { blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
 type SitemapProduct = Pick<HttpTypes.StoreProduct, "handle" | "updated_at">
 type SitemapCategory = Pick<ProductCategoryDTO, "handle" | "updated_at">
@@ -53,23 +54,17 @@ async function fetchBlogPosts(event: H3Event, locale: AppLocale) {
 async function fetchBlogEntries(event: H3Event): Promise<SitemapEntry[]> {
     const perLocale = await Promise.all(
         SUPPORTED_LOCALES.map(async (locale) => {
-            const [posts, categoriesPayload] = await Promise.all([
-                fetchBlogPosts(event, locale),
-                fetchMedusaJson<StoreBlogCategoriesResponse>(event, `/store/blog/categories?limit=100&offset=0&locale=${locale}`, {
-                    method: "GET"
-                })
-            ])
+            const [posts, categories] = await Promise.all([fetchBlogPosts(event, locale), fetchBlogCategories(event, locale)])
 
-            const postEntries = posts
-                .filter((post) => typeof post?.slug === "string" && post.slug.length > 0)
-                .map((post) => ({
-                    loc: localizePath(`/blog/${post.slug}`, locale),
-                    lastmod: toLastmod(post.updated_at ?? post.published_at ?? post.created_at)
-                }))
+            const postEntries = posts.flatMap((post) =>
+                post.slug
+                    ? [{ loc: localizePath(blogPostPath(post.slug), locale), lastmod: toLastmod(post.updated_at ?? post.published_at ?? post.created_at) }]
+                    : []
+            )
 
-            const categoryEntries = (categoriesPayload.categories || [])
-                .filter((category) => typeof category?.slug === "string" && category.slug.length > 0 && Number(category.post_count) > 0)
-                .map((category) => ({ loc: localizePath(`/blog/category/${category.slug}`, locale) }))
+            const categoryEntries = categories
+                .filter((category) => category.postCount > 0)
+                .map((category) => ({ loc: localizePath(blogCategoryPath(category.slug), locale) }))
 
             return [...postEntries, ...categoryEntries]
         })

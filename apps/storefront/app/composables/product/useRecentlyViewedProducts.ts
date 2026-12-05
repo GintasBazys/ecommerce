@@ -119,19 +119,23 @@ export function useRecentlyViewedProducts(options: {
         }
     }
 
+    async function showAndRememberCurrentProduct(): Promise<void> {
+        const currentHandle = normalizeHandle(options.product.value?.handle)
+
+        await refreshRecentlyViewedProducts()
+
+        if (currentHandle) {
+            rememberHandle(currentHandle)
+        }
+    }
+
     watch(
         () => [options.product.value?.id, options.product.value?.handle, options.regionStoreId.value, options.selectedCountryCode.value],
-        async () => {
-            const currentHandle = normalizeHandle(options.product.value?.handle)
-
-            await refreshRecentlyViewedProducts()
-
-            if (currentHandle) {
-                rememberHandle(currentHandle)
-            }
-        },
-        { immediate: true }
+        showAndRememberCurrentProduct
     )
+
+    // localStorage is browser-only: load after mount so hydration matches the server, which renders no rail.
+    onMounted(showAndRememberCurrentProduct)
 
     return {
         recentlyViewedProducts: products,

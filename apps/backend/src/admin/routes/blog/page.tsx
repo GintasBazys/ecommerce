@@ -12,7 +12,6 @@ import {
   Heading,
   Input,
   Label,
-  Select,
   Text,
   Textarea,
   Toaster,
@@ -20,6 +19,8 @@ import {
   toast,
   useDataTable,
 } from "@medusajs/ui";
+import { LocaleSelect } from "../../components/locale-select";
+import type { LocaleOption } from "../../lib/locales";
 import { sdk } from "../../lib/sdk";
 
 type BlogPost = {
@@ -29,7 +30,7 @@ type BlogPost = {
   status: "draft" | "published" | "archived";
   category_id?: string | null;
   published_at?: string | null;
-  locale?: string | null;
+  locale?: LocaleOption | null;
   created_at: string;
 };
 
@@ -38,16 +39,9 @@ type BlogCategory = {
   name: string;
   slug: string;
   description?: string | null;
-  locale?: string | null;
+  locale?: LocaleOption | null;
   sort_order?: number;
 };
-
-// Storefront locales; "all" stores null so the category is shown in every locale.
-const LOCALE_OPTIONS = [
-  { value: "all", label: "All locales" },
-  { value: "en", label: "English" },
-  { value: "lt", label: "Lithuanian" },
-];
 
 const BlogPage = () => {
   const queryClient = useQueryClient();
@@ -55,7 +49,7 @@ const BlogPage = () => {
   const [categoryName, setCategoryName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
-  const [categoryLocale, setCategoryLocale] = useState("all");
+  const [categoryLocale, setCategoryLocale] = useState<LocaleOption | null>(null);
   const [categorySortOrder, setCategorySortOrder] = useState("0");
   const [pagination, setPagination] = useState<DataTablePaginationState>({
     pageIndex: 0,
@@ -99,7 +93,7 @@ const BlogPage = () => {
           name: categoryName,
           slug: categorySlug,
           description: categoryDescription || undefined,
-          locale: categoryLocale === "all" ? null : categoryLocale,
+          locale: categoryLocale,
           sort_order: Number(categorySortOrder) || 0,
         },
       }),
@@ -109,7 +103,7 @@ const BlogPage = () => {
       setCategoryName("");
       setCategorySlug("");
       setCategoryDescription("");
-      setCategoryLocale("all");
+      setCategoryLocale(null);
       setCategorySortOrder("0");
       setOpenCategoryModal(false);
     },
@@ -311,18 +305,7 @@ const BlogPage = () => {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label>Locale</Label>
-                <Select value={categoryLocale} onValueChange={setCategoryLocale}>
-                  <Select.Trigger>
-                    <Select.Value />
-                  </Select.Trigger>
-                  <Select.Content>
-                    {LOCALE_OPTIONS.map((option) => (
-                      <Select.Item value={option.value} key={option.value}>
-                        {option.label}
-                      </Select.Item>
-                    ))}
-                  </Select.Content>
-                </Select>
+                <LocaleSelect value={categoryLocale} onChange={setCategoryLocale} />
               </div>
               <div className="flex flex-col gap-2">
                 <Label>Sort order</Label>

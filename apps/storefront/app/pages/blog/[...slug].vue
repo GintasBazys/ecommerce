@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { BlogPost, BlogPostResponse, BlogPostSummary, BlogPostsResponse } from "~/types/blog"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
+import type { BlogPost, BlogPostResponse, BlogPostSummary, BlogPostsResponse } from "~~/shared/blog"
 
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
@@ -13,9 +13,10 @@ import {
     useSiteIdentity,
     useStructuredData
 } from "~/composables/shared/useStructuredData"
-import { ALL_PRODUCTS_URL_HANDLE, BLOG_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { getCanonicalRouteParam } from "~/utils/locale"
+import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
 const RELATED_COUNT = 3
 // The table of contents is only worth showing for longer articles.
@@ -48,7 +49,7 @@ if (!post.value) {
     })
 }
 
-// Same category first, then the newest posts, never the current one.
+// Same category first, then the newest posts, never the current one. Both lists load in parallel.
 const { data: relatedData } = await useAsyncData(`blog-related-${currentLocale.value}-${slug.value}`, async () => {
     const current = post.value
 
@@ -56,16 +57,13 @@ const { data: relatedData } = await useAsyncData(`blog-related-${currentLocale.v
         return []
     }
 
-    const baseQuery = { locale: currentLocale.value, limit: RELATED_COUNT, exclude: current.id }
-    const sameCategory = current.category
-        ? (await $fetch<BlogPostsResponse>("/api/blog/posts", { query: { ...baseQuery, category: current.category.slug } })).posts
-        : []
+    const fetchPosts = async (query: Record<string, string | number>) =>
+        (await $fetch<BlogPostsResponse>("/api/blog/posts", { query: { locale: currentLocale.value, exclude: current.id, ...query } })).posts
 
-    if (sameCategory.length >= RELATED_COUNT) {
-        return sameCategory
-    }
-
-    const latest = (await $fetch<BlogPostsResponse>("/api/blog/posts", { query: { ...baseQuery, limit: RELATED_COUNT * 2 } })).posts
+    const [sameCategory, latest] = await Promise.all([
+        current.category ? fetchPosts({ category: current.category.slug, limit: RELATED_COUNT }) : [],
+        fetchPosts({ limit: RELATED_COUNT * 2 })
+    ])
     const seen = new Set(sameCategory.map((item) => item.id))
 
     return [...sameCategory, ...latest.filter((item) => !seen.has(item.id))].slice(0, RELATED_COUNT)
@@ -74,11 +72,11 @@ const { data: relatedData } = await useAsyncData(`blog-related-${currentLocale.v
 const relatedPosts = computed<BlogPostSummary[]>(() => relatedData.value ?? [])
 const showToc = computed<boolean>(() => (post.value?.toc.length ?? 0) >= MIN_TOC_ITEMS)
 
-const blogPath = computed<string>(() => localizedPath(BLOG_HANDLE))
-const articlePath = computed<string>(() => localizedPath(`${BLOG_HANDLE}/${slug.value}`))
+const blogPath = computed<string>(() => localizedPath(BLOG_PATH))
+const articlePath = computed<string>(() => localizedPath(blogPostPath(slug.value)))
 const articleUrl = computed<string>(() => absoluteUrl(articlePath.value))
 const categoryPath = computed<string | null>(() =>
-    post.value?.category ? localizedPath(`${BLOG_HANDLE}/category/${post.value.category.slug}`) : null
+    post.value?.category ? localizedPath(blogCategoryPath(post.value.category.slug)) : null
 )
 const shopPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 
@@ -157,7 +155,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 </script>
 
 <template>
-    <div v-if="post" class="min-h-screen bg-slate-50 pb-16">
+    <div v-if="post" class="bg-slate-50 pb-16">
         <article class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-6" />
 

@@ -1,13 +1,16 @@
-import { BLOG_CACHE_CONTROL, fetchBlogCategories, getBlogLocale } from "#server/utils/blog-api"
-import { toUpstreamError } from "#server/utils/medusa-proxy"
+import type { BlogCategoriesResponse } from "~~/shared/blog"
+
+import { fetchBlogCategories } from "#server/utils/blog"
+import { getQueryLocale } from "#server/utils/locale"
+import { PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 
 // Active blog categories for a locale, in admin order, with published post counts.
-export default defineEventHandler(async (event) => {
-    const locale = getBlogLocale(getQuery(event).locale)
+export default defineEventHandler(async (event): Promise<BlogCategoriesResponse> => {
+    const locale = getQueryLocale(event)
 
     try {
         const categories = await fetchBlogCategories(event, locale)
-        setHeader(event, "Cache-Control", BLOG_CACHE_CONTROL)
+        setHeader(event, "Cache-Control", PUBLIC_CONTENT_CACHE_CONTROL)
 
         return {
             categories,

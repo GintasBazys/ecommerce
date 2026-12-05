@@ -2,10 +2,10 @@ import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import sanitizeHtml from "sanitize-html";
-import { BLOG_LOCALES } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogPostWorkflow } from "../../../../workflows/create-blog-post";
+import { BlogAuthorNameSchema, BlogLocaleSchema, NullableBlogLocaleSchema } from "../validators";
 
 const sanitizeBlogContent = (content: string) => {
   return sanitizeHtml(content, {
@@ -18,8 +18,6 @@ const sanitizeBlogContent = (content: string) => {
   });
 };
 
-const BlogLocaleSchema = z.enum(BLOG_LOCALES);
-
 const BlogPostImageSchema = z.object({
   file_id: z.string().min(1),
   url: z.string().min(1),
@@ -30,7 +28,7 @@ export const GetAdminBlogPostsSchema = createFindParams().merge(
     q: z.string().optional(),
     status: z.enum(["draft", "published", "archived"]).optional(),
     category_id: z.string().optional(),
-    locale: z.enum(BLOG_LOCALES).optional(),
+    locale: BlogLocaleSchema.optional(),
   })
 );
 
@@ -59,8 +57,8 @@ export const PostAdminCreateBlogPostSchema = z.object({
     z.date().nullable().optional()
   ),
   category_id: z.string().nullable().optional(),
-  author_name: z.string().trim().max(120).nullable().optional(),
-  locale: BlogLocaleSchema.nullable().optional(),
+  author_name: BlogAuthorNameSchema,
+  locale: NullableBlogLocaleSchema,
 });
 
 type GetAdminBlogPostsQuery = z.infer<typeof GetAdminBlogPostsSchema>;
@@ -133,7 +131,7 @@ export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res:
       status: body.status,
       published_at: body.published_at,
       category_id: body.category_id,
-      author_name: body.author_name === "" ? null : body.author_name,
+      author_name: body.author_name,
       locale: body.locale,
     },
   });

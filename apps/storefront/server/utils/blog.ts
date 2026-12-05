@@ -1,3 +1,9 @@
+import type { H3Event } from "h3"
+import type { BlogCategory, BlogPost, BlogPostSummary, BlogTocItem } from "~~/shared/blog"
+import type { AppLocale } from "~~/shared/route-slugs"
+
+import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+
 type StoreBlogPost = {
     id?: string | null
     title?: string | null
@@ -8,7 +14,6 @@ type StoreBlogPost = {
     published_at?: string | null
     author_name?: string | null
     category_id?: string | null
-    locale?: string | null
     reading_minutes?: number | null
     word_count?: number | null
     created_at?: string | null
@@ -39,40 +44,6 @@ export type StoreBlogCategoriesResponse = {
     count?: number
     limit?: number
     offset?: number
-}
-
-export type NormalizedBlogCategory = {
-    id: string
-    name: string
-    slug: string
-    description: string | null
-    postCount: number
-}
-
-export type NormalizedBlogPostSummary = {
-    id: string
-    title: string
-    slug: string
-    excerpt: string | null
-    thumbnail: string | null
-    publishedAt: string | null
-    author: string | null
-    category: NormalizedBlogCategory | null
-    locale: string | null
-    readingMinutes: number
-    wordCount: number
-    createdAt: string | null
-    updatedAt: string | null
-}
-
-export type BlogTocItem = {
-    id: string
-    text: string
-}
-
-export type NormalizedBlogPost = NormalizedBlogPostSummary & {
-    html: string
-    toc: BlogTocItem[]
 }
 
 function cleanText(value: unknown) {
@@ -164,7 +135,7 @@ function normalizeDate(value: unknown) {
     return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-export function normalizeBlogCategory(rawCategory: StoreBlogCategory): NormalizedBlogCategory | null {
+export function normalizeBlogCategory(rawCategory: StoreBlogCategory): BlogCategory | null {
     const id = cleanText(rawCategory.id)
     const name = cleanText(rawCategory.name)
     const slug = cleanText(rawCategory.slug)
@@ -182,14 +153,25 @@ export function normalizeBlogCategory(rawCategory: StoreBlogCategory): Normalize
     }
 }
 
-export function createBlogCategoryMap(categories: NormalizedBlogCategory[]) {
+// Active categories of a locale in admin order; one page of 100 covers every category the blog has.
+export async function fetchBlogCategories(event: H3Event, locale: AppLocale): Promise<BlogCategory[]> {
+    const payload = await fetchMedusaJson<StoreBlogCategoriesResponse>(
+        event,
+        `/store/blog/categories?limit=100&offset=0&locale=${locale}`,
+        { method: "GET" }
+    )
+
+    return (payload.categories || []).map(normalizeBlogCategory).filter((category) => category !== null)
+}
+
+export function createBlogCategoryMap(categories: BlogCategory[]) {
     return new Map(categories.map((category) => [category.id, category]))
 }
 
 export function normalizeBlogPostSummary(
     rawPost: StoreBlogPost,
-    categoryMap: Map<string, NormalizedBlogCategory>
-): NormalizedBlogPostSummary | null {
+    categoryMap: Map<string, BlogCategory>
+): BlogPostSummary | null {
     const id = cleanText(rawPost.id)
     const slug = cleanText(rawPost.slug)
 
@@ -209,7 +191,6 @@ export function normalizeBlogPostSummary(
         publishedAt: normalizeDate(rawPost.published_at) || normalizeDate(rawPost.created_at),
         author: cleanText(rawPost.author_name),
         category: categoryId ? categoryMap.get(categoryId) || null : null,
-        locale: cleanText(rawPost.locale),
         readingMinutes: Math.max(1, toCount(rawPost.reading_minutes)),
         wordCount: toCount(rawPost.word_count),
         createdAt: normalizeDate(rawPost.created_at),
@@ -217,7 +198,7 @@ export function normalizeBlogPostSummary(
     }
 }
 
-export function normalizeBlogPost(rawPost: StoreBlogPost, categoryMap: Map<string, NormalizedBlogCategory>): NormalizedBlogPost | null {
+export function normalizeBlogPost(rawPost: StoreBlogPost, categoryMap: Map<string, BlogCategory>): BlogPost | null {
     const summary = normalizeBlogPostSummary(rawPost, categoryMap)
 
     if (!summary) {

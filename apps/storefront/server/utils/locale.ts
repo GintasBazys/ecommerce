@@ -30,6 +30,12 @@ export function getRequestLocale(event: H3Event): AppLocale {
     return getPathLocale(getRequestURL(event).pathname) ?? normalizeLocale(getCookie(event, LOCALE_COOKIE_NAME)) ?? DEFAULT_LOCALE
 }
 
+// The `?locale=` of a request for public, CDN-cached content, else the default locale. Unlike
+// getRequestLocale it ignores the locale cookie, so the response depends on the URL alone.
+export function getQueryLocale(event: H3Event): AppLocale {
+    return normalizeLocale(getQuery(event).locale) ?? DEFAULT_LOCALE
+}
+
 export function getMedusaLocale(locale: AppLocale): string {
     return MEDUSA_LOCALES[locale]
 }

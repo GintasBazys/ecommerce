@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fetchMedusaJson = vi.fn()
 
-vi.mock('../../../../server/utils/medusa-proxy', () => ({
+vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()),
     fetchMedusaJson: (...args: unknown[]) => fetchMedusaJson(...args),
 }))
 

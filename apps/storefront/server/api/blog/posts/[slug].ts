@@ -1,11 +1,13 @@
-import { createBlogCategoryMap, normalizeBlogPost, type StoreBlogPostResponse } from "#server/utils/blog"
-import { BLOG_CACHE_CONTROL, fetchBlogCategories, getBlogLocale } from "#server/utils/blog-api"
-import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import type { BlogPostResponse } from "~~/shared/blog"
+
+import { createBlogCategoryMap, fetchBlogCategories, normalizeBlogPost, type StoreBlogPostResponse } from "#server/utils/blog"
+import { getQueryLocale } from "#server/utils/locale"
+import { fetchMedusaJson, PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 
 // One published post in the given locale; a post written for another locale is a 404.
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
     const slug = getRouterParam(event, "slug")?.trim()
-    const locale = getBlogLocale(getQuery(event).locale)
+    const locale = getQueryLocale(event)
 
     if (!slug) {
         throw createError({ statusCode: 400, statusMessage: "slug is required" })
@@ -25,7 +27,7 @@ export default defineEventHandler(async (event) => {
             throw createError({ statusCode: 404, statusMessage: "Blog post not found" })
         }
 
-        setHeader(event, "Cache-Control", BLOG_CACHE_CONTROL)
+        setHeader(event, "Cache-Control", PUBLIC_CONTENT_CACHE_CONTROL)
 
         return {
             post

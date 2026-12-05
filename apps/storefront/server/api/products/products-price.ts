@@ -2,6 +2,7 @@ import type { ProductDTO } from "@medusajs/types"
 
 import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { fetchAllStoreProducts, getAggregatedProductPrice, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { parsePositiveInteger } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 
@@ -13,16 +14,6 @@ function parsePriceField(order: string): VariantPriceField {
     const candidateField = segments[segments.length - 1]
 
     return candidateField === "original_amount" ? "original_amount" : "calculated_amount"
-}
-
-function parsePositiveInteger(value: unknown, fallbackValue: number) {
-    const parsedValue = Number(value)
-
-    if (!Number.isFinite(parsedValue) || parsedValue < 0) {
-        return fallbackValue
-    }
-
-    return Math.floor(parsedValue)
 }
 
 export default defineEventHandler(async (event) => {

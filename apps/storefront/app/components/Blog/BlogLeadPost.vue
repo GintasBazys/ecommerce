@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { BlogPostSummary } from "~/types/blog"
+import type { BlogPostSummary } from "~~/shared/blog"
 
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
-import { BLOG_HANDLE } from "~/utils/consts"
+import { blogPostPath } from "~~/shared/blog"
 
 // The newest post on the first page of a listing: image beside a larger headline.
 const { article, priority = false } = defineProps<{
@@ -12,7 +12,7 @@ const { article, priority = false } = defineProps<{
 }>()
 
 const { localizedPath } = useLocalizedPath()
-const articleHref = computed<string>(() => localizedPath(`${BLOG_HANDLE}/${article.slug}`))
+const articleHref = computed<string>(() => localizedPath(blogPostPath(article.slug)))
 </script>
 
 <template>

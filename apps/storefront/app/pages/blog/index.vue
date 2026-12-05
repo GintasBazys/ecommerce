@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BlogListing from "~/components/Blog/BlogListing.vue"
-import { BLOG_HANDLE } from "~/utils/consts"
+import { blogCategoryPath } from "~~/shared/blog"
 
 const route = useRoute()
 const { localizedPath } = useLocalizedPath()
@@ -9,7 +9,7 @@ const { localizedPath } = useLocalizedPath()
 const legacyCategory = typeof route.query.category === "string" ? route.query.category.trim() : ""
 
 if (legacyCategory) {
-    await navigateTo(localizedPath(`${BLOG_HANDLE}/category/${encodeURIComponent(legacyCategory)}`), { redirectCode: 301 })
+    await navigateTo(localizedPath(blogCategoryPath(encodeURIComponent(legacyCategory))), { redirectCode: 301 })
 }
 </script>
 

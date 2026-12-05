@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { BlogCategoriesResponse, BlogCategory, BlogPostSummary, BlogPostsResponse } from "~/types/blog"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
+import type { BlogCategoriesResponse, BlogCategory, BlogPostSummary, BlogPostsResponse } from "~~/shared/blog"
 
 import BlogCategoryNav from "~/components/Blog/BlogCategoryNav.vue"
 import BlogLeadPost from "~/components/Blog/BlogLeadPost.vue"
@@ -8,8 +8,9 @@ import BlogPagination from "~/components/Blog/BlogPagination.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
-import { BLOG_HANDLE } from "~/utils/consts"
 import { createLocalizedAlternateLinks, type HeadLink } from "~/utils/locale"
+import { parsePageQuery } from "~/utils/pagination"
+import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
 // The blog index and the per-category listings: one newest post up front with three more beside it
 // on the first page, then compact rows. Pagination uses ?page=N on a self-canonical URL.
@@ -24,27 +25,37 @@ const route = useRoute()
 const { siteName, absoluteUrl } = useSiteIdentity()
 const { currentLocale, localizedPath } = useLocalizedPath()
 
-function parsePage(value: unknown): number {
-    const page = Number.parseInt(String(value ?? "1"), 10)
-    return Number.isFinite(page) && page > 0 ? page : 1
-}
+const currentPage = computed<number>(() => parsePageQuery(route.query.page))
+const listStart = useTemplateRef<HTMLElement>("listStart")
 
-const currentPage = computed<number>(() => parsePage(route.query.page))
+// Changing page keeps the scroll position by default; bring the reader back to the top of the list,
+// as the category product listing does.
+watch(currentPage, async (page, previousPage) => {
+    if (!import.meta.client || page === previousPage) {
+        return
+    }
 
-const { data: categoriesData } = await useFetch<BlogCategoriesResponse>("/api/blog/categories", {
-    key: computed(() => `blog-categories-${currentLocale.value}`),
-    query: computed(() => ({ locale: currentLocale.value }))
+    await nextTick()
+    listStart.value?.scrollIntoView({ behavior: "smooth", block: "start" })
 })
+const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 
-const { data: postsData, error } = await useFetch<BlogPostsResponse>("/api/blog/posts", {
-    key: computed(() => `blog-posts-${currentLocale.value}-${categorySlug ?? "all"}-${currentPage.value}`),
-    query: computed(() => ({
-        locale: currentLocale.value,
-        limit: PAGE_SIZE,
-        offset: (currentPage.value - 1) * PAGE_SIZE,
-        category: categorySlug || undefined
-    }))
-})
+// Categories (for the tabs and heading) and the page of posts load in parallel.
+const [{ data: categoriesData }, { data: postsData, error }] = await Promise.all([
+    useFetch<BlogCategoriesResponse>("/api/blog/categories", {
+        key: computed(() => `blog-categories-${currentLocale.value}`),
+        query: computed(() => ({ locale: currentLocale.value }))
+    }),
+    useFetch<BlogPostsResponse>("/api/blog/posts", {
+        key: computed(() => `blog-posts-${currentLocale.value}-${categorySlug ?? "all"}-${currentPage.value}`),
+        query: computed(() => ({
+            locale: currentLocale.value,
+            limit: PAGE_SIZE,
+            offset: offset.value,
+            category: categorySlug || undefined
+        }))
+    })
+])
 
 if (error.value?.statusCode === 404) {
     throw createError({ statusCode: 404, statusMessage: "Blog category not found", fatal: true })
@@ -55,7 +66,6 @@ const activeCategory = computed<BlogCategory | null>(() => categories.value.find
 const posts = computed<BlogPostSummary[]>(() => postsData.value?.posts ?? [])
 const totalCount = computed<number>(() => postsData.value?.count ?? 0)
 const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))
-const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 
 // A page past the end is not a real page.
 if (!error.value && currentPage.value > totalPages.value) {
@@ -67,17 +77,17 @@ const leadPost = computed<BlogPostSummary | null>(() => (showFeatured.value ? (p
 const sidePosts = computed<BlogPostSummary[]>(() => (showFeatured.value ? posts.value.slice(1, 1 + SIDE_POSTS) : []))
 const listPosts = computed<BlogPostSummary[]>(() => (showFeatured.value ? posts.value.slice(1 + SIDE_POSTS) : posts.value))
 
-const blogPath = computed<string>(() => localizedPath(BLOG_HANDLE))
+const blogPath = computed<string>(() => localizedPath(BLOG_PATH))
 const listingPath = computed<string>(() =>
-    categorySlug ? localizedPath(`${BLOG_HANDLE}/category/${categorySlug}`) : blogPath.value
-)
-const canonicalPath = computed<string>(() =>
-    currentPage.value > 1 ? `${listingPath.value}?page=${currentPage.value}` : listingPath.value
+    categorySlug ? localizedPath(blogCategoryPath(categorySlug)) : blogPath.value
 )
 
 function pageHref(page: number): string {
     return page > 1 ? `${listingPath.value}?page=${page}` : listingPath.value
 }
+
+// Every page is its own canonical URL.
+const canonicalPath = computed<string>(() => pageHref(currentPage.value))
 
 const heading = computed<string>(() => activeCategory.value?.name ?? "Blog")
 const intro = computed<string>(
@@ -136,7 +146,7 @@ const listingSchema = computed<SchemaNode>(() => {
               itemListElement: posts.value.map((post, index) => ({
                   "@type": "ListItem",
                   position: offset.value + index + 1,
-                  url: absoluteUrl(localizedPath(`${BLOG_HANDLE}/${post.slug}`)),
+                  url: absoluteUrl(localizedPath(blogPostPath(post.slug))),
                   name: post.title
               }))
           }
@@ -179,7 +189,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-50 pb-16">
+    <div class="bg-slate-50 pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
@@ -192,7 +202,10 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                 <p class="max-w-2xl text-base leading-7 text-slate-600">{{ intro }}</p>
             </header>
 
-            <BlogCategoryNav :categories="categories" :active-slug="categorySlug" class="mb-6 sm:mb-8" />
+            <!-- scroll-mt clears the fixed site header (about 160px) when scrolling back to the list. -->
+            <div ref="listStart" class="mb-6 scroll-mt-44 sm:mb-8">
+                <BlogCategoryNav :categories="categories" :active-slug="categorySlug" />
+            </div>
 
             <div v-if="error" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600" role="alert">
                 Something went wrong while loading articles. Please try again.

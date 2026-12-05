@@ -60,7 +60,7 @@
     .blog-richtext h2,
     .blog-richtext h3,
     .blog-richtext h4 {
-        @apply mt-9 mb-3 scroll-mt-6 font-bold tracking-tight text-slate-950;
+        @apply mt-9 mb-3 scroll-mt-44 font-bold tracking-tight text-slate-950;
     }
 
     .blog-richtext h2 {

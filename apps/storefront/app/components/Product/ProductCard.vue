@@ -113,19 +113,17 @@ async function toggleWishlist(): Promise<void> {
         class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-card focus-within:border-amber-300"
     >
         <div class="relative aspect-square overflow-hidden bg-slate-50">
-            <NuxtLink :to="productHref" class="block h-full focus-visible:outline-hidden" tabindex="-1" aria-hidden="true">
-                <NuxtImage
-                    :src="productImage"
-                    :alt="product.title || 'Product image'"
-                    format="webp"
-                    :width="480"
-                    :height="480"
-                    :sizes="compact ? 'xs:50vw sm:33vw md:25vw lg:20vw xl:220px' : 'xs:45vw sm:33vw lg:20vw xl:240px'"
-                    loading="lazy"
-                    decoding="async"
-                    class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
-                />
-            </NuxtLink>
+            <NuxtImage
+                :src="productImage"
+                :alt="product.title || 'Product image'"
+                format="webp"
+                :width="480"
+                :height="480"
+                :sizes="compact ? 'xs:50vw sm:33vw md:25vw lg:20vw xl:220px' : 'xs:45vw sm:33vw lg:20vw xl:240px'"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+            />
 
             <span
                 v-if="discountPercent"
@@ -142,7 +140,7 @@ async function toggleWishlist(): Promise<void> {
 
             <BaseButton
                 type="button"
-                class="absolute top-2 right-2 inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
+                class="absolute top-2 right-2 z-10 inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
                 :class="isWishlistSaved ? 'text-rose-600' : ''"
                 :aria-label="wishlistLabel"
                 :aria-pressed="isWishlistSaved"
@@ -166,7 +164,12 @@ async function toggleWishlist(): Promise<void> {
                 <del v-if="isOnSale && originalPrice" class="text-sm text-slate-500" aria-hidden="true">{{ originalPrice }}</del>
             </div>
 
-            <NuxtLink :to="productHref" class="text-inherit no-underline focus-visible:underline focus-visible:outline-hidden">
+            <!-- One link per card: its ::after stretches over the whole card, so the image is clickable too.
+                 The wishlist and cart controls sit above it (z-10). -->
+            <NuxtLink
+                :to="productHref"
+                class="text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-hidden"
+            >
                 <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-slate-900 group-hover:text-amber-900">
                     {{ product.title }}
                 </h3>
@@ -197,7 +200,7 @@ async function toggleWishlist(): Promise<void> {
                 <span class="sr-only">· {{ variantLabel }} · {{ taxLabel }}</span>
             </p>
 
-            <div class="mt-auto pt-1">
+            <div class="relative z-10 mt-auto pt-1">
                 <BaseButton
                     type="button"
                     variant="accent"

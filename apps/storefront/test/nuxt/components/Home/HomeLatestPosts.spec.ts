@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { BlogPostSummary } from "~/types/blog"
+import type { BlogPostSummary } from "~~/shared/blog"
 
 import HomeLatestPosts from "~/components/Home/HomeLatestPosts.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
@@ -19,7 +19,6 @@ function post(id: string, title: string, thumbnail: string | null = `/images/blo
         publishedAt: "2026-12-01T09:00:00.000Z",
         author: null,
         category: { id: "bc_1", name: "Style guides", slug: "style-guides", description: null, postCount: 4 },
-        locale: "en",
         readingMinutes: 3,
         wordCount: 600,
         createdAt: null,

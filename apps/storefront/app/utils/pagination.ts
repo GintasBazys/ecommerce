@@ -1,4 +1,18 @@
+import type { LocationQueryValue } from "vue-router"
+
 export type PaginationItem = number | "gap"
+
+// A `?page=` query value as a page number; anything missing or invalid is page 1.
+export function parsePageQuery(value: LocationQueryValue | LocationQueryValue[] | undefined): number {
+    const source = Array.isArray(value) ? value[0] : value
+
+    if (typeof source !== "string" || source.trim() === "") {
+        return 1
+    }
+
+    const parsed = Number.parseInt(source, 10)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+}
 
 // Page numbers to show: always the first and last page and up to one page either side
 // of the current one, with "gap" where pages are skipped. 1 … 4 5 6 … 12

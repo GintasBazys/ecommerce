@@ -1,5 +1,6 @@
 /// <reference types="jest" />
-import { HomeBannerRecord, normalizeHomeContentLocale, sanitizeHomeSeoHtml, selectHomeContent } from "../home-content"
+import { HomeBannerRecord, sanitizeHomeSeoHtml, selectHomeContent } from "../home-content"
+import { normalizeContentLocale } from "../locale"
 import { isWithinSchedule } from "../schedule"
 
 const now = new Date("2026-12-05T12:00:00Z")
@@ -21,12 +22,12 @@ describe("isWithinSchedule", () => {
   })
 })
 
-describe("normalizeHomeContentLocale", () => {
+describe("normalizeContentLocale", () => {
   it("maps Medusa locales to app locales and falls back to en", () => {
-    expect(normalizeHomeContentLocale("lt-LT")).toBe("lt")
-    expect(normalizeHomeContentLocale("LT")).toBe("lt")
-    expect(normalizeHomeContentLocale("de")).toBe("en")
-    expect(normalizeHomeContentLocale(undefined)).toBe("en")
+    expect(normalizeContentLocale("lt-LT")).toBe("lt")
+    expect(normalizeContentLocale("LT")).toBe("lt")
+    expect(normalizeContentLocale("de")).toBe("en")
+    expect(normalizeContentLocale(undefined)).toBe("en")
   })
 })
 

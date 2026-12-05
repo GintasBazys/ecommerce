@@ -27,14 +27,13 @@ describe('blog normalizer', () => {
         expect(html).toContain('<h3>Not listed</h3>')
     })
 
-    it('maps the byline, locale, reading time and category of a list item', () => {
+    it('maps the byline, reading time and category of a list item', () => {
         const summary = normalizeBlogPostSummary(
             {
                 id: 'bp_1',
                 slug: 'how-to-layer',
                 title: ' How to layer ',
                 author_name: 'Style desk',
-                locale: 'en',
                 reading_minutes: 4,
                 word_count: 812,
                 category_id: 'bc_1',
@@ -46,7 +45,6 @@ describe('blog normalizer', () => {
         expect(summary).toMatchObject({
             title: 'How to layer',
             author: 'Style desk',
-            locale: 'en',
             readingMinutes: 4,
             wordCount: 812,
             category,

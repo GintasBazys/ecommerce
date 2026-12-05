@@ -1,10 +1,10 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
-import { BLOG_LOCALES } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogCategoryWorkflow } from "../../../../workflows/create-blog-category";
+import { NullableBlogLocaleSchema } from "../validators";
 
 export const GetAdminBlogCategoriesSchema = createFindParams().merge(
   z.object({
@@ -31,7 +31,7 @@ export const PostAdminCreateBlogCategorySchema = z.object({
   slug: z.string().min(1),
   description: z.string().optional(),
   is_active: z.boolean().optional(),
-  locale: z.enum(BLOG_LOCALES).nullable().optional(),
+  locale: NullableBlogLocaleSchema,
   sort_order: z.number().finite().optional(),
 });
 

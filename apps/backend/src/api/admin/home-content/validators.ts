@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod";
-import { HOME_BANNER_PLACEMENTS, HOME_CONTENT_LOCALES } from "../../../lib/home-content";
+import { HOME_BANNER_PLACEMENTS } from "../../../lib/home-content";
+import { CONTENT_LOCALES } from "../../../lib/locale";
 import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../schedule-validators";
 
 // Banner links may be storefront paths ("/special-offers") or absolute http(s) URLs.
@@ -15,7 +16,7 @@ const optionalText = z.string().trim().nullable().optional();
 
 const HomeBannerFieldsSchema = z.object({
   placement: z.enum(HOME_BANNER_PLACEMENTS),
-  locale: z.enum(HOME_CONTENT_LOCALES).nullable().optional(),
+  locale: z.enum(CONTENT_LOCALES).nullable().optional(),
   title: z.string().trim().min(1),
   subtitle: optionalText,
   alt_text: z.string().trim().min(1),
@@ -36,7 +37,7 @@ export const PostAdminCreateHomeBannerSchema = HomeBannerFieldsSchema.refine(end
 export const PostAdminUpdateHomeBannerSchema = HomeBannerFieldsSchema.partial().refine(endsAfterStart, endsAfterStartIssue);
 
 export const PostAdminUpsertHomeSeoBlockSchema = z.object({
-  locale: z.enum(HOME_CONTENT_LOCALES),
+  locale: z.enum(CONTENT_LOCALES),
   heading: z.string().trim().min(1),
   content_html: z.string().min(1),
   is_active: z.boolean().optional(),

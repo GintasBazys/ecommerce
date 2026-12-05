@@ -1,5 +1,6 @@
 import { ExecArgs } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContentLocale } from "../lib/locale";
 import { BLOG_MODULE } from "../modules/blog";
 import BlogModuleService from "../modules/blog/service";
 
@@ -12,11 +13,9 @@ import BlogModuleService from "../modules/blog/service";
 // archived post (both hidden), a post without an image, one without a category, one without an author,
 // and a very long title.
 
-type Locale = "en" | "lt";
-
 type CategorySeed = {
   id: string;
-  locale: Locale;
+  locale: ContentLocale;
   name: string;
   slug: string;
   description: string;
@@ -31,7 +30,7 @@ type Section = {
 
 type PostSeed = {
   id: string;
-  locale: Locale;
+  locale: ContentLocale;
   title: string;
   slug: string;
   excerpt: string;

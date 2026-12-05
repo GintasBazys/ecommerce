@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { blogCategoryPath, blogPostPath } from '../../../shared/blog'
 import { canonicalizePath, localizePath } from '../../../shared/route-slugs'
 
 describe('blog route slugs', () => {
@@ -22,5 +23,11 @@ describe('blog route slugs', () => {
     it('localizes the route patterns Nuxt registers for the blog pages', () => {
         expect(localizePath('/blog/category/:slug()', 'lt')).toBe('/lt/tinklarastis/kategorija/:slug()')
         expect(localizePath('/blog/:slug(.*)*', 'lt')).toBe('/lt/tinklarastis/:slug(.*)*')
+    })
+
+    it('builds canonical post and category paths that localize to the translated segments', () => {
+        expect(blogPostPath('how-to-layer')).toBe('/blog/how-to-layer')
+        expect(blogCategoryPath('style-guides')).toBe('/blog/category/style-guides')
+        expect(localizePath(blogCategoryPath('stiliaus-patarimai'), 'lt')).toBe('/lt/tinklarastis/kategorija/stiliaus-patarimai')
     })
 })

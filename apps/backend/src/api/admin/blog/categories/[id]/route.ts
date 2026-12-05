@@ -1,17 +1,17 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
-import { BLOG_LOCALES } from "../../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogCategoryWorkflow } from "../../../../../workflows/delete-blog-category";
 import { updateBlogCategoryWorkflow } from "../../../../../workflows/update-blog-category";
+import { NullableBlogLocaleSchema } from "../../validators";
 
 export const PostAdminUpdateBlogCategorySchema = z.object({
   name: z.string().min(1).optional(),
   slug: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
   is_active: z.boolean().optional(),
-  locale: z.enum(BLOG_LOCALES).nullable().optional(),
+  locale: NullableBlogLocaleSchema,
   sort_order: z.number().finite().optional(),
 });
 

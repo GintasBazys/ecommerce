@@ -1,26 +1,24 @@
 <script setup lang="ts">
-import type { BlogPostSummary } from "~/types/blog"
+import type { BlogPostSummary } from "~~/shared/blog"
 
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
-import { BLOG_HANDLE } from "~/utils/consts"
+import { blogPostPath } from "~~/shared/blog"
 
 // A compact media row: thumbnail beside category, title, optional excerpt and meta.
 // The title link is stretched over the whole row, so the row is one link and one tab stop.
 const {
     article,
     size = "md",
-    headingLevel = "h3",
-    showExcerpt = true
+    headingLevel = "h3"
 } = defineProps<{
     article: BlogPostSummary
     size?: "sm" | "md"
     headingLevel?: "h2" | "h3"
-    showExcerpt?: boolean
 }>()
 
 const { localizedPath } = useLocalizedPath()
-const articleHref = computed<string>(() => localizedPath(`${BLOG_HANDLE}/${article.slug}`))
+const articleHref = computed<string>(() => localizedPath(blogPostPath(article.slug)))
 </script>
 
 <template>
@@ -55,7 +53,7 @@ const articleHref = computed<string>(() => localizedPath(`${BLOG_HANDLE}/${artic
                     {{ article.title }}
                 </NuxtLink>
             </component>
-            <p v-if="showExcerpt && size === 'md' && article.excerpt" class="line-clamp-2 hidden text-sm leading-6 text-slate-600 sm:block">
+            <p v-if="size === 'md' && article.excerpt" class="line-clamp-2 hidden text-sm leading-6 text-slate-600 sm:block">
                 {{ article.excerpt }}
             </p>
             <BlogMeta :published-at="article.publishedAt" :reading-minutes="article.readingMinutes" />

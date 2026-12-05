@@ -1,11 +1,9 @@
 import sanitizeHtml from "sanitize-html";
+import { DEFAULT_CONTENT_LOCALE } from "./locale";
 import { isWithinSchedule } from "./schedule";
 
 export const HOME_BANNER_PLACEMENTS = ["hero", "hero_side", "promo"] as const;
 export type HomeBannerPlacement = (typeof HOME_BANNER_PLACEMENTS)[number];
-
-export const HOME_CONTENT_LOCALES = ["en", "lt"] as const;
-export const DEFAULT_HOME_CONTENT_LOCALE = "en";
 
 export type HomeBannerRecord = {
   id: string;
@@ -80,12 +78,6 @@ export type StoreHomeContent = Record<HomeBannerPlacement, StoreHomeBanner[]> & 
   seo: { heading: string; content_html: string } | null;
 };
 
-// Accepts "lt", "lt-LT" or "LT" and returns a supported app locale.
-export function normalizeHomeContentLocale(value: unknown): string {
-  const locale = typeof value === "string" ? value.trim().slice(0, 2).toLowerCase() : "";
-  return (HOME_CONTENT_LOCALES as readonly string[]).includes(locale) ? locale : DEFAULT_HOME_CONTENT_LOCALE;
-}
-
 // Picks the banners shown to a shopper: active, scheduled now, for this locale or for
 // all locales. When a placement has nothing for the locale, the default locale's
 // banners are used so a new language does not ship with an empty hero.
@@ -102,7 +94,7 @@ export function selectHomeContent(
   const pick = (placement: HomeBannerPlacement): StoreHomeBanner[] => {
     const forPlacement = live.filter((banner) => banner.placement === placement);
     const hasOwnBanners = forPlacement.some((banner) => banner.locale === locale);
-    const shownLocale = hasOwnBanners ? locale : DEFAULT_HOME_CONTENT_LOCALE;
+    const shownLocale = hasOwnBanners ? locale : DEFAULT_CONTENT_LOCALE;
 
     return forPlacement
       .filter((banner) => banner.locale === null || banner.locale === shownLocale)
@@ -119,7 +111,7 @@ export function selectHomeContent(
 
   const activeSeo = seoBlocks.filter((block) => block.is_active);
   const seo =
-    activeSeo.find((block) => block.locale === locale) ?? activeSeo.find((block) => block.locale === DEFAULT_HOME_CONTENT_LOCALE) ?? null;
+    activeSeo.find((block) => block.locale === locale) ?? activeSeo.find((block) => block.locale === DEFAULT_CONTENT_LOCALE) ?? null;
 
   return {
     hero: pick("hero"),

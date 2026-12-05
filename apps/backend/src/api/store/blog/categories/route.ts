@@ -1,7 +1,8 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
-import { blogLocaleFilter, countPostsByCategory, normalizeBlogLocale } from "../../../../lib/blog";
+import { blogLocaleFilter, countPostsByCategory } from "../../../../lib/blog";
+import { normalizeContentLocale } from "../../../../lib/locale";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
@@ -18,7 +19,7 @@ export async function GET(req: MedusaRequest<GetStoreBlogCategoriesQuery>, res: 
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const query = req.validatedQuery ?? {};
   const { limit = 15, offset = 0 } = query;
-  const locale = normalizeBlogLocale(query.locale ?? req.locale);
+  const locale = normalizeContentLocale(query.locale ?? req.locale);
 
   const [[categories, count], publishedPosts] = await Promise.all([
     blogService.listAndCountBlogCategories(
