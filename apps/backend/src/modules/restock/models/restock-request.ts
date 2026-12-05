@@ -1,5 +1,12 @@
 import { model } from "@medusajs/framework/utils"
 
+/**
+ * Predicate of the partial unique index over open requests. Shared with the
+ * ON CONFLICT clause in RestockModuleService.createPendingRequest, which must
+ * repeat it for Postgres to infer the index as the conflict target.
+ */
+export const OPEN_REQUEST_PREDICATE = "deleted_at IS NULL AND status IN ('pending', 'processing', 'review')"
+
 const RestockRequest = model.define("restock_request", {
   id: model.id({ prefix: "restock" }).primaryKey(),
   email: model.text(),
@@ -18,11 +25,10 @@ const RestockRequest = model.define("restock_request", {
   provider_id: model.text().nullable(),
 }).indexes([
   {
-    // Target of the ON CONFLICT clause in RestockModuleService.createPendingRequest.
     name: "IDX_restock_pending_unique",
     on: ["email", "variant_id", "sales_channel_id"],
     unique: true,
-    where: "deleted_at IS NULL AND status IN ('pending', 'processing', 'review')",
+    where: OPEN_REQUEST_PREDICATE,
   },
   {
     name: "IDX_restock_poll",

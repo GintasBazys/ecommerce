@@ -1,12 +1,13 @@
 import { Context } from "@medusajs/framework/types"
 import { EntityManager } from "@medusajs/framework/mikro-orm/knex"
 import { generateEntityId, InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
-import RestockRequest from "./models/restock-request"
+import RestockRequest, { OPEN_REQUEST_PREDICATE } from "./models/restock-request"
 
 export type RestockTarget = { variant_id: string; sales_channel_id: string }
 
-export type NewRestockRequest = RestockTarget & { email: string; customer_id?: string | null }
+export type NewRestockRequest = RestockTarget & { email: string; customer_id?: string }
 
+/** The rendered email content, stored on the first send attempt so retries resend it unchanged. */
 export type RestockEmailPayload = { product_title: string; variant_title: string; product_url: string }
 
 export type ClaimedRestockRequest = RestockTarget & {
@@ -40,7 +41,7 @@ export default class RestockModuleService extends MedusaService({ RestockRequest
   async createPendingRequest(input: NewRestockRequest, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<boolean> {
     const inserted = await sharedContext.manager!.execute(
       `insert into restock_request (id, email, variant_id, sales_channel_id, customer_id) values (?, ?, ?, ?, ?)
-       on conflict (email, variant_id, sales_channel_id) where deleted_at is null and status in ('pending', 'processing', 'review') do nothing
+       on conflict (email, variant_id, sales_channel_id) where ${OPEN_REQUEST_PREDICATE} do nothing
        returning id`,
       [generateEntityId(undefined, "restock"), input.email, input.variant_id, input.sales_channel_id, input.customer_id ?? null],
     )

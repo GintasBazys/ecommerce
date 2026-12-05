@@ -74,6 +74,22 @@ describe("processRestockRequestsBatch", () => {
     expect(restock.markCompleted).toHaveBeenCalledWith("restock_1", token, "provider_1")
   })
 
+  it("looks up availability once per sales channel and claims only that channel's available targets", async () => {
+    const { restock, container } = setup()
+    restock.listDueTargets.mockResolvedValue([
+      { variant_id: "variant_1", sales_channel_id: "channel_1" },
+      { variant_id: "variant_1", sales_channel_id: "channel_2" },
+    ])
+    jest.mocked(getRestockVariants).mockImplementation(async (_, salesChannelId) =>
+      new Map([["variant_1", shirt(salesChannelId === "channel_2")]]))
+
+    await processRestockRequestsBatch(container)
+    expect(getRestockVariants).toHaveBeenCalledTimes(2)
+    expect(getRestockVariants).toHaveBeenCalledWith(container, "channel_1", ["variant_1"])
+    expect(getRestockVariants).toHaveBeenCalledWith(container, "channel_2", ["variant_1"])
+    expect(restock.claimDueRequests.mock.calls[0][0]).toEqual([{ variant_id: "variant_1", sales_channel_id: "channel_2" }])
+  })
+
   it("resends the recorded payload on retry and schedules another retry when the send fails", async () => {
     const { restock, container } = setup()
     const payload = { product_title: "Old title", variant_title: "Large", product_url: "https://example.com/product/old" }

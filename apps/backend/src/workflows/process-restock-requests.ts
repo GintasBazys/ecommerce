@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
+import { BackInStockEmailProps } from "../modules/resend/emails/back-in-stock"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"
 import RestockModuleService, { RestockTarget } from "../modules/restock/service"
@@ -23,25 +24,31 @@ function readConfig() {
   return { apiKey: RESEND_API_KEY, from: RESEND_FROM_EMAIL, origin }
 }
 
-type AvailableTarget = { target: RestockTarget; variant: RestockVariant }
-
 const targetKey = (target: RestockTarget) => `${target.sales_channel_id}\n${target.variant_id}`
 
-/** Resolves which waiting (variant, channel) pairs are purchasable now, with one availability lookup per channel. */
-async function findAvailableTargets(container: MedusaContainer, targets: RestockTarget[]): Promise<Map<string, AvailableTarget>> {
+/** Returns the waiting variants that are purchasable again, keyed by target, with one availability lookup per sales channel. */
+async function findAvailableVariants(container: MedusaContainer, targets: RestockTarget[]): Promise<Map<string, RestockVariant>> {
   const variantIdsByChannel = new Map<string, string[]>()
-  for (const target of targets) {
-    variantIdsByChannel.set(target.sales_channel_id, [...variantIdsByChannel.get(target.sales_channel_id) ?? [], target.variant_id])
+  for (const { sales_channel_id, variant_id } of targets) {
+    const variantIds = variantIdsByChannel.get(sales_channel_id) ?? []
+    variantIds.push(variant_id)
+    variantIdsByChannel.set(sales_channel_id, variantIds)
   }
-  const available = new Map<string, AvailableTarget>()
-  for (const [salesChannelId, variantIds] of variantIdsByChannel) {
-    for (const variant of (await getRestockVariants(container, salesChannelId, variantIds)).values()) {
-      if (!variant.available) continue
-      const target = { variant_id: variant.id, sales_channel_id: salesChannelId }
-      available.set(targetKey(target), { target, variant })
+  const lookups = await Promise.all([...variantIdsByChannel].map(async ([salesChannelId, variantIds]) =>
+    [salesChannelId, await getRestockVariants(container, salesChannelId, variantIds)] as const))
+  const available = new Map<string, RestockVariant>()
+  for (const [salesChannelId, variants] of lookups) {
+    for (const variant of variants.values()) {
+      if (variant.available) available.set(targetKey({ sales_channel_id: salesChannelId, variant_id: variant.id }), variant)
     }
   }
   return available
+}
+
+function buildEmailPayload(variant: RestockVariant, origin: URL): BackInStockEmailProps {
+  const url = new URL(`/product/${encodeURIComponent(variant.product.handle)}`, origin)
+  url.searchParams.set("variant", variant.id)
+  return { product_title: variant.product.title, variant_title: variant.title, product_url: url.toString() }
 }
 
 /**
@@ -54,12 +61,13 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const config = readConfig()
 
-  const available = await findAvailableTargets(container, await restock.listDueTargets())
+  const targets = await restock.listDueTargets()
+  const available = await findAvailableVariants(container, targets)
   if (!available.size) {
     return { claimed: 0 }
   }
   const token = randomUUID()
-  const claimed = await restock.claimDueRequests([...available.values()].map(({ target }) => target), token, BATCH_SIZE)
+  const claimed = await restock.claimDueRequests(targets.filter((target) => available.has(targetKey(target))), token, BATCH_SIZE)
   const provider = new ResendNotificationProviderService({ logger }, { api_key: config.apiKey, from: config.from })
 
   for (const row of claimed) {
@@ -70,11 +78,9 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
         continue
       }
       // Claims are restricted to available targets, so the lookup always succeeds.
-      const { variant } = available.get(targetKey(row))!
-      const url = new URL(`/product/${encodeURIComponent(variant.product.handle)}`, config.origin)
-      url.searchParams.set("variant", row.variant_id)
+      const variant = available.get(targetKey(row))!
       // A retry resends the message recorded on the first attempt, so the idempotent send stays identical.
-      const payload = row.payload ?? { product_title: variant.product.title, variant_title: variant.title, product_url: url.toString() }
+      const payload = row.payload ?? buildEmailPayload(variant, config.origin)
       if (!await restock.prepareSend(row.id, token, payload)) continue
       const providerId = await provider.sendRestock(row.email, payload, `restock/${row.id}`)
       await restock.markCompleted(row.id, token, providerId)
