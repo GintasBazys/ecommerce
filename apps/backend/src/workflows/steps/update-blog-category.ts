@@ -8,6 +8,8 @@ export type UpdateBlogCategoryStepInput = {
   slug?: string;
   description?: string | null;
   is_active?: boolean;
+  locale?: string | null;
+  sort_order?: number;
 };
 
 export const updateBlogCategoryStep = createStep(
@@ -31,6 +33,8 @@ export const updateBlogCategoryStep = createStep(
       slug: original.slug,
       description: original.description,
       is_active: original.is_active,
+      locale: original.locale,
+      sort_order: original.sort_order,
     });
   }
 );

@@ -25,6 +25,9 @@ type ErrorWithCode = {
     }
 }
 
+// Public Medusa content that is the same for every shopper (blog, homepage content): a CDN may keep it briefly.
+export const PUBLIC_CONTENT_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+
 const NETWORK_ERROR_CODES = new Set(["EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ENETUNREACH", "ENOTFOUND"])
 const TIMEOUT_ERROR_CODES = new Set(["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT"])
 

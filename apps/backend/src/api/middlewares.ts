@@ -30,6 +30,10 @@ import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
 import { PostRestockRequestSchema } from "./store/restock-requests/validators"
+import { GetAdminBlogPostsSchema } from "./admin/blog/posts/route"
+import { GetAdminBlogCategoriesSchema } from "./admin/blog/categories/route"
+import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
+import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
 
 // Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
 // so the linked category images (src/links/product-category-image.ts) must be allowed explicitly.
@@ -44,6 +48,27 @@ const allowStoreCategoryImages: MedusaRequestHandler = (req, _res, next) => {
 
 export default defineMiddlewares({
   routes: [
+    // Without these, the blog list routes ignore limit, offset and filters (req.validatedQuery is unset).
+    {
+      matcher: "/store/blog/posts",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetStoreBlogPostsSchema, { isList: true, defaultLimit: 15 })],
+    },
+    {
+      matcher: "/store/blog/categories",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetStoreBlogCategoriesSchema, { isList: true, defaultLimit: 100 })],
+    },
+    {
+      matcher: "/admin/blog/posts",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetAdminBlogPostsSchema, { isList: true, defaultLimit: 15 })],
+    },
+    {
+      matcher: "/admin/blog/categories",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetAdminBlogCategoriesSchema, { isList: true, defaultLimit: 100 })],
+    },
     {
       matcher: "/store/product-categories",
       middlewares: [allowStoreCategoryImages],

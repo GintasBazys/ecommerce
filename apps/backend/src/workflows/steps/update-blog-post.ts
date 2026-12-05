@@ -12,7 +12,9 @@ export type UpdateBlogPostStepInput = {
   thumbnail_file_id?: string | null;
   status?: "draft" | "published" | "archived";
   published_at?: Date | null;
+  author_name?: string | null;
   category_id?: string | null;
+  locale?: string | null;
   images?: {
     file_id: string;
     url: string;
@@ -46,7 +48,9 @@ export const updateBlogPostStep = createStep(
       thumbnail_file_id: original.thumbnail_file_id,
       status: original.status,
       published_at: original.published_at,
+      author_name: original.author_name,
       category_id: original.category_id,
+      locale: original.locale,
     });
   }
 );

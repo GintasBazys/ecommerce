@@ -2,9 +2,10 @@ import type { ProductCategoryDTO } from "@medusajs/types"
 import type { Ref } from "vue"
 
 import { useCategoryListingFilters } from "~/composables/category/useCategoryListingFilters"
-import { parseCategoryPage, useCategoryListingPagination } from "~/composables/category/useCategoryListingPagination"
+import { useCategoryListingPagination } from "~/composables/category/useCategoryListingPagination"
 import { useCategoryListingQuery } from "~/composables/category/useCategoryListingQuery"
 import { useCategoryProductsFetch } from "~/composables/category/useCategoryProductsFetch"
+import { parsePageQuery } from "~/utils/pagination"
 
 type UseCategoryListingOptions = {
     category: Ref<ProductCategoryDTO | null>
@@ -64,7 +65,7 @@ export function useCategoryListing({ category, isAllProductsPage, regionStoreId,
     })
 
     watch(
-        [() => route.params.slug, () => queryState.getQueryStateKey(route.query), () => parseCategoryPage(route.query.page)],
+        [() => route.params.slug, () => queryState.getQueryStateKey(route.query), () => parsePageQuery(route.query.page)],
         async ([slug, filterKey, page], [previousSlug, previousFilterKey]) => {
             if (slug !== previousSlug || isChangingCategoryPage.value || queryState.isSyncingQuery.value) {
                 return

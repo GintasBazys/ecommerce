@@ -5,6 +5,7 @@ import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogPostWorkflow } from "../../../../../workflows/delete-blog-post";
 import { updateBlogPostWorkflow } from "../../../../../workflows/update-blog-post";
+import { BlogAuthorNameSchema, NullableBlogLocaleSchema } from "../../validators";
 
 const sanitizeBlogContent = (content: string) => {
   return sanitizeHtml(content, {
@@ -47,6 +48,8 @@ export const PostAdminUpdateBlogPostSchema = z.object({
     z.date().nullable().optional()
   ),
   category_id: z.string().nullable().optional(),
+  author_name: BlogAuthorNameSchema,
+  locale: NullableBlogLocaleSchema,
 });
 
 type PostAdminUpdateBlogPostBody = z.infer<typeof PostAdminUpdateBlogPostSchema>;
@@ -90,6 +93,8 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
       status: body.status,
       published_at: body.published_at,
       category_id: body.category_id,
+      author_name: body.author_name,
+      locale: body.locale,
       thumbnail_file_id_provided: thumbnailFileIdProvided,
       images_provided: imagesProvided,
     },

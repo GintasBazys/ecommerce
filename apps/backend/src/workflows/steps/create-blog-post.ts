@@ -12,7 +12,9 @@ export type CreateBlogPostStepInput = {
   status?: "draft" | "published" | "archived";
   published_at?: Date | null;
   author_id?: string | null;
+  author_name?: string | null;
   category_id?: string | null;
+  locale?: string | null;
   images?: {
     file_id: string;
     url: string;

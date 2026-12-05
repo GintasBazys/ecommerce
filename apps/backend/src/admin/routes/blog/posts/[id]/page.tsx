@@ -7,6 +7,8 @@ import LinkExtension from "@tiptap/extension-link";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import { Button, Container, Heading, Input, Label, Select, Text, Textarea, Toaster, toast } from "@medusajs/ui";
+import { LocaleSelect } from "../../../../components/locale-select";
+import type { LocaleOption } from "../../../../lib/locales";
 import { sdk } from "../../../../lib/sdk";
 
 type BlogPost = {
@@ -20,6 +22,8 @@ type BlogPost = {
   status: "draft" | "published" | "archived";
   category_id?: string | null;
   published_at?: string | null;
+  author_name?: string | null;
+  locale?: LocaleOption | null;
   images?: BlogPostImage[];
 };
 
@@ -42,6 +46,7 @@ type BlogPostImage = {
 type BlogCategory = {
   id: string;
   name: string;
+  locale?: LocaleOption | null;
 };
 
 type FieldErrors = {
@@ -133,6 +138,8 @@ const BlogPostEditorPage = () => {
   const [status, setStatus] = useState<"draft" | "published" | "archived">("draft");
   const [categoryId, setCategoryId] = useState("");
   const [publishedAt, setPublishedAt] = useState("");
+  const [authorName, setAuthorName] = useState("");
+  const [locale, setLocale] = useState<LocaleOption | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
@@ -293,6 +300,8 @@ const BlogPostEditorPage = () => {
     setThumbnailFileId(postData.post.thumbnail_file_id || "");
     setStatus(postData.post.status);
     setCategoryId(postData.post.category_id || "");
+    setAuthorName(postData.post.author_name || "");
+    setLocale(postData.post.locale ?? null);
     setPublishedAt(postData.post.published_at ? new Date(postData.post.published_at).toISOString().slice(0, 16) : "");
     editor?.commands.setContent(postData.post.content_html || "<p></p>");
     setDidInitializeForm(true);
@@ -481,6 +490,8 @@ const BlogPostEditorPage = () => {
         deleted_inline_image_file_ids: deletedInlineImageFileIds,
         status,
         category_id: categoryId || null,
+        author_name: authorName.trim() || null,
+        locale,
         published_at: publishedAt ? new Date(publishedAt).toISOString() : null,
       };
 
@@ -604,12 +615,23 @@ const BlogPostEditorPage = () => {
                 {(categoriesData?.categories || []).map((category) => {
                   return (
                     <Select.Item value={category.id} key={category.id}>
-                      {category.name}
+                      {category.locale ? `${category.name} (${category.locale.toUpperCase()})` : category.name}
                     </Select.Item>
                   );
                 })}
               </Select.Content>
             </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label>Locale</Label>
+            <LocaleSelect value={locale} onChange={setLocale} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>Author</Label>
+            <Input value={authorName} placeholder="Shown as the byline" onChange={(e) => setAuthorName(e.target.value)} />
           </div>
         </div>
 

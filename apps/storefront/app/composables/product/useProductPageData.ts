@@ -89,7 +89,8 @@ export async function useProductPageData(options: {
     const productUrl = computed<string>(() => options.absoluteUrl(productPath.value))
 
     const relatedData = shallowRef<ProductListResponse>()
-    const relatedPending = ref<boolean>(false)
+    // Related products load in the browser after mount; server and hydration both render the loading state.
+    const relatedPending = ref<boolean>(true)
     const relatedError = ref<unknown | null>(null)
     let activeRelatedRead: AbortController | undefined
 
@@ -144,9 +145,12 @@ export async function useProductPageData(options: {
         [() => product.value?.id, () => primaryCategory.value?.id, options.regionStoreId, options.selectedCountryCode, currentLocale, regionReady],
         () => {
             void refreshRelatedProducts()
-        },
-        { immediate: true }
+        }
     )
+
+    onMounted(() => {
+        void refreshRelatedProducts()
+    })
 
     const relatedProducts = computed<ProductDTO[]>(() => {
         const currentProductId = product.value?.id

@@ -4,12 +4,15 @@ import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogCategoryWorkflow } from "../../../../../workflows/delete-blog-category";
 import { updateBlogCategoryWorkflow } from "../../../../../workflows/update-blog-category";
+import { NullableBlogLocaleSchema } from "../../validators";
 
 export const PostAdminUpdateBlogCategorySchema = z.object({
   name: z.string().min(1).optional(),
   slug: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
   is_active: z.boolean().optional(),
+  locale: NullableBlogLocaleSchema,
+  sort_order: z.number().finite().optional(),
 });
 
 type PostAdminUpdateBlogCategoryBody = z.infer<typeof PostAdminUpdateBlogCategorySchema>;
@@ -42,6 +45,8 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogCategoryBody>, 
       slug: body.slug,
       description: body.description,
       is_active: body.is_active,
+      locale: body.locale,
+      sort_order: body.sort_order,
     },
   });
 
