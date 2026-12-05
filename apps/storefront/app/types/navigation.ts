@@ -17,6 +17,7 @@ export type NavigationCategory = {
     handle: string
     name: string
     imageUrl?: string | null
+    parentId?: string | null
 }
 
 export type LocationItem = {

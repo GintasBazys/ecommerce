@@ -82,13 +82,7 @@ const { activeImageIndex, productImages, activeImage, selectImage, resetGallery 
 
 watch(() => product.value?.id, resetGallery)
 
-const isOnSale = computed<boolean>(
-    () =>
-        selectedVariant.value?.calculated_price?.calculated_price?.price_list_type === "sale" &&
-        Boolean(selectedVariant.value?.calculated_price?.original_amount)
-)
-
-const { displayPrice, originalPrice, taxLabel } = useProductPrice(selectedVariant)
+const { displayPrice, originalPrice, taxLabel, isOnSale } = useProductPrice(selectedVariant)
 
 if (productNotFound.value && event) {
     setResponseStatus(event, 404)

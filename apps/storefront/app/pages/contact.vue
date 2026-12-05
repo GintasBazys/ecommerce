@@ -105,7 +105,7 @@ useSeoMeta({
                                 alt="Premium support and product consultation atmosphere"
                                 width="1200"
                                 height="1411"
-                                sizes="100vw lg:45vw"
+                                sizes="xs:100vw lg:45vw"
                                 format="webp"
                                 quality="68"
                                 loading="lazy"

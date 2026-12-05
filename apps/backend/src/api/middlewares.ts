@@ -1,6 +1,7 @@
 import {
   authenticate,
   defineMiddlewares,
+  MedusaRequestHandler,
   validateAndTransformBody,
   validateAndTransformQuery,
 } from "@medusajs/framework/http"
@@ -10,6 +11,11 @@ import {
   PostAdminCreateAnnouncementMessageSchema,
 } from "./admin/announcement-bar/messages/route"
 import { PostAdminUpdateAnnouncementMessageSchema } from "./admin/announcement-bar/messages/[id]/route"
+import {
+  PostAdminCreateHomeBannerSchema,
+  PostAdminUpdateHomeBannerSchema,
+  PostAdminUpsertHomeSeoBlockSchema,
+} from "./admin/home-content/validators"
 import { PostAdminUpdateReviewsStatusSchema } from "./admin/reviews/status/route"
 import { CreateCategoryImagesSchema } from "./admin/categories/[category_id]/images/route"
 import {
@@ -25,8 +31,23 @@ import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
 import { PostRestockRequestSchema } from "./store/restock-requests/validators"
 
+// Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
+// so the linked category images (src/links/product-category-image.ts) must be allowed explicitly.
+// Only the public fields are allowed. The matcher has no method on purpose: with one, this ran after
+// Medusa's own query validation and had no effect.
+const STORE_CATEGORY_IMAGE_FIELDS = ["product_category_image.url", "product_category_image.type"]
+
+const allowStoreCategoryImages: MedusaRequestHandler = (req, _res, next) => {
+  req.allowed = [...(req.allowed ?? []), ...STORE_CATEGORY_IMAGE_FIELDS]
+  next()
+}
+
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/product-categories",
+      middlewares: [allowStoreCategoryImages],
+    },
     {
       matcher: "/store/restock-requests",
       methods: ["POST"],
@@ -60,6 +81,21 @@ export default defineMiddlewares({
       matcher: "/admin/announcement-bar/messages/:id",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostAdminUpdateAnnouncementMessageSchema)],
+    },
+    {
+      matcher: "/admin/home-content/banners",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminCreateHomeBannerSchema)],
+    },
+    {
+      matcher: "/admin/home-content/banners/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminUpdateHomeBannerSchema)],
+    },
+    {
+      matcher: "/admin/home-content/seo",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminUpsertHomeSeoBlockSchema)],
     },
     {
       matcher: "/auth/:actor_type/:auth_provider/update",

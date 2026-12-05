@@ -66,7 +66,10 @@ export default defineNuxtConfig({
 
     image: {
         inject: true,
-        domains: [...new Set(imageDomains)]
+        domains: [...new Set(imageDomains)],
+        // Merged with the default screens (sm to 2xl). `xs` gives components a named base size such as
+        // "xs:100vw lg:480px"; an unprefixed vw value is sized against a 1px screen and yields invalid srcsets.
+        screens: { xs: 320 }
     },
 
     modules: [

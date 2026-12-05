@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
     try {
         const { product_categories } = await fetchMedusaJson<{ product_categories: ProductCategoryDTO[] }>(
             event,
-            "/store/product-categories?fields=*category_children,*products,*parent_category,*parent_category.parent_category,*product_category_image"
+            "/store/product-categories?fields=*category_children,*products,*parent_category,*parent_category.parent_category,+product_category_image.url,+product_category_image.type"
         )
 
         if (!product_categories || product_categories.length === 0) {

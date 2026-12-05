@@ -70,7 +70,8 @@ function cleanText(value: unknown) {
     return normalizedValue ? normalizedValue : null
 }
 
-function sanitizeBlogHtml(value: unknown): string {
+// Defense in depth for admin-authored HTML rendered with v-html; the backend sanitizes on save as well.
+export function sanitizeBlogHtml(value: unknown): string {
     const html = cleanText(value)
 
     if (!html) {

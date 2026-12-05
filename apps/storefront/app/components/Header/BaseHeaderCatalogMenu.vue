@@ -3,15 +3,12 @@ import type { NavigationCategory } from "~/types/navigation"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { getTopLevelCategories } from "~/utils/categories"
 import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
-
-type HeaderCategory = NavigationCategory & {
-    imageUrl?: string | null
-}
 
 const props = defineProps<{
     open: boolean
-    categories: HeaderCategory[]
+    categories: NavigationCategory[]
 }>()
 
 const emit = defineEmits<{
@@ -20,6 +17,20 @@ const emit = defineEmits<{
 
 const catalogMenuRef = useTemplateRef<HTMLElement>("catalogMenuRef")
 const { localizedPath } = useLocalizedPath()
+const activeCategoryId = ref<string | null>(null)
+
+const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCategories(props.categories))
+
+const activeCategory = computed<NavigationCategory | null>(
+    () => topLevelCategories.value.find((category) => category.id === activeCategoryId.value) ?? topLevelCategories.value[0] ?? null
+)
+
+const activeChildren = computed<NavigationCategory[]>(() =>
+    activeCategory.value ? props.categories.filter((category) => category.parentId === activeCategory.value?.id) : []
+)
+
+// Without subcategories the right panel shows every top-level category as an image tile.
+const tileCategories = computed<NavigationCategory[]>(() => (activeChildren.value.length ? activeChildren.value : topLevelCategories.value))
 
 function toggleCatalogMenu(): void {
     emit("update:open", !props.open)
@@ -49,6 +60,15 @@ function onCatalogKeydown(event: KeyboardEvent): void {
     }
 }
 
+watch(
+    () => props.open,
+    (opened) => {
+        if (!opened) {
+            activeCategoryId.value = null
+        }
+    }
+)
+
 onMounted(() => {
     document.addEventListener("pointerdown", onDocumentPointerDown)
 })
@@ -59,81 +79,89 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="catalogMenuRef" class="relative" @keydown="onCatalogKeydown">
+    <div ref="catalogMenuRef" class="static" @keydown="onCatalogKeydown">
         <BaseButton
             type="button"
-            class="group inline-flex items-center gap-1.5 text-base font-semibold text-slate-700 transition hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
+            class="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
             :aria-expanded="open"
             aria-controls="catalog-menu"
             @click="toggleCatalogMenu"
         >
-            Catalog
-            <svg
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                class="h-4 w-4"
-                :class="open ? 'rotate-180' : ''"
-                aria-hidden="true"
-            >
-                <path
-                    fill-rule="evenodd"
-                    d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
-                    clip-rule="evenodd"
-                />
+            <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
             </svg>
+            All categories
         </BaseButton>
 
-        <template v-if="open">
-            <div
-                id="catalog-menu"
-                class="absolute top-full left-1/2 mt-5 w-screen max-w-5xl -translate-x-1/2 overflow-hidden rounded-4xl border border-white/70 bg-white/96 p-5 shadow-2xl ring-1 ring-slate-900/5 backdrop-blur-xl"
-            >
-                <div class="mb-4 flex items-end justify-between gap-4 border-b border-slate-200/80 pb-4">
-                    <div>
-                        <p class="text-label-xs tracking-label font-bold text-amber-800 uppercase">Catalog</p>
-                        <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-950">Shop by category</h2>
-                    </div>
+        <div
+            v-if="open"
+            id="catalog-menu"
+            class="absolute inset-x-0 top-full z-50 border-t border-slate-200 bg-white shadow-2xl"
+        >
+            <div class="mx-auto grid max-h-[70vh] w-full max-w-7xl grid-cols-[16rem_1fr] px-4">
+                <div class="overflow-y-auto border-r border-slate-100 py-4 pr-2">
+                    <h2 class="px-3 pb-2 text-xs font-bold tracking-widest text-slate-500 uppercase">Shop by category</h2>
+                    <ul aria-label="Product categories">
+                        <li v-for="category in topLevelCategories" :key="category.id">
+                            <NuxtLink
+                                :to="getCategoryPath(category.handle)"
+                                class="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition"
+                                :class="category.id === activeCategory?.id ? 'bg-amber-50 text-amber-900' : 'text-slate-700 hover:bg-slate-50'"
+                                @mouseenter="activeCategoryId = category.id"
+                                @focus="activeCategoryId = category.id"
+                                @click="closeCatalogMenu"
+                            >
+                                {{ category.name }}
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 opacity-60" aria-hidden="true">
+                                    <path
+                                        fill-rule="evenodd"
+                                        d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
+                                        clip-rule="evenodd"
+                                    />
+                                </svg>
+                            </NuxtLink>
+                        </li>
+                    </ul>
                     <NuxtLink
                         :to="localizedPath(ALL_PRODUCTS_URL_HANDLE)"
-                        class="inline-flex min-h-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-amber-200 hover:bg-white hover:text-amber-900"
+                        class="mt-2 block rounded-xl px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-slate-50"
                         @click="closeCatalogMenu"
                     >
-                        View all
+                        View all products
                     </NuxtLink>
                 </div>
 
-                <div class="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto pr-1 lg:grid-cols-3 xl:grid-cols-4" aria-label="Product categories">
-                    <NuxtLink
-                        v-for="(cat, index) in categories"
-                        :key="cat.id"
-                        class="group rounded-3xl border border-slate-200/80 bg-linear-to-b from-slate-50 to-white p-3 shadow-sm hover:border-amber-200 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
-                        :to="getCategoryPath(cat.handle)"
-                        @click="closeCatalogMenu"
-                    >
-                        <span class="relative flex aspect-4/3 items-end overflow-hidden rounded-2xl bg-linear-to-br from-slate-100 via-amber-50 to-slate-200 p-3">
-                            <NuxtImage
-                                v-if="cat.imageUrl"
-                                :src="cat.imageUrl"
-                                :alt="`${cat.name} category image`"
-                                width="360"
-                                height="270"
-                                loading="lazy"
-                                class="absolute inset-0 h-full w-full object-cover"
-                            />
-                            <span class="absolute inset-0 bg-linear-to-t from-slate-950/28 via-transparent to-white/8"></span>
-                            <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-sm font-bold text-amber-900 shadow-lg" aria-hidden="true">
-                                {{ index + 1 }}
+                <div class="overflow-y-auto py-4 pl-6">
+                    <div v-if="activeChildren.length && activeCategory" class="mb-3 flex items-center justify-between gap-4">
+                        <p class="text-lg font-semibold text-slate-950">{{ activeCategory.name }}</p>
+                        <NuxtLink :to="getCategoryPath(activeCategory.handle)" class="text-sm font-semibold text-amber-900 hover:underline" @click="closeCatalogMenu">
+                            View all in {{ activeCategory.name }}
+                        </NuxtLink>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 xl:grid-cols-4">
+                        <NuxtLink
+                            v-for="category in tileCategories"
+                            :key="category.id"
+                            :to="getCategoryPath(category.handle)"
+                            class="group flex items-center gap-3 rounded-2xl border border-slate-100 p-2 transition hover:border-amber-200 hover:bg-amber-50/40 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
+                            @click="closeCatalogMenu"
+                        >
+                            <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                                <NuxtImage
+                                    v-if="category.imageUrl"
+                                    :src="category.imageUrl"
+                                    :alt="`${category.name} category image`"
+                                    width="112"
+                                    height="112"
+                                    loading="lazy"
+                                    class="h-full w-full object-cover"
+                                />
                             </span>
-                        </span>
-                        <span class="mt-3 block truncate text-base font-semibold tracking-tight text-slate-950">
-                            {{ cat.name }}
-                        </span>
-                        <span class="mt-1 block text-xs font-semibold tracking-widest text-slate-500 uppercase group-hover:text-amber-900">
-                            Open category
-                        </span>
-                    </NuxtLink>
+                            <span class="min-w-0 truncate text-sm font-semibold text-slate-900 group-hover:text-amber-900">{{ category.name }}</span>
+                        </NuxtLink>
+                    </div>
                 </div>
             </div>
-        </template>
+        </div>
     </div>
 </template>

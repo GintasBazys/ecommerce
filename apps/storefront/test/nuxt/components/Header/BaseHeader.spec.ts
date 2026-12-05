@@ -10,7 +10,7 @@ import { useCustomerStore } from '~/stores/customer'
 import { useProductStore } from '~/stores/product'
 import { useRegionStore } from '~/stores/region'
 import { flushNuxtUpdates } from "~~/test/utils/async"
-import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
+import { cleanupDocumentBody, cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 type AnnouncementMessage = {
     id: string
@@ -132,6 +132,30 @@ describe('BaseHeader', () => {
         expect(wrapper.get('a[href="/category/accessories"]').text()).toContain('Accessories')
     })
 
+    it('shows subcategories of the hovered top-level category in the mega menu', async () => {
+        const productStore = useProductStore()
+        productStore.categories = [
+            { id: 'cat_women', handle: 'women', name: 'Women', parentId: null },
+            { id: 'cat_men', handle: 'men', name: 'Men', parentId: null },
+            { id: 'cat_coats', handle: 'coats', name: 'Coats', parentId: 'cat_women' },
+            { id: 'cat_shirts', handle: 'shirts', name: 'Shirts', parentId: 'cat_men' }
+        ]
+        const wrapper = await mountHeader()
+
+        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
+        await flushNuxtUpdates()
+
+        const menu = wrapper.get('#catalog-menu')
+        expect(menu.get('ul[aria-label="Product categories"]').text()).not.toContain('Coats')
+        expect(menu.text()).toContain('View all in Women')
+        expect(menu.find('a[href="/category/coats"]').exists()).toBe(true)
+        expect(menu.find('a[href="/category/shirts"]').exists()).toBe(false)
+
+        await menu.get('ul[aria-label="Product categories"] a[href="/category/men"]').trigger('mouseenter')
+        expect(menu.find('a[href="/category/shirts"]').exists()).toBe(true)
+        expect(menu.find('a[href="/category/coats"]').exists()).toBe(false)
+    })
+
     it('closes the catalog menu with the Escape key', async () => {
         const wrapper = await mountHeader()
 
@@ -143,6 +167,21 @@ describe('BaseHeader', () => {
         await flushNuxtUpdates()
 
         expect(wrapper.find('#catalog-menu').exists()).toBe(false)
+    })
+
+    it('shows the shipping country as a button that opens the country dialog', async () => {
+        const wrapper = await mountHeader()
+        const button = wrapper.get('button[aria-haspopup="dialog"]')
+
+        expect(button.text()).toContain('Ship to')
+        expect(button.text()).toContain('Lithuania')
+        expect(wrapper.find('select#country-select').exists()).toBe(false)
+
+        await button.trigger('click')
+
+        // The dialog is an async component, so wait for it to load.
+        await vi.waitFor(() => expect(document.body.textContent).toContain('Choose your shipping country'))
+        cleanupDocumentBody()
     })
 
     it('shows a capped cart quantity badge', async () => {
@@ -212,9 +251,15 @@ describe('BaseHeader', () => {
             vi.advanceTimersByTime(5000)
             await flushNuxtUpdates()
 
+            // Short messages stay readable for 7 seconds before the next one.
+            expect(wrapper.text()).toContain('Free delivery on orders over 50 EUR')
+
+            vi.advanceTimersByTime(2000)
+            await flushNuxtUpdates()
+
             expect(wrapper.text()).toContain('Members save more this week')
 
-            vi.advanceTimersByTime(5000)
+            vi.advanceTimersByTime(7000)
             await flushNuxtUpdates()
 
             expect(wrapper.text()).toContain('Free delivery on orders over 50 EUR')

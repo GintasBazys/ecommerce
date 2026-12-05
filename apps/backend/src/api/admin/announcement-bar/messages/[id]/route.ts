@@ -1,37 +1,19 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
+import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../../../schedule-validators";
 import { ANNOUNCEMENT_BAR_MODULE } from "../../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../../modules/announcement-bar/service";
 import { deleteAnnouncementMessageWorkflow } from "../../../../../workflows/delete-announcement-message";
 import { updateAnnouncementMessageWorkflow } from "../../../../../workflows/update-announcement-message";
 
-const dateField = z.preprocess(
-  (val) => {
-    if (val === "" || val === undefined) {
-      return undefined;
-    }
-
-    if (val === null) {
-      return null;
-    }
-
-    if (typeof val === "string") {
-      return new Date(val);
-    }
-
-    return val;
-  },
-  z.date().nullable().optional()
-);
-
 export const PostAdminUpdateAnnouncementMessageSchema = z.object({
   message: z.string().min(1).optional(),
   link_url: z.string().url().nullable().optional(),
   is_active: z.boolean().optional(),
-  starts_at: dateField,
-  ends_at: dateField,
+  starts_at: scheduleDateField,
+  ends_at: scheduleDateField,
   sort_order: z.number().optional(),
-});
+}).refine(endsAfterStart, endsAfterStartIssue);
 
 type PostAdminUpdateAnnouncementMessageBody = z.infer<typeof PostAdminUpdateAnnouncementMessageSchema>;
 

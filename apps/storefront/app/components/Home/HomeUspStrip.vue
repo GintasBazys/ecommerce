@@ -1,0 +1,52 @@
+<script setup lang="ts">
+type UspItem = {
+    title: string
+    text: string
+    to: string
+    icon: "truck" | "return" | "lock" | "chat"
+}
+
+const items: UspItem[] = [
+    { title: "Free shipping", text: "On qualifying orders", to: "/shipping", icon: "truck" },
+    { title: "Easy returns", text: "Clear return policy", to: "/returns", icon: "return" },
+    { title: "Secure payment", text: "Protected checkout", to: "/shipping", icon: "lock" },
+    { title: "Human support", text: "Help before and after you buy", to: "/contact", icon: "chat" }
+]
+
+const { localizedPath } = useLocalizedPath()
+</script>
+
+<template>
+    <section class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6" aria-label="Why shop with us">
+        <ul class="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 lg:grid-cols-4">
+            <li v-for="item in items" :key="item.title">
+                <NuxtLink :to="localizedPath(item.to)" class="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-slate-50 sm:px-3">
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-800" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <template v-if="item.icon === 'truck'">
+                                <path d="M3 6h11v9H3zM14 9h4l3 3v3h-7" />
+                                <circle cx="7" cy="17.5" r="1.5" />
+                                <circle cx="17" cy="17.5" r="1.5" />
+                            </template>
+                            <template v-else-if="item.icon === 'return'">
+                                <path d="M9 14 4 9l5-5" />
+                                <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+                            </template>
+                            <template v-else-if="item.icon === 'lock'">
+                                <rect x="5" y="11" width="14" height="9" rx="2" />
+                                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                            </template>
+                            <template v-else>
+                                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+                            </template>
+                        </svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-slate-900">{{ item.title }}</span>
+                        <span class="block truncate text-xs text-slate-600">{{ item.text }}</span>
+                    </span>
+                </NuxtLink>
+            </li>
+        </ul>
+    </section>
+</template>

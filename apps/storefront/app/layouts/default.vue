@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const LazyCartDrawer = defineAsyncComponent(() => import("@/components/Cart/CartDrawer.vue"))
 const { cart, openCartDrawer } = storeToRefs(useCartStore())
+const route = useRoute()
+// The homepage shows the same promises in its own strip near the top.
+const showPolicies = computed<boolean>(() => !route.meta.hidePolicies)
 </script>
 
 <template>
@@ -8,7 +11,7 @@ const { cart, openCartDrawer } = storeToRefs(useCartStore())
         <div>
             <slot />
         </div>
-        <NuxtIsland name="PoliciesBlock" />
+        <NuxtIsland v-if="showPolicies" name="PoliciesBlock" />
         <LazyCartDrawer v-if="cart && openCartDrawer" />
     </main>
 </template>

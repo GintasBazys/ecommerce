@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 
-import { useProductPrice } from '../../../app/composables/product/useProductPrice'
+import { isSalePrice, useProductPrice } from '../../../app/composables/product/useProductPrice'
 
 import type { ProductVariantDTO } from '@medusajs/types'
 import type { Ref } from 'vue'
@@ -153,5 +153,29 @@ describe('useProductPrice', () => {
         })
 
         expect(price.displayPrice.value).toBe('€75.00')
+    })
+
+    it('treats only sale price list prices as offers', () => {
+        expect(isSalePrice(createVariant({ calculated_amount: 75, original_amount: 100, calculated_price: { price_list_type: 'sale' } }))).toBe(true)
+        expect(isSalePrice(createVariant({ calculated_amount: 75, original_amount: 100, calculated_price: { price_list_type: 'override' } }))).toBe(false)
+        expect(isSalePrice(null)).toBe(false)
+    })
+
+    it('rounds the discount percent down and hides it when there is no real saving', () => {
+        const selectedVariant = ref<ProductVariantDTO | null>(
+            createVariant({ calculated_amount: 66.6, original_amount: 100, calculated_price: { price_list_type: 'sale' } })
+        )
+        const price = getProductPrice(selectedVariant)
+
+        expect(price.isOnSale.value).toBe(true)
+        expect(price.discountPercent.value).toBe(33)
+
+        selectedVariant.value = createVariant({ calculated_amount: 99.5, original_amount: 100, calculated_price: { price_list_type: 'sale' } })
+        expect(price.isOnSale.value).toBe(true)
+        expect(price.discountPercent.value).toBeNull()
+
+        selectedVariant.value = createVariant({ calculated_amount: 50, original_amount: 100 })
+        expect(price.isOnSale.value).toBe(false)
+        expect(price.discountPercent.value).toBeNull()
     })
 })

@@ -17,12 +17,7 @@ describe('BaseHeaderSearchDialog regional guard', () => {
         const fetchMock = vi.fn()
         vi.stubGlobal('$fetch', fetchMock)
         trackWrapper(await mountSuspended(BaseHeaderSearchDialog, {
-            props: {
-                open: true,
-                regionId: '',
-                selectedCountryCode: '',
-                regionReady: false,
-            },
+            props: { open: true },
         }))
         const input = document.body.querySelector<HTMLInputElement>('input[type="search"]')
 
@@ -42,12 +37,7 @@ describe('BaseHeaderSearchDialog regional guard', () => {
         const navigate = vi.fn()
         vi.stubGlobal('navigateTo', navigate)
         trackWrapper(await mountSuspended(BaseHeaderSearchDialog, {
-            props: {
-                open: true,
-                regionId: '',
-                selectedCountryCode: '',
-                regionReady: false,
-            },
+            props: { open: true },
         }))
         const input = document.body.querySelector<HTMLInputElement>('input[type="search"]')
 

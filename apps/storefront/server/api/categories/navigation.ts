@@ -7,6 +7,7 @@ type NavigationCategory = {
     handle: string
     name: string
     imageUrl: string | null
+    parentId: string | null
 }
 
 type CategoryImage = {
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
     try {
         const { product_categories } = await fetchMedusaJson<{ product_categories: NavigationCategoryResponse[] }>(
             event,
-            "/store/product-categories?fields=id,name,handle,*product_category_image"
+            "/store/product-categories?fields=id,name,handle,rank,parent_category_id,+product_category_image.url,+product_category_image.type"
         )
 
         setHeader(event, "Cache-Control", "no-store")
@@ -36,7 +37,8 @@ export default defineEventHandler(async (event) => {
             id: category.id,
             handle: category.handle || "",
             name: category.name || "",
-            imageUrl: getCategoryImageUrl(category)
+            imageUrl: getCategoryImageUrl(category),
+            parentId: category.parent_category_id || null
         }))
     } catch (error: unknown) {
         setHeader(event, "Cache-Control", "no-store")
