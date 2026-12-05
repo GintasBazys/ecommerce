@@ -1,18 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
-
-const isWithinSchedule = (now: Date, startsAt?: Date | null, endsAt?: Date | null) => {
-  if (startsAt && startsAt > now) {
-    return false;
-  }
-
-  if (endsAt && endsAt < now) {
-    return false;
-  }
-
-  return true;
-};
+import { isWithinSchedule } from "../../../../lib/schedule";
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const announcementBarModuleService: AnnouncementBarModuleService = req.scope.resolve(ANNOUNCEMENT_BAR_MODULE);

@@ -73,7 +73,7 @@ function syncActiveImageFromScroll(): void {
                         :alt="`${productTitle} image ${index + 1}`"
                         width="566"
                         height="566"
-                        sizes="100vw sm:100vw md:100vw"
+                        sizes="xs:100vw sm:100vw md:100vw"
                         :loading="index === 0 ? 'eager' : 'lazy'"
                         :fetchpriority="index === 0 ? 'high' : 'auto'"
                         class="h-full w-full object-cover object-center"
@@ -89,7 +89,7 @@ function syncActiveImageFromScroll(): void {
                     :alt="activeImage?.src ? `${productTitle} image` : productTitle"
                     width="1200"
                     height="1200"
-                    sizes="(max-width: 1279px) 100vw, 48vw"
+                    sizes="xs:100vw xl:48vw"
                     loading="eager"
                     class="block aspect-square w-full object-cover object-center"
                 />

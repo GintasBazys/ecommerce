@@ -45,7 +45,7 @@ defineProps<{
                     format="webp"
                     width="1600"
                     height="900"
-                    sizes="100vw md:960px"
+                    sizes="xs:100vw md:960px"
                     densities="x1 x2"
                     loading="eager"
                     fetchpriority="high"

@@ -54,3 +54,43 @@ describe("ProductCard availability", () => {
         expect(wrapper.text()).toContain("Currently unavailable")
     })
 })
+
+describe("ProductCard pricing", () => {
+    afterEach(() => cleanupMountedWrappers())
+
+    it("shows a rounded discount badge and the original price for sale variants", async () => {
+        const item = product()
+        item.variants![0]!.calculated_price = {
+            calculated_amount: 34,
+            original_amount: 50,
+            currency_code: "eur",
+            calculated_price: { price_list_type: "sale" }
+        } as unknown as NonNullable<ProductDTO["variants"]>[number]["calculated_price"]
+
+        const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
+
+        expect(wrapper.text()).toContain("−32%")
+        expect(wrapper.find("del").exists()).toBe(true)
+    })
+
+    it("rounds the discount down so a near-total saving never shows as 100%", async () => {
+        const item = product()
+        item.variants![0]!.calculated_price = {
+            calculated_amount: 1.21,
+            original_amount: 2060,
+            currency_code: "eur",
+            calculated_price: { price_list_type: "sale" }
+        } as unknown as NonNullable<ProductDTO["variants"]>[number]["calculated_price"]
+
+        const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
+
+        expect(wrapper.text()).toContain("−99%")
+    })
+
+    it("shows no discount badge for regular prices", async () => {
+        const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: product() } }))
+
+        expect(wrapper.text()).not.toContain("%")
+        expect(wrapper.text()).not.toContain("Sale")
+    })
+})

@@ -1,0 +1,273 @@
+import { ExecArgs } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+
+// Seeds homepage banners and SEO text with direct SQL inserts.
+// Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-home-content.ts
+// Images are static storefront assets (apps/storefront/public/images/home), so image_file_id is empty.
+// Re-running is safe: banners with the same id and SEO text for an existing locale are skipped.
+
+type Locale = "en" | "lt";
+
+type BannerSeed = {
+  id: string;
+  placement: "hero" | "hero_side" | "promo";
+  locale: Locale;
+  title: string;
+  subtitle: string | null;
+  alt_text: string;
+  link_url: string;
+  image_url: string;
+  mobile_image_url: string | null;
+  sort_order: number;
+};
+
+const IMAGE_BASE = "/images/home";
+
+const banners: BannerSeed[] = [
+  // Hero carousel
+  {
+    id: "hb_seed_hero_offers_en",
+    placement: "hero",
+    locale: "en",
+    title: "Discounts on selected styles",
+    subtitle: "Sale prices across the catalogue.",
+    alt_text: "Special offers: discounts on selected styles. Shop offers.",
+    link_url: "/special-offers",
+    image_url: `${IMAGE_BASE}/hero-offers-en.svg`,
+    mobile_image_url: `${IMAGE_BASE}/hero-offers-en-mobile.svg`,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_hero_offers_lt",
+    placement: "hero",
+    locale: "lt",
+    title: "Nuolaidos atrinktiems modeliams",
+    subtitle: "Akcijų kainos visame kataloge.",
+    alt_text: "Specialūs pasiūlymai: nuolaidos atrinktiems modeliams. Žiūrėti pasiūlymus.",
+    link_url: "/special-offers",
+    image_url: `${IMAGE_BASE}/hero-offers-lt.svg`,
+    mobile_image_url: `${IMAGE_BASE}/hero-offers-lt-mobile.svg`,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_hero_new_en",
+    placement: "hero",
+    locale: "en",
+    title: "Everyday layers, made to last",
+    subtitle: "Tees, sweatshirts and pants.",
+    alt_text: "New arrivals: everyday layers, made to last. Shop new in.",
+    link_url: "/category/all-products",
+    image_url: `${IMAGE_BASE}/hero-new-en.svg`,
+    mobile_image_url: `${IMAGE_BASE}/hero-new-en-mobile.svg`,
+    sort_order: 1,
+  },
+  {
+    id: "hb_seed_hero_new_lt",
+    placement: "hero",
+    locale: "lt",
+    title: "Kasdieniai drabužiai, sukurti ilgam",
+    subtitle: "Marškinėliai, džemperiai ir kelnės.",
+    alt_text: "Naujienos: kasdieniai drabužiai, sukurti ilgam. Žiūrėti naujienas.",
+    link_url: "/category/all-products",
+    image_url: `${IMAGE_BASE}/hero-new-lt.svg`,
+    mobile_image_url: `${IMAGE_BASE}/hero-new-lt-mobile.svg`,
+    sort_order: 1,
+  },
+  // Side tiles beside the carousel
+  {
+    id: "hb_seed_side_sweatshirts_en",
+    placement: "hero_side",
+    locale: "en",
+    title: "Sweatshirts",
+    subtitle: "Soft and warm layers",
+    alt_text: "Sweatshirts: soft and warm layers. Shop now.",
+    link_url: "/category/sweatshirts",
+    image_url: `${IMAGE_BASE}/side-sweatshirts-en.svg`,
+    mobile_image_url: null,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_side_sweatshirts_lt",
+    placement: "hero_side",
+    locale: "lt",
+    title: "Džemperiai",
+    subtitle: "Minkšti ir šilti",
+    alt_text: "Džemperiai: minkšti ir šilti. Pirkti dabar.",
+    link_url: "/category/sweatshirts",
+    image_url: `${IMAGE_BASE}/side-sweatshirts-lt.svg`,
+    mobile_image_url: null,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_side_merch_en",
+    placement: "hero_side",
+    locale: "en",
+    title: "Merch",
+    subtitle: "Mugs and more",
+    alt_text: "Merch: mugs and more. Shop now.",
+    link_url: "/category/merch",
+    image_url: `${IMAGE_BASE}/side-merch-en.svg`,
+    mobile_image_url: null,
+    sort_order: 1,
+  },
+  {
+    id: "hb_seed_side_merch_lt",
+    placement: "hero_side",
+    locale: "lt",
+    title: "Atributika",
+    subtitle: "Puodeliai ir daugiau",
+    alt_text: "Atributika: puodeliai ir daugiau. Pirkti dabar.",
+    link_url: "/category/merch",
+    image_url: `${IMAGE_BASE}/side-merch-lt.svg`,
+    mobile_image_url: null,
+    sort_order: 1,
+  },
+  // Promo tiles between product rails (captions come from title and subtitle)
+  {
+    id: "hb_seed_promo_shirts_en",
+    placement: "promo",
+    locale: "en",
+    title: "Shirts",
+    subtitle: "Tees and shirts for every day",
+    alt_text: "Illustration of a shirt",
+    link_url: "/category/shirts",
+    image_url: `${IMAGE_BASE}/promo-shirts.svg`,
+    mobile_image_url: null,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_promo_shirts_lt",
+    placement: "promo",
+    locale: "lt",
+    title: "Marškiniai",
+    subtitle: "Kasdieniai marškinėliai ir marškiniai",
+    alt_text: "Marškinių iliustracija",
+    link_url: "/category/shirts",
+    image_url: `${IMAGE_BASE}/promo-shirts.svg`,
+    mobile_image_url: null,
+    sort_order: 0,
+  },
+  {
+    id: "hb_seed_promo_pants_en",
+    placement: "promo",
+    locale: "en",
+    title: "Pants",
+    subtitle: "Chinos, joggers and jeans",
+    alt_text: "Illustration of pants",
+    link_url: "/category/pants",
+    image_url: `${IMAGE_BASE}/promo-pants.svg`,
+    mobile_image_url: null,
+    sort_order: 1,
+  },
+  {
+    id: "hb_seed_promo_pants_lt",
+    placement: "promo",
+    locale: "lt",
+    title: "Kelnės",
+    subtitle: "Chino, sportinės kelnės ir džinsai",
+    alt_text: "Kelnių iliustracija",
+    link_url: "/category/pants",
+    image_url: `${IMAGE_BASE}/promo-pants.svg`,
+    mobile_image_url: null,
+    sort_order: 1,
+  },
+  {
+    id: "hb_seed_promo_blog_en",
+    placement: "promo",
+    locale: "en",
+    title: "From the blog",
+    subtitle: "Style tips and store news",
+    alt_text: "Illustration of an open book",
+    link_url: "/blog",
+    image_url: `${IMAGE_BASE}/promo-blog.svg`,
+    mobile_image_url: null,
+    sort_order: 2,
+  },
+  {
+    id: "hb_seed_promo_blog_lt",
+    placement: "promo",
+    locale: "lt",
+    title: "Tinklaraštis",
+    subtitle: "Stiliaus patarimai ir parduotuvės naujienos",
+    alt_text: "Atverstos knygos iliustracija",
+    link_url: "/blog",
+    image_url: `${IMAGE_BASE}/promo-blog.svg`,
+    mobile_image_url: null,
+    sort_order: 2,
+  },
+];
+
+const seoBlocks: { id: string; locale: Locale; heading: string; content_html: string }[] = [
+  {
+    id: "hsb_seed_en",
+    locale: "en",
+    heading: "Medusa Commerce online store: clothing and merch",
+    content_html: [
+      '<p>Medusa Commerce is an online store for everyday clothing and merch. Browse <a href="/category/shirts">shirts</a>, <a href="/category/sweatshirts">sweatshirts</a>, <a href="/category/pants">pants</a> and <a href="/category/merch">merch</a>, compare prices, and order in a few steps.</p>',
+      "<h2>What you can buy</h2>",
+      "<ul><li>Shirts and tees for everyday wear</li><li>Sweatshirts for colder days</li><li>Pants, including chinos, joggers and jeans</li><li>Merch such as mugs</li></ul>",
+      "<h2>How shopping works</h2>",
+      '<ul><li>Search by product name, details or SKU from the search bar at the top of every page.</li><li>Check <a href="/special-offers">special offers</a> for discounted products.</li><li>Save products to your wishlist when you are signed in.</li><li>Follow your order on the <a href="/order-status">order status</a> page.</li></ul>',
+      "<h2>Delivery and returns</h2>",
+      '<p>Delivery options and costs for your country are shown before you pay. Read more about <a href="/shipping">payment and shipping</a> and <a href="/returns">returns</a>.</p>',
+      "<h2>Payment</h2>",
+      "<p>Pay securely at checkout with a Visa or Mastercard card.</p>",
+      "<h2>Customer support</h2>",
+      '<p>Questions before or after your order? <a href="/contact">Contact us</a> or read the <a href="/faq">FAQ</a>.</p>',
+    ].join(""),
+  },
+  {
+    id: "hsb_seed_lt",
+    locale: "lt",
+    heading: "Medusa Commerce el. parduotuvė: drabužiai ir atributika",
+    content_html: [
+      '<p>Medusa Commerce – internetinė kasdienių drabužių ir atributikos parduotuvė. Peržiūrėkite <a href="/lt/kategorija/shirts">marškinius</a>, <a href="/lt/kategorija/sweatshirts">džemperius</a>, <a href="/lt/kategorija/pants">kelnes</a> ir <a href="/lt/kategorija/merch">atributiką</a>, palyginkite kainas ir užsisakykite vos keliais žingsniais.</p>',
+      "<h2>Ką galite įsigyti</h2>",
+      "<ul><li>Marškinius ir marškinėlius kasdienai</li><li>Džemperius vėsesnėms dienoms</li><li>Kelnes, įskaitant chino, sportines kelnes ir džinsus</li><li>Atributiką, pavyzdžiui, puodelius</li></ul>",
+      "<h2>Kaip apsipirkti</h2>",
+      '<ul><li>Ieškokite pagal prekės pavadinimą, aprašymą ar SKU paieškos laukelyje kiekvieno puslapio viršuje.</li><li>Peržiūrėkite <a href="/lt/specialus-pasiulymai">specialius pasiūlymus</a> – ten rasite prekes su nuolaida.</li><li>Prisijungę išsaugokite patikusias prekes norų sąraše.</li><li>Užsakymą sekite <a href="/lt/uzsakymo-busena">užsakymo būsenos</a> puslapyje.</li></ul>',
+      "<h2>Pristatymas ir grąžinimas</h2>",
+      '<p>Jūsų šaliai galimi pristatymo būdai ir kainos rodomi prieš apmokant. Daugiau apie <a href="/lt/pristatymas">apmokėjimą ir pristatymą</a> bei <a href="/lt/grazinimas">grąžinimą</a>.</p>',
+      "<h2>Apmokėjimas</h2>",
+      "<p>Atsiskaitykite saugiai Visa arba Mastercard kortele.</p>",
+      "<h2>Klientų aptarnavimas</h2>",
+      '<p>Turite klausimų prieš užsakydami ar po užsakymo? <a href="/lt/kontaktai">Susisiekite su mumis</a> arba skaitykite <a href="/lt/duk">DUK</a>.</p>',
+    ].join(""),
+  },
+];
+
+export default async function seedHomeContent({ container }: ExecArgs) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
+  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+
+  const insertedBanners = await pg("home_banner")
+    .insert(
+      banners.map((banner) => ({
+        ...banner,
+        image_file_id: "",
+        mobile_image_file_id: null,
+        is_active: true,
+        starts_at: null,
+        ends_at: null,
+      }))
+    )
+    .onConflict("id")
+    .ignore()
+    .returning("id");
+
+  let insertedSeo = 0;
+
+  for (const block of seoBlocks) {
+    const existing = await pg("home_seo_block").where({ locale: block.locale }).whereNull("deleted_at").first("id");
+
+    if (existing) {
+      logger.info(`SEO text for "${block.locale}" already exists, skipped.`);
+      continue;
+    }
+
+    await pg("home_seo_block").insert({ ...block, is_active: true });
+    insertedSeo += 1;
+  }
+
+  logger.info(`Home content seeded: ${insertedBanners.length} of ${banners.length} banners and ${insertedSeo} of ${seoBlocks.length} SEO blocks inserted.`);
+}

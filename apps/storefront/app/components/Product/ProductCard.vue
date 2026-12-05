@@ -34,14 +34,6 @@ const productHref = computed<string>(() => (product.handle ? localizedPath(`${PR
 
 const productImage = computed<string>(() => product.thumbnail || product.images?.[0]?.url || FALLBACK_IMAGE)
 
-const productDescription = computed<string>(() => {
-    if (product.description?.trim()) {
-        return product.description
-    }
-
-    return "Product details are currently unavailable."
-})
-
 const { displayPrice, originalPrice, taxLabel } = useProductPrice(selectedVariant)
 
 const isOnSale = computed<boolean>(
@@ -49,6 +41,23 @@ const isOnSale = computed<boolean>(
         selectedVariant.value?.calculated_price?.calculated_price?.price_list_type === "sale" &&
         Boolean(selectedVariant.value?.calculated_price?.original_amount)
 )
+
+// Whole-percent saving shown on the image badge, rounded down so it never overstates the discount (e.g. −100%).
+const discountPercent = computed<number | null>(() => {
+    if (!isOnSale.value) {
+        return null
+    }
+
+    const current = Number(selectedVariant.value?.calculated_price?.calculated_amount)
+    const original = Number(selectedVariant.value?.calculated_price?.original_amount)
+
+    if (!(original > 0) || !(current >= 0) || current >= original) {
+        return null
+    }
+
+    const percent = Math.floor(((original - current) / original) * 100)
+    return percent >= 1 ? percent : null
+})
 
 const averageRating = computed<number | null>(() => {
     const rating = Number(product?.metadata?.averageRating)
@@ -124,41 +133,40 @@ async function toggleWishlist(): Promise<void> {
 
 <template>
     <article
-        class="group rounded-card shadow-card grid h-full overflow-hidden border border-white/80 bg-linear-to-b from-white to-slate-50 focus-within:border-amber-200 hover:border-amber-200"
-        :class="
-            compact
-                ? 'rounded-card-sm shadow-card'
-                : ''
-        "
+        class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-card focus-within:border-amber-300"
     >
-        <div class="relative aspect-square overflow-hidden bg-linear-to-b from-slate-50 to-slate-200">
-            <NuxtLink :to="productHref" class="block h-full text-inherit no-underline focus-visible:outline-hidden">
+        <div class="relative aspect-square overflow-hidden bg-slate-50">
+            <NuxtLink :to="productHref" class="block h-full focus-visible:outline-hidden" tabindex="-1" aria-hidden="true">
                 <NuxtImage
                     :src="productImage"
                     :alt="product.title || 'Product image'"
                     format="webp"
-                    :width="720"
-                    :height="720"
-                    :sizes="compact ? '50vw sm:33vw lg:25vw' : '280px md:33vw xl:22vw'"
+                    :width="480"
+                    :height="480"
+                    :sizes="compact ? 'xs:50vw sm:33vw md:25vw lg:20vw xl:220px' : 'xs:45vw sm:33vw lg:20vw xl:240px'"
                     loading="lazy"
                     decoding="async"
-                    class="h-full w-full object-cover"
+                    class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                 />
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-slate-950/18 to-transparent"></div>
             </NuxtLink>
 
             <span
-                v-if="isOnSale"
-                class="text-label-xs tracking-label-tight shadow-card absolute top-3 left-3 inline-flex min-h-8 items-center rounded-full border border-rose-200 bg-white/92 px-3 py-1 font-semibold text-rose-600 uppercase"
-                :class="compact ? 'top-2 left-2 px-2 text-xs' : ''"
+                v-if="discountPercent"
+                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-rose-600 px-2 py-1 text-sm leading-none font-bold text-white"
+            >
+                −{{ discountPercent }}%
+            </span>
+            <span
+                v-else-if="isOnSale"
+                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-rose-600 px-2 py-1 text-xs leading-none font-bold text-white uppercase"
             >
                 Sale
             </span>
 
             <BaseButton
                 type="button"
-                class="shadow-card absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/80 bg-white/92 text-slate-700 transition hover:border-rose-200 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
-                :class="[compact ? 'top-2 right-2 min-h-10 min-w-10' : '', isWishlistSaved ? 'border-rose-200 text-rose-600' : '']"
+                class="absolute top-2 right-2 inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
+                :class="isWishlistSaved ? 'text-rose-600' : ''"
                 :aria-label="wishlistLabel"
                 :aria-pressed="isWishlistSaved"
                 :disabled="isWishlistLoading"
@@ -175,47 +183,26 @@ async function toggleWishlist(): Promise<void> {
             </BaseButton>
         </div>
 
-        <div class="flex flex-1 flex-col gap-4 p-4 sm:p-4" :class="compact ? 'gap-3 p-3' : ''">
-            <div class="flex items-start justify-between gap-3">
-                <span
-                    class="text-label-2xs tracking-label-tight inline-flex min-h-8 items-center rounded-full border px-3 py-1 font-semibold uppercase"
-                    :class="[
-                        compact ? 'min-h-7 px-2 py-1 text-xs tracking-widest' : '',
-                        canAddSelectedVariantToCart
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                            : 'border-slate-300 bg-slate-100 text-slate-700'
-                    ]"
-                >
-                    {{ stockLabel }}
-                </span>
+        <div class="flex flex-1 flex-col gap-2 p-3">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5" :aria-label="priceLabel">
+                <span class="text-xl leading-tight font-bold" :class="isOnSale ? 'text-rose-600' : 'text-slate-950'" aria-hidden="true">{{ displayPrice }}</span>
+                <del v-if="isOnSale && originalPrice" class="text-sm text-slate-500" aria-hidden="true">{{ originalPrice }}</del>
             </div>
 
-            <div class="min-w-0">
-                <NuxtLink :to="productHref" class="text-inherit no-underline focus-visible:outline-hidden">
-                    <h3 class="line-clamp-2 text-base leading-6 font-semibold text-slate-950" :class="compact ? 'text-sm leading-5' : ''">
-                        {{ product.title }}
-                    </h3>
-                </NuxtLink>
+            <NuxtLink :to="productHref" class="text-inherit no-underline focus-visible:underline focus-visible:outline-hidden">
+                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-slate-900 group-hover:text-amber-900">
+                    {{ product.title }}
+                </h3>
+            </NuxtLink>
 
-                <p
-                    class="mt-2 line-clamp-2 min-h-13 text-sm leading-7 text-slate-600 md:min-h-0"
-                    :class="compact ? 'mt-1.5 text-sm leading-6' : ''"
-                >
-                    {{ productDescription }}
-                </p>
-
-                <div
-                    v-if="averageRating"
-                    class="flex shrink-0 items-center gap-1 text-amber-500"
-                    :class="compact ? 'mt-1' : ''"
-                    aria-hidden="true"
-                >
+            <div v-if="averageRating" class="flex items-center gap-1 text-amber-500">
+                <span class="flex items-center" aria-hidden="true">
                     <svg
                         v-for="i in 5"
                         :key="i"
                         viewBox="0 0 20 20"
-                        class="h-4 w-4"
-                        :class="[compact ? 'h-3.5 w-3.5' : '', i <= roundedRating ? 'fill-current' : 'fill-none stroke-current opacity-45']"
+                        class="h-3.5 w-3.5"
+                        :class="i <= roundedRating ? 'fill-current' : 'fill-none stroke-current opacity-45'"
                     >
                         <path
                             d="M10 2.5l2.32 4.7 5.18.76-3.75 3.65.88 5.16L10 14.34l-4.63 2.43.88-5.16L2.5 7.96l5.18-.76L10 2.5Z"
@@ -223,40 +210,31 @@ async function toggleWishlist(): Promise<void> {
                             stroke-linejoin="round"
                         />
                     </svg>
-                </div>
-                <span v-if="ratingLabel" class="sr-only">{{ ratingLabel }}</span>
+                </span>
+                <span class="sr-only">{{ ratingLabel }}</span>
             </div>
 
-            <div class="grid gap-3 border-t border-slate-200/80 pt-3" :class="compact ? 'gap-2 pt-2.5' : ''">
-                <div class="grid gap-1">
-                    <div class="flex flex-wrap items-center gap-2" :aria-label="priceLabel">
-                        <span class="text-lg leading-none font-semibold text-slate-950" :class="compact ? 'text-base' : ''">{{
-                            displayPrice
-                        }}</span>
-                        <del v-if="isOnSale && originalPrice" class="text-sm text-rose-500" :class="compact ? 'text-label-sm' : ''" aria-hidden="true">
-                            {{ originalPrice }}
-                        </del>
-                    </div>
-                    <span class="text-label-sm tracking-wider text-slate-500 uppercase" :class="compact ? 'text-xs' : ''">{{
-                        taxLabel
-                    }}</span>
-                    <span class="truncate text-sm text-slate-600" :class="compact ? 'text-label-xs' : ''">{{ variantLabel }}</span>
-                </div>
+            <p class="flex items-center gap-1.5 text-xs" :class="canAddSelectedVariantToCart ? 'text-emerald-700' : 'text-slate-500'">
+                <span class="h-1.5 w-1.5 rounded-full" :class="canAddSelectedVariantToCart ? 'bg-emerald-500' : 'bg-slate-400'" aria-hidden="true"></span>
+                {{ stockLabel }}
+                <span class="sr-only">· {{ variantLabel }} · {{ taxLabel }}</span>
+            </p>
 
+            <div class="mt-auto pt-1">
                 <BaseButton
                     type="button"
-                    variant="accent" class="w-full px-4 disabled:bg-slate-200 disabled:text-slate-500"
-                    :class="compact ? 'min-h-9 px-3 text-sm' : ''"
+                    variant="accent"
+                    class="min-h-10 w-full px-3 text-sm disabled:bg-slate-100 disabled:text-slate-500"
                     :disabled="adding || !canAddSelectedVariantToCart"
                     @click="addToCart"
                 >
-                    <span
-                        v-if="adding"
-                        class="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-950/35 border-t-slate-950"
-                    ></span>
+                    <span v-if="adding" class="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-950/35 border-t-slate-950"></span>
+                    <svg v-else-if="canAddSelectedVariantToCart" viewBox="0 0 24 24" fill="none" class="mr-1.5 h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 4h2l1.2 9.2a2 2 0 0 0 2 1.8h7.7a2 2 0 0 0 2-1.5L20 7H7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
                     {{ canAddSelectedVariantToCart ? "Add to cart" : "Unavailable" }}
                 </BaseButton>
-                <p v-if="errorMessage" class="text-sm leading-6 text-rose-700" role="alert">{{ errorMessage }}</p>
+                <p v-if="errorMessage" class="mt-1 text-xs leading-5 text-rose-700" role="alert">{{ errorMessage }}</p>
             </div>
         </div>
     </article>

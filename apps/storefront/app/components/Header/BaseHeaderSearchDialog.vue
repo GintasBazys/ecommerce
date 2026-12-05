@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import type { SearchResponse } from "@/types/interfaces"
-import type { ProductDTO } from "@medusajs/types"
-
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { ALL_PRODUCTS_URL_HANDLE, PRODUCT_URL_HANDLE } from "~/utils/consts"
-import { debounce } from "~/utils/debounce"
+import { MIN_SEARCH_LENGTH, useProductSearch } from "~/composables/shared/useProductSearch"
 
 const props = defineProps<{
     open: boolean
@@ -20,16 +16,27 @@ const emit = defineEmits<{
 }>()
 
 const searchInputRef = useTemplateRef<HTMLInputElement>("searchInputRef")
-const searchQuery = ref<string>("")
-const searchLoading = ref<boolean>(false)
-const searchError = ref<string | null>(null)
-const searchResults = ref<ProductDTO[]>([])
-const searchHasSearched = ref<boolean>(false)
-const { localizedPath } = useLocalizedPath()
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
-const normalizedSearchQuery = computed<string>(() => searchQuery.value.trim())
 const searchTitleId = useId()
+const {
+    query: searchQuery,
+    normalizedQuery: normalizedSearchQuery,
+    loading: searchLoading,
+    error: searchError,
+    results: searchResults,
+    hasSearched: searchHasSearched,
+    canSubmit,
+    search,
+    reset,
+    getResultsPath,
+    getProductPath,
+    getProductMeta,
+    getProductImage
+} = useProductSearch({
+    regionId: toRef(props, "regionId"),
+    selectedCountryCode: toRef(props, "selectedCountryCode"),
+    regionReady: toRef(props, "regionReady")
+})
+
 const searchDialogModel = computed<boolean>({
     get: () => props.open,
     set: (value) => {
@@ -39,69 +46,17 @@ const searchDialogModel = computed<boolean>({
     }
 })
 
-const runSearch = debounce(async (value: string) => {
-    if (value.length < 3) {
-        searchResults.value = []
-        searchHasSearched.value = false
-        searchLoading.value = false
-        return
+watch(searchQuery, () => {
+    if (props.open) {
+        search()
     }
-
-    if (!props.regionReady || !props.regionId || !props.selectedCountryCode) {
-        searchResults.value = []
-        searchError.value = regionMessages.value.search
-        searchHasSearched.value = true
-        searchLoading.value = false
-        return
-    }
-
-    searchLoading.value = true
-    searchError.value = null
-
-    try {
-        const response = await $fetch<SearchResponse>("/api/search", {
-            method: "POST",
-            headers: {
-                Accept: "application/json",
-                "Content-Type": "application/json"
-            },
-            query: {
-                region_id: props.regionId,
-                country_code: props.selectedCountryCode
-            },
-            body: {
-                q: value
-            }
-        })
-
-        searchResults.value = response.products.slice(0, 8)
-    } catch {
-        searchResults.value = []
-        searchError.value = getErrorMessages(currentLocale.value).fatal.generic
-    } finally {
-        searchHasSearched.value = true
-        searchLoading.value = false
-    }
-}, 300)
-
-watch(searchQuery, (value) => {
-    if (!props.open) {
-        return
-    }
-
-    runSearch(value.trim())
 })
 
 watch(
     () => props.open,
     async (opened) => {
         if (!opened) {
-            searchQuery.value = ""
-            searchLoading.value = false
-            searchError.value = null
-            searchHasSearched.value = false
-            searchResults.value = []
-            runSearch.cancel()
+            reset()
             return
         }
 
@@ -111,43 +66,18 @@ watch(
     { immediate: true }
 )
 
-onBeforeUnmount(() => {
-    runSearch.cancel()
-})
-
 function closeSearchDialog(): void {
     emit("close")
 }
 
 async function submitSearch(): Promise<void> {
-    const query = normalizedSearchQuery.value
-
-    if (query.length < 3 || !props.regionReady || !props.regionId || !props.selectedCountryCode) {
+    if (!canSubmit.value) {
         return
     }
 
+    const query = normalizedSearchQuery.value
     closeSearchDialog()
-    await navigateTo({ path: localizedPath("/search"), query: { q: query } })
-}
-
-function getProductPath(handle?: string | null): string {
-    return localizedPath(handle ? `${PRODUCT_URL_HANDLE}/${handle}` : ALL_PRODUCTS_URL_HANDLE)
-}
-
-function getProductMeta(product: ProductDTO): string {
-    if (product.collection?.title) {
-        return product.collection.title
-    }
-
-    if (product.type?.value) {
-        return product.type.value
-    }
-
-    if (product.subtitle) {
-        return product.subtitle
-    }
-
-    return "View product details"
+    await navigateTo({ path: getResultsPath(), query: { q: query } })
 }
 </script>
 
@@ -194,13 +124,13 @@ function getProductMeta(product: ProductDTO): string {
                     type="submit"
                     variant="accent"
                     class="min-h-12 px-5"
-                    :disabled="normalizedSearchQuery.length < 3 || !regionReady || !regionId || !selectedCountryCode"
+                    :disabled="!canSubmit"
                 >
                     View results
                 </BaseButton>
             </form>
             <p class="mt-2 text-sm text-slate-600" aria-live="polite">
-                <span v-if="normalizedSearchQuery.length < 3">Type at least 3 characters</span>
+                <span v-if="normalizedSearchQuery.length < MIN_SEARCH_LENGTH">Type at least {{ MIN_SEARCH_LENGTH }} characters</span>
                 <span v-else-if="searchLoading">Searching…</span>
                 <span v-else-if="searchError">{{ searchError }}</span>
                 <span v-else-if="searchHasSearched">
@@ -229,7 +159,7 @@ function getProductMeta(product: ProductDTO): string {
                         @click="closeSearchDialog"
                     >
                         <NuxtImage
-                            :src="product.thumbnail || product.images?.[0]?.url || '/images/about/about-premium.jpg'"
+                            :src="getProductImage(product)"
                             :alt="product.title || 'Product image'"
                             width="80"
                             height="80"

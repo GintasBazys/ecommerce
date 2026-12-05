@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import BaseHeaderActions from "./BaseHeaderActions.vue"
 import BaseHeaderCatalogMenu from "./BaseHeaderCatalogMenu.vue"
+import BaseHeaderSearchBar from "./BaseHeaderSearchBar.vue"
+import LanguageSelect from "./LanguageSelect.vue"
 
 import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from "~/types/navigation"
 
@@ -8,10 +10,12 @@ import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { localizePath, normalizeLocale } from "~/utils/locale"
 
 const LazyHeaderSearchDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderSearchDialog.vue"))
+const LazyHeaderCountryDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderCountryDialog.vue"))
 const LazyHeaderMobileDrawer = defineAsyncComponent(() => import("~/components/Header/BaseHeaderMobileDrawer.vue"))
 
 const drawer = ref<boolean>(false)
 const searchDialog = ref<boolean>(false)
+const countryDialog = ref<boolean>(false)
 const catalogMenuOpen = ref<boolean>(false)
 const selectionLoading = ref<boolean>(false)
 const languageSelectionLoading = ref<boolean>(false)
@@ -49,7 +53,8 @@ const currentAnnouncement = computed<AnnouncementMessage | null>(() => announcem
 const hasMultipleAnnouncements = computed<boolean>(() => announcementMessages.value.length > 1)
 const announcementBarVisible = computed<boolean>(() => announcementMessages.value.length > 0)
 const topOffset = computed<number>(() => (announcementBarVisible.value ? 40 : 0))
-const headerHeight = 64
+// Two rows on every breakpoint: 56 + 64 px on mobile (logo/actions, search) and 64 + 56 px on desktop (logo/search/actions, navigation).
+const headerHeight = 120
 const headerOffset = computed<number>(() => (announcementBarVisible.value ? headerHeight + 40 : headerHeight))
 const regionId = computed<string>(() => regionStoreId.value ?? "")
 
@@ -62,10 +67,15 @@ useHead(() => ({
     ]
 }))
 
-let announcementRotationInterval: number | null = null
+let announcementRotationTimer: number | null = null
 let announcementResizeObserver: ResizeObserver | null = null
 let announcementMeasureFrame: number | null = null
 const announcementMarqueeGap = 48
+// Long messages scroll at a constant, readable speed, however long they are.
+const announcementMarqueeSpeed = 50
+const announcementMarqueeMinDuration = 8
+// Short messages stay this long; a scrolling one stays until it has scrolled through once.
+const announcementMinDisplayMs = 7000
 
 const locationItems = computed<LocationItem[]>(() =>
     availableCountries.value.map((country) => ({
@@ -75,6 +85,9 @@ const locationItems = computed<LocationItem[]>(() =>
 )
 
 const locationValue = computed<string>(() => selectedCountryCode.value ?? "")
+const selectedCountryLabel = computed<string>(
+    () => locationItems.value.find((item) => item.value === locationValue.value)?.title || "Choose country"
+)
 const languageValue = computed<string>(() => currentLocale.value)
 
 watch(
@@ -168,6 +181,7 @@ function closeSearchDialog(): void {
 function closeTransientHeaderUi(): void {
     drawer.value = false
     searchDialog.value = false
+    countryDialog.value = false
 }
 
 function reloadToPath(path: string): void {
@@ -225,9 +239,9 @@ function showNextAnnouncement(): void {
 }
 
 function stopAnnouncementRotation(): void {
-    if (announcementRotationInterval !== null) {
-        window.clearInterval(announcementRotationInterval)
-        announcementRotationInterval = null
+    if (announcementRotationTimer !== null) {
+        window.clearTimeout(announcementRotationTimer)
+        announcementRotationTimer = null
     }
 }
 
@@ -264,9 +278,13 @@ function syncAnnouncementRotation(): void {
         return
     }
 
-    announcementRotationInterval = window.setInterval(() => {
+    const scrollMs = announcementTextOverflows.value ? announcementMarqueeDuration.value * 1000 : 0
+
+    announcementRotationTimer = window.setTimeout(() => {
+        announcementRotationTimer = null
         showNextAnnouncement()
-    }, 5000)
+        syncAnnouncementRotation()
+    }, Math.max(announcementMinDisplayMs, scrollMs))
 }
 
 function syncAnnouncementTextOverflow(): void {
@@ -278,9 +296,18 @@ function syncAnnouncementTextOverflow(): void {
     const overflowDistance = announcementText.value.scrollWidth - announcementTextWrap.value.clientWidth
     const marqueeDistance = Math.max(announcementText.value.scrollWidth + announcementMarqueeGap, 0)
 
-    announcementTextOverflows.value = overflowDistance > 1
+    const overflows = overflowDistance > 1
+    const duration = Math.max(marqueeDistance / announcementMarqueeSpeed, announcementMarqueeMinDuration)
+    const scrollChanged = overflows !== announcementTextOverflows.value || (overflows && duration !== announcementMarqueeDuration.value)
+
+    announcementTextOverflows.value = overflows
     announcementMarqueeDistance.value = marqueeDistance
-    announcementMarqueeDuration.value = Math.min(Math.max(marqueeDistance / 80, 3), 12)
+    announcementMarqueeDuration.value = duration
+
+    // The display time depends on the scroll length, so restart the timer when that changes.
+    if (scrollChanged) {
+        syncAnnouncementRotation()
+    }
 }
 
 function observeAnnouncementTextElements(): void {
@@ -347,41 +374,90 @@ function observeAnnouncementTextElements(): void {
             </div>
         </div>
 
-        <div
-            class="shadow-panel fixed inset-x-0 z-40 border-b border-white/70 bg-linear-to-b from-white/95 to-slate-50/90 backdrop-blur-xl"
-            :style="{ top: `${topOffset}px` }"
-        >
-            <div class="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
+        <div class="shadow-panel fixed inset-x-0 z-40 border-b border-slate-200 bg-white" :style="{ top: `${topOffset}px` }">
+            <div
+                class="mx-auto grid w-full max-w-7xl grid-cols-[auto_1fr] grid-rows-[3.5rem_4rem] items-center gap-x-3 px-3 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-rows-[4rem] lg:gap-x-8"
+            >
                 <NuxtLink :to="localizedPath('/')" class="inline-flex shrink-0 items-center">
                     <img :src="'/images/logo.svg'" alt="Medusa Commerce" width="640" height="144" class="block h-8 w-auto sm:h-9" />
                 </NuxtLink>
 
-                <nav class="hidden items-center gap-5 xl:flex" aria-label="Main navigation">
-                    <NuxtLink class="text-base font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath(ALL_PRODUCTS_URL_HANDLE)">
-                        All products
-                    </NuxtLink>
-                    <NuxtLink class="text-base font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath('/special-offers')">
-                        Special offers
-                    </NuxtLink>
-                    <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
-                </nav>
+                <div class="col-span-2 row-start-2 self-start pt-1 lg:col-span-1 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:self-center">
+                    <BaseHeaderSearchBar
+                        class="hidden lg:block"
+                        :region-id="regionId"
+                        :selected-country-code="selectedCountryCode ?? ''"
+                        :region-ready="regionStatus === 'ready'"
+                    />
+                    <button
+                        type="button"
+                        class="flex h-11 w-full items-center gap-3 rounded-full border-2 border-slate-200 bg-white px-4 text-left text-base text-slate-500 shadow-sm transition hover:border-slate-300 focus-visible:border-amber-500 focus-visible:outline-hidden lg:hidden"
+                        @click="openSearchDialog"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-slate-700" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+                        </svg>
+                        <span class="truncate">Search products…</span>
+                    </button>
+                </div>
 
                 <BaseHeaderActions
-                    :location-items="locationItems"
-                    :location-value="locationValue"
-                    :language-items="languageItems"
-                    :language-value="languageValue"
-                    :language-label="languageLabel"
-                    :selection-loading="selectionLoading"
-                    :language-selection-loading="languageSelectionLoading"
+                    class="col-start-2 row-start-1 justify-self-end lg:col-start-3"
                     :item-count="itemCount"
                     :wishlist-count="wishlistCount"
                     :is-authenticated="isAuthenticated"
-                    @search="openSearchDialog"
                     @menu="drawer = true"
-                    @update-location="updateLocation"
-                    @update-language="updateLanguage"
                 />
+            </div>
+
+            <div class="hidden h-14 border-t border-slate-100 lg:block">
+                <div class="mx-auto flex h-full w-full max-w-7xl items-center gap-6 px-4">
+                    <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
+
+                    <nav class="flex items-center gap-5" aria-label="Main navigation">
+                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath(ALL_PRODUCTS_URL_HANDLE)">
+                            All products
+                        </NuxtLink>
+                        <NuxtLink class="text-sm font-semibold text-rose-600 transition hover:text-rose-700" :to="localizedPath('/special-offers')">
+                            Special offers
+                        </NuxtLink>
+                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath('/blog')">
+                            Blog
+                        </NuxtLink>
+                    </nav>
+
+                    <div class="ml-auto flex items-center gap-4 text-sm">
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/shipping')">Delivery</NuxtLink>
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/returns')">Returns</NuxtLink>
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/contact')">Contact</NuxtLink>
+                        <button
+                            type="button"
+                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-slate-700 transition hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                            aria-haspopup="dialog"
+                            :disabled="selectionLoading"
+                            @click="countryDialog = true"
+                        >
+                            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-500" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path
+                                    d="M10 18c3.866-3.588 5.8-6.422 5.8-8.5A5.8 5.8 0 1 0 4.2 9.5C4.2 11.578 6.134 14.412 10 18Z"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                                <circle cx="10" cy="9" r="2" />
+                            </svg>
+                            <span class="whitespace-nowrap text-slate-500">Ship to</span>
+                            <span class="font-semibold whitespace-nowrap underline decoration-slate-300 underline-offset-4">{{ selectedCountryLabel }}</span>
+                        </button>
+                        <LanguageSelect
+                            :language-items="languageItems"
+                            :language-value="languageValue"
+                            :language-label="languageLabel"
+                            :disabled="languageSelectionLoading"
+                            @update-language="updateLanguage"
+                        />
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -403,6 +479,16 @@ function observeAnnouncementTextElements(): void {
             @close="closeDrawer"
             @update-location="updateLocation"
             @update-language="updateLanguage"
+        />
+
+        <LazyHeaderCountryDialog
+            v-if="countryDialog"
+            :open="countryDialog"
+            :countries="locationItems"
+            :selected-country="locationValue"
+            :saving="selectionLoading"
+            @close="countryDialog = false"
+            @save="updateLocation"
         />
 
         <LazyHeaderSearchDialog

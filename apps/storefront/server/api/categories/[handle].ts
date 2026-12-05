@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     try {
         const data = await fetchMedusaJson<{ product_categories: ProductCategoryDTO[] }>(
             event,
-            `/store/product-categories?handle=${encodeURIComponent(handle)}&fields=*category_children,*products,*product_category_image`
+            `/store/product-categories?handle=${encodeURIComponent(handle)}&fields=*category_children,*products,+product_category_image.url,+product_category_image.type`
         )
 
         const category = data.product_categories?.[0]

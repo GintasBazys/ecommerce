@@ -23,7 +23,7 @@ defineProps<{
                     :alt="`${pageHeading} category image`"
                     width="1600"
                     height="720"
-                    sizes="100vw xl:1280px"
+                    sizes="xs:100vw xl:1280px"
                     format="webp"
                     quality="72"
                     loading="eager"

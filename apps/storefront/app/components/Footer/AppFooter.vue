@@ -6,7 +6,11 @@ import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { ALL_PRODUCTS_URL_HANDLE, BLOG_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 
-const { categories } = useProductStore()
+const { categories } = storeToRefs(useProductStore())
+const footerCategories = computed(() => {
+    const ids = new Set(categories.value.map((category) => category.id))
+    return categories.value.filter((category) => !category.parentId || !ids.has(category.parentId)).slice(0, 10)
+})
 
 const LazyNewsletterComponent = defineAsyncComponent(() => import("@/components/Newsletter/NewsletterComponent.vue"))
 const { localizedPath } = useLocalizedPath()
@@ -25,6 +29,14 @@ const aboutLinks = computed<NavLink[]>(() => [
     { label: "Contact Us", to: "/contact" },
     { label: "Facebook", to: "https://facebook.com" },
     { label: "Instagram", to: "https://instagram.com" }
+].map((item) => ({ ...item, to: localizedPath(item.to) })))
+
+const accountLinks = computed<NavLink[]>(() => [
+    { label: "My account", to: "/account" },
+    { label: "Wishlist", to: "/account/wishlist" },
+    { label: "Track an order", to: "/order-status" },
+    { label: "Sign in", to: "/signin" },
+    { label: "Create account", to: "/register" }
 ].map((item) => ({ ...item, to: localizedPath(item.to) })))
 
 const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
@@ -48,111 +60,72 @@ const { openBanner } = useCookieConsent()
 const expandedMobileSections = reactive<Record<string, boolean>>({
     help: true,
     categories: true,
-    about: true
+    about: true,
+    account: true
 })
 
-function toggleMobileSection(key: "help" | "categories" | "about"): void {
+function toggleMobileSection(key: "help" | "categories" | "about" | "account"): void {
     expandedMobileSections[key] = !expandedMobileSections[key]
 }
 </script>
 
 <template>
-    <footer class="bg-linear-to-b from-slate-900 via-slate-900 to-slate-950 text-white">
-        <div class="mx-auto w-full max-w-7xl px-4 pt-14 pb-8 md:px-6 md:pt-16">
-            <section
-                class="grid gap-6 rounded-4xl border border-white/15 bg-white/5 p-5 shadow-2xl sm:p-6 lg:grid-cols-2 lg:items-end lg:gap-8 lg:p-8"
-            >
+    <footer class="bg-slate-900 text-white">
+        <div class="mx-auto w-full max-w-7xl px-4 pt-10 pb-8 md:px-6">
+            <section class="flex flex-col gap-4 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between" aria-label="Customer support">
                 <div>
-                    <span
-                        class="text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/20 bg-amber-50/10 px-4 py-2 font-bold text-amber-100 uppercase"
-                    >
-                        Medusa Commerce
-                    </span>
-                    <h2 class="mt-4 max-w-lg text-4xl leading-tight font-bold tracking-tighter text-white sm:text-5xl lg:text-6xl">
-                        A more polished finish to every shopping journey.
-                    </h2>
-                    <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-200/90 sm:text-base sm:leading-8">
-                        Browse with clarity, get practical support fast, and move from discovery to checkout with the same calm, premium
-                        feel across the entire storefront.
-                    </p>
-
-                    <div class="mt-6 flex flex-wrap gap-3">
-                        <div class="rounded-card-sm border border-white/15 bg-white/5 px-4 py-3 shadow-inner">
-                            <span class="text-label-xs tracking-label block font-semibold text-slate-300 uppercase">
-                                Worldwide delivery
-                            </span>
-                            <strong class="mt-1 block text-base font-semibold text-white">Mobile-first checkout flow</strong>
-                        </div>
-                        <div class="rounded-card-sm border border-white/15 bg-white/5 px-4 py-3 shadow-inner">
-                            <span class="text-label-xs tracking-label block font-semibold text-slate-300 uppercase">Trusted support</span>
-                            <strong class="mt-1 block text-base font-semibold text-white">Real help before and after purchase</strong>
-                        </div>
-                    </div>
+                    <p class="text-lg font-semibold text-white">Need help with an order?</p>
+                    <p class="mt-1 text-sm text-slate-300">Questions about products, shipping, or returns: we reply quickly.</p>
                 </div>
-
-                <aside class="rounded-3xl border border-white/15 bg-white/5 p-5 shadow-xl sm:p-6">
-                    <div class="mb-4 h-px w-full bg-linear-to-r from-slate-400/0 via-amber-200/60 to-slate-400/0"></div>
-                    <p class="text-label-eyebrow tracking-label font-bold text-amber-100 uppercase">Need help?</p>
-                    <h3 class="mt-3 text-2xl font-semibold tracking-tight text-white">Talk to support</h3>
-                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-200/90">
-                        Questions about products, shipping, or returns? Reach out and we will help you move forward quickly.
-                    </p>
-                    <div class="mt-5 grid gap-3">
-                        <NuxtLink
-                            :to="`mailto:${supportEmail}`"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex flex-col gap-1 rounded-2xl border border-white/15 bg-white/5 px-4 py-4 transition hover:border-amber-200/50 hover:bg-white/10"
-                        >
-                            <span class="text-label-xs tracking-label font-bold text-blue-100/80 uppercase">Email</span>
-                            <span class="text-base font-semibold text-white">{{ supportEmail }}</span>
-                        </NuxtLink>
-                        <NuxtLink
-                            :to="supportPhoneHref"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex flex-col gap-1 rounded-2xl border border-white/15 bg-white/5 px-4 py-4 transition hover:border-amber-200/50 hover:bg-white/10"
-                        >
-                            <span class="text-label-xs tracking-label font-bold text-blue-100/80 uppercase">Phone</span>
-                            <span class="text-base font-semibold text-white">{{ supportPhone }}</span>
-                        </NuxtLink>
-                    </div>
-                </aside>
+                <div class="flex flex-wrap gap-3">
+                    <NuxtLink
+                        :to="`mailto:${supportEmail}`"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
+                    >
+                        <span class="text-slate-400">Email</span> {{ supportEmail }}
+                    </NuxtLink>
+                    <NuxtLink
+                        :to="supportPhoneHref"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
+                    >
+                        <span class="text-slate-400">Phone</span> {{ supportPhone }}
+                    </NuxtLink>
+                </div>
             </section>
-            <LazyNewsletterComponent />
-            <div class="grid gap-4 py-7 lg:grid-cols-4 lg:gap-6">
-                <section class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-xl md:p-5">
+            <LazyNewsletterComponent class="mt-6" />
+            <div class="grid gap-2 py-7 sm:grid-cols-2 md:gap-6 lg:grid-cols-5">
+                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
                     <BaseButton
                         type="button"
-                        class="flex w-full items-center justify-between text-left text-base font-semibold text-white md:pointer-events-none"
+                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
                         @click="toggleMobileSection('help')"
                     >
                         Help & Contact
                         <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.help ? "-" : "+" }}</span>
                     </BaseButton>
-                    <ul v-show="expandedMobileSections.help" class="mt-4 grid gap-3 md:mt-5">
+                    <ul v-show="expandedMobileSections.help" class="mt-3 grid gap-2 text-sm md:mt-4">
                         <li v-for="item in helpLinks" :key="item.label">
                             <NuxtLink :to="item.to" class="text-slate-200/90 transition hover:text-white">{{ item.label }}</NuxtLink>
                         </li>
                     </ul>
                 </section>
 
-                <section class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-xl md:p-5">
+                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
                     <BaseButton
                         type="button"
-                        class="flex w-full items-center justify-between text-left text-base font-semibold text-white md:pointer-events-none"
+                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
                         @click="toggleMobileSection('categories')"
                     >
                         Categories
                         <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.categories ? "-" : "+" }}</span>
                     </BaseButton>
-                    <ul v-show="expandedMobileSections.categories" class="mt-4 grid gap-3 md:mt-5">
+                    <ul v-show="expandedMobileSections.categories" class="mt-3 grid gap-2 text-sm md:mt-4">
                         <li>
                             <NuxtLink :to="allProductsPath" class="text-slate-200/90 transition hover:text-white"
                             >All products</NuxtLink
                             >
                         </li>
-                        <li v-for="category in categories" :key="category.id">
+                        <li v-for="category in footerCategories" :key="category.id">
                             <NuxtLink :to="getCategoryPath(category.handle)" class="text-slate-200/90 transition hover:text-white">
                                 {{ category.name }}
                             </NuxtLink>
@@ -160,16 +133,16 @@ function toggleMobileSection(key: "help" | "categories" | "about"): void {
                     </ul>
                 </section>
 
-                <section class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-xl md:p-5">
+                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
                     <BaseButton
                         type="button"
-                        class="flex w-full items-center justify-between text-left text-base font-semibold text-white md:pointer-events-none"
+                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
                         @click="toggleMobileSection('about')"
                     >
                         About
                         <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.about ? "-" : "+" }}</span>
                     </BaseButton>
-                    <ul v-show="expandedMobileSections.about" class="mt-4 grid gap-3 md:mt-5">
+                    <ul v-show="expandedMobileSections.about" class="mt-3 grid gap-2 text-sm md:mt-4">
                         <li v-for="item in aboutLinks" :key="item.label">
                             <NuxtLink
                                 :to="item.to"
@@ -183,18 +156,31 @@ function toggleMobileSection(key: "help" | "categories" | "about"): void {
                     </ul>
                 </section>
 
-                <section class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-xl md:p-5">
-                    <p class="text-label-eyebrow tracking-label font-bold text-amber-100 uppercase">Accepted payments</p>
-                    <p class="mt-3 text-sm leading-7 text-slate-200/85">
-                        Secure payment methods with a clear checkout flow and transparent order confirmation.
-                    </p>
-                    <div class="mt-5 flex flex-wrap gap-3">
+                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
+                    <BaseButton
+                        type="button"
+                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
+                        @click="toggleMobileSection('account')"
+                    >
+                        My account
+                        <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.account ? "-" : "+" }}</span>
+                    </BaseButton>
+                    <ul v-show="expandedMobileSections.account" class="mt-3 grid gap-2 text-sm md:mt-4">
+                        <li v-for="item in accountLinks" :key="item.label">
+                            <NuxtLink :to="item.to" class="text-slate-200/90 transition hover:text-white">{{ item.label }}</NuxtLink>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
+                    <p class="text-sm font-bold tracking-wide text-white uppercase">Accepted payments</p>
+                    <div class="mt-3 flex flex-wrap gap-2 md:mt-4">
                         <div
                             v-for="item in paymentIcons"
                             :key="item.alt"
-                            class="flex h-12 w-24 items-center justify-center rounded-xl border border-white/15 bg-white/95 p-2 shadow-lg"
+                            class="flex h-10 w-16 items-center justify-center rounded-lg bg-white p-1.5"
                         >
-                            <NuxtImage :src="item.src" :alt="item.alt" width="84" height="44" loading="lazy" />
+                            <NuxtImage :src="item.src" :alt="item.alt" width="56" height="30" loading="lazy" />
                         </div>
                     </div>
                 </section>
