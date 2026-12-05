@@ -1,5 +1,4 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { sanitizeHomeSeoHtml } from "../../../../lib/home-content";
 import { HOME_CONTENT_MODULE } from "../../../../modules/home-content";
 import HomeContentModuleService from "../../../../modules/home-content/service";
 import { upsertHomeSeoBlockWorkflow } from "../../../../workflows/upsert-home-seo-block";
@@ -13,15 +12,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 }
 
 export async function POST(req: MedusaRequest<PostAdminUpsertHomeSeoBlockBody>, res: MedusaResponse) {
-  const body = req.validatedBody;
-
   const { result } = await upsertHomeSeoBlockWorkflow(req.scope).run({
-    input: {
-      locale: body.locale,
-      heading: body.heading,
-      content_html: sanitizeHomeSeoHtml(body.content_html),
-      is_active: body.is_active,
-    },
+    input: req.validatedBody,
   });
 
   res.status(200).json(result);

@@ -40,10 +40,6 @@ const trackSlides = computed(() => {
 })
 const visibleSideBanners = computed<HomeBanner[]>(() => props.sideBanners.slice(0, 2))
 
-function linkFor(banner: HomeBanner): string {
-    return resolveBannerLink(banner.link_url, localizedPath)
-}
-
 // SVG banners are already resolution independent, so they skip the image optimizer.
 function imageSrc(url: string, width: number): string {
     return url.toLowerCase().endsWith(".svg") ? url : img(url, { width, format: "webp", quality: 80 })
@@ -105,7 +101,7 @@ onBeforeUnmount(() => {
 
 const viewport = useTemplateRef<HTMLElement>("viewport")
 const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
-    enabled: () => props.slides.length > 1,
+    enabled: () => loops.value,
     onRelease(offset) {
         const width = viewport.value?.clientWidth ?? 0
         const threshold = Math.min(80, Math.max(40, width * 0.2))
@@ -160,7 +156,7 @@ const trackStyle = computed(() => ({
                         :inert="clone || index !== activeIndex"
                     >
                         <NuxtLink
-                            :to="linkFor(slide)"
+                            :to="localizedPath(slide.link_url)"
                             class="block focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden focus-visible:ring-inset"
                         >
                             <picture>
@@ -252,7 +248,7 @@ const trackStyle = computed(() => ({
             <NuxtLink
                 v-for="banner in visibleSideBanners"
                 :key="banner.id"
-                :to="linkFor(banner)"
+                :to="localizedPath(banner.link_url)"
                 class="block overflow-hidden rounded-3xl bg-slate-100 focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden"
             >
                 <NuxtImage

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseHeaderActions from "./BaseHeaderActions.vue"
+import BaseHeaderAnnouncementBar from "./BaseHeaderAnnouncementBar.vue"
 import BaseHeaderCatalogMenu from "./BaseHeaderCatalogMenu.vue"
 import BaseHeaderSearchBar from "./BaseHeaderSearchBar.vue"
 import LanguageSelect from "./LanguageSelect.vue"
@@ -13,18 +14,16 @@ const LazyHeaderSearchDialog = defineAsyncComponent(() => import("~/components/H
 const LazyHeaderCountryDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderCountryDialog.vue"))
 const LazyHeaderMobileDrawer = defineAsyncComponent(() => import("~/components/Header/BaseHeaderMobileDrawer.vue"))
 
+const ANNOUNCEMENT_BAR_HEIGHT = 40
+// Two rows on every breakpoint: 56 + 64 px on mobile (logo/actions, search) and 64 + 56 px on desktop (logo/search/actions, navigation).
+const headerHeight = 120
+
 const drawer = ref<boolean>(false)
 const searchDialog = ref<boolean>(false)
 const countryDialog = ref<boolean>(false)
 const catalogMenuOpen = ref<boolean>(false)
 const selectionLoading = ref<boolean>(false)
 const languageSelectionLoading = ref<boolean>(false)
-const currentAnnouncementIndex = ref<number>(0)
-const announcementTextWrap = useTemplateRef<HTMLElement>("announcementTextWrap")
-const announcementText = useTemplateRef<HTMLElement>("announcementText")
-const announcementTextOverflows = ref<boolean>(false)
-const announcementMarqueeDistance = ref<number>(0)
-const announcementMarqueeDuration = ref<number>(0)
 
 const route = useRoute()
 
@@ -45,18 +44,12 @@ const { isAuthenticated } = storeToRefs(useCustomerStore())
 const { itemCount } = storeToRefs(useCartStore())
 const { itemCount: wishlistCount } = storeToRefs(useWishlistStore())
 const { categories } = storeToRefs(useProductStore())
-const { regionStoreId, availableCountries, selectedCountryCode, status: regionStatus } = storeToRefs(regionStore)
+const { availableCountries, selectedCountryCode } = storeToRefs(regionStore)
 const { currentLocale, languageItems, languageLabel } = storeToRefs(localeStore)
 
 const announcementMessages = computed<AnnouncementMessage[]>(() => announcementBarData.value?.announcement_messages || [])
-const currentAnnouncement = computed<AnnouncementMessage | null>(() => announcementMessages.value[currentAnnouncementIndex.value] || null)
-const hasMultipleAnnouncements = computed<boolean>(() => announcementMessages.value.length > 1)
-const announcementBarVisible = computed<boolean>(() => announcementMessages.value.length > 0)
-const topOffset = computed<number>(() => (announcementBarVisible.value ? 40 : 0))
-// Two rows on every breakpoint: 56 + 64 px on mobile (logo/actions, search) and 64 + 56 px on desktop (logo/search/actions, navigation).
-const headerHeight = 120
-const headerOffset = computed<number>(() => (announcementBarVisible.value ? headerHeight + 40 : headerHeight))
-const regionId = computed<string>(() => regionStoreId.value ?? "")
+const topOffset = computed<number>(() => (announcementMessages.value.length ? ANNOUNCEMENT_BAR_HEIGHT : 0))
+const headerOffset = computed<number>(() => topOffset.value + headerHeight)
 
 useHead(() => ({
     style: [
@@ -66,16 +59,6 @@ useHead(() => ({
         }
     ]
 }))
-
-let announcementRotationTimer: number | null = null
-let announcementResizeObserver: ResizeObserver | null = null
-let announcementMeasureFrame: number | null = null
-const announcementMarqueeGap = 48
-// Long messages scroll at a constant, readable speed, however long they are.
-const announcementMarqueeSpeed = 50
-const announcementMarqueeMinDuration = 8
-// Short messages stay this long; a scrolling one stays until it has scrolled through once.
-const announcementMinDisplayMs = 7000
 
 const locationItems = computed<LocationItem[]>(() =>
     availableCountries.value.map((country) => ({
@@ -111,63 +94,10 @@ watch(
     { immediate: true }
 )
 
-watch(
-    announcementMessages,
-    (messages) => {
-        if (!messages.length) {
-            currentAnnouncementIndex.value = 0
-            return
-        }
-
-        if (currentAnnouncementIndex.value >= messages.length) {
-            currentAnnouncementIndex.value = 0
-        }
-    },
-    { immediate: true }
-)
-
 onBeforeUnmount(() => {
-    if (!import.meta.client) {
-        return
+    if (import.meta.client) {
+        document.documentElement.style.removeProperty("--site-header-offset")
     }
-
-    stopAnnouncementRotation()
-    cancelAnnouncementTextMeasure()
-    announcementResizeObserver?.disconnect()
-    document.documentElement.style.removeProperty("--site-header-offset")
-})
-
-onMounted(() => {
-    syncAnnouncementRotation()
-    scheduleAnnouncementTextMeasure()
-
-    announcementResizeObserver = new ResizeObserver(() => {
-        scheduleAnnouncementTextMeasure()
-    })
-
-    observeAnnouncementTextElements()
-})
-
-watch([announcementBarVisible, hasMultipleAnnouncements], () => {
-    if (!import.meta.client) {
-        return
-    }
-
-    syncAnnouncementRotation()
-
-    if (announcementBarVisible.value) {
-        scheduleAnnouncementTextMeasure()
-        return
-    }
-
-    cancelAnnouncementTextMeasure()
-    resetAnnouncementTextOverflow()
-})
-
-watch(currentAnnouncement, async () => {
-    await nextTick()
-    observeAnnouncementTextElements()
-    scheduleAnnouncementTextMeasure()
 })
 
 function openSearchDialog(): void {
@@ -229,150 +159,11 @@ async function updateLanguage(value: string): Promise<void> {
 function closeDrawer(): void {
     drawer.value = false
 }
-
-function showNextAnnouncement(): void {
-    if (!announcementMessages.value.length) {
-        return
-    }
-
-    currentAnnouncementIndex.value = (currentAnnouncementIndex.value + 1) % announcementMessages.value.length
-}
-
-function stopAnnouncementRotation(): void {
-    if (announcementRotationTimer !== null) {
-        window.clearTimeout(announcementRotationTimer)
-        announcementRotationTimer = null
-    }
-}
-
-function cancelAnnouncementTextMeasure(): void {
-    if (announcementMeasureFrame !== null) {
-        window.cancelAnimationFrame(announcementMeasureFrame)
-        announcementMeasureFrame = null
-    }
-}
-
-function resetAnnouncementTextOverflow(): void {
-    announcementTextOverflows.value = false
-    announcementMarqueeDistance.value = 0
-    announcementMarqueeDuration.value = 0
-}
-
-function scheduleAnnouncementTextMeasure(): void {
-    if (!import.meta.client) {
-        return
-    }
-
-    cancelAnnouncementTextMeasure()
-
-    announcementMeasureFrame = window.requestAnimationFrame(() => {
-        announcementMeasureFrame = null
-        syncAnnouncementTextOverflow()
-    })
-}
-
-function syncAnnouncementRotation(): void {
-    stopAnnouncementRotation()
-
-    if (!announcementBarVisible.value || !hasMultipleAnnouncements.value) {
-        return
-    }
-
-    const scrollMs = announcementTextOverflows.value ? announcementMarqueeDuration.value * 1000 : 0
-
-    announcementRotationTimer = window.setTimeout(() => {
-        announcementRotationTimer = null
-        showNextAnnouncement()
-        syncAnnouncementRotation()
-    }, Math.max(announcementMinDisplayMs, scrollMs))
-}
-
-function syncAnnouncementTextOverflow(): void {
-    if (!import.meta.client || !announcementBarVisible.value || !announcementTextWrap.value || !announcementText.value) {
-        resetAnnouncementTextOverflow()
-        return
-    }
-
-    const overflowDistance = announcementText.value.scrollWidth - announcementTextWrap.value.clientWidth
-    const marqueeDistance = Math.max(announcementText.value.scrollWidth + announcementMarqueeGap, 0)
-
-    const overflows = overflowDistance > 1
-    const duration = Math.max(marqueeDistance / announcementMarqueeSpeed, announcementMarqueeMinDuration)
-    const scrollChanged = overflows !== announcementTextOverflows.value || (overflows && duration !== announcementMarqueeDuration.value)
-
-    announcementTextOverflows.value = overflows
-    announcementMarqueeDistance.value = marqueeDistance
-    announcementMarqueeDuration.value = duration
-
-    // The display time depends on the scroll length, so restart the timer when that changes.
-    if (scrollChanged) {
-        syncAnnouncementRotation()
-    }
-}
-
-function observeAnnouncementTextElements(): void {
-    if (!import.meta.client || !announcementResizeObserver) {
-        return
-    }
-
-    announcementResizeObserver.disconnect()
-
-    if (announcementTextWrap.value) {
-        announcementResizeObserver.observe(announcementTextWrap.value)
-    }
-
-    if (announcementText.value) {
-        announcementResizeObserver.observe(announcementText.value)
-    }
-}
 </script>
 
 <template>
     <header class="relative z-50">
-        <div
-            v-if="announcementBarVisible && currentAnnouncement"
-            class="fixed inset-x-0 top-0 z-50 h-10 border-b border-white/10 bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 text-white"
-        >
-            <div class="mx-auto flex h-full w-full max-w-7xl items-center px-3 sm:px-4">
-                <div class="relative h-full min-w-0 flex-1 overflow-hidden text-center">
-                    <Transition name="announcement-slide">
-                        <component
-                            :is="currentAnnouncement.link_url ? 'a' : 'div'"
-                            :key="currentAnnouncement.id"
-                            :href="currentAnnouncement.link_url || undefined"
-                            class="absolute inset-0 flex min-w-0 items-center justify-center overflow-hidden"
-                        >
-                            <p ref="announcementTextWrap" class="max-w-full overflow-hidden" aria-live="polite">
-                                <span
-                                    class="announcement-message-track inline-flex whitespace-nowrap"
-                                    :class="[announcementTextOverflows ? 'announcement-message-text--marquee' : '']"
-                                    :style="{
-                                        '--announcement-marquee-distance': `${announcementMarqueeDistance}px`,
-                                        '--announcement-marquee-duration': `${announcementMarqueeDuration}s`
-                                    }"
-                                >
-                                    <span
-                                        ref="announcementText"
-                                        class="announcement-message-text text-label-xs tracking-label-tight inline-block font-semibold whitespace-nowrap text-slate-100 uppercase"
-                                        :class="currentAnnouncement.link_url ? 'transition hover:text-white hover:underline' : ''"
-                                    >
-                                        {{ currentAnnouncement.message }}
-                                    </span>
-                                    <span
-                                        v-if="announcementTextOverflows"
-                                        class="announcement-message-text text-label-xs tracking-label-tight ml-12 inline-block font-semibold whitespace-nowrap text-slate-100 uppercase"
-                                        :class="currentAnnouncement.link_url ? 'transition hover:text-white hover:underline' : ''"
-                                        aria-hidden="true"
-                                    >
-                                        {{ currentAnnouncement.message }}
-                                    </span>
-                                </span>
-                            </p>
-                        </component>
-                    </Transition>
-                </div>
-            </div>
-        </div>
+        <BaseHeaderAnnouncementBar v-if="announcementMessages.length" :messages="announcementMessages" />
 
         <div class="shadow-panel fixed inset-x-0 z-40 border-b border-slate-200 bg-white" :style="{ top: `${topOffset}px` }">
             <div
@@ -385,9 +176,6 @@ function observeAnnouncementTextElements(): void {
                 <div class="col-span-2 row-start-2 self-start pt-1 lg:col-span-1 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:self-center">
                     <BaseHeaderSearchBar
                         class="hidden lg:block"
-                        :region-id="regionId"
-                        :selected-country-code="selectedCountryCode ?? ''"
-                        :region-ready="regionStatus === 'ready'"
                     />
                     <button
                         type="button"
@@ -494,61 +282,8 @@ function observeAnnouncementTextElements(): void {
         <LazyHeaderSearchDialog
             v-if="searchDialog"
             :open="searchDialog"
-            :region-id="regionId"
-            :selected-country-code="selectedCountryCode ?? ''"
-            :region-ready="regionStatus === 'ready'"
             @close="closeSearchDialog"
         />
     </header>
 </template>
 
-<style scoped>
-.announcement-message-text {
-    --announcement-marquee-distance: 0px;
-    --announcement-marquee-duration: 6s;
-}
-
-.announcement-message-text--marquee {
-    animation: announcement-message-scroll var(--announcement-marquee-duration, 4s) linear infinite;
-    will-change: transform;
-}
-
-.announcement-slide-enter-active,
-.announcement-slide-leave-active {
-    transition:
-        opacity 220ms ease,
-        transform 220ms ease;
-}
-
-.announcement-slide-enter-from {
-    opacity: 0;
-    transform: translateX(1.25rem);
-}
-
-.announcement-slide-leave-to {
-    opacity: 0;
-    transform: translateX(-1.25rem);
-}
-
-@keyframes announcement-message-scroll {
-    from {
-        transform: translateX(0);
-    }
-
-    to {
-        transform: translateX(calc(var(--announcement-marquee-distance, 0px) * -1));
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .announcement-message-text--marquee {
-        animation: none;
-        transform: translateX(0);
-    }
-
-    .announcement-slide-enter-active,
-    .announcement-slide-leave-active {
-        transition: none;
-    }
-}
-</style>

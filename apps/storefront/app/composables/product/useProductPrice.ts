@@ -19,6 +19,11 @@ type ProductVariantWithPrice = ProductVariantDTO & {
     calculated_price?: ProductVariantPrice | null
 }
 
+// Only prices from a "sale" price list count as offers; other price lists are regular prices.
+export function isSalePrice(variant: ProductVariantWithPrice | null | undefined): boolean {
+    return variant?.calculated_price?.calculated_price?.price_list_type === "sale" && Boolean(variant.calculated_price.original_amount)
+}
+
 export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | null>) {
     const amountWithTax = computed<number | null>(() => selectedVariant.value?.calculated_price?.calculated_amount_with_tax ?? null)
 
@@ -65,9 +70,30 @@ export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | n
         return ""
     })
 
+    const isOnSale = computed<boolean>(() => isSalePrice(selectedVariant.value))
+
+    // Whole-percent saving, rounded down so it never overstates the discount (e.g. −100%).
+    const discountPercent = computed<number | null>(() => {
+        if (!isOnSale.value) {
+            return null
+        }
+
+        const current = Number(selectedVariant.value?.calculated_price?.calculated_amount)
+        const original = Number(selectedVariant.value?.calculated_price?.original_amount)
+
+        if (!(original > 0) || !(current >= 0) || current >= original) {
+            return null
+        }
+
+        const percent = Math.floor(((original - current) / original) * 100)
+        return percent >= 1 ? percent : null
+    })
+
     return {
         displayPrice,
         originalPrice,
-        taxLabel
+        taxLabel,
+        isOnSale,
+        discountPercent
     }
 }

@@ -1,5 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { HomeBannerRecord, HomeSeoBlockRecord, normalizeHomeContentLocale, selectHomeContent } from "../../../lib/home-content";
+import { normalizeHomeContentLocale, selectHomeContent } from "../../../lib/home-content";
 import { HOME_CONTENT_MODULE } from "../../../modules/home-content";
 import HomeContentModuleService from "../../../modules/home-content/service";
 
@@ -13,5 +13,5 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     homeContentModuleService.listHomeSeoBlocks({ is_active: true }),
   ]);
 
-  res.status(200).json(selectHomeContent(banners as HomeBannerRecord[], seoBlocks as HomeSeoBlockRecord[], locale));
+  res.status(200).json(selectHomeContent(banners, seoBlocks, locale));
 }

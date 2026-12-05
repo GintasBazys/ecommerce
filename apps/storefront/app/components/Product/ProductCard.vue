@@ -34,30 +34,7 @@ const productHref = computed<string>(() => (product.handle ? localizedPath(`${PR
 
 const productImage = computed<string>(() => product.thumbnail || product.images?.[0]?.url || FALLBACK_IMAGE)
 
-const { displayPrice, originalPrice, taxLabel } = useProductPrice(selectedVariant)
-
-const isOnSale = computed<boolean>(
-    () =>
-        selectedVariant.value?.calculated_price?.calculated_price?.price_list_type === "sale" &&
-        Boolean(selectedVariant.value?.calculated_price?.original_amount)
-)
-
-// Whole-percent saving shown on the image badge, rounded down so it never overstates the discount (e.g. −100%).
-const discountPercent = computed<number | null>(() => {
-    if (!isOnSale.value) {
-        return null
-    }
-
-    const current = Number(selectedVariant.value?.calculated_price?.calculated_amount)
-    const original = Number(selectedVariant.value?.calculated_price?.original_amount)
-
-    if (!(original > 0) || !(current >= 0) || current >= original) {
-        return null
-    }
-
-    const percent = Math.floor(((original - current) / original) * 100)
-    return percent >= 1 ? percent : null
-})
+const { displayPrice, originalPrice, taxLabel, isOnSale, discountPercent } = useProductPrice(selectedVariant)
 
 const averageRating = computed<number | null>(() => {
     const rating = Number(product?.metadata?.averageRating)

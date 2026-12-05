@@ -3,6 +3,7 @@ import type { NavigationCategory } from "~/types/navigation"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { getTopLevelCategories } from "~/utils/categories"
 import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 
 const props = defineProps<{
@@ -18,11 +19,7 @@ const catalogMenuRef = useTemplateRef<HTMLElement>("catalogMenuRef")
 const { localizedPath } = useLocalizedPath()
 const activeCategoryId = ref<string | null>(null)
 
-// Categories whose parent is missing from the list are treated as top level, so a flat list still works.
-const topLevelCategories = computed<NavigationCategory[]>(() => {
-    const ids = new Set(props.categories.map((category) => category.id))
-    return props.categories.filter((category) => !category.parentId || !ids.has(category.parentId))
-})
+const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCategories(props.categories))
 
 const activeCategory = computed<NavigationCategory | null>(
     () => topLevelCategories.value.find((category) => category.id === activeCategoryId.value) ?? topLevelCategories.value[0] ?? null

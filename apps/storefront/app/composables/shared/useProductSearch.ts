@@ -1,6 +1,5 @@
 import type { SearchResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
-import type { Ref } from "vue"
 
 import { ALL_PRODUCTS_URL_HANDLE, PRODUCT_URL_HANDLE } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
@@ -8,14 +7,8 @@ import { debounce } from "~/utils/debounce"
 export const MIN_SEARCH_LENGTH = 3
 const MAX_SUGGESTIONS = 8
 
-type ProductSearchContext = {
-    regionId: Ref<string>
-    selectedCountryCode: Ref<string>
-    regionReady: Ref<boolean>
-}
-
 // Debounced product suggestions shared by the inline header search and the mobile search dialog.
-export function useProductSearch(context: ProductSearchContext) {
+export function useProductSearch() {
     const query = ref<string>("")
     const loading = ref<boolean>(false)
     const error = ref<string | null>(null)
@@ -23,10 +16,13 @@ export function useProductSearch(context: ProductSearchContext) {
     const hasSearched = ref<boolean>(false)
     const { localizedPath } = useLocalizedPath()
     const { currentLocale } = storeToRefs(useLocaleStore())
+    const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 
     const normalizedQuery = computed<string>(() => query.value.trim())
-    const canSearch = computed<boolean>(() => context.regionReady.value && Boolean(context.regionId.value && context.selectedCountryCode.value))
+    const canSearch = computed<boolean>(() => regionStatus.value === "ready" && Boolean(regionStoreId.value && selectedCountryCode.value))
     const canSubmit = computed<boolean>(() => normalizedQuery.value.length >= MIN_SEARCH_LENGTH && canSearch.value)
+    // The full search results page for the current query.
+    const resultsLocation = computed(() => ({ path: localizedPath("/search"), query: { q: normalizedQuery.value } }))
 
     const runSearch = debounce(async (value: string) => {
         if (value.length < MIN_SEARCH_LENGTH) {
@@ -55,8 +51,8 @@ export function useProductSearch(context: ProductSearchContext) {
                     "Content-Type": "application/json"
                 },
                 query: {
-                    region_id: context.regionId.value,
-                    country_code: context.selectedCountryCode.value
+                    region_id: regionStoreId.value,
+                    country_code: selectedCountryCode.value
                 },
                 body: {
                     q: value
@@ -86,10 +82,6 @@ export function useProductSearch(context: ProductSearchContext) {
         results.value = []
     }
 
-    function getResultsPath(): string {
-        return localizedPath("/search")
-    }
-
     function getProductPath(handle?: string | null): string {
         return localizedPath(handle ? `${PRODUCT_URL_HANDLE}/${handle}` : ALL_PRODUCTS_URL_HANDLE)
     }
@@ -114,9 +106,9 @@ export function useProductSearch(context: ProductSearchContext) {
         results,
         hasSearched,
         canSubmit,
+        resultsLocation,
         search,
         reset,
-        getResultsPath,
         getProductPath,
         getProductMeta,
         getProductImage

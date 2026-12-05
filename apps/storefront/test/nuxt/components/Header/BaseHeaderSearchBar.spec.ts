@@ -3,6 +3,7 @@ import { flushPromises } from "@vue/test-utils"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import BaseHeaderSearchBar from "~/components/Header/BaseHeaderSearchBar.vue"
+import { useRegionStore } from "~/stores/region"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 registerEndpoint("/api/search", {
@@ -17,11 +18,12 @@ registerEndpoint("/api/search", {
 })
 
 async function mountSearchBar(regionReady = true) {
-    return trackWrapper(
-        await mountSuspended(BaseHeaderSearchBar, {
-            props: { regionId: regionReady ? "reg_eu" : "", selectedCountryCode: regionReady ? "lt" : "", regionReady }
-        })
-    )
+    const regionStore = useRegionStore()
+    regionStore.regionStoreId = regionReady ? "reg_eu" : null
+    regionStore.selectedCountryCode = regionReady ? "lt" : null
+    regionStore.status = regionReady ? "ready" : "idle"
+
+    return trackWrapper(await mountSuspended(BaseHeaderSearchBar))
 }
 
 describe("BaseHeaderSearchBar", () => {

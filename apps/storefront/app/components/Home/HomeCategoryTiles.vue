@@ -3,6 +3,7 @@ import type { NavigationCategory } from "~/types/navigation"
 
 import HomeSectionHeading from "~/components/Home/HomeSectionHeading.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { getTopLevelCategories } from "~/utils/categories"
 import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 
 const MAX_TILES = 16
@@ -27,10 +28,7 @@ onMounted(() => {
     })
 })
 
-const topLevelCategories = computed<NavigationCategory[]>(() => {
-    const ids = new Set(categories.value.map((category) => category.id))
-    return categories.value.filter((category) => !category.parentId || !ids.has(category.parentId)).slice(0, MAX_TILES)
-})
+const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCategories(categories.value).slice(0, MAX_TILES))
 </script>
 
 <template>

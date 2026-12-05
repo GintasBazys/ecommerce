@@ -2,12 +2,6 @@
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { MIN_SEARCH_LENGTH, useProductSearch } from "~/composables/shared/useProductSearch"
 
-const props = defineProps<{
-    regionId: string
-    selectedCountryCode: string
-    regionReady: boolean
-}>()
-
 const rootRef = useTemplateRef<HTMLElement>("rootRef")
 const listboxId = useId()
 const inputId = useId()
@@ -15,12 +9,8 @@ const open = ref<boolean>(false)
 const activeIndex = ref<number>(-1)
 const route = useRoute()
 
-const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, search, reset, getResultsPath, getProductPath, getProductMeta, getProductImage } =
-    useProductSearch({
-        regionId: toRef(props, "regionId"),
-        selectedCountryCode: toRef(props, "selectedCountryCode"),
-        regionReady: toRef(props, "regionReady")
-    })
+const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, resultsLocation, search, reset, getProductPath, getProductMeta, getProductImage } =
+    useProductSearch()
 
 const panelVisible = computed<boolean>(() => open.value && normalizedQuery.value.length >= MIN_SEARCH_LENGTH)
 const activeOptionId = computed<string | undefined>(() => (activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined))
@@ -77,7 +67,7 @@ async function onSubmit(): Promise<void> {
     }
 
     close()
-    await navigateTo({ path: getResultsPath(), query: { q: normalizedQuery.value } })
+    await navigateTo(resultsLocation.value)
 }
 
 function onFocusOut(event: FocusEvent): void {
@@ -160,7 +150,7 @@ function onFocusOut(event: FocusEvent): void {
             </ul>
             <NuxtLink
                 v-if="canSubmit && results.length"
-                :to="{ path: getResultsPath(), query: { q: normalizedQuery } }"
+                :to="resultsLocation"
                 class="block border-t border-slate-100 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-slate-50"
                 @click="close"
             >

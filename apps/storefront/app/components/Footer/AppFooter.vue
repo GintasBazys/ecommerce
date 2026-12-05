@@ -4,13 +4,11 @@ import type { NavLink } from "@/types/interfaces"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
+import { getTopLevelCategories } from "~/utils/categories"
 import { ALL_PRODUCTS_URL_HANDLE, BLOG_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 
 const { categories } = storeToRefs(useProductStore())
-const footerCategories = computed(() => {
-    const ids = new Set(categories.value.map((category) => category.id))
-    return categories.value.filter((category) => !category.parentId || !ids.has(category.parentId)).slice(0, 10)
-})
+const footerCategories = computed(() => getTopLevelCategories(categories.value).slice(0, 10))
 
 const LazyNewsletterComponent = defineAsyncComponent(() => import("@/components/Newsletter/NewsletterComponent.vue"))
 const { localizedPath } = useLocalizedPath()

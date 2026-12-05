@@ -1,7 +1,10 @@
 import { ExecArgs } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import type { HomeBannerPlacement } from "../lib/home-content";
+import { HOME_CONTENT_MODULE } from "../modules/home-content";
+import HomeContentModuleService from "../modules/home-content/service";
 
-// Seeds homepage banners and SEO text with direct SQL inserts.
+// Seeds homepage banners and SEO text through the home-content module.
 // Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-home-content.ts
 // Images are static storefront assets (apps/storefront/public/images/home), so image_file_id is empty.
 // Re-running is safe: banners with the same id and SEO text for an existing locale are skipped.
@@ -10,7 +13,7 @@ type Locale = "en" | "lt";
 
 type BannerSeed = {
   id: string;
-  placement: "hero" | "hero_side" | "promo";
+  placement: HomeBannerPlacement;
   locale: Locale;
   title: string;
   subtitle: string | null;
@@ -238,36 +241,33 @@ const seoBlocks: { id: string; locale: Locale; heading: string; content_html: st
 
 export default async function seedHomeContent({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
-  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  const homeContentModuleService: HomeContentModuleService = container.resolve(HOME_CONTENT_MODULE);
 
-  const insertedBanners = await pg("home_banner")
-    .insert(
-      banners.map((banner) => ({
-        ...banner,
-        image_file_id: "",
-        mobile_image_file_id: null,
-        is_active: true,
-        starts_at: null,
-        ends_at: null,
-      }))
-    )
-    .onConflict("id")
-    .ignore()
-    .returning("id");
+  // Soft-deleted seed banners still hold their ids, so they count as existing too.
+  const existingBanners = await homeContentModuleService.listHomeBanners(
+    { id: banners.map((banner) => banner.id) },
+    { select: ["id"], withDeleted: true }
+  );
+  const existingBannerIds = new Set(existingBanners.map((banner) => banner.id));
+  const newBanners = banners.filter((banner) => !existingBannerIds.has(banner.id));
 
-  let insertedSeo = 0;
+  const existingSeoBlocks = await homeContentModuleService.listHomeSeoBlocks(
+    { locale: seoBlocks.map((block) => block.locale) },
+    { select: ["locale"] }
+  );
+  const existingSeoLocales = new Set(existingSeoBlocks.map((block) => block.locale));
+  const newSeoBlocks = seoBlocks.filter((block) => !existingSeoLocales.has(block.locale));
 
-  for (const block of seoBlocks) {
-    const existing = await pg("home_seo_block").where({ locale: block.locale }).whereNull("deleted_at").first("id");
-
-    if (existing) {
-      logger.info(`SEO text for "${block.locale}" already exists, skipped.`);
-      continue;
-    }
-
-    await pg("home_seo_block").insert({ ...block, is_active: true });
-    insertedSeo += 1;
+  for (const locale of existingSeoLocales) {
+    logger.info(`SEO text for "${locale}" already exists, skipped.`);
   }
 
-  logger.info(`Home content seeded: ${insertedBanners.length} of ${banners.length} banners and ${insertedSeo} of ${seoBlocks.length} SEO blocks inserted.`);
+  await Promise.all([
+    homeContentModuleService.createHomeBanners(newBanners.map((banner) => ({ ...banner, image_file_id: "" }))),
+    homeContentModuleService.createHomeSeoBlocks(newSeoBlocks),
+  ]);
+
+  logger.info(
+    `Home content seeded: ${newBanners.length} of ${banners.length} banners and ${newSeoBlocks.length} of ${seoBlocks.length} SEO blocks inserted.`
+  );
 }

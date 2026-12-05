@@ -3,6 +3,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { SearchResponse } from "~/types/interfaces"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 
 definePageMeta({ layout: "default" })
@@ -24,7 +25,7 @@ const resultLimit = computed<number>(() => {
 })
 const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
 const canSearch = computed<boolean>(
-    () => regionStatus.value === "ready" && queryText.value.length >= 3 && Boolean(regionStoreId.value && selectedCountryCode.value)
+    () => regionStatus.value === "ready" && queryText.value.length >= MIN_SEARCH_LENGTH && Boolean(regionStoreId.value && selectedCountryCode.value)
 )
 const searchKey = computed(() => JSON.stringify([
     "search-results",
@@ -81,7 +82,7 @@ useHead(() => ({
 async function submitSearch(): Promise<void> {
     const nextQuery = searchInput.value.trim()
 
-    if (nextQuery.length < 3) {
+    if (nextQuery.length < MIN_SEARCH_LENGTH) {
         return
     }
 
@@ -146,9 +147,9 @@ async function loadMoreResults(): Promise<void> {
             </header>
 
             <section class="mt-4" aria-live="polite">
-                <div v-if="!queryText || queryText.length < 3" class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
+                <div v-if="!queryText || queryText.length < MIN_SEARCH_LENGTH" class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                     <h2 class="text-lg font-semibold text-slate-950">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least 3 characters to search by product name, details, or SKU.</p>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
                     <form class="mt-5 flex gap-2" @submit.prevent="submitSearch">
                         <label class="min-w-0 flex-1">
                             <span class="sr-only">Search products</span>
@@ -161,7 +162,7 @@ async function loadMoreResults(): Promise<void> {
                                 class="h-11 w-full rounded-full border-2 border-slate-200 bg-white px-4 text-slate-900 focus:border-amber-500 focus:outline-hidden"
                             />
                         </label>
-                        <BaseButton type="submit" variant="accent" class="min-h-11 px-5" :disabled="searchInput.trim().length < 3">Search</BaseButton>
+                        <BaseButton type="submit" variant="accent" class="min-h-11 px-5" :disabled="searchInput.trim().length < MIN_SEARCH_LENGTH">Search</BaseButton>
                     </form>
                 </div>
 

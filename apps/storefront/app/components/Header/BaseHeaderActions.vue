@@ -16,7 +16,7 @@ const { localizedPath } = useLocalizedPath()
 
 <template>
     <div class="flex items-center gap-2">
-        <NuxtLink :to="isAuthenticated ? localizedPath('/account/wishlist') : localizedPath('/signin')" class="relative inline-flex">
+        <NuxtLink :to="localizedPath(isAuthenticated ? '/account/wishlist' : '/signin')" class="relative inline-flex">
             <span class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden">
                 <span class="sr-only">Open wishlist</span>
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -54,18 +54,10 @@ const { localizedPath } = useLocalizedPath()
         </NuxtLink>
 
         <NuxtLink
-            v-if="isAuthenticated"
             class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-slate-700 transition hover:border-amber-200 hover:text-amber-900 xl:inline-flex"
-            :to="localizedPath('/account')"
+            :to="localizedPath(isAuthenticated ? '/account' : '/signin')"
         >
-            Profile
-        </NuxtLink>
-        <NuxtLink
-            v-else
-            class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-slate-700 transition hover:border-amber-200 hover:text-amber-900 xl:inline-flex"
-            :to="localizedPath('/signin')"
-        >
-            Sign in
+            {{ isAuthenticated ? "Profile" : "Sign in" }}
         </NuxtLink>
 
         <BaseButton

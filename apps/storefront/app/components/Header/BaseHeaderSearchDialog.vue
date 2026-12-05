@@ -6,9 +6,6 @@ import { MIN_SEARCH_LENGTH, useProductSearch } from "~/composables/shared/usePro
 
 const props = defineProps<{
     open: boolean
-    regionId: string
-    selectedCountryCode: string
-    regionReady: boolean
 }>()
 
 const emit = defineEmits<{
@@ -17,25 +14,8 @@ const emit = defineEmits<{
 
 const searchInputRef = useTemplateRef<HTMLInputElement>("searchInputRef")
 const searchTitleId = useId()
-const {
-    query: searchQuery,
-    normalizedQuery: normalizedSearchQuery,
-    loading: searchLoading,
-    error: searchError,
-    results: searchResults,
-    hasSearched: searchHasSearched,
-    canSubmit,
-    search,
-    reset,
-    getResultsPath,
-    getProductPath,
-    getProductMeta,
-    getProductImage
-} = useProductSearch({
-    regionId: toRef(props, "regionId"),
-    selectedCountryCode: toRef(props, "selectedCountryCode"),
-    regionReady: toRef(props, "regionReady")
-})
+const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, resultsLocation, search, reset, getProductPath, getProductMeta, getProductImage } =
+    useProductSearch()
 
 const searchDialogModel = computed<boolean>({
     get: () => props.open,
@@ -46,7 +26,7 @@ const searchDialogModel = computed<boolean>({
     }
 })
 
-watch(searchQuery, () => {
+watch(query, () => {
     if (props.open) {
         search()
     }
@@ -75,9 +55,10 @@ async function submitSearch(): Promise<void> {
         return
     }
 
-    const query = normalizedSearchQuery.value
+    // Read before closing: closing the dialog resets the query.
+    const location = resultsLocation.value
     closeSearchDialog()
-    await navigateTo({ path: getResultsPath(), query: { q: query } })
+    await navigateTo(location)
 }
 </script>
 
@@ -111,7 +92,7 @@ async function submitSearch(): Promise<void> {
                     <span class="sr-only">Search by product name</span>
                     <input
                         ref="searchInputRef"
-                        v-model="searchQuery"
+                        v-model="query"
                         data-autofocus
                         name="q"
                         type="search"
@@ -130,29 +111,29 @@ async function submitSearch(): Promise<void> {
                 </BaseButton>
             </form>
             <p class="mt-2 text-sm text-slate-600" aria-live="polite">
-                <span v-if="normalizedSearchQuery.length < MIN_SEARCH_LENGTH">Type at least {{ MIN_SEARCH_LENGTH }} characters</span>
-                <span v-else-if="searchLoading">Searching…</span>
-                <span v-else-if="searchError">{{ searchError }}</span>
-                <span v-else-if="searchHasSearched">
-                    {{ searchResults.length }} result{{ searchResults.length === 1 ? "" : "s" }}
+                <span v-if="normalizedQuery.length < MIN_SEARCH_LENGTH">Type at least {{ MIN_SEARCH_LENGTH }} characters</span>
+                <span v-else-if="loading">Searching…</span>
+                <span v-else-if="error">{{ error }}</span>
+                <span v-else-if="hasSearched">
+                    {{ results.length }} result{{ results.length === 1 ? "" : "s" }}
                 </span>
             </p>
         </div>
 
         <div class="px-4 py-3 md:px-6 md:py-4">
-            <div v-if="searchLoading" class="flex items-center justify-center py-12" role="status" aria-live="polite">
+            <div v-if="loading" class="flex items-center justify-center py-12" role="status" aria-live="polite">
                 <span class="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-amber-700"></span>
             </div>
 
             <div
-                v-else-if="searchHasSearched && !searchResults.length"
+                v-else-if="hasSearched && !results.length"
                 class="shadow-card rounded-3xl border border-white/80 bg-white/80 px-4 py-8 text-center text-sm text-slate-600"
             >
                 No products found.
             </div>
 
-            <ul v-if="searchResults.length" class="grid gap-2">
-                <li v-for="product in searchResults" :key="product.id">
+            <ul v-if="results.length" class="grid gap-2">
+                <li v-for="product in results" :key="product.id">
                     <NuxtLink
                         class="shadow-card flex items-center gap-3 rounded-2xl border border-transparent bg-white/72 px-3 py-3 transition hover:border-amber-200 hover:bg-white"
                         :to="getProductPath(product.handle)"

@@ -23,6 +23,50 @@ export type HomeBannerRecord = {
   sort_order: number;
 };
 
+// The admin-editable banner columns: what the admin routes write and what compensation restores.
+export type HomeBannerFields = {
+  placement: HomeBannerPlacement;
+  locale?: string | null;
+  title: string;
+  subtitle?: string | null;
+  alt_text: string;
+  link_url: string;
+  image_url: string;
+  image_file_id: string;
+  mobile_image_url?: string | null;
+  mobile_image_file_id?: string | null;
+  is_active?: boolean;
+  starts_at?: Date | null;
+  ends_at?: Date | null;
+  sort_order?: number;
+};
+
+type StoredHomeBanner = Required<HomeBannerFields> & { id: string };
+
+export function toHomeBannerFields(banner: StoredHomeBanner): Required<HomeBannerFields> {
+  return {
+    placement: banner.placement,
+    locale: banner.locale,
+    title: banner.title,
+    subtitle: banner.subtitle,
+    alt_text: banner.alt_text,
+    link_url: banner.link_url,
+    image_url: banner.image_url,
+    image_file_id: banner.image_file_id,
+    mobile_image_url: banner.mobile_image_url,
+    mobile_image_file_id: banner.mobile_image_file_id,
+    is_active: banner.is_active,
+    starts_at: banner.starts_at,
+    ends_at: banner.ends_at,
+    sort_order: banner.sort_order,
+  };
+}
+
+// Ids of the banner's images in Medusa file storage; static storefront assets have none.
+export function getHomeBannerFileIds(banner: Pick<HomeBannerFields, "image_file_id" | "mobile_image_file_id">): string[] {
+  return [banner.image_file_id, banner.mobile_image_file_id].filter((fileId): fileId is string => Boolean(fileId));
+}
+
 export type HomeSeoBlockRecord = {
   locale: string;
   heading: string;
@@ -57,21 +101,20 @@ export function selectHomeContent(
 
   const pick = (placement: HomeBannerPlacement): StoreHomeBanner[] => {
     const forPlacement = live.filter((banner) => banner.placement === placement);
-    const forLocale = forPlacement.filter((banner) => banner.locale === null || banner.locale === locale);
-    const chosen =
-      forLocale.some((banner) => banner.locale === locale) || locale === DEFAULT_HOME_CONTENT_LOCALE
-        ? forLocale
-        : forPlacement.filter((banner) => banner.locale === null || banner.locale === DEFAULT_HOME_CONTENT_LOCALE);
+    const hasOwnBanners = forPlacement.some((banner) => banner.locale === locale);
+    const shownLocale = hasOwnBanners ? locale : DEFAULT_HOME_CONTENT_LOCALE;
 
-    return chosen.map(({ id, title, subtitle, alt_text, link_url, image_url, mobile_image_url }) => ({
-      id,
-      title,
-      subtitle,
-      alt_text,
-      link_url,
-      image_url,
-      mobile_image_url,
-    }));
+    return forPlacement
+      .filter((banner) => banner.locale === null || banner.locale === shownLocale)
+      .map(({ id, title, subtitle, alt_text, link_url, image_url, mobile_image_url }) => ({
+        id,
+        title,
+        subtitle,
+        alt_text,
+        link_url,
+        image_url,
+        mobile_image_url,
+      }));
   };
 
   const activeSeo = seoBlocks.filter((block) => block.is_active);

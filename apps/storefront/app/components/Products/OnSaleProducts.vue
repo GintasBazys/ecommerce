@@ -3,6 +3,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { ProductListResponse } from "~/types/product"
 
 import HomeProductRail from "~/components/Home/HomeProductRail.vue"
+import { isSalePrice } from "~/composables/product/useProductPrice"
 
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { currentLocale } = storeToRefs(useLocaleStore())
@@ -24,9 +25,7 @@ const { data } = await useFetch<ProductListResponse>("/api/products/on-sale", {
 })
 
 const saleProducts = computed<ProductDTO[]>(() =>
-    (data.value?.products ?? []).filter((product) =>
-        product.variants?.some((variant) => variant.calculated_price?.calculated_price?.price_list_type === "sale")
-    )
+    (data.value?.products ?? []).filter((product) => product.variants?.some(isSalePrice))
 )
 </script>
 
