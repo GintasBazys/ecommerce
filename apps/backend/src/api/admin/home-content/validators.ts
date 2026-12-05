@@ -1,24 +1,6 @@
 import { z } from "@medusajs/framework/zod";
 import { HOME_BANNER_PLACEMENTS, HOME_CONTENT_LOCALES } from "../../../lib/home-content";
-
-const dateField = z.preprocess(
-  (val) => {
-    if (val === "" || val === undefined) {
-      return undefined;
-    }
-
-    if (val === null) {
-      return null;
-    }
-
-    if (typeof val === "string") {
-      return new Date(val);
-    }
-
-    return val;
-  },
-  z.date().nullable().optional()
-);
+import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../schedule-validators";
 
 // Banner links may be storefront paths ("/special-offers") or absolute http(s) URLs.
 const linkField = z
@@ -31,7 +13,7 @@ const linkField = z
 
 const optionalText = z.string().trim().nullable().optional();
 
-export const PostAdminCreateHomeBannerSchema = z.object({
+const HomeBannerFieldsSchema = z.object({
   placement: z.enum(HOME_BANNER_PLACEMENTS),
   locale: z.enum(HOME_CONTENT_LOCALES).nullable().optional(),
   title: z.string().trim().min(1),
@@ -44,12 +26,14 @@ export const PostAdminCreateHomeBannerSchema = z.object({
   mobile_image_url: z.string().nullable().optional(),
   mobile_image_file_id: z.string().nullable().optional(),
   is_active: z.boolean().optional(),
-  starts_at: dateField,
-  ends_at: dateField,
+  starts_at: scheduleDateField,
+  ends_at: scheduleDateField,
   sort_order: z.number().optional(),
 });
 
-export const PostAdminUpdateHomeBannerSchema = PostAdminCreateHomeBannerSchema.partial();
+export const PostAdminCreateHomeBannerSchema = HomeBannerFieldsSchema.refine(endsAfterStart, endsAfterStartIssue);
+
+export const PostAdminUpdateHomeBannerSchema = HomeBannerFieldsSchema.partial().refine(endsAfterStart, endsAfterStartIssue);
 
 export const PostAdminUpsertHomeSeoBlockSchema = z.object({
   locale: z.enum(HOME_CONTENT_LOCALES),

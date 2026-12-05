@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HomeBanner } from "~~/shared/home-content"
 
+import HomeCarouselArrow from "~/components/Home/HomeCarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
@@ -189,36 +190,8 @@ const trackStyle = computed(() => ({
             </div>
 
             <template v-if="slides.length > 1">
-                <button
-                    type="button"
-                    class="absolute top-1/2 left-3 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:inline-flex"
-                    :aria-controls="carouselId"
-                    aria-label="Previous slide"
-                    @click="step(-1)"
-                >
-                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-                        <path
-                            fill-rule="evenodd"
-                            d="M12.79 5.23a.75.75 0 0 1-.02 1.06L8.83 10l3.94 3.71a.75.75 0 1 1-1.04 1.08l-4.5-4.25a.75.75 0 0 1 0-1.08l4.5-4.25a.75.75 0 0 1 1.06.02Z"
-                            clip-rule="evenodd"
-                        />
-                    </svg>
-                </button>
-                <button
-                    type="button"
-                    class="absolute top-1/2 right-3 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:inline-flex"
-                    :aria-controls="carouselId"
-                    aria-label="Next slide"
-                    @click="step(1)"
-                >
-                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-                        <path
-                            fill-rule="evenodd"
-                            d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
-                            clip-rule="evenodd"
-                        />
-                    </svg>
-                </button>
+                <HomeCarouselArrow direction="previous" class="left-3" :controls="carouselId" label="Previous slide" @click="step(-1)" />
+                <HomeCarouselArrow direction="next" class="right-3" :controls="carouselId" label="Next slide" @click="step(1)" />
                 <div class="absolute inset-x-0 bottom-1 flex justify-center">
                     <!-- The padding gives each dot a touch target of about 26px; on phones they are the only slide controls. -->
                     <button

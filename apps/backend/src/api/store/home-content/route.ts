@@ -9,7 +9,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const locale = normalizeHomeContentLocale(req.query.locale ?? req.locale);
 
   const [banners, seoBlocks] = await Promise.all([
-    homeContentModuleService.listHomeBanners({ is_active: true }),
+    // Creation order breaks sort_order ties, so equally ranked banners keep a stable order.
+    homeContentModuleService.listHomeBanners({ is_active: true }, { order: { sort_order: "ASC", created_at: "ASC" } }),
     homeContentModuleService.listHomeSeoBlocks({ is_active: true }),
   ]);
 

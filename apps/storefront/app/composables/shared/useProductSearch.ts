@@ -43,30 +43,33 @@ export function useProductSearch() {
         loading.value = true
         error.value = null
 
-        try {
-            const response = await $fetch<SearchResponse>("/api/search", {
-                method: "POST",
-                headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json"
-                },
-                query: {
-                    region_id: regionStoreId.value,
-                    country_code: selectedCountryCode.value
-                },
-                body: {
-                    q: value
-                }
-            })
+        const products = await $fetch<SearchResponse>("/api/search", {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            query: {
+                region_id: regionStoreId.value,
+                country_code: selectedCountryCode.value
+            },
+            body: {
+                q: value
+            }
+        }).then(
+            (response) => response.products,
+            () => null
+        )
 
-            results.value = response.products.slice(0, MAX_SUGGESTIONS)
-        } catch {
-            results.value = []
-            error.value = getErrorMessages(currentLocale.value).fatal.generic
-        } finally {
-            hasSearched.value = true
-            loading.value = false
+        // A newer query or a reset superseded this request while it was in flight; its own run owns the state.
+        if (value !== normalizedQuery.value) {
+            return
         }
+
+        results.value = products ? products.slice(0, MAX_SUGGESTIONS) : []
+        error.value = products ? null : getErrorMessages(currentLocale.value).fatal.generic
+        hasSearched.value = true
+        loading.value = false
     }, 300)
 
     function search(): void {

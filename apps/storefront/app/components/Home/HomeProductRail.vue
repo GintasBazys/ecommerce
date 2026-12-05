@@ -3,6 +3,7 @@ import { useResizeObserver } from "@vueuse/core"
 
 import type { ProductDTO } from "@medusajs/types"
 
+import HomeCarouselArrow from "~/components/Home/HomeCarouselArrow.vue"
 import HomeSectionHeading from "~/components/Home/HomeSectionHeading.vue"
 import ProductCard from "~/components/Product/ProductCard.vue"
 import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
@@ -147,30 +148,22 @@ onMounted(measure)
                 </ul>
             </div>
 
-            <button
+            <HomeCarouselArrow
                 v-show="canScrollBack"
-                type="button"
-                class="absolute top-1/2 left-1 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-md ring-1 ring-slate-200 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:inline-flex lg:-left-5"
-                :aria-controls="trackId"
-                :aria-label="`Previous ${title} products`"
+                direction="previous"
+                class="left-1 lg:-left-5"
+                :controls="trackId"
+                :label="`Previous ${title} products`"
                 @click="scrollByPage(-1)"
-            >
-                <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 0 1-.02 1.06L8.83 10l3.94 3.71a.75.75 0 1 1-1.04 1.08l-4.5-4.25a.75.75 0 0 1 0-1.08l4.5-4.25a.75.75 0 0 1 1.06.02Z" clip-rule="evenodd" />
-                </svg>
-            </button>
-            <button
+            />
+            <HomeCarouselArrow
                 v-show="canScrollForward"
-                type="button"
-                class="absolute top-1/2 right-1 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-md ring-1 ring-slate-200 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:inline-flex lg:-right-5"
-                :aria-controls="trackId"
-                :aria-label="`Next ${title} products`"
+                direction="next"
+                class="right-1 lg:-right-5"
+                :controls="trackId"
+                :label="`Next ${title} products`"
                 @click="scrollByPage(1)"
-            >
-                <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
-                </svg>
-            </button>
+            />
         </div>
     </section>
 </template>

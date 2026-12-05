@@ -1,3 +1,4 @@
+import { toDateTimeLocalValue, toIsoDateTime } from "../../lib/datetime";
 import type { HomeBanner, LocaleOption, Placement, UploadedImage } from "./types";
 
 export type BannerFormState = {
@@ -30,21 +31,7 @@ export const emptyBannerForm: BannerFormState = {
   sort_order: "0",
 };
 
-const toDateTimeLocalValue = (value?: string | null) => {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const timezoneOffset = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 16);
-};
-
+// datetime-local values have no zone; the browser reads them as the admin's local time.
 export const getFormStateFromBanner = (banner: HomeBanner): BannerFormState => ({
   placement: banner.placement,
   locale: banner.locale ?? "all",
@@ -73,8 +60,8 @@ export const buildBannerPayload = (form: BannerFormState) => ({
   mobile_image_url: form.mobile_image?.url ?? null,
   mobile_image_file_id: form.mobile_image?.file_id || null,
   is_active: form.is_active,
-  starts_at: form.starts_at || null,
-  ends_at: form.ends_at || null,
+  starts_at: toIsoDateTime(form.starts_at),
+  ends_at: toIsoDateTime(form.ends_at),
   sort_order: Number(form.sort_order || 0),
 });
 

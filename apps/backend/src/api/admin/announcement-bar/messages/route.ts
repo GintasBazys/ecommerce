@@ -1,28 +1,10 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
+import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../../schedule-validators";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
 import { createAnnouncementMessageWorkflow } from "../../../../workflows/create-announcement-message";
-
-const dateField = z.preprocess(
-  (val) => {
-    if (val === "" || val === undefined) {
-      return undefined;
-    }
-
-    if (val === null) {
-      return null;
-    }
-
-    if (typeof val === "string") {
-      return new Date(val);
-    }
-
-    return val;
-  },
-  z.date().nullable().optional()
-);
 
 export const GetAdminAnnouncementMessagesSchema = createFindParams().merge(
   z.object({
@@ -50,10 +32,10 @@ export const PostAdminCreateAnnouncementMessageSchema = z.object({
   message: z.string().min(1),
   link_url: z.string().url().nullable().optional(),
   is_active: z.boolean().optional(),
-  starts_at: dateField,
-  ends_at: dateField,
+  starts_at: scheduleDateField,
+  ends_at: scheduleDateField,
   sort_order: z.number().optional(),
-});
+}).refine(endsAfterStart, endsAfterStartIssue);
 
 type GetAdminAnnouncementMessagesQuery = z.infer<typeof GetAdminAnnouncementMessagesSchema>;
 type PostAdminCreateAnnouncementMessageBody = z.infer<typeof PostAdminCreateAnnouncementMessageSchema>;

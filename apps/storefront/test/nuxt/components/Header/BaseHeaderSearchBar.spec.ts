@@ -6,15 +6,18 @@ import BaseHeaderSearchBar from "~/components/Header/BaseHeaderSearchBar.vue"
 import { useRegionStore } from "~/stores/region"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
+const defaultSearchResponse = {
+    count: 2,
+    products: [
+        { id: "prod_1", title: "Wool coat", handle: "wool-coat" },
+        { id: "prod_2", title: "Wool scarf", handle: "wool-scarf" }
+    ]
+}
+let searchHandler: () => unknown = () => defaultSearchResponse
+
 registerEndpoint("/api/search", {
     method: "POST",
-    handler: () => ({
-        count: 2,
-        products: [
-            { id: "prod_1", title: "Wool coat", handle: "wool-coat" },
-            { id: "prod_2", title: "Wool scarf", handle: "wool-scarf" }
-        ]
-    })
+    handler: () => searchHandler()
 })
 
 async function mountSearchBar(regionReady = true) {
@@ -29,6 +32,7 @@ async function mountSearchBar(regionReady = true) {
 describe("BaseHeaderSearchBar", () => {
     afterEach(() => {
         vi.useRealTimers()
+        searchHandler = () => defaultSearchResponse
         cleanupMountedWrappers()
     })
 
@@ -65,6 +69,38 @@ describe("BaseHeaderSearchBar", () => {
 
         await input.trigger("keydown", { key: "Escape" })
         expect(input.attributes("aria-expanded")).toBe("false")
+    })
+
+    it("ignores a slower response for an earlier query", async () => {
+        vi.useFakeTimers()
+        let releaseFirst: () => void = () => {}
+        const firstReleased = new Promise<void>((resolve) => (releaseFirst = resolve))
+        let calls = 0
+        // The first request ("wool") answers only after the second ("wool scarf") has.
+        searchHandler = async () => {
+            calls += 1
+
+            if (calls === 1) {
+                await firstReleased
+                return defaultSearchResponse
+            }
+
+            return { count: 1, products: [defaultSearchResponse.products[1]] }
+        }
+        const wrapper = await mountSearchBar()
+        const input = wrapper.get('input[role="combobox"]')
+
+        await input.trigger("focus")
+        await input.setValue("wool")
+        await vi.advanceTimersByTimeAsync(300)
+        await input.setValue("wool scarf")
+        await vi.advanceTimersByTimeAsync(300)
+        await flushPromises()
+        releaseFirst()
+        await vi.advanceTimersByTimeAsync(0)
+        await flushPromises()
+
+        expect(wrapper.findAll('[role="option"]').map((option) => option.text())).toEqual([expect.stringContaining("Wool scarf")])
     })
 
     it("does not search before regional context is ready", async () => {

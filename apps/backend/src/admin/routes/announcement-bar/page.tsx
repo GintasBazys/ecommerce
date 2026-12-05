@@ -16,6 +16,7 @@ import {
   toast,
 } from "@medusajs/ui";
 import { sdk } from "../../lib/sdk";
+import { toDateTimeLocalValue, toIsoDateTime } from "../../lib/datetime";
 
 type AnnouncementMessage = {
   id: string;
@@ -53,21 +54,6 @@ const emptyFormState: AnnouncementFormState = {
   sort_order: "0",
 };
 
-const toDateTimeLocalValue = (value?: string | null) => {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const timezoneOffset = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 16);
-};
-
 const getFormStateFromMessage = (message: AnnouncementMessage): AnnouncementFormState => ({
   message: message.message,
   link_url: message.link_url || "",
@@ -81,8 +67,8 @@ const buildPayload = (formState: AnnouncementFormState) => ({
   message: formState.message.trim(),
   link_url: formState.link_url.trim() ? formState.link_url.trim() : null,
   is_active: formState.is_active,
-  starts_at: formState.starts_at || null,
-  ends_at: formState.ends_at || null,
+  starts_at: toIsoDateTime(formState.starts_at),
+  ends_at: toIsoDateTime(formState.ends_at),
   sort_order: Number(formState.sort_order || 0),
 });
 
@@ -196,8 +182,8 @@ const AnnouncementBarPage = () => {
       resetCreateForm();
       setCreateOpen(false);
     },
-    onError: () => {
-      toast.error("Failed to create message");
+    onError: (error) => {
+      toast.error(error.message || "Failed to create message");
     },
   });
 
@@ -213,8 +199,8 @@ const AnnouncementBarPage = () => {
       setEditingMessage(null);
       setEditFormState(emptyFormState);
     },
-    onError: () => {
-      toast.error("Failed to update message");
+    onError: (error) => {
+      toast.error(error.message || "Failed to update message");
     },
   });
 
