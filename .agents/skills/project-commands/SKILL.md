@@ -40,7 +40,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Integration tests (need a database) | `test:integration:http`, `test:integration:modules` |
 | Build | `build` (`medusa build`) |
 | Docker dev / prod | `docker:up`, `docker:down`, `docker:prod:up`, `docker:prod:down` |
-| Email template preview | `dev:email` |
+| Email template preview (http://localhost:3001) | `dev:email` |
 
 Medusa CLI commands that touch the database run inside the dev container, for example `docker compose -f apps/backend/docker-compose.yml exec medusa pnpm medusa db:migrate` or `… exec medusa pnpm seed`.
 

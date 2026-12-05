@@ -99,8 +99,13 @@
           "scale": null,
           "default": "'pending'",
           "comment": null,
-          "enumItems": [],
-          "mappedType": "text"
+          "enumItems": [
+            "pending",
+            "processing",
+            "review",
+            "completed"
+          ],
+          "mappedType": "enum"
         },
         "attempts": {
           "name": "attempts",
@@ -274,6 +279,24 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_restock_request_deleted_at\" ON \"restock_request\" (\"deleted_at\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_restock_pending_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_restock_pending_unique\" ON \"restock_request\" (\"email\", \"variant_id\", \"sales_channel_id\") WHERE deleted_at IS NULL AND status IN ('pending', 'processing', 'review')"
+        },
+        {
+          "keyName": "IDX_restock_poll",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_restock_poll\" ON \"restock_request\" (\"next_attempt_at\", \"created_at\") WHERE deleted_at IS NULL AND status IN ('pending', 'processing')"
         },
         {
           "keyName": "restock_request_pkey",

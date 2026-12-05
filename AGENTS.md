@@ -39,6 +39,7 @@ Repository-wide:
 - `project-conventions`: implementation, frontend, backend, and ecommerce conventions.
 - `project-code-comments`: writing and maintaining useful comments.
 - `project-security`: security, secrets, input handling, and configuration boundaries.
+- `draft-pr`: branch, changeset, commit, push, and open a draft pull request with a short what/why/how/testing description.
 
 Storefront: `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `web-design-guidelines`, `integration-nuxt-4`.
 
