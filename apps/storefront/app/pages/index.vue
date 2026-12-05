@@ -20,6 +20,7 @@ const DeferredOnSaleProducts = defineLazyHydrationComponent("visible", () => imp
 const DeferredBestSellers = defineLazyHydrationComponent("visible", () => import("@/components/Products/BestSellers.vue"))
 const DeferredLatestProducts = defineLazyHydrationComponent("visible", () => import("@/components/Products/LatestProducts.vue"))
 const DeferredPromoTiles = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomePromoTiles.vue"))
+const DeferredLatestPosts = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeLatestPosts.vue"))
 const DeferredSeoContent = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeSeoContent.vue"))
 
 const { data: homeContent } = await useFetch<HomeContentResponse>("/api/home-content", {
@@ -68,6 +69,7 @@ useStructuredData(
         <DeferredPromoTiles :banners="homeContent.promo" :hydrate-on-visible="{ rootMargin: '200px' }" />
         <DeferredBestSellers :hydrate-on-visible="{ rootMargin: '200px' }" />
         <DeferredLatestProducts :hydrate-on-visible="{ rootMargin: '200px' }" />
+        <DeferredLatestPosts :hydrate-on-visible="{ rootMargin: '200px' }" />
         <DeferredSeoContent v-if="homeContent.seo" class="mt-4" :content="homeContent.seo" :hydrate-on-visible="{ rootMargin: '200px' }" />
     </div>
 </template>

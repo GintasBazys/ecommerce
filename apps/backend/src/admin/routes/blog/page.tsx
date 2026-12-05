@@ -12,6 +12,7 @@ import {
   Heading,
   Input,
   Label,
+  Select,
   Text,
   Textarea,
   Toaster,
@@ -28,6 +29,7 @@ type BlogPost = {
   status: "draft" | "published" | "archived";
   category_id?: string | null;
   published_at?: string | null;
+  locale?: string | null;
   created_at: string;
 };
 
@@ -36,7 +38,16 @@ type BlogCategory = {
   name: string;
   slug: string;
   description?: string | null;
+  locale?: string | null;
+  sort_order?: number;
 };
+
+// Storefront locales; "all" stores null so the category is shown in every locale.
+const LOCALE_OPTIONS = [
+  { value: "all", label: "All locales" },
+  { value: "en", label: "English" },
+  { value: "lt", label: "Lithuanian" },
+];
 
 const BlogPage = () => {
   const queryClient = useQueryClient();
@@ -44,6 +55,8 @@ const BlogPage = () => {
   const [categoryName, setCategoryName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
+  const [categoryLocale, setCategoryLocale] = useState("all");
+  const [categorySortOrder, setCategorySortOrder] = useState("0");
   const [pagination, setPagination] = useState<DataTablePaginationState>({
     pageIndex: 0,
     pageSize: 15,
@@ -86,6 +99,8 @@ const BlogPage = () => {
           name: categoryName,
           slug: categorySlug,
           description: categoryDescription || undefined,
+          locale: categoryLocale === "all" ? null : categoryLocale,
+          sort_order: Number(categorySortOrder) || 0,
         },
       }),
     onSuccess: () => {
@@ -94,6 +109,8 @@ const BlogPage = () => {
       setCategoryName("");
       setCategorySlug("");
       setCategoryDescription("");
+      setCategoryLocale("all");
+      setCategorySortOrder("0");
       setOpenCategoryModal(false);
     },
     onError: () => {
@@ -142,6 +159,10 @@ const BlogPage = () => {
     }),
     columnHelper.accessor("status", {
       header: "Status",
+    }),
+    columnHelper.accessor("locale", {
+      header: "Locale",
+      cell: ({ row }) => <Text size="small">{row.original.locale ? row.original.locale.toUpperCase() : "All"}</Text>,
     }),
     columnHelper.accessor("category_id", {
       header: "Category",
@@ -233,7 +254,7 @@ const BlogPage = () => {
                     {category.name}
                   </Text>
                   <Text size="small" className="text-ui-fg-subtle">
-                    {category.slug}
+                    {category.slug} · {category.locale ? category.locale.toUpperCase() : "All locales"} · order {category.sort_order ?? 0}
                   </Text>
                 </div>
                 <Button
@@ -286,6 +307,27 @@ const BlogPage = () => {
             <div className="flex flex-col gap-2">
               <Label>Description</Label>
               <Textarea value={categoryDescription} onChange={(e) => setCategoryDescription(e.target.value)} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label>Locale</Label>
+                <Select value={categoryLocale} onValueChange={setCategoryLocale}>
+                  <Select.Trigger>
+                    <Select.Value />
+                  </Select.Trigger>
+                  <Select.Content>
+                    {LOCALE_OPTIONS.map((option) => (
+                      <Select.Item value={option.value} key={option.value}>
+                        {option.label}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label>Sort order</Label>
+                <Input type="number" value={categorySortOrder} onChange={(e) => setCategorySortOrder(e.target.value)} />
+              </div>
             </div>
           </FocusModal.Body>
         </FocusModal.Content>

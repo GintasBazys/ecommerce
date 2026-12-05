@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
+import { BLOG_LOCALES } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogCategoryWorkflow } from "../../../../workflows/create-blog-category";
@@ -30,6 +31,8 @@ export const PostAdminCreateBlogCategorySchema = z.object({
   slug: z.string().min(1),
   description: z.string().optional(),
   is_active: z.boolean().optional(),
+  locale: z.enum(BLOG_LOCALES).nullable().optional(),
+  sort_order: z.number().finite().optional(),
 });
 
 type GetAdminBlogCategoriesQuery = z.infer<typeof GetAdminBlogCategoriesSchema>;
@@ -54,7 +57,8 @@ export async function GET(req: MedusaRequest<GetAdminBlogCategoriesQuery>, res: 
     take: limit,
     skip: offset,
     order: {
-      created_at: "DESC",
+      sort_order: "ASC",
+      name: "ASC",
     },
   });
 
@@ -86,6 +90,8 @@ export async function POST(req: MedusaRequest<PostAdminCreateBlogCategoryBody>, 
       slug: body.slug,
       description: body.description,
       is_active: body.is_active,
+      locale: body.locale,
+      sort_order: body.sort_order,
     },
   });
 

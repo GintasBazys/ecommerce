@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import sanitizeHtml from "sanitize-html";
+import { BLOG_LOCALES } from "../../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogPostWorkflow } from "../../../../../workflows/delete-blog-post";
@@ -16,6 +17,8 @@ const sanitizeBlogContent = (content: string) => {
     allowedSchemes: ["http", "https"],
   });
 };
+
+const BlogLocaleSchema = z.enum(BLOG_LOCALES);
 
 const BlogPostImageSchema = z.object({
   file_id: z.string().min(1),
@@ -47,6 +50,8 @@ export const PostAdminUpdateBlogPostSchema = z.object({
     z.date().nullable().optional()
   ),
   category_id: z.string().nullable().optional(),
+  author_name: z.string().trim().max(120).nullable().optional(),
+  locale: BlogLocaleSchema.nullable().optional(),
 });
 
 type PostAdminUpdateBlogPostBody = z.infer<typeof PostAdminUpdateBlogPostSchema>;
@@ -90,6 +95,8 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
       status: body.status,
       published_at: body.published_at,
       category_id: body.category_id,
+      author_name: body.author_name === "" ? null : body.author_name,
+      locale: body.locale,
       thumbnail_file_id_provided: thumbnailFileIdProvided,
       images_provided: imagesProvided,
     },

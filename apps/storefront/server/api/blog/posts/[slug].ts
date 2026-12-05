@@ -1,39 +1,31 @@
-import {
-    createBlogCategoryMap,
-    normalizeBlogCategory,
-    normalizeBlogPost,
-    type StoreBlogCategoriesResponse,
-    type StoreBlogPostResponse
-} from "#server/utils/blog"
+import { createBlogCategoryMap, normalizeBlogPost, type StoreBlogPostResponse } from "#server/utils/blog"
+import { BLOG_CACHE_CONTROL, fetchBlogCategories, getBlogLocale } from "#server/utils/blog-api"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
+// One published post in the given locale; a post written for another locale is a 404.
 export default defineEventHandler(async (event) => {
     const slug = getRouterParam(event, "slug")?.trim()
+    const locale = getBlogLocale(getQuery(event).locale)
 
     if (!slug) {
         throw createError({ statusCode: 400, statusMessage: "slug is required" })
     }
 
     try {
-        const [categoriesPayload, payload] = await Promise.all([
-            fetchMedusaJson<StoreBlogCategoriesResponse>(event, "/store/blog/categories?limit=100&offset=0", {
-                method: "GET"
-            }),
-            fetchMedusaJson<StoreBlogPostResponse>(event, `/store/blog/posts/${encodeURIComponent(slug)}`, {
+        const [categories, payload] = await Promise.all([
+            fetchBlogCategories(event, locale),
+            fetchMedusaJson<StoreBlogPostResponse>(event, `/store/blog/posts/${encodeURIComponent(slug)}?locale=${locale}`, {
                 method: "GET"
             })
         ])
 
-        const categories = (categoriesPayload.categories || [])
-            .map(normalizeBlogCategory)
-            .filter((category): category is NonNullable<typeof category> => Boolean(category))
         const post = payload.post ? normalizeBlogPost(payload.post, createBlogCategoryMap(categories)) : null
 
         if (!post) {
             throw createError({ statusCode: 404, statusMessage: "Blog post not found" })
         }
 
-        setHeader(event, "Cache-Control", "no-store")
+        setHeader(event, "Cache-Control", BLOG_CACHE_CONTROL)
 
         return {
             post

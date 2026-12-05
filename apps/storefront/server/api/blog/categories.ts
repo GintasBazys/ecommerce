@@ -1,39 +1,19 @@
-import { normalizeBlogCategory, type StoreBlogCategoriesResponse } from "#server/utils/blog"
-import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { BLOG_CACHE_CONTROL, fetchBlogCategories, getBlogLocale } from "#server/utils/blog-api"
+import { toUpstreamError } from "#server/utils/medusa-proxy"
 
-function parsePositiveInteger(value: unknown, fallbackValue: number) {
-    const parsedValue = Number(value)
-
-    if (!Number.isFinite(parsedValue) || parsedValue < 0) {
-        return fallbackValue
-    }
-
-    return Math.floor(parsedValue)
-}
-
+// Active blog categories for a locale, in admin order, with published post counts.
 export default defineEventHandler(async (event) => {
-    const query = getQuery(event)
-    const limit = parsePositiveInteger(query.limit, 100)
-    const offset = parsePositiveInteger(query.offset, 0)
-    const searchParams = new URLSearchParams({
-        limit: String(limit),
-        offset: String(offset)
-    })
+    const locale = getBlogLocale(getQuery(event).locale)
 
     try {
-        const payload = await fetchMedusaJson<StoreBlogCategoriesResponse>(event, `/store/blog/categories?${searchParams.toString()}`, {
-            method: "GET"
-        })
-
-        setHeader(event, "Cache-Control", "no-store")
+        const categories = await fetchBlogCategories(event, locale)
+        setHeader(event, "Cache-Control", BLOG_CACHE_CONTROL)
 
         return {
-            categories: (payload.categories || [])
-                .map(normalizeBlogCategory)
-                .filter((category): category is NonNullable<typeof category> => Boolean(category)),
-            count: payload.count ?? 0,
-            limit: payload.limit ?? limit,
-            offset: payload.offset ?? offset
+            categories,
+            count: categories.length,
+            limit: 100,
+            offset: 0
         }
     } catch (error: unknown) {
         setHeader(event, "Cache-Control", "no-store")

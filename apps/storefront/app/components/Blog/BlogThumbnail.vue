@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import NuxtImage from "~/components/Shared/NuxtImage.vue"
+
+// Post image, or a quiet branded panel with the category's initial when the post has none.
+const {
+    src,
+    alt,
+    label = null,
+    sizes = "160px",
+    width = 480,
+    height = 320,
+    priority = false
+} = defineProps<{
+    src: string | null
+    alt: string
+    label?: string | null
+    sizes?: string
+    width?: number
+    height?: number
+    priority?: boolean
+}>()
+
+const initial = computed<string>(() => (label || alt).trim().charAt(0).toUpperCase())
+</script>
+
+<template>
+    <NuxtImage
+        v-if="src"
+        :src="src"
+        :alt="alt"
+        :width="width"
+        :height="height"
+        :sizes="sizes"
+        densities="x1 x2"
+        :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
+        decoding="async"
+        class="h-full w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
+    />
+    <div
+        v-else
+        class="flex h-full w-full items-center justify-center bg-linear-to-br from-amber-50 via-white to-slate-100"
+        role="img"
+        :aria-label="alt"
+    >
+        <span class="font-serif text-4xl font-bold text-amber-800/40 select-none" aria-hidden="true">{{ initial }}</span>
+    </div>
+</template>

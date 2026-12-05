@@ -92,8 +92,17 @@ function canonicalizeStaticSegment(segment: string, locale: AppLocale): string {
     return key ? messagesByLocale[DEFAULT_LOCALE][key] : segment
 }
 
+// Blog category listings live at /blog/category/<slug>; every other segment after /blog is a post slug.
+function isBlogCategorySegment(segment: string, previousKey: RouteSlugKey | null, locale: AppLocale): boolean {
+    return previousKey === "blog" && getCanonicalSlugKey(segment, locale) === "category"
+}
+
 function isDynamicSegment(segment: string, previousKey: RouteSlugKey | null, locale: AppLocale): boolean {
     if (!previousKey) {
+        return false
+    }
+
+    if (isBlogCategorySegment(segment, previousKey, locale)) {
         return false
     }
 
@@ -117,7 +126,14 @@ function translateCanonicalSegments(segments: string[], locale: AppLocale): stri
         }
 
         const key = getDefaultSlugKey(segment)
-        if (key && (index === 0 || previousKey === "account" || previousKey === "category" || accountChildKeys.has(key))) {
+        if (
+            key &&
+            (index === 0 ||
+                previousKey === "account" ||
+                previousKey === "category" ||
+                accountChildKeys.has(key) ||
+                isBlogCategorySegment(segment, previousKey, DEFAULT_LOCALE))
+        ) {
             result.push(messagesByLocale[locale][key])
             continue
         }

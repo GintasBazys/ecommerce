@@ -53,10 +53,14 @@
         @apply text-base leading-8 text-slate-700;
     }
 
+    .blog-richtext > :first-child {
+        @apply mt-0;
+    }
+
     .blog-richtext h2,
     .blog-richtext h3,
     .blog-richtext h4 {
-        @apply mt-7 mb-3 font-semibold text-slate-950;
+        @apply mt-9 mb-3 scroll-mt-6 font-bold tracking-tight text-slate-950;
     }
 
     .blog-richtext h2 {
@@ -72,11 +76,27 @@
     }
 
     .blog-richtext a {
-        @apply text-amber-800 no-underline;
+        @apply font-medium text-amber-800 underline decoration-amber-300 decoration-2 underline-offset-2;
     }
 
     .blog-richtext a:hover {
-        @apply underline;
+        @apply text-amber-900 decoration-amber-600;
+    }
+
+    .blog-richtext p {
+        @apply my-4;
+    }
+
+    .blog-richtext li {
+        @apply my-1.5 pl-1;
+    }
+
+    .blog-richtext li::marker {
+        @apply text-amber-600;
+    }
+
+    .blog-richtext blockquote {
+        @apply my-6 border-l-4 border-amber-400 pl-5 text-lg text-slate-800 italic;
     }
 
     .blog-richtext p,

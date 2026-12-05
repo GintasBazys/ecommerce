@@ -1,8 +1,8 @@
-import type { StoreBlogPostsResponse } from "#server/utils/blog"
+import type { StoreBlogCategoriesResponse, StoreBlogPostsResponse } from "#server/utils/blog"
 import type { HttpTypes, ProductCategoryDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
-import { expandLocalizedPaths } from "#server/utils/locale"
+import { expandLocalizedPaths, localizePath, SUPPORTED_LOCALES, type AppLocale } from "#server/utils/locale"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { fetchAllStoreProducts } from "#server/utils/products"
 
@@ -26,8 +26,8 @@ function withLocalizedEntries(entries: SitemapEntry[]): SitemapEntry[] {
     return entries.flatMap((entry) => expandLocalizedPaths(entry.loc).map((loc) => ({ ...entry, loc })))
 }
 
-async function fetchBlogPosts(event: H3Event) {
-    const firstPage = await fetchMedusaJson<StoreBlogPostsResponse>(event, "/store/blog/posts?limit=100&offset=0", {
+async function fetchBlogPosts(event: H3Event, locale: AppLocale) {
+    const firstPage = await fetchMedusaJson<StoreBlogPostsResponse>(event, `/store/blog/posts?limit=100&offset=0&locale=${locale}`, {
         method: "GET"
     })
 
@@ -35,7 +35,7 @@ async function fetchBlogPosts(event: H3Event) {
     const count = Number(firstPage.count ?? posts.length)
 
     for (let offset = posts.length; offset < count; offset += 100) {
-        const page = await fetchMedusaJson<StoreBlogPostsResponse>(event, `/store/blog/posts?limit=100&offset=${offset}`, {
+        const page = await fetchMedusaJson<StoreBlogPostsResponse>(event, `/store/blog/posts?limit=100&offset=${offset}&locale=${locale}`, {
             method: "GET"
         })
 
@@ -49,13 +49,42 @@ async function fetchBlogPosts(event: H3Event) {
     return posts
 }
 
+// Blog posts and categories are written per locale, so each is listed only under its own locale's URL.
+async function fetchBlogEntries(event: H3Event): Promise<SitemapEntry[]> {
+    const perLocale = await Promise.all(
+        SUPPORTED_LOCALES.map(async (locale) => {
+            const [posts, categoriesPayload] = await Promise.all([
+                fetchBlogPosts(event, locale),
+                fetchMedusaJson<StoreBlogCategoriesResponse>(event, `/store/blog/categories?limit=100&offset=0&locale=${locale}`, {
+                    method: "GET"
+                })
+            ])
+
+            const postEntries = posts
+                .filter((post) => typeof post?.slug === "string" && post.slug.length > 0)
+                .map((post) => ({
+                    loc: localizePath(`/blog/${post.slug}`, locale),
+                    lastmod: toLastmod(post.updated_at ?? post.published_at ?? post.created_at)
+                }))
+
+            const categoryEntries = (categoriesPayload.categories || [])
+                .filter((category) => typeof category?.slug === "string" && category.slug.length > 0 && Number(category.post_count) > 0)
+                .map((category) => ({ loc: localizePath(`/blog/category/${category.slug}`, locale) }))
+
+            return [...postEntries, ...categoryEntries]
+        })
+    )
+
+    return perLocale.flat()
+}
+
 export default defineSitemapEventHandler(async (event) => {
     const searchParams = new URLSearchParams({
         fields: "handle,updated_at",
         order: "handle"
     })
 
-    const [{ products }, { product_categories }, blogPosts] = await Promise.all([
+    const [{ products }, { product_categories }, blogEntries] = await Promise.all([
         fetchAllStoreProducts<SitemapProduct>(event, searchParams),
         fetchMedusaJson<{ product_categories: SitemapCategory[] }>(
             event,
@@ -64,7 +93,7 @@ export default defineSitemapEventHandler(async (event) => {
                 method: "GET"
             }
         ),
-        fetchBlogPosts(event)
+        fetchBlogEntries(event)
     ])
 
     const productEntries: SitemapEntry[] = products
@@ -81,14 +110,10 @@ export default defineSitemapEventHandler(async (event) => {
             lastmod: toLastmod(category.updated_at)
         }))
 
-    const blogEntries: SitemapEntry[] = blogPosts
-        .filter((post): post is { slug: string; updated_at?: string | null; published_at?: string | null; created_at?: string | null } => typeof post?.slug === "string" && post.slug.length > 0)
-        .map((post) => ({
-            loc: `/blog/${post.slug}`,
-            lastmod: toLastmod(post.updated_at ?? post.published_at ?? post.created_at)
-        }))
-
-    const entries: SitemapEntry[] = withLocalizedEntries([{ loc: "/category/all-products" }, ...categoryEntries, ...productEntries, ...blogEntries])
+    const entries: SitemapEntry[] = [
+        ...withLocalizedEntries([{ loc: "/category/all-products" }, ...categoryEntries, ...productEntries]),
+        ...blogEntries
+    ]
 
     const dedupedEntries = new Map<string, SitemapEntry>()
 
