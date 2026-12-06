@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import type { InfoPageSection } from "~/types/info-page"
-import type { AppLocale } from "~/utils/locale"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_EMAIL, SUPPORT_LOCATION } from "~/utils/support"
-
-const { locale } = defineProps<{ locale: AppLocale }>()
-useIslandLocale(locale)
 
 const EFFECTIVE_DATE = "25 April 2026"
 

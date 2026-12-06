@@ -2,10 +2,9 @@ import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
 
-import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
-import { getCanonicalRouteParam, localizePath } from "~/utils/locale"
+import { ALL_PRODUCTS_SLUG, categoryPagePath } from "~/utils/consts"
+import { routeParamString } from "~/utils/routeParams"
 
-const ALL_PRODUCTS_SLUG = "all-products"
 const ALL_PRODUCTS_DESCRIPTION = "Shop every product in the store. Filter by category, collection, price and availability."
 
 // The category behind a category page, and the heading, banner and links derived from it. The page remounts
@@ -14,15 +13,12 @@ const ALL_PRODUCTS_DESCRIPTION = "Shop every product in the store. Filter by cat
 // backend a 503), as the blog does.
 export async function useCategoryPageData() {
     const route = useRoute()
-    const { currentLocale } = storeToRefs(useLocaleStore())
 
-    const canonicalCategorySlug = computed<string>(() =>
-        getCanonicalRouteParam(route.params.slug, { parentKey: "category", locale: currentLocale.value })
-    )
-    const isAllProductsPage = computed<boolean>(() => canonicalCategorySlug.value === ALL_PRODUCTS_SLUG)
+    const categorySlug = computed<string>(() => routeParamString(route.params.slug))
+    const isAllProductsPage = computed<boolean>(() => categorySlug.value === ALL_PRODUCTS_SLUG)
 
-    const request = useAsyncData<ProductCategoryDTO | null>(`category:${canonicalCategorySlug.value}`, () =>
-        isAllProductsPage.value ? Promise.resolve(null) : $fetch<ProductCategoryDTO | null>(`/api/categories/${canonicalCategorySlug.value}`)
+    const request = useAsyncData<ProductCategoryDTO | null>(`category:${categorySlug.value}`, () =>
+        isAllProductsPage.value ? Promise.resolve(null) : $fetch<ProductCategoryDTO | null>(`/api/categories/${categorySlug.value}`)
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
     const categoryImage = computed<string | null>(() => {
@@ -35,18 +31,16 @@ export async function useCategoryPageData() {
     })
     // Background of the title banner: the category's own image, or a neutral store image.
     const bannerImage = computed<string>(() => categoryImage.value || "/images/hero-premium.jpg")
-    const categoryPath = computed<string>(() =>
-        localizePath(isAllProductsPage.value ? ALL_PRODUCTS_URL_HANDLE : `${CATEGORY_HANDLE}/${canonicalCategorySlug.value}`, currentLocale.value)
-    )
+    const categoryPath = computed<string>(() => categoryPagePath(categorySlug.value))
     const pageHeading = computed<string>(() => (isAllProductsPage.value ? "All Products" : category.value?.name || "Category"))
     const basePageDescription = computed<string>(() => (isAllProductsPage.value ? ALL_PRODUCTS_DESCRIPTION : category.value?.description || ""))
     // Direct subcategories, shown as quick links under the page heading.
     const childCategoryLinks = computed<CategoryLink[]>(() =>
         (category.value?.category_children ?? [])
             .filter((child) => child.handle && child.name)
-            .map((child) => ({ id: child.id, label: child.name, to: localizePath(`${CATEGORY_HANDLE}/${child.handle}`, currentLocale.value) }))
+            .map((child) => ({ id: child.id, label: child.name, to: categoryPagePath(child.handle) }))
     )
-    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: localizePath("/", currentLocale.value) }, { label: pageHeading.value }])
+    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: "/" }, { label: pageHeading.value }])
 
     await request
 

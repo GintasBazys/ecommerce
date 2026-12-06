@@ -1,5 +1,4 @@
 
-import { getRequestMedusaLocale } from "#server/utils/locale"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { parsePositiveInteger } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
@@ -20,7 +19,6 @@ export default defineEventHandler(async (event) => {
 
     const searchParams = new URLSearchParams({
         region_id: regionId,
-        locale: getRequestMedusaLocale(event, query.locale),
         limit: String(limit),
         offset: String(offset),
         sort: parseOnSaleSort(query.sort)

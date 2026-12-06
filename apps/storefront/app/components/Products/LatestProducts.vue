@@ -5,7 +5,6 @@ import { ALL_PRODUCTS_URL_HANDLE, LIMIT } from "~/utils/consts"
 const productStore = useProductStore()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { products } = storeToRefs(productStore)
-const { localizedPath } = useLocalizedPath()
 
 await callOnce(async () => {
     if (regionStatus.value !== "ready") {
@@ -20,5 +19,5 @@ await callOnce(async () => {
 </script>
 
 <template>
-    <ProductCarousel title="New arrivals" :products="products ?? []" :link-to="localizedPath(ALL_PRODUCTS_URL_HANDLE)" link-label="View all" />
+    <ProductCarousel title="New arrivals" :products="products ?? []" :link-to="ALL_PRODUCTS_URL_HANDLE" link-label="View all" />
 </template>

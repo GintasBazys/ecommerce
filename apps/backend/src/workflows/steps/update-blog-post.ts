@@ -15,7 +15,6 @@ export type UpdateBlogPostStepInput = {
   published_at?: Date | null;
   author_name?: string | null;
   category_id?: string | null;
-  locale?: string | null;
   images?: {
     file_id: string;
     url: string;
@@ -54,7 +53,6 @@ export const updateBlogPostStep = createStep(
       published_at: original.published_at,
       author_name: original.author_name,
       category_id: original.category_id,
-      locale: original.locale,
     });
   }
 );

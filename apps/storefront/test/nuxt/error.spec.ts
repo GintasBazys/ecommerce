@@ -4,12 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { NuxtError } from 'nuxt/app'
 
 import ErrorPage from '~/error.vue'
-import { useLocaleStore } from '~/stores/locale'
 import { cleanupMountedWrappers, trackWrapper } from '~~/test/utils/dom'
 
 describe('fatal error page', () => {
     afterEach(() => {
-        useLocaleStore().setLocale('en')
         cleanupMountedWrappers()
     })
 
@@ -29,18 +27,6 @@ describe('fatal error page', () => {
         expect(wrapper.text()).not.toContain('Upstream token exchange failed')
         expect(wrapper.text()).not.toContain('Sensitive upstream detail')
         expect(wrapper.get('main a[href="/special-offers"]').text()).toContain('Browse offers')
-    })
-
-    it('renders approved Lithuanian 5xx copy for the Lithuanian locale', async () => {
-        useLocaleStore().setLocale('lt')
-        const error = { statusCode: 500, statusMessage: 'Internal service detail' } as unknown as NuxtError
-        const wrapper = trackWrapper(await mountSuspended(ErrorPage, {
-            props: { error },
-            route: '/lt',
-        }))
-
-        expect(wrapper.text()).toContain('Parduotuvė laikinai nepasiekiama. Netrukus bandykite dar kartą.')
-        expect(wrapper.text()).not.toContain('Internal service detail')
     })
 
     it('shows the shared not-found screen with the requested path for 404 errors', async () => {

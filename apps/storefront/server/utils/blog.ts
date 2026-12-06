@@ -1,6 +1,5 @@
 import type { H3Event } from "h3"
 import type { BlogCategory, BlogPost, BlogPostSummary, BlogTocItem } from "~~/shared/blog"
-import type { AppLocale } from "~~/shared/route-slugs"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { toPlainText } from "~~/shared/plainText"
@@ -19,7 +18,6 @@ type StoreBlogPost = {
     word_count?: number | null
     created_at?: string | null
     updated_at?: string | null
-    locale?: string | null
 }
 
 type StoreBlogCategory = {
@@ -28,7 +26,6 @@ type StoreBlogCategory = {
     slug?: string | null
     description?: string | null
     post_count?: number | null
-    locale?: string | null
 }
 
 export type StoreBlogPostsResponse = {
@@ -149,16 +146,15 @@ export function normalizeBlogCategory(rawCategory: StoreBlogCategory): BlogCateg
         name,
         slug,
         description: cleanText(rawCategory.description),
-        postCount: toCount(rawCategory.post_count),
-        sharedAcrossLocales: rawCategory.locale === null
+        postCount: toCount(rawCategory.post_count)
     }
 }
 
-// Active categories of a locale in admin order; one page of 100 covers every category the blog has.
-export async function fetchBlogCategories(event: H3Event, locale: AppLocale): Promise<BlogCategory[]> {
+// Active categories in admin order; one page of 100 covers every category the blog has.
+export async function fetchBlogCategories(event: H3Event): Promise<BlogCategory[]> {
     const payload = await fetchMedusaJson<StoreBlogCategoriesResponse>(
         event,
-        `/store/blog/categories?limit=100&offset=0&locale=${locale}`,
+        "/store/blog/categories?limit=100&offset=0",
         { method: "GET" }
     )
 
@@ -170,7 +166,6 @@ export function createBlogCategoryMap(categories: BlogCategory[]) {
 }
 
 type BlogPostListQuery = {
-    locale: AppLocale
     limit: number
     offset?: number
     categoryId?: string
@@ -180,10 +175,10 @@ type BlogPostListQuery = {
 // One page of published posts from the backend, as summaries with their categories attached.
 export async function fetchBlogPostSummaries(
     event: H3Event,
-    { locale, limit, offset = 0, categoryId, excludeId }: BlogPostListQuery,
+    { limit, offset = 0, categoryId, excludeId }: BlogPostListQuery,
     categoryMap: Map<string, BlogCategory>
 ): Promise<{ posts: BlogPostSummary[]; count: number }> {
-    const searchParams = new URLSearchParams({ limit: String(limit), offset: String(offset), locale })
+    const searchParams = new URLSearchParams({ limit: String(limit), offset: String(offset) })
 
     if (categoryId) {
         searchParams.set("category_id", categoryId)
@@ -205,15 +200,14 @@ export async function fetchBlogPostSummaries(
 export async function fetchRelatedBlogPosts(
     event: H3Event,
     post: BlogPost,
-    locale: AppLocale,
     categoryMap: Map<string, BlogCategory>,
     count: number
 ): Promise<BlogPostSummary[]> {
     const [sameCategory, latest] = await Promise.all([
         post.category
-            ? fetchBlogPostSummaries(event, { locale, limit: count, categoryId: post.category.id, excludeId: post.id }, categoryMap)
+            ? fetchBlogPostSummaries(event, { limit: count, categoryId: post.category.id, excludeId: post.id }, categoryMap)
             : { posts: [] },
-        fetchBlogPostSummaries(event, { locale, limit: count * 2, excludeId: post.id }, categoryMap)
+        fetchBlogPostSummaries(event, { limit: count * 2, excludeId: post.id }, categoryMap)
     ])
     const seen = new Set(sameCategory.posts.map((item) => item.id))
 
@@ -246,8 +240,7 @@ export function normalizeBlogPostSummary(
         readingMinutes: Math.max(1, toCount(rawPost.reading_minutes)),
         wordCount: toCount(rawPost.word_count),
         createdAt: normalizeDate(rawPost.created_at),
-        updatedAt: normalizeDate(rawPost.updated_at),
-        sharedAcrossLocales: rawPost.locale === null
+        updatedAt: normalizeDate(rawPost.updated_at)
     }
 }
 

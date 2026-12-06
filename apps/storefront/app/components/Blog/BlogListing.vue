@@ -10,7 +10,6 @@ import AppPagination from "~/components/Shared/AppPagination.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
-import { createLocalizedAlternateLinks, type HeadLink } from "~/utils/locale"
 import { parsePageQuery } from "~/utils/pagination"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
@@ -25,7 +24,6 @@ const SIDE_POSTS = 3
 
 const route = useRoute()
 const { siteName, absoluteUrl } = useSiteIdentity()
-const { currentLocale, localizedPath } = useLocalizedPath()
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const listStart = useTemplateRef<HTMLElement>("listStart")
@@ -35,13 +33,11 @@ const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 // Categories (for the tabs and heading) and the page of posts load in parallel.
 const [{ data: categoriesData }, { data: postsData, error }] = await Promise.all([
     useFetch<BlogCategoriesResponse>("/api/blog/categories", {
-        key: computed(() => `blog-categories-${currentLocale.value}`),
-        query: computed(() => ({ locale: currentLocale.value }))
+        key: "blog-categories"
     }),
     useFetch<BlogPostsResponse>("/api/blog/posts", {
-        key: computed(() => `blog-posts-${currentLocale.value}-${categorySlug ?? "all"}-${currentPage.value}`),
+        key: computed(() => `blog-posts-${categorySlug ?? "all"}-${currentPage.value}`),
         query: computed(() => ({
-            locale: currentLocale.value,
             limit: PAGE_SIZE,
             offset: offset.value,
             category: categorySlug || undefined
@@ -76,9 +72,8 @@ const leadPost = computed<BlogPostSummary | null>(() => (showFeatured.value ? (p
 const sidePosts = computed<BlogPostSummary[]>(() => (showFeatured.value ? posts.value.slice(1, 1 + SIDE_POSTS) : []))
 const listPosts = computed<BlogPostSummary[]>(() => (showFeatured.value ? posts.value.slice(1 + SIDE_POSTS) : posts.value))
 
-const blogPath = computed<string>(() => localizedPath(BLOG_PATH))
 const listingPath = computed<string>(() =>
-    categorySlug ? localizedPath(blogCategoryPath(categorySlug)) : blogPath.value
+    categorySlug ? blogCategoryPath(categorySlug) : BLOG_PATH
 )
 
 function pageHref(page: number): string {
@@ -107,9 +102,9 @@ const ogImage = computed<string | undefined>(() => {
 })
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: localizedPath("/") },
+    { label: "Home", to: "/" },
     ...(activeCategory.value
-        ? [{ label: "Blog", to: blogPath.value }, { label: activeCategory.value.name }]
+        ? [{ label: "Blog", to: BLOG_PATH }, { label: activeCategory.value.name }]
         : [{ label: "Blog" }])
 ])
 
@@ -126,17 +121,9 @@ useSeoMeta({
     robots: computed(() => (totalCount.value === 0 ? "noindex,follow" : "index,follow"))
 })
 
-useHead(() => {
-    const links: HeadLink[] = [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
-
-    // The blog index and categories shared by every locale have a counterpart in each language;
-    // other categories are written for one locale only.
-    if (currentPage.value === 1 && (!categorySlug || activeCategory.value?.sharedAcrossLocales)) {
-        links.push(...createLocalizedAlternateLinks(categorySlug ? localizedPath(blogCategoryPath(categorySlug)) : blogPath.value, absoluteUrl))
-    }
-
-    return { link: links }
-})
+useHead(() => ({
+    link: [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
+}))
 
 const listingSchema = computed<SchemaNode>(() => {
     const url = absoluteUrl(canonicalPath.value)
@@ -147,7 +134,7 @@ const listingSchema = computed<SchemaNode>(() => {
               itemListElement: posts.value.map((post, index) => ({
                   "@type": "ListItem",
                   position: offset.value + index + 1,
-                  url: absoluteUrl(localizedPath(blogPostPath(post.slug))),
+                  url: absoluteUrl(blogPostPath(post.slug)),
                   name: post.title
               }))
           }
@@ -160,17 +147,17 @@ const listingSchema = computed<SchemaNode>(() => {
               name: activeCategory.value.name,
               description: metaDescription.value,
               url,
-              inLanguage: currentLocale.value,
-              isPartOf: { "@id": `${absoluteUrl(blogPath.value)}#blog` },
+              inLanguage: "en",
+              isPartOf: { "@id": `${absoluteUrl(BLOG_PATH)}#blog` },
               mainEntity: itemList
           }
         : {
               "@type": "Blog",
-              "@id": `${absoluteUrl(blogPath.value)}#blog`,
+              "@id": `${absoluteUrl(BLOG_PATH)}#blog`,
               name: `${siteName.value} Blog`,
               description: metaDescription.value,
               url,
-              inLanguage: currentLocale.value,
+              inLanguage: "en",
               mainEntity: itemList
           }
 })
@@ -178,8 +165,8 @@ const listingSchema = computed<SchemaNode>(() => {
 const breadcrumbSchema = computed<SchemaNode>(() =>
     createBreadcrumbSchema(
         [
-            { name: "Home", path: localizedPath("/") },
-            { name: "Blog", path: blogPath.value },
+            { name: "Home", path: "/" },
+            { name: "Blog", path: BLOG_PATH },
             ...(activeCategory.value ? [{ name: activeCategory.value.name, path: listingPath.value }] : [])
         ],
         absoluteUrl
@@ -207,7 +194,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
 
             <div v-else-if="!posts.length" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600">
                 No articles here yet.
-                <NuxtLink v-if="categorySlug" :to="blogPath" class="font-semibold text-amber-900 hover:underline">See all articles</NuxtLink>
+                <NuxtLink v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-amber-900 hover:underline">See all articles</NuxtLink>
             </div>
 
             <template v-else>

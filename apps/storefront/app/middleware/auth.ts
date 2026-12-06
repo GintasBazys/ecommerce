@@ -1,12 +1,8 @@
-import { getCanonicalRouteName, localizePath } from "~/utils/locale"
-
-export default defineNuxtRouteMiddleware(async (to) => {
+// Applied by the account pages through definePageMeta; sends signed-out visitors to the sign-in page.
+export default defineNuxtRouteMiddleware(async () => {
     const customerStore = useCustomerStore()
-    const localeStore = useLocaleStore()
-    const routeName = getCanonicalRouteName(to.name)
-    const isAccountRoute = routeName.startsWith("account")
 
-    if (!isAccountRoute || customerStore.isAuthenticated) {
+    if (customerStore.isAuthenticated) {
         return undefined
     }
 
@@ -22,7 +18,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
 
     if (!customerStore.isAuthenticated) {
-        return navigateTo(localizePath("/signin", localeStore.currentLocale))
+        return navigateTo("/signin")
     }
 
     return undefined

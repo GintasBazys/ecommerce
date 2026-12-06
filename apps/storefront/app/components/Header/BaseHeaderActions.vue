@@ -10,13 +10,11 @@ defineProps<{
 const emit = defineEmits<{
     menu: []
 }>()
-
-const { localizedPath } = useLocalizedPath()
 </script>
 
 <template>
     <div class="flex items-center gap-2">
-        <NuxtLink :to="localizedPath(isAuthenticated ? '/account/wishlist' : '/signin')" class="relative inline-flex">
+        <NuxtLink :to="isAuthenticated ? '/account/wishlist' : '/signin'" class="relative inline-flex">
             <span class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden">
                 <span class="sr-only">Open wishlist</span>
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -36,7 +34,7 @@ const { localizedPath } = useLocalizedPath()
             </span>
         </NuxtLink>
 
-        <NuxtLink :to="localizedPath('/cart')" class="relative inline-flex">
+        <NuxtLink to="/cart" class="relative inline-flex">
             <span class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden">
                 <span class="sr-only">Open cart</span>
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -55,7 +53,7 @@ const { localizedPath } = useLocalizedPath()
 
         <NuxtLink
             class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-slate-700 transition hover:border-amber-200 hover:text-amber-900 xl:inline-flex"
-            :to="localizedPath(isAuthenticated ? '/account' : '/signin')"
+            :to="isAuthenticated ? '/account' : '/signin'"
         >
             {{ isAuthenticated ? "Profile" : "Sign in" }}
         </NuxtLink>

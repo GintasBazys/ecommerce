@@ -5,7 +5,7 @@ import { sdk } from "../../lib/sdk";
 import { BannerFormFields } from "./banner-form-fields";
 import { BannerPreview } from "./banner-image";
 import { type BannerFormState, buildBannerPayload, emptyBannerForm, getFormStateFromBanner, isBannerFormComplete } from "./banner-form";
-import { HomeBanner, LOCALES, PLACEMENTS, Placement } from "./types";
+import { HomeBanner, PLACEMENTS, Placement } from "./types";
 
 const formatDateTime = (value?: string | null) => (value ? new Date(value).toLocaleString() : "Not scheduled");
 
@@ -108,7 +108,7 @@ export const BannersTab = () => {
                   </Text>
                 </div>
                 <Text size="small" className="text-ui-fg-subtle">
-                  {banner.locale ? LOCALES.find((locale) => locale.value === banner.locale)?.label : "All languages"} · Link: {banner.link_url} · Sort:{" "}
+                  Link: {banner.link_url} · Sort:{" "}
                   {banner.sort_order}
                 </Text>
                 <Text size="small" className="text-ui-fg-subtle">

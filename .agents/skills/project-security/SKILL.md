@@ -19,7 +19,7 @@ description: Covers secrets and env files, untrusted input, runtime configuratio
 
 ## Storefront boundaries (`apps/storefront/`)
 
-- `server/utils/medusa-proxy.ts` adds the publishable key and Medusa locale and forwards the incoming cookie by default. `forwardSetCookies` preserves upstream session cookies. Review the destination and request scope before changing forwarding behavior; never log cookie or authorization values.
+- `server/utils/medusa-proxy.ts` adds the publishable key and forwards the incoming cookie by default. `forwardSetCookies` preserves upstream session cookies. Review the destination and request scope before changing forwarding behavior; never log cookie or authorization values.
 - `server/utils/cart.ts` provides `assertCartOwnership`, comparing the requested cart ID with the session's `cart_id` or legacy `cartId` cookie. When changing cart endpoints, inspect existing ownership checks and test unauthorized access before any upstream mutation.
 - `server/utils/region.ts` provides `getRequiredRegionId` and `getOptionalRegionId`: malformed IDs and repeated query values must not silently become upstream requests. Use the appropriate helper and test rejected inputs.
 - `server/utils/turnstile.ts` verifies tokens against Cloudflare with a server-side secret and checks allowed actions. For protected forms, inspect the existing caller and maintain server-side verification rather than relying on client-side widget completion.

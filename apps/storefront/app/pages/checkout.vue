@@ -13,6 +13,7 @@ import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresse
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { DEFAULT_CURENCY } from "~/utils/consts"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 definePageMeta({ layout: "checkout" })
 useHead({
@@ -27,14 +28,11 @@ const regionStore = useRegionStore()
 const { cart } = storeToRefs(cartStore)
 const { customer, isAuthenticated } = storeToRefs(customerStore)
 const { regionCountries, status: regionStatus } = storeToRefs(regionStore)
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
-const regionErrorMessage = computed<string>(() => regionMessages.value.description)
+const regionMessages = ERROR_MESSAGES.region
 
 const auth = useCustomerAuth()
 const router = useRouter()
 const posthog = usePostHog()
-const { localizedPath } = useLocalizedPath()
 
 const currentStep = shallowRef<CheckoutStep>("account")
 const checkoutAccountStep = shallowRef<CheckoutAccountStepInstance | null>(null)
@@ -187,7 +185,7 @@ onMounted(async () => {
         }
 
         if (!checkoutCart.value?.items?.length) {
-            await router.push(localizedPath("/cart"))
+            await router.push("/cart")
             return
         }
 
@@ -286,7 +284,7 @@ watch(currentStep, async (step) => {
             >
                 <h1 id="checkout-region-error-title" class="text-2xl font-bold tracking-tight text-slate-950">{{ regionMessages.checkoutTitle }}</h1>
                 <p class="mt-3 text-sm leading-7 text-rose-800">
-                    {{ regionMessages.checkoutDescription }}
+                    {{ regionMessages.description }}
                 </p>
                 <a
                     href="#region-availability-retry"
@@ -393,7 +391,7 @@ watch(currentStep, async (step) => {
                                 :is-submitting="isSubmitting"
                                 :is-region-ready="isRegionReady"
                                 :is-region-loading="isRegionLoading"
-                                :region-error-message="regionErrorMessage"
+                                :region-error-message="regionMessages.description"
                                 @update:use-separate-shipping="addresses.useSeparateShipping.value = $event"
                                 @update:selected-billing-saved-address-id="addresses.updateSelectedBillingSavedAddress"
                                 @update:selected-shipping-saved-address-id="addresses.updateSelectedShippingSavedAddress"

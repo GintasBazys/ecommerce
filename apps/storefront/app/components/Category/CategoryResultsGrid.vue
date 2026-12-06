@@ -16,9 +16,6 @@ const emit = defineEmits<{
     clearAll: []
     retry: []
 }>()
-
-const { localizedPath } = useLocalizedPath()
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 </script>
 
 <template>
@@ -39,6 +36,6 @@ const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HA
     <div v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center sm:p-10">
         <h2 class="text-xl font-bold text-slate-950">No products here yet</h2>
         <p class="mx-auto mt-2 max-w-md text-base text-slate-600">New products are added regularly. In the meantime, browse the full range.</p>
-        <NuxtLink :to="allProductsPath" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
+        <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
     </div>
 </template>

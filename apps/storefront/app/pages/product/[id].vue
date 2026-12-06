@@ -22,9 +22,9 @@ import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
-import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
-import { getCanonicalRouteParam } from "~/utils/locale"
+import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
+import { routeParamString } from "~/utils/routeParams"
 import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
@@ -33,9 +33,8 @@ const router = useRouter()
 const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
-const { localizedPath } = useLocalizedPath()
 
-const handle = computed<string>(() => getCanonicalRouteParam(route.params.id))
+const handle = computed<string>(() => routeParamString(route.params.id))
 const routePath = computed<string>(() => route.path)
 
 const {
@@ -102,16 +101,16 @@ function selectOption(optionId: string, value: string): void {
 
 const categoryLink = computed<{ name: string; to: string } | null>(() =>
     primaryCategory.value?.name && primaryCategory.value.handle
-        ? { name: primaryCategory.value.name, to: localizedPath(`${CATEGORY_HANDLE}/${primaryCategory.value.handle}`) }
+        ? { name: primaryCategory.value.name, to: categoryPagePath(primaryCategory.value.handle) }
         : null
 )
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: localizedPath("/") },
+    { label: "Home", to: "/" },
     ...(categoryLink.value ? [{ label: categoryLink.value.name, to: categoryLink.value.to }] : []),
     { label: productTitle.value }
 ])
 const productSummary = computed<string>(() => toPlainText(product.value?.description))
-const relatedLink = computed<string>(() => categoryLink.value?.to ?? localizedPath(ALL_PRODUCTS_URL_HANDLE))
+const relatedLink = computed<string>(() => categoryLink.value?.to ?? ALL_PRODUCTS_URL_HANDLE)
 const { activeImageIndex, productImages, selectImage, resetGallery } = useProductGallery(product)
 
 watch(() => product.value?.id, resetGallery)
@@ -177,7 +176,6 @@ onUnmounted(() => {
     primaryInfoObserver?.disconnect()
     primaryInfoObserver = null
 })
-
 </script>
 
 <template>

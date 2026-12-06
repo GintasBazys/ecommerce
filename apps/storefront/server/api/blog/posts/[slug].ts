@@ -1,15 +1,13 @@
 import type { BlogPostResponse } from "~~/shared/blog"
 
 import { createBlogCategoryMap, fetchBlogCategories, fetchRelatedBlogPosts, normalizeBlogPost, type StoreBlogPostResponse } from "#server/utils/blog"
-import { getQueryLocale } from "#server/utils/locale"
 import { fetchMedusaJson, PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 
 const RELATED_COUNT = 3
 
-// One published post in the given locale, with its "keep reading" posts; a post written for another locale is a 404.
+// One published post with its "keep reading" posts.
 export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
     const slug = getRouterParam(event, "slug")?.trim()
-    const locale = getQueryLocale(event)
 
     if (!slug) {
         throw createError({ statusCode: 400, statusMessage: "slug is required" })
@@ -17,8 +15,8 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
 
     try {
         const [categories, payload] = await Promise.all([
-            fetchBlogCategories(event, locale),
-            fetchMedusaJson<StoreBlogPostResponse>(event, `/store/blog/posts/${encodeURIComponent(slug)}?locale=${locale}`, {
+            fetchBlogCategories(event),
+            fetchMedusaJson<StoreBlogPostResponse>(event, `/store/blog/posts/${encodeURIComponent(slug)}`, {
                 method: "GET"
             })
         ])
@@ -30,7 +28,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
             throw createError({ statusCode: 404, statusMessage: "Blog post not found" })
         }
 
-        const related = await fetchRelatedBlogPosts(event, post, locale, categoryMap, RELATED_COUNT)
+        const related = await fetchRelatedBlogPosts(event, post, categoryMap, RELATED_COUNT)
 
         setHeader(event, "Cache-Control", PUBLIC_CONTENT_CACHE_CONTROL)
 

@@ -29,10 +29,9 @@ const {
 }>()
 
 const slots = useSlots()
-const { localizedPath } = useLocalizedPath()
 const hasAside = computed<boolean>(() => sections.length > 0 || showHelp || Boolean(slots.aside))
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: localizedPath("/") },
+    { label: "Home", to: "/" },
     ...(breadcrumbs ?? [{ label: page.breadcrumbLabel }])
 ])
 const introText = computed<string>(() => intro ?? page.intro)

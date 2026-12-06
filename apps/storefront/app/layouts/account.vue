@@ -9,96 +9,95 @@ const router = useRouter()
 const customerStore = useCustomerStore()
 const wishlistStore = useWishlistStore()
 const { customerEmail, customerFullName } = storeToRefs(customerStore)
-const { canonicalizePath, localizedPath } = useLocalizedPath()
 
-const accountNavBase = [
-    { label: "Dashboard", to: "/account", icon: "dashboard" },
-    { label: "Wishlist", to: "/account/wishlist", icon: "wishlist" },
-    { label: "Profile", to: "/account/profile", icon: "profile" },
-    { label: "Addresses", to: "/account/address", icon: "addresses" },
-    { label: "Orders", to: "/account/orders", icon: "orders" }
-] as const
-const accountNav = computed(() => accountNavBase.map((item) => ({ ...item, to: localizedPath(item.to), canonicalTo: item.to })))
-const canonicalRoutePath = computed<string>(() => canonicalizePath(route.path))
+type AccountIcon = "dashboard" | "wishlist" | "profile" | "addresses" | "orders"
 
-const pageContent = computed<AccountPageContent>(() => {
-    if (canonicalRoutePath.value === "/account") {
-        return {
-            eyebrow: "Account dashboard",
-            title: "A cleaner space for everything tied to your customer account.",
-            description:
-                "Move between profile, addresses, and orders from one shared account shell instead of jumping through disconnected pages."
-        }
+type AccountSection = {
+    label: string
+    to: string
+    icon: AccountIcon
+    content: AccountPageContent
+}
+
+const dashboardSection: AccountSection = {
+    label: "Dashboard",
+    to: "/account",
+    icon: "dashboard",
+    content: {
+        eyebrow: "Account dashboard",
+        title: "A cleaner space for everything tied to your customer account.",
+        description:
+            "Move between profile, addresses, and orders from one shared account shell instead of jumping through disconnected pages."
     }
+}
 
-    if (canonicalRoutePath.value.startsWith("/account/profile")) {
-        return {
-            eyebrow: "Profile settings",
-            title: "Keep your details current for smoother future orders.",
-            description: "Update the information attached to your account while staying inside the same focused account workspace."
-        }
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/wishlist")) {
-        return {
+// One entry per account page: its navigation link, breadcrumb label and page header copy.
+const accountNav: AccountSection[] = [
+    dashboardSection,
+    {
+        label: "Wishlist",
+        to: "/account/wishlist",
+        icon: "wishlist",
+        content: {
             eyebrow: "Saved products",
             title: "Your wishlist keeps future purchases close at hand.",
             description: "Review saved products, add available items to your cart, or remove anything you no longer need."
         }
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/address")) {
-        return {
+    },
+    {
+        label: "Profile",
+        to: "/account/profile",
+        icon: "profile",
+        content: {
+            eyebrow: "Profile settings",
+            title: "Keep your details current for smoother future orders.",
+            description: "Update the information attached to your account while staying inside the same focused account workspace."
+        }
+    },
+    {
+        label: "Addresses",
+        to: "/account/address",
+        icon: "addresses",
+        content: {
             eyebrow: "Saved addresses",
             title: "Manage delivery and billing locations in one place.",
             description: "Add, edit, and review saved addresses without leaving the shared account experience."
         }
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/orders/")) {
-        return {
-            eyebrow: "Order details",
-            title: "Review a single order with all of its invoice and delivery context.",
-            description: "Open one purchase at a time while keeping the broader account navigation close at hand."
+    },
+    {
+        label: "Orders",
+        to: "/account/orders",
+        icon: "orders",
+        content: {
+            eyebrow: "Order history",
+            title: "Track every purchase from the same account workspace.",
+            description: "Browse past orders, inspect statuses, and reopen details without switching into a separate layout."
         }
     }
+]
 
-    return {
-        eyebrow: "Order history",
-        title: "Track every purchase from the same account workspace.",
-        description: "Browse past orders, inspect statuses, and reopen details without switching into a separate layout."
-    }
-})
+// A single order sits under Orders but has its own header and an extra breadcrumb.
+const ORDER_DETAILS_CONTENT: AccountPageContent = {
+    eyebrow: "Order details",
+    title: "Review a single order with all of its invoice and delivery context.",
+    description: "Open one purchase at a time while keeping the broader account navigation close at hand."
+}
+
+const activeSection = computed<AccountSection>(() => accountNav.find((item) => isActivePath(item.to)) ?? dashboardSection)
+const isOrderDetails = computed<boolean>(() => route.path.startsWith("/account/orders/"))
+const pageContent = computed<AccountPageContent>(() => (isOrderDetails.value ? ORDER_DETAILS_CONTENT : activeSection.value.content))
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
-    const items: BreadcrumbItem[] = [{ label: "Account", to: localizedPath("/account") }]
+    const items: BreadcrumbItem[] = [{ label: "Account", to: "/account" }]
 
-    if (canonicalRoutePath.value === "/account") {
-        return items
+    if (activeSection.value !== dashboardSection) {
+        items.push({ label: activeSection.value.label, to: activeSection.value.to })
     }
 
-    if (canonicalRoutePath.value.startsWith("/account/profile")) {
-        items.push({ label: "Profile", to: localizedPath("/account/profile") })
-        return items
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/wishlist")) {
-        items.push({ label: "Wishlist", to: localizedPath("/account/wishlist") })
-        return items
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/address")) {
-        items.push({ label: "Addresses", to: localizedPath("/account/address") })
-        return items
-    }
-
-    if (canonicalRoutePath.value.startsWith("/account/orders/")) {
-        items.push({ label: "Orders", to: localizedPath("/account/orders") })
+    if (isOrderDetails.value) {
         items.push({ label: "Order details", to: route.path })
-        return items
     }
 
-    items.push({ label: "Orders", to: localizedPath("/account/orders") })
     return items
 })
 
@@ -116,16 +115,14 @@ const accountStatus = computed<AccountHighlight[]>(() => [
 const customerLabel = computed<string>(() => customerFullName.value)
 
 function isActivePath(path: string): boolean {
-    const canonicalPath = canonicalizePath(path)
-
-    if (canonicalPath === "/account") {
-        return canonicalRoutePath.value === canonicalPath
+    if (path === "/account") {
+        return route.path === path
     }
 
-    return canonicalRoutePath.value === canonicalPath || canonicalRoutePath.value.startsWith(`${canonicalPath}/`)
+    return route.path === path || route.path.startsWith(`${path}/`)
 }
 
-function iconPaths(icon: (typeof accountNavBase)[number]["icon"]): string[] {
+function iconPaths(icon: AccountIcon): string[] {
     if (icon === "dashboard") {
         return ["M4 4h7v7H4z", "M13 4h7v5h-7z", "M13 11h7v9h-7z", "M4 13h7v7H4z"]
     }
@@ -152,7 +149,7 @@ async function handleLogout(): Promise<void> {
         if (response.success) {
             customerStore.clearCustomer()
             wishlistStore.clearWishlist()
-            await router.push(localizedPath("/"))
+            await router.push("/")
         }
     } catch (error) {
         console.error("Logout failed", error)
@@ -229,11 +226,11 @@ async function handleLogout(): Promise<void> {
                     <nav class="mt-4 grid gap-2" aria-label="Account navigation">
                         <NuxtLink
                             v-for="item in accountNav"
-                            :key="item.canonicalTo"
+                            :key="item.to"
                             :to="item.to"
                             class="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-semibold transition motion-reduce:transition-none"
                             :class="
-                                isActivePath(item.canonicalTo)
+                                isActivePath(item.to)
                                     ? 'bg-amber-50 text-slate-950 ring-1 ring-amber-100'
                                     : 'text-slate-700 hover:bg-slate-50 hover:text-slate-950'
                             "
@@ -241,7 +238,7 @@ async function handleLogout(): Promise<void> {
                             <span
                                 class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
                                 :class="
-                                    isActivePath(item.canonicalTo)
+                                    isActivePath(item.to)
                                         ? 'border-amber-200 bg-white text-amber-900'
                                         : 'border-slate-200 bg-white text-slate-500'
                                 "

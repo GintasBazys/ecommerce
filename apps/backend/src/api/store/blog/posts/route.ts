@@ -1,8 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
-import { blogLocaleFilter, toStoreBlogPostSummary } from "../../../../lib/blog";
-import { normalizeContentLocale } from "../../../../lib/locale";
+import { toStoreBlogPostSummary } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
@@ -12,22 +11,19 @@ export const GetStoreBlogPostsSchema = createFindParams().merge(
     category_id: z.string().optional(),
     // Leaves one post out, for "keep reading" lists on an article page.
     exclude_id: z.string().optional(),
-    locale: z.string().optional(),
   })
 );
 
 type GetStoreBlogPostsQuery = z.infer<typeof GetStoreBlogPostsSchema>;
 
-// Published posts for one locale (plus posts shared by every locale), newest first, without the article body.
+// Published posts, newest first, without the article body.
 export async function GET(req: MedusaRequest<GetStoreBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const query = req.validatedQuery ?? {};
   const { limit = 15, offset = 0, q, category_id, exclude_id } = query;
-  const locale = normalizeContentLocale(query.locale ?? req.locale);
 
   const filters: Record<string, unknown> = {
     status: "published",
-    ...blogLocaleFilter(locale),
   };
 
   if (q) {

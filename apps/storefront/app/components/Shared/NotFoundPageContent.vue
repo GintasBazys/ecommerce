@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 defineProps<{
     requestedPath: string
 }>()
 
-const { currentLocale, localizedPath } = useLocalizedPath()
-const messages = computed(() => getErrorMessages(currentLocale.value).fatal)
+const messages = ERROR_MESSAGES.fatal
 const { siteName } = useSiteIdentity()
-const homePath = computed<string>(() => localizedPath("/"))
 
 // Every not-found screen (unknown routes, missing categories and posts, pages past the end of a listing)
 // renders this component, so the status, title and noindex are set here once.
@@ -19,7 +18,7 @@ if (event) {
 }
 
 useHead({
-    title: () => `${messages.value.notFoundTitle} | ${siteName.value}`,
+    title: () => `${messages.notFoundTitle} | ${siteName.value}`,
     meta: [{ name: "robots", content: "noindex" }]
 })
 </script>
@@ -36,7 +35,7 @@ useHead({
             </p>
         </template>
         <template #primary>
-            <NuxtLink :to="homePath" class="ui-btn-accent px-6">Back to homepage</NuxtLink>
+            <NuxtLink to="/" class="ui-btn-accent px-6">Back to homepage</NuxtLink>
         </template>
     </StatusPageContent>
 </template>

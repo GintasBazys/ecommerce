@@ -1,9 +1,8 @@
 import { toDateTimeLocalValue, toIsoDateTime } from "../../lib/datetime";
-import type { HomeBanner, LocaleOption, Placement, UploadedImage } from "./types";
+import type { HomeBanner, Placement, UploadedImage } from "./types";
 
 export type BannerFormState = {
   placement: Placement;
-  locale: LocaleOption | "all";
   title: string;
   subtitle: string;
   alt_text: string;
@@ -18,7 +17,6 @@ export type BannerFormState = {
 
 export const emptyBannerForm: BannerFormState = {
   placement: "hero",
-  locale: "all",
   title: "",
   subtitle: "",
   alt_text: "",
@@ -34,7 +32,6 @@ export const emptyBannerForm: BannerFormState = {
 // datetime-local values have no zone; the browser reads them as the admin's local time.
 export const getFormStateFromBanner = (banner: HomeBanner): BannerFormState => ({
   placement: banner.placement,
-  locale: banner.locale ?? "all",
   title: banner.title,
   subtitle: banner.subtitle ?? "",
   alt_text: banner.alt_text,
@@ -50,7 +47,6 @@ export const getFormStateFromBanner = (banner: HomeBanner): BannerFormState => (
 
 export const buildBannerPayload = (form: BannerFormState) => ({
   placement: form.placement,
-  locale: form.locale === "all" ? null : form.locale,
   title: form.title.trim(),
   subtitle: form.subtitle.trim() || null,
   alt_text: form.alt_text.trim(),

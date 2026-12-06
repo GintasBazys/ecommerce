@@ -1,13 +1,12 @@
 /// <reference types="jest" />
 import { HomeBannerRecord, sanitizeHomeSeoHtml, selectHomeContent } from "../home-content"
-import { normalizeContentLocale } from "../locale"
 import { isWithinSchedule } from "../schedule"
 
 const now = new Date("2026-12-05T12:00:00Z")
 
 function banner(overrides: Partial<HomeBannerRecord>): HomeBannerRecord {
   return {
-    id: "hb_1", placement: "hero", locale: null, title: "Title", subtitle: null, alt_text: "Alt", link_url: "/special-offers",
+    id: "hb_1", placement: "hero", title: "Title", subtitle: null, alt_text: "Alt", link_url: "/special-offers",
     image_url: "https://cdn.test/a.webp", mobile_image_url: null, is_active: true, starts_at: null, ends_at: null, sort_order: 0,
     ...overrides,
   }
@@ -22,15 +21,6 @@ describe("isWithinSchedule", () => {
   })
 })
 
-describe("normalizeContentLocale", () => {
-  it("maps Medusa locales to app locales and falls back to en", () => {
-    expect(normalizeContentLocale("lt-LT")).toBe("lt")
-    expect(normalizeContentLocale("LT")).toBe("lt")
-    expect(normalizeContentLocale("de")).toBe("en")
-    expect(normalizeContentLocale(undefined)).toBe("en")
-  })
-})
-
 describe("selectHomeContent", () => {
   it("returns live banners per placement in sort order without admin-only fields", () => {
     const result = selectHomeContent(
@@ -41,8 +31,7 @@ describe("selectHomeContent", () => {
         banner({ id: "off", is_active: false }),
         banner({ id: "expired", ends_at: "2026-12-01T00:00:00Z" }),
       ],
-      [],
-      "en",
+      null,
       now
     )
 
@@ -53,24 +42,11 @@ describe("selectHomeContent", () => {
     expect(result.seo).toBeNull()
   })
 
-  it("uses locale-specific banners and shared ones, falling back to the default locale when a locale has none", () => {
-    const banners = [banner({ id: "shared" }), banner({ id: "en", locale: "en" }), banner({ id: "lt", locale: "lt", placement: "promo" })]
+  it("shows the SEO block only while it is active", () => {
+    const seo = { heading: "Shop", content_html: "<p>shop</p>", is_active: true }
 
-    expect(selectHomeContent(banners, [], "en", now).hero.map((item) => item.id)).toEqual(["shared", "en"])
-    // Lithuanian has no hero of its own, so it gets the default-locale hero.
-    expect(selectHomeContent(banners, [], "lt", now).hero.map((item) => item.id)).toEqual(["shared", "en"])
-    expect(selectHomeContent(banners, [], "lt", now).promo.map((item) => item.id)).toEqual(["lt"])
-    expect(selectHomeContent(banners, [], "en", now).promo).toEqual([])
-  })
-
-  it("picks the SEO block for the locale, then the default locale", () => {
-    const seo = [
-      { locale: "en", heading: "Shop", content_html: "<p>en</p>", is_active: true },
-      { locale: "lt", heading: "Parduotuvė", content_html: "<p>lt</p>", is_active: false },
-    ]
-
-    expect(selectHomeContent([], seo, "lt", now).seo).toEqual({ heading: "Shop", content_html: "<p>en</p>" })
-    expect(selectHomeContent([], [{ ...seo[1], is_active: true }], "lt", now).seo?.heading).toBe("Parduotuvė")
+    expect(selectHomeContent([], seo, now).seo).toEqual({ heading: "Shop", content_html: "<p>shop</p>" })
+    expect(selectHomeContent([], { ...seo, is_active: false }, now).seo).toBeNull()
   })
 })
 

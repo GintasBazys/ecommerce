@@ -11,11 +11,7 @@ const drawerProps = {
     categories: [],
     locationItems: [],
     locationValue: "lt",
-    languageItems: [],
-    languageValue: "en",
-    languageLabel: "Language",
     selectionLoading: false,
-    languageSelectionLoading: false,
     isSignedIn: false,
     wishlistCount: 0
 }

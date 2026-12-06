@@ -1,22 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Button, Checkbox, Input, Label, Select, Text, Textarea, toast } from "@medusajs/ui";
+import { Button, Checkbox, Input, Label, Text, Textarea, toast } from "@medusajs/ui";
 import { sdk } from "../../lib/sdk";
-import { HomeSeoBlock, LOCALES, LocaleOption } from "./types";
+import { HomeSeoBlock } from "./types";
 
 export const SeoTab = () => {
   const queryClient = useQueryClient();
-  const [locale, setLocale] = useState<LocaleOption>("en");
   const [heading, setHeading] = useState("");
   const [contentHtml, setContentHtml] = useState("");
   const [isActive, setIsActive] = useState(true);
 
-  const { data, isLoading } = useQuery<{ home_seo_blocks: HomeSeoBlock[] }>({
+  const { data, isLoading } = useQuery<{ home_seo_block: HomeSeoBlock | null }>({
     queryKey: ["home-content-seo"],
     queryFn: () => sdk.client.fetch("/admin/home-content/seo"),
   });
 
-  const current = data?.home_seo_blocks.find((block) => block.locale === locale);
+  const current = data?.home_seo_block;
 
   useEffect(() => {
     setHeading(current?.heading ?? "");
@@ -28,7 +27,7 @@ export const SeoTab = () => {
     mutationFn: () =>
       sdk.client.fetch("/admin/home-content/seo", {
         method: "POST",
-        body: { locale, heading: heading.trim(), content_html: contentHtml, is_active: isActive },
+        body: { heading: heading.trim(), content_html: contentHtml, is_active: isActive },
       }),
     onSuccess: () => {
       toast.success("SEO text saved");
@@ -42,21 +41,6 @@ export const SeoTab = () => {
       <Text size="small" className="text-ui-fg-subtle">
         Shown collapsed near the homepage footer. The heading is the page's main H1. Allowed HTML: h2, h3, p, ul, ol, li, a, strong, em, br.
       </Text>
-      <div className="flex flex-col gap-2">
-        <Label>Language</Label>
-        <Select value={locale} onValueChange={(value) => setLocale(value as LocaleOption)}>
-          <Select.Trigger>
-            <Select.Value />
-          </Select.Trigger>
-          <Select.Content>
-            {LOCALES.map((option) => (
-              <Select.Item key={option.value} value={option.value}>
-                {option.label}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select>
-      </div>
       {isLoading ? (
         <Text size="small" className="text-ui-fg-subtle">
           Loading...

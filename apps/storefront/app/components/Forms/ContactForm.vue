@@ -12,9 +12,8 @@ const router = useRouter()
 const requestUrl = useRequestURL()
 const { showSnackbar } = useSnackbar()
 const formSubmitEndpoint = "https://formsubmit.co/ea50e93bb59d60512a0ab63ded1f9169"
-const { localizedPath } = useLocalizedPath()
-// The form service redirects back here after sending; keep the visitor's language.
-const formSubmitSuccessRedirect = computed<string>(() => `${requestUrl.origin}${localizedPath("/contact")}?contact=sent`)
+// The form service redirects back here after sending.
+const formSubmitSuccessRedirect = `${requestUrl.origin}/contact?contact=sent`
 
 const errorMessage = ref<string | null>(null)
 const successMessage = ref<string | null>(null)

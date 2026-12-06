@@ -10,7 +10,7 @@ Regional configuration is a critical storefront dependency, but failures current
 - Validate successful region payloads before using them in the storefront.
 - Represent region loading, readiness, and failure explicitly in client state.
 - Provide one accessible, human-readable retry experience for regional pricing and delivery-country failures.
-- Present regional recovery and fatal error messages in the active supported locale.
+- Present regional recovery and fatal error messages from approved, customer-safe copy.
 - Prevent region-dependent catalog, cart, and checkout operations from running with missing or invalid regional context.
 - Establish single-owner structured logging and test coverage for failure and recovery paths.
 - Ensure fatal 5xx pages use approved public copy instead of arbitrary internal status text.

@@ -1,18 +1,10 @@
 <script setup lang="ts">
 import type { InfoPageSection, InfoQuestion } from "~/types/info-page"
-import type { AppLocale } from "~/utils/locale"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { INFO_PAGES } from "~/utils/info-pages"
-
-const { locale } = defineProps<{ locale: AppLocale }>()
-useIslandLocale(locale)
-
-const { localizedPath } = useLocalizedPath()
-const returnsPath = computed<string>(() => localizedPath("/returns"))
 
 const sections: InfoPageSection[] = [
     { id: "delivery-options", label: "Delivery options" },
@@ -102,7 +94,7 @@ const page = INFO_PAGES.shipping
             <InfoQuestionList :items="questions" />
             <p class="mt-4 text-sm text-slate-600">
                 Need to send something back?
-                <NuxtLink :to="returnsPath" class="font-semibold text-amber-900 hover:underline">Read our returns policy</NuxtLink>
+                <NuxtLink to="/returns" class="font-semibold text-amber-900 hover:underline">Read our returns policy</NuxtLink>
             </p>
         </InfoSection>
     </InfoPage>

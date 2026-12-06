@@ -1,13 +1,8 @@
-import type { LocaleOption } from "../../lib/locales";
-
-export { LOCALES, type LocaleOption } from "../../lib/locales";
-
 export type Placement = "hero" | "hero_side" | "promo";
 
 export type HomeBanner = {
   id: string;
   placement: Placement;
-  locale: LocaleOption | null;
   title: string;
   subtitle: string | null;
   alt_text: string;
@@ -24,7 +19,6 @@ export type HomeBanner = {
 
 export type HomeSeoBlock = {
   id: string;
-  locale: LocaleOption;
   heading: string;
   content_html: string;
   is_active: boolean;

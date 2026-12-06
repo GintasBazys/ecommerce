@@ -21,7 +21,6 @@ export function useCheckoutIdentity(options: {
     errorMessage: ShallowRef<string | null>
     isSubmitting: ShallowRef<boolean>
 }) {
-    const { localizedPath } = useLocalizedPath()
     const authTab = shallowRef<"login" | "register" | "guest">("login")
     const isEditingIdentity = shallowRef<boolean>(false)
     const hasExplicitGuestIdentity = shallowRef<boolean>(false)
@@ -142,7 +141,7 @@ export function useCheckoutIdentity(options: {
     }
 
     async function handleCheckoutSocialLogin(provider: "google" | "facebook"): Promise<void> {
-        await options.auth.startSocialLogin(provider, localizedPath("/checkout"))
+        await options.auth.startSocialLogin(provider, "/checkout")
     }
 
     async function submitRegister(): Promise<void> {

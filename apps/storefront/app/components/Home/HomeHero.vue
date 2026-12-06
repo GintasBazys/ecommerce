@@ -11,7 +11,6 @@ const props = defineProps<{
 }>()
 
 const img = useImage()
-const { localizedPath } = useLocalizedPath()
 const carouselId = useId()
 // The track holds a copy of the last slide before the first and of the first after the last,
 // so wrapping around animates one step instead of sweeping back across every slide.
@@ -157,7 +156,7 @@ const trackStyle = computed(() => ({
                         :inert="clone || index !== activeIndex"
                     >
                         <NuxtLink
-                            :to="localizedPath(slide.link_url)"
+                            :to="slide.link_url"
                             class="block focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden focus-visible:ring-inset"
                         >
                             <picture>
@@ -221,7 +220,7 @@ const trackStyle = computed(() => ({
             <NuxtLink
                 v-for="banner in visibleSideBanners"
                 :key="banner.id"
-                :to="localizedPath(banner.link_url)"
+                :to="banner.link_url"
                 class="block overflow-hidden rounded-3xl bg-slate-100 focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden"
             >
                 <NuxtImage

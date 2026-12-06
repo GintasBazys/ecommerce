@@ -6,7 +6,7 @@ import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
 import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
-import { PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { productPagePath } from "~/utils/consts"
 import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
@@ -17,7 +17,6 @@ const { product, compact = false } = defineProps<{
     compact?: boolean
 }>()
 
-const { localizedPath } = useLocalizedPath()
 const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCart({
     product: () => product,
     source: "product_card"
@@ -31,7 +30,7 @@ const selectedVariant = computed<ProductVariantDTO | null>(() => {
     return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null
 })
 
-const productHref = computed<string>(() => (product.handle ? localizedPath(`${PRODUCT_URL_HANDLE}/${product.handle}`) : "#"))
+const productHref = computed<string>(() => (product.handle ? productPagePath(product.handle) : "#"))
 
 // Short preview under the title; the subtitle stands in when there is no description.
 const productSummary = computed<string>(() => toPlainText(product.description) || toPlainText(product.subtitle))
@@ -80,7 +79,6 @@ async function addToCart(): Promise<void> {
 
     await addSelectedVariantToCart(selectedVariant.value)
 }
-
 </script>
 
 <template>

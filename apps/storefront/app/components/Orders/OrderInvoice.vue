@@ -5,9 +5,10 @@ import { formatFulfillmentStatus, formatPaymentStatus } from "@/enumerators/orde
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { routeParamString } from "~/utils/routeParams"
 
 const route = useRoute()
-const orderId = route.params.id
+const orderId = routeParamString(route.params.id)
 const runtimeConfig = useRuntimeConfig()
 const skeletonBlocks = Array.from({ length: 3 }, (_, index) => index)
 

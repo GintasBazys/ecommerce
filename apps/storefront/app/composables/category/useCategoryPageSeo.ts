@@ -3,8 +3,10 @@ import type { CategoryProductsResponse } from "~/types/category-listing"
 
 import { useSiteIdentity, type SchemaNode, createBreadcrumbSchema, useStructuredData } from "~/composables/shared/useStructuredData"
 import { listingPagePath } from "~/utils/categoryListing"
-import { PRODUCT_URL_HANDLE } from "~/utils/consts"
-import { createLocalizedAlternateLinks, localizePath, type HeadLink } from "~/utils/locale"
+import { productPagePath } from "~/utils/consts"
+
+// unhead types each rel separately, so the canonical and pagination links are a union rather than one shape.
+type HeadLink = { rel: "canonical"; href: string } | { rel: "prev"; href: string } | { rel: "next"; href: string }
 
 type UseCategoryPageSeoOptions = {
     pageHeading: Readonly<Ref<string>>
@@ -30,7 +32,6 @@ export function useCategoryPageSeo({
     offset
 }: UseCategoryPageSeoOptions) {
     const { absoluteUrl } = useSiteIdentity()
-    const { currentLocale } = storeToRefs(useLocaleStore())
 
     // Filtered and re-sorted views point search engines at the plain listing; each page is its own canonical URL.
     const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
@@ -69,7 +70,7 @@ export function useCategoryPageSeo({
                           "@type": "ListItem",
                           position: offset.value + index + 1,
                           url: absoluteUrl(
-                              product.handle ? localizePath(`${PRODUCT_URL_HANDLE}/${product.handle}`, currentLocale.value) : categoryPath.value
+                              product.handle ? productPagePath(product.handle) : categoryPath.value
                           ),
                           name: product.title
                       }))
@@ -81,7 +82,7 @@ export function useCategoryPageSeo({
     const breadcrumbSchema = computed<SchemaNode>(() =>
         createBreadcrumbSchema(
             [
-                { name: "Home", path: localizePath("/", currentLocale.value) },
+                { name: "Home", path: "/" },
                 { name: pageHeading.value, path: categoryPath.value }
             ],
             absoluteUrl
@@ -89,10 +90,7 @@ export function useCategoryPageSeo({
     )
 
     useHead(() => {
-        const links: HeadLink[] = [
-            { rel: "canonical", href: absoluteUrl(canonicalPath.value) },
-            ...createLocalizedAlternateLinks(canonicalPath.value, absoluteUrl)
-        ]
+        const links: HeadLink[] = [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
 
         if (!hasFacetedQuery.value && totalPages.value > 1) {
             if (currentPage.value > 1) {

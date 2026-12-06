@@ -13,7 +13,6 @@ import { useSnackbar } from "~/composables/shared/useSnackbar"
 const config = useRuntimeConfig()
 const router = useRouter()
 const route = useRoute()
-const { localizedPath } = useLocalizedPath()
 const customerStore = useCustomerStore()
 const cartStore = useCartStore()
 
@@ -370,7 +369,7 @@ onMounted(() => {
             <BaseButton type="button" class="ui-btn-primary min-h-12 w-full" :disabled="isRetrying" @click="retrySocialLogin">
                 {{ isRetrying ? "Retrying…" : `Try ${providerLabel} again` }}
             </BaseButton>
-            <NuxtLink :to="localizedPath('/signin')" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLink>
+            <NuxtLink to="/signin" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLink>
         </div>
     </AuthPage>
 </template>

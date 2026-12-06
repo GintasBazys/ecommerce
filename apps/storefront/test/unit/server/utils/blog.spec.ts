@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { addHeadingAnchors, normalizeBlogPost, normalizeBlogPostSummary, sanitizeBlogHtml, slugifyHeading } from '../../../../server/utils/blog'
 
-const category = { id: 'bc_1', name: 'Style guides', slug: 'style-guides', description: null, postCount: 2, sharedAcrossLocales: false }
+const category = { id: 'bc_1', name: 'Style guides', slug: 'style-guides', description: null, postCount: 2 }
 const categoryMap = new Map([[category.id, category]])
 
 describe('blog normalizer', () => {

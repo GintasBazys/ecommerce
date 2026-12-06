@@ -94,11 +94,11 @@ The fatal error page will derive customer copy from an allowlist by status class
 
 **Alternative considered:** Sanitize arbitrary server messages. Rejected because an allowlist is simpler and prevents future internal messages from becoming public accidentally.
 
-### 8. Resolve public error copy from existing locale resources
+### 8. Keep public error copy in one shared constant
 
-Regional recovery and fatal error components will resolve approved copy from the existing English and Lithuanian message files using the active locale store. The server response remains stable and generic; client UI does not render transport messages. Keeping these strings with existing locale resources avoids a second translation mechanism and updates visible copy reactively when locale changes.
+Regional recovery and fatal error components read approved English copy from `ERROR_MESSAGES` in `app/utils/errorMessages.ts`. The server response remains stable and generic; client UI does not render transport messages. The storefront is English-only after the custom localization was removed; when translations return they should come from a standard i18n library rather than a second, bespoke mechanism.
 
-**Alternative considered:** Store translated text in the region store. Rejected because serialized text can become stale after a locale change and mixes presentation copy with request state.
+**Alternative considered:** Store the copy in the region store. Rejected because it mixes presentation copy with request state.
 
 ## Risks / Trade-offs
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
+
 const regionStore = useRegionStore()
 const route = useRoute()
 const { status, errorMessage } = storeToRefs(regionStore)
-const { currentLocale } = storeToRefs(useLocaleStore())
-const messages = computed(() => getErrorMessages(currentLocale.value).region)
+const messages = ERROR_MESSAGES.region
 
 const isRetrying = shallowRef<boolean>(false)
 const hasReloaded = shallowRef<boolean>(false)
@@ -12,14 +13,14 @@ const retrySucceeded = shallowRef<boolean>(false)
 const isVisible = computed<boolean>(() => Boolean(errorMessage.value) || status.value === "error" || isRetrying.value)
 const statusMessage = computed<string>(() => {
     if (retrySucceeded.value) {
-        return messages.value.recovered
+        return messages.recovered
     }
 
     if (isRetrying.value) {
-        return messages.value.retrying
+        return messages.retrying
     }
 
-    return messages.value.description
+    return messages.description
 })
 
 async function retry(): Promise<void> {

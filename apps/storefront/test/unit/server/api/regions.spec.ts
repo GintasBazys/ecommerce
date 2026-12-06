@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../../../server/utils/locale', () => ({
-    getRequestMedusaLocale: () => 'en-US',
-}))
-
 function createError(input: { statusCode: number; statusMessage: string }) {
     return Object.assign(new Error(input.statusMessage), input)
 }

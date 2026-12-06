@@ -7,31 +7,28 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 const props = defineProps<{
     error: NuxtError
 }>()
 
 const statusCode = computed<number>(() => props.error?.statusCode || props.error?.status || 500)
-const { currentLocale } = storeToRefs(useLocaleStore())
-const errorMessages = computed(() => getErrorMessages(currentLocale.value).fatal)
+const errorMessages = ERROR_MESSAGES.fatal
 const message = computed<string>(() => {
     if (statusCode.value >= 500) {
-        return errorMessages.value.server
+        return errorMessages.server
     }
 
     const approvedMessages: Record<number, string> = {
-        400: errorMessages.value.badRequest,
-        401: errorMessages.value.signIn,
-        403: errorMessages.value.forbidden
+        400: errorMessages.badRequest,
+        401: errorMessages.signIn,
+        403: errorMessages.forbidden
     }
 
-    return approvedMessages[statusCode.value] || errorMessages.value.generic
+    return approvedMessages[statusCode.value] || errorMessages.generic
 })
 const route = useRoute()
-const { localizedPath } = useLocalizedPath()
-const homePath = computed<string>(() => localizedPath("/"))
-const title = computed<string>(() => errorMessages.value.genericTitle)
 
 const { siteName } = useSiteIdentity()
 
@@ -46,7 +43,7 @@ useHead(() => ({
 }))
 
 function backToHome() {
-    clearError({ redirect: homePath.value })
+    clearError({ redirect: "/" })
 }
 </script>
 
@@ -55,7 +52,7 @@ function backToHome() {
         <main class="bg-slate-50">
             <!-- Not-found errors (missing posts, categories, pages past a listing's end) share the 404 screen. -->
             <NotFoundPageContent v-if="statusCode === 404" :requested-path="route.path" />
-            <StatusPageContent v-else :status="statusCode" :title="title" :message="message">
+            <StatusPageContent v-else :status="statusCode" :title="errorMessages.genericTitle" :message="message">
                 <template #primary>
                     <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">Back to homepage</BaseButton>
                 </template>

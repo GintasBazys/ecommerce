@@ -7,7 +7,6 @@ export type CreateBlogCategoryStepInput = {
   slug: string;
   description?: string | null;
   is_active?: boolean;
-  locale?: string | null;
   sort_order?: number;
 };
 

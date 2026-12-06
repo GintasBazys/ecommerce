@@ -7,8 +7,6 @@ const BlogCategory = model
     slug: model.text(),
     description: model.text().nullable(),
     is_active: model.boolean().default(true),
-    // Storefront locale ("en", "lt"); null shows the category in every locale.
-    locale: model.text().nullable(),
     sort_order: model.float().default(0),
   })
   .indexes([
@@ -16,10 +14,6 @@ const BlogCategory = model
       on: ["slug"],
       unique: true,
       name: "IDX_BLOG_CATEGORY_SLUG_UNIQUE",
-    },
-    {
-      on: ["locale"],
-      name: "IDX_BLOG_CATEGORY_LOCALE",
     },
   ]);
 

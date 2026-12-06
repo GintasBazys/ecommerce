@@ -3,12 +3,10 @@ import BaseHeaderActions from "./BaseHeaderActions.vue"
 import BaseHeaderAnnouncementBar from "./BaseHeaderAnnouncementBar.vue"
 import BaseHeaderCatalogMenu from "./BaseHeaderCatalogMenu.vue"
 import BaseHeaderSearchBar from "./BaseHeaderSearchBar.vue"
-import LanguageSelect from "./LanguageSelect.vue"
 
 import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from "~/types/navigation"
 
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
-import { localizePath, normalizeLocale } from "~/utils/locale"
 
 const LazyHeaderSearchDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderSearchDialog.vue"))
 const LazyHeaderCountryDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderCountryDialog.vue"))
@@ -23,7 +21,6 @@ const searchDialog = ref<boolean>(false)
 const countryDialog = ref<boolean>(false)
 const catalogMenuOpen = ref<boolean>(false)
 const selectionLoading = ref<boolean>(false)
-const languageSelectionLoading = ref<boolean>(false)
 
 const route = useRoute()
 
@@ -38,14 +35,11 @@ const { data: announcementBarData } = await useAsyncData<AnnouncementBarResponse
 )
 
 const regionStore = useRegionStore()
-const localeStore = useLocaleStore()
-const { localizedPath } = useLocalizedPath()
 const { isAuthenticated } = storeToRefs(useCustomerStore())
 const { itemCount } = storeToRefs(useCartStore())
 const { itemCount: wishlistCount } = storeToRefs(useWishlistStore())
 const { categories } = storeToRefs(useProductStore())
 const { availableCountries, selectedCountryCode } = storeToRefs(regionStore)
-const { currentLocale, languageItems, languageLabel } = storeToRefs(localeStore)
 
 const announcementMessages = computed<AnnouncementMessage[]>(() => announcementBarData.value?.announcement_messages || [])
 const topOffset = computed<number>(() => (announcementMessages.value.length ? ANNOUNCEMENT_BAR_HEIGHT : 0))
@@ -71,7 +65,6 @@ const locationValue = computed<string>(() => selectedCountryCode.value ?? "")
 const selectedCountryLabel = computed<string>(
     () => locationItems.value.find((item) => item.value === locationValue.value)?.title || "Choose country"
 )
-const languageValue = computed<string>(() => currentLocale.value)
 
 watch(
     () => route.fullPath,
@@ -140,22 +133,6 @@ async function updateLocation(value: string): Promise<void> {
     }
 }
 
-async function updateLanguage(value: string): Promise<void> {
-    const locale = normalizeLocale(value)
-    if (!locale || locale === currentLocale.value) {
-        return
-    }
-
-    languageSelectionLoading.value = true
-
-    try {
-        localeStore.setLocale(locale)
-        reloadToPath(localizePath(route.fullPath, locale))
-    } finally {
-        languageSelectionLoading.value = false
-    }
-}
-
 function closeDrawer(): void {
     drawer.value = false
 }
@@ -169,7 +146,7 @@ function closeDrawer(): void {
             <div
                 class="mx-auto grid w-full max-w-7xl grid-cols-[auto_1fr] grid-rows-[3.5rem_4rem] items-center gap-x-3 px-3 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-rows-[4rem] lg:gap-x-8"
             >
-                <NuxtLink :to="localizedPath('/')" class="inline-flex shrink-0 items-center">
+                <NuxtLink to="/" class="inline-flex shrink-0 items-center">
                     <img :src="'/images/logo.svg'" alt="Medusa Commerce" width="640" height="144" class="block h-8 w-auto sm:h-9" />
                 </NuxtLink>
 
@@ -204,21 +181,21 @@ function closeDrawer(): void {
                     <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
 
                     <nav class="flex items-center gap-5" aria-label="Main navigation">
-                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath(ALL_PRODUCTS_URL_HANDLE)">
+                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="ALL_PRODUCTS_URL_HANDLE">
                             All products
                         </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-rose-600 transition hover:text-rose-700" :to="localizedPath('/special-offers')">
+                        <NuxtLink class="text-sm font-semibold text-rose-600 transition hover:text-rose-700" to="/special-offers">
                             Special offers
                         </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="localizedPath('/blog')">
+                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" to="/blog">
                             Blog
                         </NuxtLink>
                     </nav>
 
                     <div class="ml-auto flex items-center gap-4 text-sm">
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/shipping')">Delivery</NuxtLink>
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/returns')">Returns</NuxtLink>
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" :to="localizedPath('/contact')">Contact</NuxtLink>
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/shipping">Delivery</NuxtLink>
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/returns">Returns</NuxtLink>
+                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/contact">Contact</NuxtLink>
                         <button
                             type="button"
                             class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-slate-700 transition hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
@@ -237,13 +214,6 @@ function closeDrawer(): void {
                             <span class="whitespace-nowrap text-slate-500">Ship to</span>
                             <span class="font-semibold whitespace-nowrap underline decoration-slate-300 underline-offset-4">{{ selectedCountryLabel }}</span>
                         </button>
-                        <LanguageSelect
-                            :language-items="languageItems"
-                            :language-value="languageValue"
-                            :language-label="languageLabel"
-                            :disabled="languageSelectionLoading"
-                            @update-language="updateLanguage"
-                        />
                     </div>
                 </div>
             </div>
@@ -257,16 +227,11 @@ function closeDrawer(): void {
             :categories="categories"
             :location-items="locationItems"
             :location-value="locationValue"
-            :language-items="languageItems"
-            :language-value="languageValue"
-            :language-label="languageLabel"
             :selection-loading="selectionLoading"
-            :language-selection-loading="languageSelectionLoading"
             :is-signed-in="isAuthenticated"
             :wishlist-count="wishlistCount"
             @close="closeDrawer"
             @update-location="updateLocation"
-            @update-language="updateLanguage"
         />
 
         <LazyHeaderCountryDialog

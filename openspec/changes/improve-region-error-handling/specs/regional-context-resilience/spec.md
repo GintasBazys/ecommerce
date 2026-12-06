@@ -74,9 +74,9 @@ The storefront SHALL present one accessible regional-availability message with a
 - **WHEN** retry does not return valid regional context
 - **THEN** the storefront SHALL remain in an actionable error state without entering an automatic retry loop or permanent loading state
 
-#### Scenario: Customer uses a supported locale
-- **WHEN** regional recovery UI is shown while English or Lithuanian is active
-- **THEN** all regional failure, loading, retry, and recovery messages SHALL use the active locale
+#### Scenario: Customer sees approved recovery copy
+- **WHEN** regional recovery UI is shown
+- **THEN** all regional failure, loading, retry, and recovery messages SHALL use the approved shared copy
 
 ### Requirement: Guarded regional commerce operations
 The system MUST NOT start a region-dependent commerce operation until it has a validated regional identifier and any other regional values required by that operation.
@@ -112,9 +112,9 @@ The storefront SHALL use approved fixed public copy for fatal 5xx pages and MUST
 - **WHEN** a fatal 5xx error includes technical or upstream status text
 - **THEN** the page SHALL show generic customer-safe copy and recovery navigation without rendering the internal text
 
-#### Scenario: Fatal error uses a supported locale
-- **WHEN** a fatal error page is shown while English or Lithuanian is active
-- **THEN** the approved public error message SHALL use the active locale
+#### Scenario: Fatal error uses approved copy
+- **WHEN** a fatal error page is shown
+- **THEN** the page SHALL show the approved public error message for its status
 
 ### Requirement: Supported recovery interaction
 Regional error and retry interactions SHALL remain operable with keyboard and touch input on iOS 15 and Chrome 100.

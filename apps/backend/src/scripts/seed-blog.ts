@@ -1,21 +1,19 @@
 import { ExecArgs } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { ContentLocale } from "../lib/locale";
 import { BLOG_MODULE } from "../modules/blog";
 import BlogModuleService from "../modules/blog/service";
 
-// Seeds blog categories and posts in English and Lithuanian through the blog module.
+// Seeds blog categories and posts through the blog module.
 // Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-blog.ts
 // Images are static storefront assets (apps/storefront/public/images/blog), so thumbnail_file_id is empty.
 // Re-running is safe: categories and posts with the same id are skipped.
 //
-// The data covers the cases the storefront has to handle: two pages of English posts, a draft and an
+// The data covers the cases the storefront has to handle: two pages of posts, a draft and an
 // archived post (both hidden), a post without an image, one without a category, one without an author,
 // and a very long title.
 
 type CategorySeed = {
   id: string;
-  locale: ContentLocale;
   name: string;
   slug: string;
   description: string;
@@ -30,7 +28,6 @@ type Section = {
 
 type PostSeed = {
   id: string;
-  locale: ContentLocale;
   title: string;
   slug: string;
   excerpt: string;
@@ -53,7 +50,6 @@ const AUTHOR_FIT = "Fit & sizing team";
 const categories: CategorySeed[] = [
   {
     id: "bc_seed_style_en",
-    locale: "en",
     name: "Style guides",
     slug: "style-guides",
     description: "How to fit, layer and combine everyday clothing, with practical outfit ideas.",
@@ -61,7 +57,6 @@ const categories: CategorySeed[] = [
   },
   {
     id: "bc_seed_care_en",
-    locale: "en",
     name: "Care & materials",
     slug: "care-and-materials",
     description: "Washing, drying and storing your clothes, and what the fabrics are made of.",
@@ -69,7 +64,6 @@ const categories: CategorySeed[] = [
   },
   {
     id: "bc_seed_gifts_en",
-    locale: "en",
     name: "Gift ideas",
     slug: "gift-ideas",
     description: "Gift guides by budget and occasion, from small merch to full outfits.",
@@ -77,51 +71,16 @@ const categories: CategorySeed[] = [
   },
   {
     id: "bc_seed_behind_en",
-    locale: "en",
     name: "Behind the seams",
     slug: "behind-the-seams",
     description: "How we choose fabrics, pack orders and run the store.",
     sort_order: 3,
   },
-  {
-    id: "bc_seed_style_lt",
-    locale: "lt",
-    name: "Stiliaus patarimai",
-    slug: "stiliaus-patarimai",
-    description: "Kaip derinti, sluoksniuoti ir rinktis kasdienius drabužius.",
-    sort_order: 0,
-  },
-  {
-    id: "bc_seed_care_lt",
-    locale: "lt",
-    name: "Priežiūra ir medžiagos",
-    slug: "prieziura-ir-medziagos",
-    description: "Skalbimas, džiovinimas, laikymas ir audinių ypatybės.",
-    sort_order: 1,
-  },
-  {
-    id: "bc_seed_gifts_lt",
-    locale: "lt",
-    name: "Dovanų idėjos",
-    slug: "dovanu-idejos",
-    description: "Dovanų gidai pagal biudžetą ir progą.",
-    sort_order: 2,
-  },
-  {
-    id: "bc_seed_behind_lt",
-    locale: "lt",
-    name: "Užkulisiai",
-    slug: "uzkulisiai",
-    description: "Kaip renkamės audinius, pakuojame užsakymus ir dirbame.",
-    sort_order: 3,
-  },
 ];
 
 const posts: PostSeed[] = [
-  // English
   {
     id: "bp_seed_layering_en",
-    locale: "en",
     title: "How to layer for winter without looking bulky",
     slug: "how-to-layer-for-winter",
     excerpt: "Three thin layers beat one thick one. Here is how to build them from tees, sweatshirts and a good pair of pants.",
@@ -163,7 +122,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_tee_fit_en",
-    locale: "en",
     title: "How a T-shirt should fit: shoulders, length and sleeves",
     slug: "how-a-t-shirt-should-fit",
     excerpt: "Shoulder seams, hem length and sleeve width decide whether a tee looks sharp or sloppy. A quick checklist before you order.",
@@ -190,7 +148,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_chinos_en",
-    locale: "en",
     title: "Chinos vs joggers: which pants for which day",
     slug: "chinos-vs-joggers",
     excerpt: "Chinos for the office, joggers for the weekend? It is less strict than that. A practical comparison of fabric, fit and care.",
@@ -217,7 +174,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_sweatshirt_care_en",
-    locale: "en",
     title: "How to wash a sweatshirt so it stays soft",
     slug: "how-to-wash-sweatshirts",
     excerpt: "Inside out, cold water, no tumble dryer. Five habits that keep fleece soft and prints intact for years.",
@@ -248,7 +204,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_cold_wash_en",
-    locale: "en",
     title: "Why we recommend washing at 30 °C",
     slug: "why-wash-at-30",
     excerpt: "Lower temperatures keep colours, save energy and are enough for everyday dirt. When to go hotter, and when not to.",
@@ -270,7 +225,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_cotton_en",
-    locale: "en",
     title: "Cotton explained: jersey, loopback and twill",
     slug: "cotton-explained",
     excerpt: "The same fibre makes a light tee, a cosy sweatshirt and sturdy chinos. What changes is the knit or weave.",
@@ -300,7 +254,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_size_en",
-    locale: "en",
     title: "Find your size in two minutes",
     slug: "find-your-size",
     excerpt: "All you need is a tape measure and a tee that already fits. How to read our size charts.",
@@ -326,7 +279,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_fabrics_en",
-    locale: "en",
     title: "How we pick our fabrics",
     slug: "how-we-pick-our-fabrics",
     excerpt: "Every fabric goes through a wash test, a pilling test and a month of everyday wear before it reaches the store.",
@@ -352,7 +304,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_packing_en",
-    locale: "en",
     title: "Inside our packing process",
     slug: "inside-our-packing-process",
     excerpt: "Recycled mailers, no plastic bags inside, and why your order ships in one parcel even when it takes an extra day.",
@@ -374,7 +325,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_gifts_30_en",
-    locale: "en",
     title: "Gifts under €30 that people actually use",
     slug: "gifts-under-30",
     excerpt: "Mugs, tees and small extras for colleagues, friends and secret-santa draws.",
@@ -401,7 +351,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_holiday_en",
-    locale: "en",
     title: "Holiday gift guide 2026",
     slug: "holiday-gift-guide-2026",
     excerpt: "Our picks for the season, by person and by budget, plus the last order dates for delivery before the holidays.",
@@ -431,7 +380,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_sale_en",
-    locale: "en",
     title: "How to shop a sale without regrets",
     slug: "how-to-shop-a-sale",
     excerpt: "Make a list before the sale starts, check the size chart, and know the return window. A short checklist.",
@@ -453,7 +401,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_capsule_en",
-    locale: "en",
     title: "The ten-piece winter capsule wardrobe: every tee, sweatshirt and pair of pants you need to get from December to March without buying anything else",
     slug: "winter-capsule-wardrobe",
     excerpt: "Ten pieces, thirty outfits. A capsule built from basics that all combine with each other.",
@@ -480,7 +427,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_delivery_en",
-    locale: "en",
     title: "Store update: faster delivery across the Baltics",
     slug: "faster-delivery-baltics",
     excerpt: "Orders to Lithuania, Latvia and Estonia now arrive in one to two working days.",
@@ -498,7 +444,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_printed_tees_en",
-    locale: "en",
     title: "Caring for printed tees",
     slug: "caring-for-printed-tees",
     excerpt: "Prints crack when they are ironed or tumble dried. Keep them sharp with three simple rules.",
@@ -517,7 +462,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_draft_en",
-    locale: "en",
     title: "Spring preview (draft)",
     slug: "spring-preview",
     excerpt: "Draft post: must not appear on the storefront.",
@@ -531,7 +475,6 @@ const posts: PostSeed[] = [
   },
   {
     id: "bp_seed_archived_en",
-    locale: "en",
     title: "Summer sale 2025 (archived)",
     slug: "summer-sale-2025",
     excerpt: "Archived post: must not appear on the storefront.",
@@ -542,202 +485,6 @@ const posts: PostSeed[] = [
     status: "archived",
     intro: "This archived post checks that old posts stay hidden.",
     sections: [],
-  },
-
-  // Lithuanian
-  {
-    id: "bp_seed_layering_lt",
-    locale: "lt",
-    title: "Kaip sluoksniuoti drabužius žiemą ir neatrodyti apkūniai",
-    slug: "kaip-sluoksniuoti-ziema",
-    excerpt: "Trys ploni sluoksniai šildo geriau nei vienas storas. Kaip juos sudėlioti iš marškinėlių, džemperių ir kelnių.",
-    category_id: "bc_seed_style_lt",
-    image: "layering-guide",
-    author_name: AUTHOR_STYLE,
-    published_at: "2026-12-01T09:00:00Z",
-    intro: "Sluoksniavimas – paprasčiausias būdas nesušalti, kai rytas prasideda nuo minus penkių, o diena baigiasi šildomame biure.",
-    sections: [
-      {
-        heading: "Pradėkite nuo prigludusio sluoksnio",
-        paragraphs: ["Medvilniniai marškinėliai – pagrindas. Jie turi priglusti, bet netempti per krūtinę."],
-      },
-      {
-        heading: "Šiluma – viduriniame sluoksnyje",
-        paragraphs: ['Vidurinis sluoksnis sulaiko orą. Tam puikiai tinka <a href="/lt/kategorija/sweatshirts">džemperis</a> su šiltu vidumi.'],
-        list: ["Apvalia apykakle džemperiai po paltu atrodo tvarkingiau nei su gobtuvu.", "Rinkitės neutralias spalvas."],
-      },
-      {
-        heading: "Viršutinis sluoksnis – paprastas",
-        paragraphs: ["Paltas ar striukė turi saugoti nuo vėjo ir lietaus. Palikite vietos pečiuose."],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_tee_fit_lt",
-    locale: "lt",
-    title: "Kaip turi tikti marškinėliai: pečiai, ilgis ir rankovės",
-    slug: "kaip-turi-tikti-marskineliai",
-    excerpt: "Pečių siūlė, apačios ilgis ir rankovių plotis lemia, ar marškinėliai atrodo tvarkingai.",
-    category_id: "bc_seed_style_lt",
-    image: "tee-fit",
-    author_name: AUTHOR_FIT,
-    published_at: "2026-11-24T09:00:00Z",
-    intro: "Dažniausiai marškinėliai netinka dėl vieno iš trijų dalykų. Patikrinkite juos iš eilės.",
-    sections: [
-      {
-        heading: "Pečių siūlė – ant peties kaulo",
-        paragraphs: ["Jei siūlė nusileidžia ant rankos, marškinėliai per dideli."],
-      },
-      {
-        heading: "Apačia – ties klyno viduriu",
-        paragraphs: ["Toks ilgis tinka beveik visiems, nesvarbu, ar marškinėlius kišate į kelnes."],
-      },
-      {
-        heading: "Rankovės liečia ranką",
-        paragraphs: ['Šiek tiek erdvės – gerai, plazdanti rankovė – ne. Daugiau apie <a href="/lt/tinklarastis/kaip-issirinkti-dydi">dydžio pasirinkimą</a>.'],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_sweatshirt_care_lt",
-    locale: "lt",
-    title: "Kaip skalbti džemperį, kad išliktų minkštas",
-    slug: "kaip-skalbti-dzemperius",
-    excerpt: "Išverstas, vėsus vanduo, jokios džiovyklės. Penki įpročiai, kurie išsaugo minkštumą ir raštus.",
-    category_id: "bc_seed_care_lt",
-    image: "sweatshirt-care",
-    author_name: AUTHOR_STYLE,
-    published_at: "2026-11-10T09:00:00Z",
-    intro: "Džemperiai praranda minkštumą dėl karščio ir trinties. Didžiosios dalies to galima išvengti.",
-    sections: [
-      {
-        heading: "Išverskite",
-        paragraphs: ["Skalbiant išverstą, išorė ir raštas netrina kitų drabužių."],
-      },
-      {
-        heading: "Vėsus vanduo ir švelni programa",
-        paragraphs: ["Kasdieniams drabužiams pakanka 30 °C."],
-      },
-      {
-        heading: "Džiovinkite paguldę",
-        paragraphs: ["Džiovyklė – pagrindinė susitraukimo ir pūkelių priežastis."],
-        list: ["Išversti", "30 °C, švelniai", "Be minkštiklio", "Džiovinti paguldžius"],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_cotton_lt",
-    locale: "lt",
-    title: "Medvilnė paprastai: trikotažas, kilpinis audinys ir tviltas",
-    slug: "medvilne-paprastai",
-    excerpt: "Iš to paties pluošto gaminami lengvi marškinėliai, šilti džemperiai ir tvirtos chino kelnės.",
-    category_id: "bc_seed_care_lt",
-    image: "materials",
-    author_name: null,
-    published_at: "2026-10-27T09:00:00Z",
-    intro: "Prekių aprašymuose minimi skirtingi audiniai. Štai ką jie reiškia kasdien.",
-    sections: [
-      {
-        heading: "Trikotažas",
-        paragraphs: ['Lengvas, tamprus ir orui laidus. Naudojamas <a href="/lt/kategorija/shirts">marškinėliams</a>.'],
-      },
-      {
-        heading: "Kilpinis audinys",
-        paragraphs: ["Sunkesnis mezgimas su kilpomis viduje. Naudojamas džemperiams."],
-      },
-      {
-        heading: "Tviltas",
-        paragraphs: ["Austinis audinys su įstrižu rantu. Laiko formą. Naudojamas chino kelnėms."],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_size_lt",
-    locale: "lt",
-    title: "Kaip išsirinkti dydį per dvi minutes",
-    slug: "kaip-issirinkti-dydi",
-    excerpt: "Reikia tik matavimo juostos ir jau tinkančių marškinėlių.",
-    category_id: "bc_seed_style_lt",
-    image: "size-guide",
-    author_name: AUTHOR_FIT,
-    published_at: "2026-10-20T09:00:00Z",
-    intro: "Kūno matmenys naudingi, bet drabužio matmenys – dar naudingesni.",
-    sections: [
-      {
-        heading: "Išmatuokite mėgstamą drabužį",
-        paragraphs: ["Paguldykite, išmatuokite nuo pažasties iki pažasties ir padauginkite iš dviejų."],
-      },
-      {
-        heading: "Tarp dviejų dydžių?",
-        paragraphs: ['Grąžinti galima per 30 dienų – žr. <a href="/lt/grazinimas">grąžinimas</a>.'],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_gifts_30_lt",
-    locale: "lt",
-    title: "Dovanos iki 30 €, kurias tikrai naudos",
-    slug: "dovanos-iki-30-euru",
-    excerpt: "Puodeliai, marškinėliai ir smulkmenos kolegoms, draugams ir slaptajam Kalėdų seneliui.",
-    category_id: "bc_seed_gifts_lt",
-    image: "mug-gifts",
-    author_name: AUTHOR_STYLE,
-    published_at: "2026-11-28T09:00:00Z",
-    intro: "Gera maža dovana naudinga kasdien.",
-    sections: [
-      {
-        heading: "Kavos mėgėjui",
-        paragraphs: ['<a href="/lt/kategorija/merch">Puodelis</a> – klasika ne be priežasties.'],
-      },
-      {
-        heading: "Kai žinote dydį",
-        paragraphs: ["Neutralios spalvos marškinėliai – saugus pasirinkimas."],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_holiday_lt",
-    locale: "lt",
-    title: "Šventinių dovanų gidas 2026",
-    slug: "sventiniu-dovanu-gidas-2026",
-    excerpt: "Mūsų pasirinkimai pagal žmogų ir biudžetą bei paskutinės užsakymo datos prieš šventes.",
-    category_id: "bc_seed_gifts_lt",
-    image: "gift-guide",
-    author_name: AUTHOR_EDITORIAL,
-    published_at: "2026-11-21T09:00:00Z",
-    intro: "Perkate dovanas visiems iš karto? Pradėkite čia.",
-    sections: [
-      {
-        heading: "Tam, kuriam visada šalta",
-        paragraphs: ['Storas <a href="/lt/kategorija/sweatshirts">džemperis</a> tamsia spalva.'],
-      },
-      {
-        heading: "Paskutinės užsakymo datos",
-        paragraphs: ['Užsisakykite iki gruodžio 18 d. Daugiau – <a href="/lt/pristatymas">pristatymas</a>.'],
-      },
-    ],
-  },
-  {
-    id: "bp_seed_fabrics_lt",
-    locale: "lt",
-    title: "Kaip renkamės audinius",
-    slug: "kaip-renkames-audinius",
-    excerpt: "Kiekvienas audinys išskalbiamas, patikrinamas dėl pūkelių ir mėnesį dėvimas, kol patenka į parduotuvę.",
-    category_id: "bc_seed_behind_lt",
-    image: "behind-the-seams",
-    author_name: AUTHOR_EDITORIAL,
-    published_at: "2026-10-13T09:00:00Z",
-    intro: "Mieliau parduosime mažiau, bet ilgaamžių dalykų.",
-    sections: [
-      {
-        heading: "Dešimt skalbimų",
-        paragraphs: ["Pavyzdžiai skalbiami dešimt kartų 30 °C. Jei susitraukia daugiau nei 3 %, atmetame."],
-      },
-      {
-        heading: "Mėnuo tikro dėvėjimo",
-        paragraphs: ["Paskutinis testas paprasčiausias: komanda drabužius dėvi."],
-      },
-    ],
   },
 ];
 
@@ -779,7 +526,6 @@ export default async function seedBlog({ container }: ExecArgs) {
     await blogModuleService.createBlogPosts(
       newPosts.map((post) => ({
         id: post.id,
-        locale: post.locale,
         title: post.title,
         slug: post.slug,
         excerpt: post.excerpt,

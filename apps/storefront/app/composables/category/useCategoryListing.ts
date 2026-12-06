@@ -12,8 +12,8 @@ import {
     toCategoryListingQuery
 } from "~/utils/categoryListing"
 import { DEFAULT_CURENCY } from "~/utils/consts"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 import { formatPrice } from "~/utils/formatPrice"
-import { getErrorMessages } from "~/utils/messages"
 import { parsePageQuery } from "~/utils/pagination"
 
 type UseCategoryListingOptions = {
@@ -50,7 +50,6 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
     const route = useRoute()
     const router = useRouter()
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-    const { currentLocale } = storeToRefs(useLocaleStore())
 
     // A change being written to the URL. It shows at once (a ticked box stays ticked), and further changes
     // made before the URL catches up build on it instead of on the stale URL.
@@ -165,7 +164,7 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
     const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
     const errorMessage = computed<string | null>(() => {
         if (regionUnavailable.value) {
-            return getErrorMessages(currentLocale.value).region.description
+            return ERROR_MESSAGES.region.description
         }
 
         return error.value ? LOAD_ERROR : null

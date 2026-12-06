@@ -44,7 +44,6 @@ const emit = defineEmits<{
 // Low stock is only shown for counted stock that cannot be backordered.
 const LOW_STOCK_THRESHOLD = 5
 
-const { localizedPath } = useLocalizedPath()
 const wishlist = useWishlistToggle(() => props.product)
 const showOptions = computed<boolean>(() => (props.product.variants?.length ?? 0) > 1)
 const lowStockCount = computed<number | null>(() => {
@@ -192,14 +191,14 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                     <circle cx="17.5" cy="17.5" r="1.5" />
                 </svg>
                 <span class="flex-1 text-slate-700">Standard delivery in 5–7 business days</span>
-                <NuxtLink :to="localizedPath('/shipping')" class="font-semibold text-slate-950 underline underline-offset-2">Options</NuxtLink>
+                <NuxtLink to="/shipping" class="font-semibold text-slate-950 underline underline-offset-2">Options</NuxtLink>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
                 <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                 </svg>
                 <span class="flex-1 text-slate-700">30-day returns</span>
-                <NuxtLink :to="localizedPath('/returns')" class="font-semibold text-slate-950 underline underline-offset-2">Details</NuxtLink>
+                <NuxtLink to="/returns" class="font-semibold text-slate-950 underline underline-offset-2">Details</NuxtLink>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
                 <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

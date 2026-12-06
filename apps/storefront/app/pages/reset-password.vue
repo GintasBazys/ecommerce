@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
@@ -9,7 +8,6 @@ import { MIN_PASSWORD_LENGTH } from "~~/shared/validation"
 
 const route = useRoute()
 const router = useRouter()
-const { localizedPath } = useLocalizedPath()
 const token = computed<string>(() => String(route.query.token || "").trim())
 const email = computed<string>(() => String(route.query.email || "").trim())
 const password = ref<string>("")
@@ -73,7 +71,7 @@ async function handleSubmit(event: Event): Promise<void> {
         await router.replace({ path: route.path, query: {} })
 
         redirectTimer.value = setTimeout(() => {
-            void router.push(localizedPath("/signin"))
+            void router.push("/signin")
         }, 1500)
     } catch (error: unknown) {
         // The API's own message (e.g. an expired link) when it sent one; a generic one for network or server errors.
@@ -125,7 +123,7 @@ onBeforeUnmount(() => {
         </form>
 
         <template #footer>
-            <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-amber-900 hover:underline">Back to sign in</NuxtLink>
+            <NuxtLink to="/signin" class="font-semibold text-amber-900 hover:underline">Back to sign in</NuxtLink>
         </template>
     </AuthPage>
 </template>

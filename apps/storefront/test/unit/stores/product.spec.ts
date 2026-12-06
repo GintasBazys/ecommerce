@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 import { createSetupStore } from '../../utils/stores'
-
-import type { Ref } from 'vue'
-
 
 type ProductStore = ReturnType<typeof import('../../../app/stores/product').useProductStore>
 
@@ -16,9 +13,7 @@ let fetchMock: ReturnType<typeof vi.fn>
 
 async function createProductStore(): Promise<ProductStore> {
     return createSetupStore<ProductStore>(() => import('../../../app/stores/product'), 'useProductStore', {
-        useLocaleStore: () => ({ currentLocale: ref('en') }),
         useRegionStore: () => regionState,
-        storeToRefs: (store: { currentLocale: Ref<string> }) => store,
     })
 }
 

@@ -4,12 +4,11 @@ import type { NavigationCategory } from "~/types/navigation"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import SectionHeading from "~/components/Shared/SectionHeading.vue"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 
 const MAX_TILES = 16
 
 const { categories } = storeToRefs(useProductStore())
-const { localizedPath } = useLocalizedPath()
 const headingId = useId()
 const sectionRef = useTemplateRef<HTMLElement>("sectionRef")
 // Categories whose image failed to load show their initial instead of an empty circle.
@@ -33,11 +32,11 @@ const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCateg
 
 <template>
     <section v-if="topLevelCategories.length" ref="sectionRef" class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:pt-8" :aria-labelledby="headingId">
-        <SectionHeading :id="headingId" title="Shop by category" :link-to="localizedPath(ALL_PRODUCTS_URL_HANDLE)" link-label="All products" />
+        <SectionHeading :id="headingId" title="Shop by category" :link-to="ALL_PRODUCTS_URL_HANDLE" link-label="All products" />
         <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:overflow-visible lg:px-0">
             <li v-for="category in topLevelCategories" :key="category.id" class="w-24 shrink-0 lg:w-auto">
                 <NuxtLink
-                    :to="localizedPath(`${CATEGORY_HANDLE}/${category.handle}`)"
+                    :to="categoryPagePath(category.handle)"
                     class="group flex flex-col items-center gap-2 rounded-2xl p-1 text-center focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
                 >
                     <span class="relative block aspect-square w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 transition group-hover:ring-2 group-hover:ring-amber-400">
