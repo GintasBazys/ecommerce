@@ -5,7 +5,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
-import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
 import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
@@ -17,9 +17,6 @@ const { product, compact = false } = defineProps<{
     compact?: boolean
 }>()
 
-const wishlistStore = useWishlistStore()
-const customerStore = useCustomerStore()
-const { showSnackbar } = useSnackbar()
 const { localizedPath } = useLocalizedPath()
 const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCart({
     product: () => product,
@@ -58,11 +55,7 @@ const hasSelectedVariantPrice = computed<boolean>(() => selectedVariant.value?.c
 
 const canAddSelectedVariantToCart = computed<boolean>(() => isSelectedVariantAvailable.value && hasSelectedVariantPrice.value)
 
-const isWishlistSaved = computed<boolean>(() => wishlistStore.isProductSaved(product.id))
-
-const isWishlistLoading = computed<boolean>(() => wishlistStore.isProductMutating(product.id))
-
-const wishlistLabel = computed<string>(() => (isWishlistSaved.value ? "Remove from wishlist" : "Add to wishlist"))
+const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, toggle: toggleWishlist } = useWishlistToggle(() => product)
 
 const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? "Available to order" : "Currently unavailable"))
 
@@ -88,31 +81,6 @@ async function addToCart(): Promise<void> {
     await addSelectedVariantToCart(selectedVariant.value)
 }
 
-async function toggleWishlist(): Promise<void> {
-    if (!product.id || isWishlistLoading.value) {
-        return
-    }
-
-    if (!customerStore.isAuthenticated) {
-        showSnackbar("Sign in to save products to your wishlist.", "info")
-        return
-    }
-
-    try {
-        const result = await wishlistStore.toggleProduct(product)
-
-        if (result === "added") {
-            showSnackbar("Added to wishlist", "success")
-        } else if (result === "removed") {
-            showSnackbar("Removed from wishlist", "success")
-        } else if (result === "noop") {
-            showSnackbar("Could not update this product. Please try again.", "error")
-        }
-    } catch (error) {
-        console.error("Product card wishlist toggle failed", error)
-        showSnackbar("Could not update your wishlist. Please try again.", "error")
-    }
-}
 </script>
 
 <template>

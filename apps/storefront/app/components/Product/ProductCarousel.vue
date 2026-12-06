@@ -3,17 +3,26 @@ import { useResizeObserver } from "@vueuse/core"
 
 import type { ProductDTO } from "@medusajs/types"
 
-import HomeCarouselArrow from "~/components/Home/HomeCarouselArrow.vue"
-import HomeSectionHeading from "~/components/Home/HomeSectionHeading.vue"
 import ProductCard from "~/components/Product/ProductCard.vue"
+import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
+import SectionHeading from "~/components/Shared/SectionHeading.vue"
 import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
-const props = defineProps<{
-    title: string
-    products: ProductDTO[]
-    linkTo?: string
-    linkLabel?: string
-}>()
+// A titled row of product cards that slides by whole cards: arrows from the sm breakpoint, swipe or drag
+// anywhere, and no scrollbar. While `loading`, placeholder cards hold the row's height.
+const props = withDefaults(
+    defineProps<{
+        title: string
+        products: ProductDTO[]
+        linkTo?: string
+        linkLabel?: string
+        loading?: boolean
+    }>(),
+    { linkTo: "", linkLabel: "", loading: false }
+)
+
+const PLACEHOLDER_COUNT = 6
+const ITEM_CLASS = "min-w-0 shrink-0 basis-[44%] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
 
 // Pulling past either end moves the track only this fraction of the distance.
 const EDGE_RESISTANCE = 0.35
@@ -114,10 +123,18 @@ onMounted(measure)
 </script>
 
 <template>
-    <section v-if="products.length" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" :aria-labelledby="headingId">
-        <HomeSectionHeading :id="headingId" :title="title" :link-to="linkTo" :link-label="linkLabel" />
+    <section v-if="products.length || loading" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" :aria-labelledby="headingId">
+        <SectionHeading :id="headingId" :title="title" :link-to="linkTo" :link-label="linkLabel" />
 
-        <div class="relative">
+        <ul v-if="!products.length" class="flex gap-3 overflow-hidden pb-2" aria-busy="true" :aria-labelledby="headingId">
+            <li v-for="n in PLACEHOLDER_COUNT" :key="n" :class="ITEM_CLASS">
+                <div class="aspect-square animate-pulse rounded-2xl bg-slate-200"></div>
+                <div class="mt-3 h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
+                <div class="mt-2 h-4 w-1/2 animate-pulse rounded bg-slate-200"></div>
+            </li>
+        </ul>
+
+        <div v-else class="relative">
             <!-- The padding lets cards run to the screen edge on small screens; overflow is clipped at the padding edge. -->
             <div
                 ref="viewport"
@@ -138,17 +155,13 @@ onMounted(measure)
                     :aria-labelledby="headingId"
                     @focusin="onFocusIn"
                 >
-                    <li
-                        v-for="product in products"
-                        :key="product.id"
-                        class="min-w-0 shrink-0 basis-[44%] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
-                    >
+                    <li v-for="product in products" :key="product.id" :class="ITEM_CLASS">
                         <ProductCard :product="product" />
                     </li>
                 </ul>
             </div>
 
-            <HomeCarouselArrow
+            <CarouselArrow
                 v-show="canScrollBack"
                 direction="previous"
                 class="left-1 lg:-left-5"
@@ -156,7 +169,7 @@ onMounted(measure)
                 :label="`Previous ${title} products`"
                 @click="scrollByPage(-1)"
             />
-            <HomeCarouselArrow
+            <CarouselArrow
                 v-show="canScrollForward"
                 direction="next"
                 class="right-1 lg:-right-5"

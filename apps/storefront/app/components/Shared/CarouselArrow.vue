@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Previous/next control shown over a homepage carousel from the sm breakpoint; the parent positions it.
+// Previous/next control shown over a carousel from the sm breakpoint; the parent positions it.
 defineProps<{
     direction: "previous" | "next"
     controls: string

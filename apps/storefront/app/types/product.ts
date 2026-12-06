@@ -10,6 +10,7 @@ export type ProductListResponse = {
 export type ProductCategorySummary = {
     id: string
     name?: string | null
+    handle?: string | null
 }
 
 export type ProductGalleryImage = {
@@ -22,10 +23,6 @@ export type ProductTag = {
     value?: string | null
 }
 
-export type ProductFact = {
-    label: string
-    value: string
-}
 
 export type ProductReviewForm = {
     title: string
@@ -36,11 +33,3 @@ export type ProductReviewForm = {
     productId: string
 }
 
-export type SafeProductReview = {
-    id: string
-    rating: number
-    title: string
-    author: string
-    content: string
-    createdAt: string
-}

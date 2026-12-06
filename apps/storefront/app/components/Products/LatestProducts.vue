@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import HomeProductRail from "~/components/Home/HomeProductRail.vue"
+import ProductCarousel from "~/components/Product/ProductCarousel.vue"
 import { ALL_PRODUCTS_URL_HANDLE, LIMIT } from "~/utils/consts"
 
 const productStore = useProductStore()
@@ -20,5 +20,5 @@ await callOnce(async () => {
 </script>
 
 <template>
-    <HomeProductRail title="New arrivals" :products="products ?? []" :link-to="localizedPath(ALL_PRODUCTS_URL_HANDLE)" link-label="View all" />
+    <ProductCarousel title="New arrivals" :products="products ?? []" :link-to="localizedPath(ALL_PRODUCTS_URL_HANDLE)" link-label="View all" />
 </template>

@@ -1,44 +1,103 @@
 <script setup lang="ts">
 import type { Review } from "@/types/interfaces"
 
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import { formatDate } from "@/utils/formatDate"
+import StarRating from "~/components/Shared/StarRating.vue"
 
-defineProps<{
-    customer: unknown
+// Rating summary (average, count, and the star breakdown when every review is loaded) beside the reviews.
+const { reviews, averageRating, reviewCount, canWrite, loading = false } = defineProps<{
     reviews: Review[]
     averageRating: number | null
     reviewCount: number
+    canWrite: boolean
+    // Reviews are still loading: placeholders instead of a rating or "No reviews yet" that would then change.
+    loading?: boolean
 }>()
 
 const emit = defineEmits<{
-    (_e: "open-review"): void
+    "open-review": []
 }>()
+
+const { localizedPath } = useLocalizedPath()
+
+type ReviewItem = { id: string; rating: number; title: string; author: string; content: string; date: string }
+
+const items = computed<ReviewItem[]>(() =>
+    reviews.map((review, index) => ({
+        id: review.id || `review-${index}`,
+        rating: Math.min(Math.max(Number(review.rating) || 0, 0), 5),
+        title: review.title?.trim() || "",
+        author: `${review.first_name?.trim() || ""} ${review.last_name?.trim()?.charAt(0) || ""}`.trim() || "Verified customer",
+        content: review.content?.trim() || "",
+        date: review.created_at ? formatDate(review.created_at) : ""
+    }))
+)
+
+// Only drawn when every review is loaded, so the bars never describe a subset.
+const breakdown = computed<{ stars: number; count: number; percent: number }[]>(() => {
+    if (!items.value.length || items.value.length !== reviewCount) {
+        return []
+    }
+
+    return [5, 4, 3, 2, 1].map((stars) => {
+        const count = items.value.filter((item) => Math.round(item.rating) === stars).length
+        return { stars, count, percent: Math.round((count / items.value.length) * 100) }
+    })
+})
+
+const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`)
 </script>
 
 <template>
-    <div class="rounded-panel mt-8 border border-slate-200 bg-white p-5 shadow-sm sm:rounded-4xl sm:p-7 xl:p-8">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <span
-                    class="bg-brand-100 text-label-sm tracking-label text-brand-700 inline-flex min-h-9 items-center rounded-full px-4 py-2 font-bold uppercase"
-                >
-                    Customer feedback
-                </span>
-                <h2 class="mt-4 text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">What shoppers are saying.</h2>
-                <p class="mt-3 max-w-xl text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">
-                    Read recent feedback from verified shoppers before making a decision.
+    <section id="reviews" class="scroll-mt-44 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8" aria-labelledby="product-reviews-heading">
+        <h2 id="product-reviews-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Customer reviews</h2>
+
+        <div class="mt-5 grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
+            <div class="grid content-start gap-4">
+                <div v-if="loading" class="h-10 w-40 animate-pulse rounded bg-slate-200" aria-hidden="true"></div>
+                <div v-else-if="averageRating" class="flex items-center gap-3">
+                    <span class="text-4xl leading-none font-bold text-slate-950">{{ averageRating.toFixed(1) }}</span>
+                    <span class="grid gap-1">
+                        <StarRating :rating="averageRating" size="md" />
+                        <span class="text-sm text-slate-600">{{ countLabel }}</span>
+                    </span>
+                </div>
+
+                <ul v-if="breakdown.length" class="grid gap-1.5 text-sm" aria-label="Rating breakdown">
+                    <li v-for="row in breakdown" :key="row.stars" class="grid grid-cols-[3.5rem_minmax(0,1fr)_2rem] items-center gap-2">
+                        <span class="text-slate-600">{{ row.stars }} star</span>
+                        <span class="h-2 overflow-hidden rounded-full bg-slate-100">
+                            <span class="block h-full rounded-full bg-amber-500" :style="{ width: `${row.percent}%` }"></span>
+                        </span>
+                        <span class="text-right text-slate-500">{{ row.count }}</span>
+                    </li>
+                </ul>
+
+                <button v-if="canWrite" type="button" class="ui-btn-secondary w-full" @click="emit('open-review')">Write a review</button>
+                <p v-else class="text-sm text-slate-600">
+                    <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-slate-950 underline underline-offset-2">Sign in</NuxtLink>
+                    to write a review.
                 </p>
             </div>
-            <BaseButton
-                v-if="customer"
-                type="button"
-                class="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-amber-200 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden motion-reduce:transition-none"
-                @click="emit('open-review')"
-            >
-                Write a review
-            </BaseButton>
-        </div>
 
-        <ProductReviews :reviews="reviews" :average-rating="averageRating" :review-count="reviewCount" />
-    </div>
+            <div v-if="loading" class="grid content-start gap-3" aria-busy="true">
+                <div v-for="n in 2" :key="n" class="h-20 animate-pulse rounded-xl bg-slate-100"></div>
+                <span class="sr-only" role="status">Loading reviews…</span>
+            </div>
+            <ul v-else-if="items.length" class="divide-y divide-slate-200 border-t border-slate-200 lg:border-t-0">
+                <li v-for="item in items" :key="item.id" class="py-5 first:pt-5 lg:first:pt-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <StarRating :rating="item.rating" />
+                        <span v-if="item.date" class="text-sm text-slate-500">{{ item.date }}</span>
+                    </div>
+                    <h3 v-if="item.title" class="mt-2 text-base font-semibold text-slate-950">{{ item.title }}</h3>
+                    <p v-if="item.content" class="mt-1 text-sm leading-6 whitespace-pre-line text-slate-700">{{ item.content }}</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ item.author }}</p>
+                </li>
+            </ul>
+            <p v-else class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
+                No reviews yet. Bought this product? Tell other customers what you think.
+            </p>
+        </div>
+    </section>
 </template>

@@ -4,7 +4,7 @@ import type { BlogPostSummary, BlogPostsResponse } from "~~/shared/blog"
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
-import HomeSectionHeading from "~/components/Home/HomeSectionHeading.vue"
+import SectionHeading from "~/components/Shared/SectionHeading.vue"
 import { BLOG_PATH, blogPostPath } from "~~/shared/blog"
 
 // Newest four posts: one image tile and three compact rows, about as tall as a product rail.
@@ -27,7 +27,7 @@ const leadHref = computed<string>(() => (leadPost.value ? localizedPath(blogPost
 
 <template>
     <section v-if="leadPost" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" aria-labelledby="home-blog-heading">
-        <HomeSectionHeading id="home-blog-heading" title="From the blog" :link-to="localizedPath(BLOG_PATH)" link-label="All articles" />
+        <SectionHeading id="home-blog-heading" title="From the blog" :link-to="localizedPath(BLOG_PATH)" link-label="All articles" />
 
         <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <article class="group relative isolate overflow-hidden rounded-2xl bg-slate-900">

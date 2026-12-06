@@ -37,14 +37,6 @@ export function useProductGallery(product: ComputedRef<ProductDTO | null>) {
         return gallery
     })
 
-    const activeImage = computed<ProductGalleryImage | null>(() => {
-        if (!productImages.value.length) {
-            return null
-        }
-
-        return productImages.value[activeImageIndex.value] ?? productImages.value[0] ?? null
-    })
-
     function selectImage(index: number): void {
         activeImageIndex.value = Math.min(Math.max(index, 0), Math.max(productImages.value.length - 1, 0))
     }
@@ -56,7 +48,6 @@ export function useProductGallery(product: ComputedRef<ProductDTO | null>) {
     return {
         activeImageIndex,
         productImages,
-        activeImage,
         selectImage,
         resetGallery
     }

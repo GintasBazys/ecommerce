@@ -1,7 +1,7 @@
-import { onWatcherCleanup, shallowRef, type ComputedRef } from "vue"
 
 import type { Review, ReviewApiResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
+import type { ComputedRef } from "vue"
 import type { PostHogTracker } from "~/composables/analytics/usePostHog"
 
 export function useProductReviews(options: {
@@ -10,12 +10,29 @@ export function useProductReviews(options: {
     posthog?: PostHogTracker | null
     onSubmitted?: () => void
 }) {
-    const reviewsData = shallowRef<ReviewApiResponse | null>(null)
     const submitError = ref<string | null>(null)
-    let activeRead: AbortController | undefined
+    const productId = computed<string>(() => options.product.value?.id ?? "")
+
+    // Loaded with the page (server-rendered and hydrated), so the rating and count are right on first paint
+    // instead of switching from the product's cached metadata. A new product id is a new key and reloads.
+    const { data: reviewsData, status: reviewsStatus, refresh: refreshReviews } = useAsyncData<ReviewApiResponse | null>(
+        () => `product-reviews:${productId.value}`,
+        () =>
+            productId.value
+                ? $fetch<ReviewApiResponse>("/api/reviews/list-reviews", { query: { product_id: productId.value, limit: 10, offset: 0 } })
+                : Promise.resolve(null),
+        { default: () => null }
+    )
     const reviews = computed<Review[]>(() => reviewsData.value?.reviews || [])
 
+    // The API's average covers every review; the loaded page is the fallback.
     const reviewAverage = computed<number>(() => {
+        const apiAverage = Number(reviewsData.value?.average_rating)
+
+        if (apiAverage > 0) {
+            return Number(apiAverage.toFixed(1))
+        }
+
         if (!reviews.value.length) {
             return 0
         }
@@ -36,35 +53,20 @@ export function useProductReviews(options: {
         return value > 0 ? value : null
     })
 
-    const displayedReviewAverage = computed<number | null>(() => (reviewAverage.value > 0 ? reviewAverage.value : metadataAverageRating.value))
-    const displayedReviewCount = computed<number>(() => reviews.value.length || metadataReviewCount.value || 0)
-
-    async function fetchReviews(productId: string): Promise<void> {
-        activeRead?.abort()
-        const controller = new AbortController()
-        activeRead = controller
-        const isCurrent = () => !controller.signal.aborted && options.product.value?.id === productId
-
-        try {
-            const response = await $fetch<ReviewApiResponse>("/api/reviews/list-reviews", {
-                query: { product_id: productId, limit: 10, offset: 0 },
-                signal: controller.signal
-            })
-
-            if (isCurrent()) {
-                reviewsData.value = response
-            }
-        } catch (error) {
-            if (isCurrent()) {
-                console.error("Review fetch error", error)
-                reviewsData.value = { reviews: [] }
-            }
-        } finally {
-            if (activeRead === controller) {
-                activeRead = undefined
-            }
+    // Until this product's reviews arrive (after client-side navigation) nothing is shown rather than a number
+    // that is about to change. The product's cached metadata only stands in when the reviews failed to load.
+    const reviewsFailed = computed<boolean>(() => reviewsStatus.value === "error")
+    const reviewsLoading = computed<boolean>(() => Boolean(productId.value) && !reviewsData.value && !reviewsFailed.value)
+    const displayedReviewAverage = computed<number | null>(() => {
+        if (reviewsFailed.value) {
+            return metadataAverageRating.value
         }
-    }
+
+        return reviewAverage.value > 0 ? reviewAverage.value : null
+    })
+    const displayedReviewCount = computed<number>(() =>
+        reviewsFailed.value ? (metadataReviewCount.value ?? 0) : (reviewsData.value?.count ?? reviews.value.length)
+    )
 
     async function submitReview(review: {
         title: string
@@ -90,7 +92,7 @@ export function useProductReviews(options: {
             })
 
             if (options.product.value?.id === review.productId) {
-                await fetchReviews(review.productId)
+                await refreshReviews()
             }
             options.posthog?.capture("product_review_submitted", {
                 product_id: review.productId,
@@ -109,24 +111,13 @@ export function useProductReviews(options: {
         }
     }
 
-    watch(
-        () => options.product.value?.id,
-        (id) => {
-            reviewsData.value = null
-            submitError.value = null
-            onWatcherCleanup(() => {
-                activeRead?.abort()
-                activeRead = undefined
-            })
-            if (id) {
-                void fetchReviews(id)
-            }
-        },
-        { immediate: true }
-    )
+    watch(productId, () => {
+        submitError.value = null
+    })
 
     return {
         reviews,
+        reviewsLoading,
         reviewAverage,
         displayedReviewAverage,
         displayedReviewCount,

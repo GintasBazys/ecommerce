@@ -7,6 +7,9 @@ import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
 import { localizePath } from "~/utils/locale"
 
+// Related products shown in the slider; one extra is fetched because the current product may be among them.
+const RELATED_LIMIT = 12
+
 function isNonEmptyString(value: unknown): value is string {
     return typeof value === "string" && value.trim().length > 0
 }
@@ -74,7 +77,8 @@ export async function useProductPageData(options: {
 
         return {
             id: category.id,
-            name: "name" in category && typeof category.name === "string" ? category.name : null
+            name: "name" in category && typeof category.name === "string" ? category.name : null,
+            handle: "handle" in category && typeof category.handle === "string" ? category.handle : null
         }
     })
 
@@ -121,7 +125,7 @@ export async function useProductPageData(options: {
                     locale: currentLocale.value,
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
-                    limit: 8
+                    limit: RELATED_LIMIT + 1
                 }
             })
 
@@ -155,7 +159,7 @@ export async function useProductPageData(options: {
     const relatedProducts = computed<ProductDTO[]>(() => {
         const currentProductId = product.value?.id
 
-        return (relatedData.value?.products ?? []).filter((item) => item.id !== currentProductId).slice(0, 4)
+        return (relatedData.value?.products ?? []).filter((item) => item.id !== currentProductId).slice(0, RELATED_LIMIT)
     })
 
     await productFetch

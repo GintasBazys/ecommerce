@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { OnSaleProductsResponse } from "~~/shared/on-sale"
 
-import HomeProductRail from "~/components/Home/HomeProductRail.vue"
+import ProductCarousel from "~/components/Product/ProductCarousel.vue"
 
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { currentLocale } = storeToRefs(useLocaleStore())
@@ -25,5 +25,5 @@ const { data } = await useFetch<OnSaleProductsResponse>("/api/products/on-sale",
 </script>
 
 <template>
-    <HomeProductRail title="Special offers" :products="data?.products ?? []" :link-to="localizedPath('/special-offers')" link-label="All offers" />
+    <ProductCarousel title="Special offers" :products="data?.products ?? []" :link-to="localizedPath('/special-offers')" link-label="All offers" />
 </template>

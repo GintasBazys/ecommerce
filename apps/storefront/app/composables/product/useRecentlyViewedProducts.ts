@@ -4,7 +4,6 @@ import type { ProductListResponse } from "~/types/product"
 
 const RECENTLY_VIEWED_PRODUCTS_KEY = "recently-viewed-products"
 const MAX_STORED_HANDLES = 8
-const MAX_VISIBLE_PRODUCTS = 4
 
 function normalizeHandle(value: unknown): string | null {
     if (typeof value !== "string") {
@@ -89,7 +88,7 @@ export function useRecentlyViewedProducts(options: {
             return
         }
 
-        const handles = readStoredHandles().filter((handle) => handle !== currentHandle).slice(0, MAX_VISIBLE_PRODUCTS)
+        const handles = readStoredHandles().filter((handle) => handle !== currentHandle)
 
         if (!handles.length) {
             products.value = []

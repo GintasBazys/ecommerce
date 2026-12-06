@@ -44,7 +44,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <div class="rounded-card-sm mt-5 border border-slate-200 bg-slate-50 p-4">
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <p class="text-sm font-semibold text-slate-900">Notify me when {{ variantTitle }} is back in stock</p>
         <p v-if="success" class="mt-3 text-sm text-slate-700" role="status">You're on the list. We'll send one email when this option is available.</p>
         <form v-else class="mt-3 grid gap-3" @submit.prevent="submit">
