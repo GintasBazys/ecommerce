@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HomeBanner } from "~~/shared/home-content"
 
-import HomeCarouselArrow from "~/components/Home/HomeCarouselArrow.vue"
+import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
@@ -190,8 +190,8 @@ const trackStyle = computed(() => ({
             </div>
 
             <template v-if="slides.length > 1">
-                <HomeCarouselArrow direction="previous" class="left-3" :controls="carouselId" label="Previous slide" @click="step(-1)" />
-                <HomeCarouselArrow direction="next" class="right-3" :controls="carouselId" label="Next slide" @click="step(1)" />
+                <CarouselArrow direction="previous" class="left-3" :controls="carouselId" label="Previous slide" @click="step(-1)" />
+                <CarouselArrow direction="next" class="right-3" :controls="carouselId" label="Next slide" @click="step(1)" />
                 <div class="absolute inset-x-0 bottom-1 flex justify-center">
                     <!-- The padding gives each dot a touch target of about 26px; on phones they are the only slide controls. -->
                     <button

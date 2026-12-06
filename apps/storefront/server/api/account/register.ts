@@ -13,6 +13,8 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { verifyTurnstileToken } from "#server/utils/turnstile"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { isValidEmail, MIN_PASSWORD_LENGTH, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
     email?: string
@@ -32,15 +34,11 @@ type CustomerResponse = {
 
 const ALLOWED_TURNSTILE_ACTIONS = new Set(["register", "test"])
 
-function toTrimmedString(value: unknown): string {
-    return typeof value === "string" ? value.trim() : ""
-}
-
 export default defineEventHandler(async (event) => {
     const body = await readBody<RegisterBody>(event)
 
     const email = toTrimmedString(body?.email)
-    const password = toTrimmedString(body?.password)
+    const password = toPassword(body?.password)
     const firstName = toTrimmedString(body?.first_name)
     const lastName = toTrimmedString(body?.last_name)
     const turnstileToken = toTrimmedString(body?.turnstileToken)
@@ -49,8 +47,16 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, statusMessage: "Missing registration fields" })
     }
 
+    if (!isValidEmail(email)) {
+        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+    }
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        throw createError({ statusCode: 400, statusMessage: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
+    }
+
     if (!turnstileToken) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification is required" })
+        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
     try {
@@ -103,9 +109,9 @@ export default defineEventHandler(async (event) => {
             posthog?.capture({
                 distinctId,
                 event: "server_user_registered",
+                // No email: analytics identify customers by id only.
                 properties: {
-                    $session_id: sessionId,
-                    email
+                    $session_id: sessionId
                 }
             })
         }

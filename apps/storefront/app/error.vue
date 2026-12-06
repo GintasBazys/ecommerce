@@ -2,8 +2,11 @@
 import { type NuxtError, clearError } from "nuxt/app"
 import { computed } from "vue"
 
+import AppShell from "~/components/Shared/AppShell.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
+import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const props = defineProps<{
     error: NuxtError
@@ -20,18 +23,20 @@ const message = computed<string>(() => {
     const approvedMessages: Record<number, string> = {
         400: errorMessages.value.badRequest,
         401: errorMessages.value.signIn,
-        403: errorMessages.value.forbidden,
-        404: errorMessages.value.notFound
+        403: errorMessages.value.forbidden
     }
 
     return approvedMessages[statusCode.value] || errorMessages.value.generic
 })
+const route = useRoute()
 const { localizedPath } = useLocalizedPath()
 const homePath = computed<string>(() => localizedPath("/"))
-const title = computed<string>(() => (statusCode.value === 404 ? "Page not found" : "Something went wrong"))
+const title = computed<string>(() => errorMessages.value.genericTitle)
+
+const { siteName } = useSiteIdentity()
 
 useHead(() => ({
-    title: `${statusCode.value} | Medusa Commerce`,
+    title: `${statusCode.value} | ${siteName.value}`,
     meta: [
         {
             name: "description",
@@ -46,11 +51,15 @@ function backToHome() {
 </script>
 
 <template>
-    <main class="min-h-screen bg-slate-50">
-        <StatusPageContent :status="statusCode" :title="title" :message="message">
-            <template #primary>
-                <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">Back to homepage</BaseButton>
-            </template>
-        </StatusPageContent>
-    </main>
+    <AppShell>
+        <main class="bg-slate-50">
+            <!-- Not-found errors (missing posts, categories, pages past a listing's end) share the 404 screen. -->
+            <NotFoundPageContent v-if="statusCode === 404" :requested-path="route.path" />
+            <StatusPageContent v-else :status="statusCode" :title="title" :message="message">
+                <template #primary>
+                    <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">Back to homepage</BaseButton>
+                </template>
+            </StatusPageContent>
+        </main>
+    </AppShell>
 </template>

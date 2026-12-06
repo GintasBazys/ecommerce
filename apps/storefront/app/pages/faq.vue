@@ -1,20 +1,12 @@
 <script setup lang="ts">
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
-import { createFaqSchema, FAQ_TOPICS } from "~/utils/faq"
+import { INFO_PAGES } from "~/utils/info-pages"
 
-const { absoluteUrl } = useSiteIdentity()
-const { localizedPath } = useLocalizedPath()
-
-useInfoPageSeo({
-    title: "FAQ",
-    description: "Answers about order processing, delivery times, payment methods, returns and exchanges at Medusa Commerce.",
-    path: "/faq",
-    breadcrumbLabel: "FAQ",
-    schemas: () => [createFaqSchema(FAQ_TOPICS, absoluteUrl(localizedPath("/faq")))]
-})
+// The questions, and the FAQPage structured data built from them, live in the server-only island.
+useInfoPageSeo(INFO_PAGES.faq)
+const { currentLocale } = storeToRefs(useLocaleStore())
 </script>
 
 <template>
-    <NuxtIsland name="FaqContent" />
+    <NuxtIsland name="FaqContent" :props="{ locale: currentLocale }" />
 </template>

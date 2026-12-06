@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import type { PolicyItem } from "~/types/content-pages"
+import type { AppLocale } from "~/utils/locale"
+
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+
+const { locale } = defineProps<{ locale: AppLocale }>()
+useIslandLocale(locale)
 
 const policies: PolicyItem[] = [
     {

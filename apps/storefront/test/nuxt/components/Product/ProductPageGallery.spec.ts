@@ -1,6 +1,5 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
-import { nextTick } from "vue"
 
 import type { ProductGalleryImage } from "~/types/product"
 
@@ -9,49 +8,49 @@ import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 const images: ProductGalleryImage[] = [
     { id: "image_front", src: "https://example.com/product-front.jpg" },
-    { id: "image_side", src: "https://example.com/product-side.jpg" }
+    { id: "image_side", src: "https://example.com/product-side.jpg" },
+    { id: "image_back", src: "https://example.com/product-back.jpg" }
 ]
+
+async function mountGallery(activeImageIndex = 0, discountPercent: number | null = null) {
+    return trackWrapper(await mountSuspended(ProductPageGallery, {
+        props: { productTitle: "Everyday Cotton Shirt", productImages: images, activeImageIndex, discountPercent }
+    }))
+}
 
 describe("ProductPageGallery", () => {
     afterEach(() => cleanupMountedWrappers())
 
-    it("updates the desktop image after a thumbnail is selected", async () => {
-        const wrapper = trackWrapper(await mountSuspended(ProductPageGallery, {
-            props: {
-                productTitle: "Everyday Cotton Shirt",
-                productImages: images,
-                activeImage: images[0] ?? null,
-                activeImageIndex: 0,
-                isOnSale: false
-            }
-        }))
+    it("shows the active image and selects another from its thumbnail", async () => {
+        const wrapper = await mountGallery(1)
 
-        await wrapper.findAll("button")[1]?.trigger("click")
-        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([1])
+        expect(wrapper.get('img[alt="Everyday Cotton Shirt, image 2 of 3"][width="1000"]').attributes("src")).toContain("product-side.jpg")
 
-        await wrapper.setProps({ activeImage: images[1] ?? null, activeImageIndex: 1 })
-        await nextTick()
-
-        const desktopImage = wrapper.findAll("img").at(-1)
-        expect(desktopImage?.attributes("src")).toContain("product-side.jpg")
+        await wrapper.findAll('ul[aria-label="Product images"] button')[2]!.trigger("click")
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([2])
     })
 
-    it("keeps the mobile swipe indicator synchronized with the visible image", async () => {
-        const wrapper = trackWrapper(await mountSuspended(ProductPageGallery, {
-            props: {
-                productTitle: "Everyday Cotton Shirt",
-                productImages: images,
-                activeImage: images[0] ?? null,
-                activeImageIndex: 0,
-                isOnSale: false
-            }
-        }))
-        const mobileTrack = wrapper.get(".snap-x").element
-        Object.defineProperty(mobileTrack, "clientWidth", { configurable: true, value: 300 })
-        Object.defineProperty(mobileTrack, "scrollLeft", { configurable: true, value: 300 })
+    it("wraps around with the previous and next arrows", async () => {
+        const wrapper = await mountGallery(0)
 
-        await wrapper.get(".snap-x").trigger("scroll")
+        await wrapper.get('button[aria-label="Previous image"]').trigger("click")
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([2])
+
+        await wrapper.setProps({ activeImageIndex: 2 })
+        await wrapper.get('button[aria-label="Next image"]').trigger("click")
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([0])
+    })
+
+    it("follows the swiped image on small screens and shows the discount", async () => {
+        const wrapper = await mountGallery(0, 25)
+        const track = wrapper.get(".snap-x")
+        Object.defineProperty(track.element, "clientWidth", { configurable: true, value: 300 })
+        Object.defineProperty(track.element, "scrollLeft", { configurable: true, value: 300 })
+
+        await track.trigger("scroll")
 
         expect(wrapper.emitted("select-image")?.at(-1)).toEqual([1])
+        expect(wrapper.text()).toContain("−25%")
+        expect(wrapper.text()).toContain("1 / 3")
     })
 })

@@ -1,5 +1,7 @@
 import type { H3Event } from "h3"
 
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+
 type TurnstileVerificationResponse = {
     success: boolean
     action?: string
@@ -54,10 +56,10 @@ export async function verifyTurnstileToken(event: H3Event, token: string, allowe
         })
     } catch (error) {
         console.error("Turnstile verification request failed", error)
-        throw createError({ statusCode: 502, statusMessage: "Security verification failed" })
+        throw createError({ statusCode: 502, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
     if (!verificationResult.success || (verificationResult.action && !allowedActions.has(verificationResult.action))) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification failed" })
+        throw createError({ statusCode: 400, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 }

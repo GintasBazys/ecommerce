@@ -6,6 +6,9 @@ const imageDomains = ["medusa-public-images.s3.eu-west-1.amazonaws.com", "api.me
 const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
 const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
 const privateRobotsPaths = ["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"] as const
+// Pages whose own head sets noindex but robots.txt allows, kept out of the sitemap. Paths disallowed above are
+// left out of the sitemap already. Keep this in step when a page adds a robots noindex meta.
+const noindexSitemapPaths = ["/register", "/register/**", "/reset-password", "/search", "/signin"] as const
 type NonDefaultLocale = (typeof NON_DEFAULT_LOCALES)[number]
 
 type NuxtPageRoute = {
@@ -83,7 +86,8 @@ export default defineNuxtConfig({
     ],
 
     sitemap: {
-        sources: ["/api/__sitemap__/urls"]
+        sources: ["/api/__sitemap__/urls"],
+        exclude: withLocalizedConfigPaths(noindexSitemapPaths)
     },
 
     site: {

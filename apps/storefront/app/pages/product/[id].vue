@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import type { ProductVariantDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { ProductFact } from "~/types/product"
 
+import ProductCarousel from "~/components/Product/ProductCarousel.vue"
+import ProductPageBuyBox from "~/components/Product/ProductPageBuyBox.vue"
+import ProductPageDetails from "~/components/Product/ProductPageDetails.vue"
+import ProductPageGallery from "~/components/Product/ProductPageGallery.vue"
+import ProductPageReviews from "~/components/Product/ProductPageReviews.vue"
+import ProductPageStatus from "~/components/Product/ProductPageStatus.vue"
+import ProductReview from "~/components/Product/ProductReview.vue"
+import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
+import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { useProductGallery } from "~/composables/product/useProductGallery"
@@ -14,11 +22,14 @@ import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
+import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
 import { getCanonicalRouteParam } from "~/utils/locale"
+import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
+import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
-const event = useRequestEvent()
+const router = useRouter()
 const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
@@ -37,15 +48,13 @@ const {
     productSubtitle,
     productDescription,
     productVariants,
-    productTags,
     productMetadata,
     primaryCategory,
     productPath,
     productUrl,
     relatedProducts,
     relatedPending,
-    relatedError,
-    refreshRelatedProducts
+    relatedError
 } = await useProductPageData({
     handle,
     routePath,
@@ -55,7 +64,7 @@ const {
     absoluteUrl
 })
 
-const { recentlyViewedProducts, recentlyViewedPending, recentlyViewedError, refreshRecentlyViewedProducts } = useRecentlyViewedProducts({
+const { recentlyViewedProducts, recentlyViewedPending } = useRecentlyViewedProducts({
     product,
     regionStoreId,
     selectedCountryCode
@@ -64,8 +73,9 @@ const { recentlyViewedProducts, recentlyViewedPending, recentlyViewedError, refr
 const selectedVariantId = ref<string | null>(null)
 const quantity = ref<number>(1)
 const showReviewForm = ref<boolean>(false)
-const showStickyPurchase = ref<boolean>(true)
-const primaryPurchaseRef = useTemplateRef<HTMLElement>("primaryPurchaseRef")
+// The mobile buy bar appears once the buy box has scrolled above the viewport.
+const showStickyPurchase = ref<boolean>(false)
+const buyBoxRef = useTemplateRef<HTMLElement>("buyBoxRef")
 const productReviewTitleId = "product-review-dialog-title"
 let primaryInfoObserver: IntersectionObserver | null = null
 
@@ -77,20 +87,40 @@ const selectedVariant = computed<ProductVariantDTO | null>(
     () => productVariants.value.find((variant) => variant.id === selectedVariantId.value) ?? productVariants.value[0] ?? null
 )
 
-const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: localizedPath("/") }, { label: productTitle.value }])
-const { activeImageIndex, productImages, activeImage, selectImage, resetGallery } = useProductGallery(product)
+const productOptions = computed<ProductOption[]>(() => getProductOptions(product.value, productVariants.value))
+const optionGroups = computed<ProductOptionGroup[]>(() => getProductOptionGroups(productOptions.value, productVariants.value, selectedVariant.value))
+
+// The chosen variant goes in the URL, so a shared link opens the same option.
+function selectOption(optionId: string, value: string): void {
+    const variant = findVariantForOptionValue(productOptions.value, productVariants.value, selectedVariant.value, optionId, value)
+
+    if (variant) {
+        selectedVariantId.value = variant.id
+        void router.replace({ query: { ...route.query, variant: variant.id } })
+    }
+}
+
+const categoryLink = computed<{ name: string; to: string } | null>(() =>
+    primaryCategory.value?.name && primaryCategory.value.handle
+        ? { name: primaryCategory.value.name, to: localizedPath(`${CATEGORY_HANDLE}/${primaryCategory.value.handle}`) }
+        : null
+)
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+    { label: "Home", to: localizedPath("/") },
+    ...(categoryLink.value ? [{ label: categoryLink.value.name, to: categoryLink.value.to }] : []),
+    { label: productTitle.value }
+])
+const productSummary = computed<string>(() => toPlainText(product.value?.description))
+const relatedLink = computed<string>(() => categoryLink.value?.to ?? localizedPath(ALL_PRODUCTS_URL_HANDLE))
+const { activeImageIndex, productImages, selectImage, resetGallery } = useProductGallery(product)
 
 watch(() => product.value?.id, resetGallery)
 
-const { displayPrice, originalPrice, taxLabel, isOnSale } = useProductPrice(selectedVariant)
-
-if (productNotFound.value && event) {
-    setResponseStatus(event, 404)
-}
+const { displayPrice, originalPrice, taxLabel, isOnSale, discountPercent } = useProductPrice(selectedVariant)
 
 const maxStock = computed<number>(() => selectedVariant.value?.manage_inventory === false || selectedVariant.value?.allow_backorder ? 99 : selectedVariant.value?.inventory_quantity ?? 0)
 const inStock = computed<boolean>(() => isVariantAvailable(selectedVariant.value))
-const { reviews, reviewAverage, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
+const { reviews, reviewsLoading, reviewAverage, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
     product,
     productMetadata,
     posthog: usePostHog(),
@@ -123,54 +153,24 @@ useProductPageSchema({
     absoluteUrl
 })
 
-const productFacts = computed<ProductFact[]>(() => [
-    {
-        label: "Availability",
-        value: inStock.value ? "In stock" : "Out of stock"
-    },
-    {
-        label: "Selected option",
-        value: selectedVariant.value?.title || "Choose a variant"
-    },
-    {
-        label: "Category",
-        value: primaryCategory.value?.name || "Product"
-    }
-])
-
 watch(selectedVariant, () => {
     quantity.value = 1
 })
-
-function decrement(): void {
-    if (quantity.value > 1) {
-        quantity.value -= 1
-    }
-}
-
-function increment(): void {
-    if (quantity.value < maxStock.value) {
-        quantity.value += 1
-    }
-}
 
 function addToCart(): Promise<void> {
     return addSelectedVariantToCart(selectedVariant.value, quantity.value)
 }
 
 onMounted(() => {
-    if (!primaryPurchaseRef.value || typeof IntersectionObserver === "undefined") {
+    if (!buyBoxRef.value || typeof IntersectionObserver === "undefined") {
         return
     }
 
-    primaryInfoObserver = new IntersectionObserver(
-        ([entry]) => {
-            showStickyPurchase.value = !entry?.isIntersecting
-        },
-        { threshold: 0 }
-    )
+    primaryInfoObserver = new IntersectionObserver(([entry]) => {
+        showStickyPurchase.value = Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)
+    })
 
-    primaryInfoObserver.observe(primaryPurchaseRef.value)
+    primaryInfoObserver.observe(buyBoxRef.value)
 })
 
 onUnmounted(() => {
@@ -181,142 +181,119 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div>
-        <ProductPageStatus v-if="productPending" status="loading" />
+    <ProductPageStatus v-if="productPending" status="loading" />
 
-        <ProductPageStatus v-else-if="productError" status="error" @retry="refreshProduct" />
+    <ProductPageStatus v-else-if="productError" status="error" @retry="refreshProduct" />
 
-        <ProductPageStatus v-else-if="productNotFound" status="not-found" />
+    <NotFoundPageContent v-else-if="productNotFound" :requested-path="route.path" />
 
-        <section v-else-if="product" class="bg-slate-50">
-            <div class="px-0 pt-15 pb-28 sm:pt-18 sm:pb-12 xl:pt-23 xl:pb-16">
-                <div class="mx-auto w-full max-w-7xl px-4 sm:px-6">
-                    <div class="grid gap-5 xl:grid-cols-2 xl:gap-8">
-                        <ProductPageGallery
-                            :product-title="productTitle"
-                            :product-images="productImages"
-                            :active-image="activeImage"
-                            :active-image-index="activeImageIndex"
-                            :is-on-sale="isOnSale"
-                            @select-image="selectImage"
-                        />
+    <div v-else-if="product" class="bg-slate-50 pb-24 md:pb-8">
+        <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+            <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
-                        <div class="grid gap-4 xl:gap-5">
-                            <ProductPageIntro
-                                :breadcrumb-items="breadcrumbItems"
-                                :displayed-review-average="displayedReviewAverage"
-                                :product-title="productTitle"
-                                :product-subtitle="productSubtitle"
-                                :product-description="productDescription"
-                                :product-tags="productTags"
-                                :selected-variant="selectedVariant"
-                                :display-price="displayPrice"
-                                :original-price="originalPrice"
-                                :is-on-sale="isOnSale"
-                                :tax-label="taxLabel"
-                                :in-stock="inStock"
-                            />
-
-                            <div ref="primaryPurchaseRef">
-                                <ProductPagePurchase
-                                    :variants="productVariants"
-                                    :selected-variant-id="selectedVariant?.id ?? null"
-                                    :selected-variant-title="selectedVariant?.title || 'Choose a variant'"
-                                    :product-facts="productFacts"
-                                    :selected-variant="selectedVariant"
-                                    :in-stock="inStock"
-                                    :quantity="quantity"
-                                    :max-stock="maxStock"
-                                    :adding="adding"
-                                    :customer-email="customer?.email"
-                                    @select-variant="selectedVariantId = $event"
-                                    @decrement="decrement"
-                                    @increment="increment"
-                                    @add-to-cart="addToCart"
-                                />
-                            </div>
-                            <div
-                                v-if="addToCartError"
-                                class="rounded-card-sm border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700"
-                                role="alert"
-                            >
-                                {{ addToCartError }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-8">
-                        <NuxtIsland name="ProductPageDetails" :props="{ productDescription }" />
-                    </div>
-
-                    <ProductPageReviews
-                        :customer="customer"
-                        :reviews="reviews"
-                        :average-rating="displayedReviewAverage"
-                        :review-count="displayedReviewCount"
-                        @open-review="showReviewForm = true"
-                    />
-
-                    <ProductPageRelated
-                        :related-products="relatedProducts"
-                        :pending="relatedPending"
-                        :error="Boolean(relatedError)"
-                        @retry="refreshRelatedProducts"
-                    />
-
-                    <ProductPageRecentlyViewed
-                        :products="recentlyViewedProducts"
-                        :pending="recentlyViewedPending"
-                        :error="Boolean(recentlyViewedError)"
-                        @retry="refreshRecentlyViewedProducts"
-                    />
-                </div>
-            </div>
-
-            <div
-                v-if="showStickyPurchase"
-                class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/96 px-4 py-3 shadow-2xl backdrop-blur md:hidden pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
-            >
-                <div class="mx-auto flex max-w-7xl items-center gap-3">
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold text-slate-950">{{ displayPrice }}</p>
-                        <p class="truncate text-xs leading-5 text-slate-600">{{ selectedVariant?.title || "Choose a variant" }}</p>
-                    </div>
-                    <BaseButton
-                        type="button"
-                        variant="accent" class="min-h-12 shrink-0 px-5 text-sm"
-                        :disabled="!selectedVariant || !inStock || adding"
-                        @click="addToCart"
-                    >
-                        {{ adding ? "Adding..." : inStock ? "Add to cart" : "Unavailable" }}
-                    </BaseButton>
-                </div>
-            </div>
-
-            <BaseModal
-                v-if="customer"
-                v-model="showReviewForm"
-                :title-id="productReviewTitleId"
-                close-label="Close review form"
-                mobile-mode="sheet"
-                size="md"
-                content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-7 sm:pb-7"
-            >
-                <p v-if="submitError" class="mb-4 rounded-card-sm border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700" role="alert">
-                    {{ submitError }}
-                </p>
-                <ProductReview
-                    :title="''"
-                    :content="''"
-                    :rating="0"
-                    :first-name="customer?.first_name || ''"
-                    :last-name="customer?.last_name || ''"
-                    :product-id="product.id"
-                    :title-id="productReviewTitleId"
-                    @close="showReviewForm = false"
-                    @submit="submitReview"
+            <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+                <ProductPageGallery
+                    :product-title="productTitle"
+                    :product-images="productImages"
+                    :active-image-index="activeImageIndex"
+                    :discount-percent="discountPercent"
+                    @select-image="selectImage"
                 />
-            </BaseModal>
-        </section>
+
+                <div ref="buyBoxRef">
+                    <ProductPageBuyBox
+                        v-model:quantity="quantity"
+                        :product="product"
+                        :title="productTitle"
+                        :subtitle="productSubtitle"
+                        :summary="productSummary"
+                        :category="categoryLink"
+                        :rating="displayedReviewAverage"
+                        :review-count="displayedReviewCount"
+                        :rating-loading="reviewsLoading"
+                        :display-price="displayPrice"
+                        :original-price="originalPrice"
+                        :discount-percent="discountPercent"
+                        :is-on-sale="isOnSale"
+                        :tax-label="taxLabel"
+                        :option-groups="optionGroups"
+                        :selected-variant="selectedVariant"
+                        :in-stock="inStock"
+                        :max-stock="maxStock"
+                        :adding="adding"
+                        :error-message="addToCartError"
+                        :customer-email="customer?.email"
+                        @select-option="selectOption"
+                        @add-to-cart="addToCart"
+                    />
+                </div>
+            </div>
+
+            <div class="mt-10 grid gap-6">
+                <ProductPageDetails :product="product" :selected-variant="selectedVariant" />
+
+                <ProductPageReviews
+                    :loading="reviewsLoading"
+                    :reviews="reviews"
+                    :average-rating="displayedReviewAverage"
+                    :review-count="displayedReviewCount"
+                    :can-write="Boolean(customer)"
+                    @open-review="showReviewForm = true"
+                />
+            </div>
+        </div>
+
+        <ProductCarousel
+            v-if="!relatedError"
+            title="You may also like"
+            :products="relatedProducts"
+            :loading="relatedPending"
+            :link-to="relatedLink"
+            link-label="View all"
+        />
+        <ProductCarousel title="Recently viewed" :products="recentlyViewedProducts" :loading="recentlyViewedPending" />
+
+        <div
+            v-if="showStickyPurchase"
+            class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] md:hidden"
+        >
+            <div class="flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold text-slate-950">{{ productTitle }}</p>
+                    <p class="truncate text-sm text-slate-600">
+                        <span :class="isOnSale ? 'font-semibold text-rose-700' : ''">{{ displayPrice }}</span>
+                        <template v-if="selectedVariant?.title && productVariants.length > 1"> · {{ selectedVariant.title }}</template>
+                    </p>
+                </div>
+                <BaseButton type="button" variant="accent" class="h-12 shrink-0 px-5 text-sm" :disabled="!selectedVariant || !inStock || adding" @click="addToCart">
+                    {{ adding ? "Adding..." : inStock ? "Add to cart" : "Out of stock" }}
+                </BaseButton>
+            </div>
+        </div>
+
+        <BaseModal
+            v-if="customer"
+            v-model="showReviewForm"
+            :title-id="productReviewTitleId"
+            close-label="Close review form"
+            mobile-mode="sheet"
+            size="md"
+            content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-7 sm:pb-7"
+        >
+            <p v-if="submitError" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700" role="alert">
+                {{ submitError }}
+            </p>
+            <ProductReview
+                :title="''"
+                :content="''"
+                :rating="0"
+                :first-name="customer?.first_name || ''"
+                :last-name="customer?.last_name || ''"
+                :product-id="product.id"
+                :title-id="productReviewTitleId"
+                @close="showReviewForm = false"
+                @submit="submitReview"
+            />
+        </BaseModal>
     </div>
 </template>

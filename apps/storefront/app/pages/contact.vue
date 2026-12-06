@@ -3,6 +3,7 @@ import ContactForm from "~/components/Forms/ContactForm.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
+import { INFO_PAGES } from "~/utils/info-pages"
 import {
     SUPPORT_EMAIL,
     SUPPORT_HOURS,
@@ -17,21 +18,12 @@ const faqPath = computed<string>(() => localizedPath("/faq"))
 const shippingPath = computed<string>(() => localizedPath("/shipping"))
 const returnsPath = computed<string>(() => localizedPath("/returns"))
 
-useInfoPageSeo({
-    title: "Contact us",
-    description: "Contact Medusa Commerce customer support by form, email or phone for help with orders, delivery, returns and products.",
-    path: "/contact",
-    breadcrumbLabel: "Contact"
-})
+useInfoPageSeo(INFO_PAGES.contact)
+const page = INFO_PAGES.contact
 </script>
 
 <template>
-    <InfoPage
-        title="Contact us"
-        breadcrumb-label="Contact"
-        intro="Questions about an order, delivery, a return or a product? Send us a message and we will get back to you."
-        :show-help="false"
-    >
+    <InfoPage :page="page" :show-help="false">
         <InfoSection id="contact-form" title="Send us a message">
             <p class="mb-5 text-sm leading-6 text-slate-600">
                 Include your order number and the product name where relevant, so we can help on the first reply.

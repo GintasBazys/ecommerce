@@ -1,8 +1,15 @@
 <script setup lang="ts">
+import type { AppLocale } from "~/utils/locale"
+
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_LOCATION } from "~/utils/support"
+
+const { locale } = defineProps<{ locale: AppLocale }>()
+useIslandLocale(locale)
 
 const { localizedPath } = useLocalizedPath()
 const allProductsPath = computed<string>(() => localizedPath("/category/all-products"))
@@ -28,15 +35,11 @@ const principles = [
         text: "Real people help with orders, delivery and returns, before and after your purchase."
     }
 ]
+const page = INFO_PAGES.about
 </script>
 
 <template>
-    <InfoPage
-        title="About Medusa Commerce"
-        breadcrumb-label="About"
-        intro="An online store for carefully chosen everyday products, run by our team in Vilnius."
-        :show-help="false"
-    >
+    <InfoPage :page="page" :show-help="false">
         <template #actions>
             <NuxtLink :to="allProductsPath" class="ui-btn-primary">Shop all products</NuxtLink>
             <NuxtLink :to="contactPath" class="ui-btn-secondary bg-white">Contact us</NuxtLink>

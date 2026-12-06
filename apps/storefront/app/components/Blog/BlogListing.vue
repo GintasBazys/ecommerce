@@ -7,6 +7,8 @@ import BlogLeadPost from "~/components/Blog/BlogLeadPost.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
+import PageHeader from "~/components/Shared/PageHeader.vue"
+import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { createLocalizedAlternateLinks, type HeadLink } from "~/utils/locale"
 import { parsePageQuery } from "~/utils/pagination"
@@ -27,17 +29,7 @@ const { currentLocale, localizedPath } = useLocalizedPath()
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const listStart = useTemplateRef<HTMLElement>("listStart")
-
-// Changing page keeps the scroll position by default; bring the reader back to the top of the list,
-// as the category product listing does.
-watch(currentPage, async (page, previousPage) => {
-    if (!import.meta.client || page === previousPage) {
-        return
-    }
-
-    await nextTick()
-    listStart.value?.scrollIntoView({ behavior: "smooth", block: "start" })
-})
+useScrollToListStart(listStart, [currentPage])
 const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 
 // Categories (for the tabs and heading) and the page of posts load in parallel.
@@ -57,8 +49,15 @@ const [{ data: categoriesData }, { data: postsData, error }] = await Promise.all
     })
 ])
 
-if (error.value?.statusCode === 404) {
-    throw createError({ statusCode: 404, statusMessage: "Blog category not found", fatal: true })
+// On the first load an upstream failure is a 503, as on the post page, so crawlers retry instead of seeing
+// an empty, noindexed listing. Later in-page navigation shows the inline error below instead.
+if (error.value) {
+    const notFound = error.value.statusCode === 404
+    throw createError({
+        statusCode: notFound ? 404 : 503,
+        statusMessage: notFound ? "Blog category not found" : "Blog is temporarily unavailable",
+        fatal: true
+    })
 }
 
 const categories = computed<BlogCategory[]>(() => categoriesData.value?.categories ?? [])
@@ -68,7 +67,7 @@ const totalCount = computed<number>(() => postsData.value?.count ?? 0)
 const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))
 
 // A page past the end is not a real page.
-if (!error.value && currentPage.value > totalPages.value) {
+if (currentPage.value > totalPages.value) {
     throw createError({ statusCode: 404, statusMessage: "Page not found", fatal: true })
 }
 
@@ -123,15 +122,17 @@ useSeoMeta({
     ogUrl: computed(() => absoluteUrl(canonicalPath.value)),
     ogImage,
     twitterCard: "summary_large_image",
-    robots: "index,follow"
+    // An empty category has nothing to rank, and the sitemap leaves it out too.
+    robots: computed(() => (totalCount.value === 0 ? "noindex,follow" : "index,follow"))
 })
 
 useHead(() => {
     const links: HeadLink[] = [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
 
-    // Categories are written per locale, so only the blog index has a counterpart in every language.
-    if (!categorySlug && currentPage.value === 1) {
-        links.push(...createLocalizedAlternateLinks(blogPath.value, absoluteUrl))
+    // The blog index and categories shared by every locale have a counterpart in each language;
+    // other categories are written for one locale only.
+    if (currentPage.value === 1 && (!categorySlug || activeCategory.value?.sharedAcrossLocales)) {
+        links.push(...createLocalizedAlternateLinks(categorySlug ? localizedPath(blogCategoryPath(categorySlug)) : blogPath.value, absoluteUrl))
     }
 
     return { link: links }
@@ -193,14 +194,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
-            <header class="mb-6 grid gap-2 sm:mb-8">
-                <span class="h-1 w-10 rounded-full bg-amber-500" aria-hidden="true"></span>
-                <h1 class="text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">
-                    {{ heading }}
-                    <span v-if="currentPage > 1" class="text-slate-400"> · Page {{ currentPage }}</span>
-                </h1>
-                <p class="max-w-2xl text-base leading-7 text-slate-600">{{ intro }}</p>
-            </header>
+            <PageHeader :title="heading" :intro="intro" :page="currentPage" />
 
             <!-- scroll-mt clears the fixed site header (about 160px) when scrolling back to the list. -->
             <div ref="listStart" class="mb-6 scroll-mt-44 sm:mb-8">

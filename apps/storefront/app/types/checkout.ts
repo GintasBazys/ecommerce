@@ -1,4 +1,5 @@
 import type { CartDTO, CartLineItemDTO, CustomerDTO } from "@medusajs/types"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
 export type CheckoutStep = "account" | "address" | "payment"
 export type EditableAddressField =
@@ -48,7 +49,6 @@ export type PromotionSummary = {
 export type LoginErrors = {
     email: string
     password: string
-    verification: string
 }
 
 export type RegisterErrors = {
@@ -56,7 +56,6 @@ export type RegisterErrors = {
     last_name: string
     email: string
     password: string
-    verification: string
 }
 
 export type GuestErrors = {
@@ -84,6 +83,6 @@ export type CreatePaymentIntentPayload = {
 export type CompleteCartPayload = { order?: { id?: string; email?: string | null; shipping_address?: { postal_code?: string | null } | null } }
 
 export type CheckoutAccountStepInstance = {
-    executeLoginTurnstile: () => Promise<string>
-    executeRegisterTurnstile: () => Promise<string>
+    loginChallenge: TurnstileChallengeInstance | null
+    registerChallenge: TurnstileChallengeInstance | null
 }

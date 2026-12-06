@@ -2,8 +2,9 @@
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 
+// Placeholder while the product loads (laid out like the page, so nothing jumps) and the load error.
 defineProps<{
-    status: "loading" | "error" | "not-found"
+    status: "loading" | "error"
 }>()
 
 const emit = defineEmits<{
@@ -15,34 +16,31 @@ const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HA
 </script>
 
 <template>
-    <main v-if="status === 'loading'" class="bg-slate-50 px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
-        <div class="mx-auto grid w-full max-w-7xl gap-6 xl:grid-cols-2">
-            <div class="aspect-square animate-pulse rounded-panel bg-slate-200"></div>
-            <div class="grid content-start gap-4 rounded-panel border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                <div class="h-8 w-2/3 animate-pulse rounded bg-slate-200"></div>
-                <div class="h-5 w-1/2 animate-pulse rounded bg-slate-200"></div>
-                <div class="h-24 animate-pulse rounded-2xl bg-slate-200"></div>
-                <div class="h-12 w-44 animate-pulse rounded-full bg-slate-200"></div>
+    <div v-if="status === 'loading'" class="bg-slate-50 pb-16" aria-busy="true">
+        <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+            <div class="mb-5 h-4 w-48 animate-pulse rounded bg-slate-200"></div>
+            <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+                <div class="aspect-square animate-pulse rounded-2xl bg-slate-200"></div>
+                <div class="grid content-start gap-4">
+                    <div class="h-4 w-24 animate-pulse rounded bg-slate-200"></div>
+                    <div class="h-8 w-3/4 animate-pulse rounded bg-slate-200"></div>
+                    <div class="h-9 w-32 animate-pulse rounded bg-slate-200"></div>
+                    <div class="h-16 animate-pulse rounded bg-slate-200"></div>
+                    <div class="h-12 animate-pulse rounded-lg bg-slate-200"></div>
+                </div>
+            </div>
+            <span class="sr-only" role="status">Loading product…</span>
+        </div>
+    </div>
+
+    <div v-else class="bg-slate-50 px-4 py-16 sm:px-6">
+        <div class="mx-auto grid max-w-xl justify-items-center gap-3 text-center" role="alert">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-950">This product could not be loaded</h1>
+            <p class="text-sm leading-6 text-slate-600">Please try again. If the problem continues, browse the catalogue instead.</p>
+            <div class="mt-2 flex flex-wrap justify-center gap-3">
+                <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">Try again</BaseButton>
+                <NuxtLink :to="allProductsPath" class="ui-btn-secondary px-5">Browse products</NuxtLink>
             </div>
         </div>
-    </main>
-
-    <main v-else-if="status === 'error'" class="bg-slate-50 px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
-        <div class="mx-auto grid max-w-2xl justify-items-center gap-4 rounded-panel border border-rose-200 bg-rose-50 px-6 py-10 text-center shadow-panel" role="alert">
-            <h1 class="text-3xl font-bold tracking-tight text-slate-950">Product could not be loaded.</h1>
-            <p class="text-sm leading-6 text-rose-700">Please try again. If the issue continues, return to the catalog and choose another product.</p>
-            <div class="flex flex-wrap justify-center gap-3">
-                <BaseButton type="button" variant="accent" @click="emit('retry')">Try again</BaseButton>
-                <NuxtLink :to="allProductsPath" class="ui-btn-secondary min-h-12 px-5">Browse products</NuxtLink>
-            </div>
-        </div>
-    </main>
-
-    <main v-else class="bg-slate-50 px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
-        <div class="mx-auto grid max-w-2xl justify-items-center gap-4 rounded-panel border border-slate-200 bg-white px-6 py-10 text-center shadow-panel">
-            <h1 class="text-3xl font-bold tracking-tight text-slate-950">Product not found.</h1>
-            <p class="text-sm leading-6 text-slate-600">This product may no longer be available. Browse the catalog to find similar products.</p>
-            <NuxtLink :to="allProductsPath" class="ui-btn-accent min-h-12 px-5">Browse products</NuxtLink>
-        </div>
-    </main>
+    </div>
 </template>

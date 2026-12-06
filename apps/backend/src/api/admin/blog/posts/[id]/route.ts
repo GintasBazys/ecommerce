@@ -1,27 +1,10 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
-import sanitizeHtml from "sanitize-html";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 import { deleteBlogPostWorkflow } from "../../../../../workflows/delete-blog-post";
 import { updateBlogPostWorkflow } from "../../../../../workflows/update-blog-post";
-import { BlogAuthorNameSchema, NullableBlogLocaleSchema } from "../../validators";
-
-const sanitizeBlogContent = (content: string) => {
-  return sanitizeHtml(content, {
-    allowedTags: [...sanitizeHtml.defaults.allowedTags, "img"],
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ["src", "alt", "title", "width", "height", "data-file-id"],
-    },
-    allowedSchemes: ["http", "https"],
-  });
-};
-
-const BlogPostImageSchema = z.object({
-  file_id: z.string().min(1),
-  url: z.string().min(1),
-});
+import { BlogAuthorNameSchema, BlogPostImageSchema, BlogPublishedAtSchema, NullableBlogLocaleSchema } from "../../validators";
 
 export const PostAdminUpdateBlogPostSchema = z.object({
   title: z.string().min(1).optional(),
@@ -33,20 +16,7 @@ export const PostAdminUpdateBlogPostSchema = z.object({
   images: z.array(BlogPostImageSchema).optional(),
   deleted_inline_image_file_ids: z.array(z.string().min(1)).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
-  published_at: z.preprocess(
-    (val) => {
-      if (!val) {
-        return null;
-      }
-
-      if (typeof val === "string") {
-        return new Date(val);
-      }
-
-      return val;
-    },
-    z.date().nullable().optional()
-  ),
+  published_at: BlogPublishedAtSchema,
   category_id: z.string().nullable().optional(),
   author_name: BlogAuthorNameSchema,
   locale: NullableBlogLocaleSchema,
@@ -75,7 +45,6 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
   }
 
   const body = parsedBody.data;
-  const sanitizedContent = body.content_html ? sanitizeBlogContent(body.content_html) : undefined;
   const thumbnailFileIdProvided = Object.prototype.hasOwnProperty.call(body, "thumbnail_file_id");
   const imagesProvided = Object.prototype.hasOwnProperty.call(body, "images");
 
@@ -85,7 +54,7 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
       title: body.title,
       slug: body.slug,
       excerpt: body.excerpt,
-      content_html: sanitizedContent,
+      content_html: body.content_html,
       thumbnail: body.thumbnail,
       thumbnail_file_id: body.thumbnail_file_id,
       images: body.images,

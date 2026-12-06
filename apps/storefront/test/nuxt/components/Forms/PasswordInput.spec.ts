@@ -22,13 +22,12 @@ describe("PasswordInput", () => {
         expect(input.attributes("aria-describedby")).toBe("pw-hint")
         expect(input.attributes("aria-invalid")).toBe("true")
         expect(input.attributes("autocomplete")).toBe("new-password")
-        expect(toggle.attributes("aria-pressed")).toBe("false")
+        expect(toggle.text()).toBe("Show password")
 
         await toggle.trigger("click")
 
         expect(input.attributes("type")).toBe("text")
-        expect(toggle.attributes("aria-pressed")).toBe("true")
-        expect(toggle.text()).toContain("Hide")
+        expect(toggle.text()).toBe("Hide password")
     })
 
     it("updates the bound value as the user types", async () => {

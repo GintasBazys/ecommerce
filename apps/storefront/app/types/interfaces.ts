@@ -45,6 +45,9 @@ export type Review = {
 
 export type ReviewApiResponse = {
     reviews: Review[]
+    // Totals across every review of the product, not only the page returned.
+    count?: number
+    average_rating?: number
 }
 
 export interface NavLink {

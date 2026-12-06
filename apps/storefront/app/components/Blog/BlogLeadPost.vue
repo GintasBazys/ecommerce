@@ -23,6 +23,7 @@ const articleHref = computed<string>(() => localizedPath(blogPostPath(article.sl
             <BlogThumbnail
                 :src="article.thumbnail"
                 :alt="article.title"
+                decorative
                 :label="article.category?.name"
                 sizes="xs:100vw sm:50vw lg:440px"
                 :width="900"

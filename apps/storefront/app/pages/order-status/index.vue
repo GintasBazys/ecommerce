@@ -6,6 +6,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
+import { INFO_PAGES } from "~/utils/info-pages"
 
 const route = useRoute()
 const orderId = ref<string>(String(route.query.orderId || ""))
@@ -13,12 +14,7 @@ const order = ref<PublicOrderStatus | null>(null)
 const isLoading = ref<boolean>(false)
 const errorMessage = ref<string>("")
 
-useInfoPageSeo({
-    title: "Track your order",
-    description: "Check the delivery and payment status of your Medusa Commerce order with the order ID from your confirmation email.",
-    path: "/order-status",
-    breadcrumbLabel: "Order status"
-})
+useInfoPageSeo(INFO_PAGES.orderStatus)
 
 async function lookupOrder(): Promise<void> {
     const normalizedOrderId = orderId.value.trim()
@@ -42,14 +38,11 @@ async function lookupOrder(): Promise<void> {
         isLoading.value = false
     }
 }
+const page = INFO_PAGES.orderStatus
 </script>
 
 <template>
-    <InfoPage
-        title="Track your order"
-        breadcrumb-label="Order status"
-        intro="Enter the order ID from your confirmation email to see where your order is."
-    >
+    <InfoPage :page="page">
         <InfoSection id="find-order" title="Find your order">
             <form novalidate @submit.prevent="lookupOrder">
                 <label for="public-order-id" class="text-sm font-semibold text-slate-950">Order ID</label>

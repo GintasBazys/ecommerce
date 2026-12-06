@@ -4,9 +4,10 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
-import { useProductPrice } from "~/composables/product/useProductPrice"
-import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
+import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
@@ -16,21 +17,24 @@ const { product, compact = false } = defineProps<{
     compact?: boolean
 }>()
 
-const wishlistStore = useWishlistStore()
-const customerStore = useCustomerStore()
-const { showSnackbar } = useSnackbar()
 const { localizedPath } = useLocalizedPath()
 const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCart({
     product: () => product,
     source: "product_card"
 })
 
+// The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
+// else any orderable one, else the first.
 const selectedVariant = computed<ProductVariantDTO | null>(() => {
     const variants = product.variants ?? []
-    return variants.find((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null) ?? variants[0] ?? null
+    const orderable = variants.filter((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null)
+    return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null
 })
 
 const productHref = computed<string>(() => (product.handle ? localizedPath(`${PRODUCT_URL_HANDLE}/${product.handle}`) : "#"))
+
+// Short preview under the title; the subtitle stands in when there is no description.
+const productSummary = computed<string>(() => toPlainText(product.description) || toPlainText(product.subtitle))
 
 const productImage = computed<string>(() => product.thumbnail || product.images?.[0]?.url || FALLBACK_IMAGE)
 
@@ -51,11 +55,7 @@ const hasSelectedVariantPrice = computed<boolean>(() => selectedVariant.value?.c
 
 const canAddSelectedVariantToCart = computed<boolean>(() => isSelectedVariantAvailable.value && hasSelectedVariantPrice.value)
 
-const isWishlistSaved = computed<boolean>(() => wishlistStore.isProductSaved(product.id))
-
-const isWishlistLoading = computed<boolean>(() => wishlistStore.isProductMutating(product.id))
-
-const wishlistLabel = computed<string>(() => (isWishlistSaved.value ? "Remove from wishlist" : "Add to wishlist"))
+const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, toggle: toggleWishlist } = useWishlistToggle(() => product)
 
 const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? "Available to order" : "Currently unavailable"))
 
@@ -81,31 +81,6 @@ async function addToCart(): Promise<void> {
     await addSelectedVariantToCart(selectedVariant.value)
 }
 
-async function toggleWishlist(): Promise<void> {
-    if (!product.id || isWishlistLoading.value) {
-        return
-    }
-
-    if (!customerStore.isAuthenticated) {
-        showSnackbar("Sign in to save products to your wishlist.", "info")
-        return
-    }
-
-    try {
-        const result = await wishlistStore.toggleProduct(product)
-
-        if (result === "added") {
-            showSnackbar("Added to wishlist", "success")
-        } else if (result === "removed") {
-            showSnackbar("Removed from wishlist", "success")
-        } else if (result === "noop") {
-            showSnackbar("Could not update this product. Please try again.", "error")
-        }
-    } catch (error) {
-        console.error("Product card wishlist toggle failed", error)
-        showSnackbar("Could not update your wishlist. Please try again.", "error")
-    }
-}
 </script>
 
 <template>
@@ -170,10 +145,14 @@ async function toggleWishlist(): Promise<void> {
                 :to="productHref"
                 class="text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-hidden"
             >
-                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-slate-900 group-hover:text-amber-900">
+                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-slate-900 group-hover:text-amber-900">
                     {{ product.title }}
                 </h3>
             </NuxtLink>
+
+            <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-slate-500" data-testid="product-card-summary">
+                {{ productSummary }}
+            </p>
 
             <div v-if="averageRating" class="flex items-center gap-1 text-amber-500">
                 <span class="flex items-center" aria-hidden="true">

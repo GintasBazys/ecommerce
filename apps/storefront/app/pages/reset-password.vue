@@ -1,7 +1,11 @@
 <script setup lang="ts">
+
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
+import { getApiErrorMessage } from "~~/shared/api-errors"
+import { MIN_PASSWORD_LENGTH } from "~~/shared/validation"
 
 const route = useRoute()
 const router = useRouter()
@@ -20,6 +24,8 @@ useHead({
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
+const RESET_FAILED_MESSAGE = "Could not reset password. Please request a new reset link and try again."
+
 function validatePassword(): boolean {
     passwordError.value = ""
 
@@ -28,15 +34,15 @@ function validatePassword(): boolean {
         return false
     }
 
-    if (password.value.length < 6) {
-        passwordError.value = "Password must be at least 6 characters"
+    if (password.value.length < MIN_PASSWORD_LENGTH) {
+        passwordError.value = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
         return false
     }
 
     return true
 }
 
-async function handleSubmit(): Promise<void> {
+async function handleSubmit(event: Event): Promise<void> {
     errorMessage.value = ""
     successMessage.value = ""
 
@@ -46,33 +52,20 @@ async function handleSubmit(): Promise<void> {
     }
 
     if (!validatePassword()) {
+        void focusFirstInvalidField(event.currentTarget)
         return
     }
 
     isLoading.value = true
 
     try {
-        const response = await fetch("/api/account/reset-password", {
+        const payload = await $fetch<{ success?: boolean; message?: string }>("/api/account/reset-password", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                token: token.value,
-                email: email.value,
-                password: password.value
-            })
+            body: { token: token.value, email: email.value, password: password.value }
         })
 
-        const payload = (await response.json()) as { success?: boolean; message?: string }
-
-        if (!response.ok) {
-            errorMessage.value = payload.message || "Could not reset password. Please request a new reset link and try again."
-            return
-        }
-
         if (!payload.success) {
-            errorMessage.value = payload.message || "Could not reset password. Please request a new reset link and try again."
+            errorMessage.value = payload.message || RESET_FAILED_MESSAGE
             return
         }
 
@@ -83,8 +76,8 @@ async function handleSubmit(): Promise<void> {
             void router.push(localizedPath("/signin"))
         }, 1500)
     } catch (error: unknown) {
-        console.error(error)
-        errorMessage.value = "Error resetting password. Please request a new reset link and try again."
+        // The API's own message (e.g. an expired link) when it sent one; a generic one for network or server errors.
+        errorMessage.value = getApiErrorMessage(error, RESET_FAILED_MESSAGE)
     } finally {
         isLoading.value = false
     }
@@ -118,7 +111,7 @@ onBeforeUnmount(() => {
                     :aria-describedby="passwordError ? 'reset-password-hint reset-password-error' : 'reset-password-hint'"
                     required
                 />
-                <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">At least 6 characters.</p>
+                <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">At least {{ MIN_PASSWORD_LENGTH }} characters.</p>
                 <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-rose-700">{{ passwordError }}</p>
             </div>
 

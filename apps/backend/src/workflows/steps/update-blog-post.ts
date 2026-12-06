@@ -1,6 +1,7 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
 import { BLOG_MODULE } from "../../modules/blog";
 import BlogModuleService from "../../modules/blog/service";
+import { sanitizeBlogContent } from "../../lib/blog";
 
 export type UpdateBlogPostStepInput = {
   id: string;
@@ -28,7 +29,10 @@ export const updateBlogPostStep = createStep(
     const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
     const { images: _images, deleted_inline_image_file_ids: _deletedInlineImageFileIds, ...postInput } = input;
     const original = await blogModuleService.retrieveBlogPost(input.id);
-    const post = await blogModuleService.updateBlogPosts(postInput);
+    const post = await blogModuleService.updateBlogPosts({
+      ...postInput,
+      ...(postInput.content_html !== undefined ? { content_html: sanitizeBlogContent(postInput.content_html) } : {}),
+    });
 
     return new StepResponse(post, original);
   },

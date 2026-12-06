@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import type { InfoPageSection, InfoQuestion } from "~/types/info-page"
+import type { AppLocale } from "~/utils/locale"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+import { INFO_PAGES } from "~/utils/info-pages"
+
+const { locale } = defineProps<{ locale: AppLocale }>()
+useIslandLocale(locale)
 
 const { localizedPath } = useLocalizedPath()
 const returnsPath = computed<string>(() => localizedPath("/returns"))
@@ -37,15 +43,11 @@ const questions: InfoQuestion[] = [
         answer: "Depending on the destination, customs duties, import VAT or other local fees may apply. These are paid by the recipient unless checkout states otherwise."
     }
 ]
+const page = INFO_PAGES.shipping
 </script>
 
 <template>
-    <InfoPage
-        title="Payment & Shipping"
-        breadcrumb-label="Payment & Shipping"
-        intro="Delivery times, shipping costs and the payment methods we accept."
-        :sections="sections"
-    >
+    <InfoPage :page="page" :sections="sections">
         <InfoSection id="delivery-options" title="Delivery options">
             <div class="overflow-x-auto">
                 <table class="w-full min-w-120 border-collapse text-left text-sm">

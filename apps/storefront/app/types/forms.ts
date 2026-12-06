@@ -23,3 +23,10 @@ export type PendingTurnstileExecution = {
 export type TurnstileWidgetInstance = {
     execute: () => Promise<string>
 }
+
+// What TurnstileChallenge exposes to the form that contains it.
+export type TurnstileChallengeInstance = {
+    getToken: () => Promise<string | null>
+    reset: () => void
+    showError: (message: string) => void
+}

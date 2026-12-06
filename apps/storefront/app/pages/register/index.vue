@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import type { CustomerResponseInterface } from "@/types/interfaces"
-import type { TurnstileWidgetInstance } from "~/types/forms"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
+import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { MIN_PASSWORD_LENGTH, isValidEmail } from "~~/shared/validation"
 
 useHead({
     title: "Create an account | Medusa Commerce",
@@ -18,174 +22,86 @@ definePageMeta({
 })
 
 const router = useRouter()
-const config = useRuntimeConfig()
 const { localizedPath } = useLocalizedPath()
 const posthog = usePostHog()
-const customerStore = useCustomerStore()
-const turnstileSiteKey = computed<string>(() => String(config.public.TURNSTILE_SITE_KEY || ""))
-const turnstileToken = ref<string>("")
-const turnstileResetKey = ref<number>(0)
-const showTurnstileVerification = ref<boolean>(false)
-
-const turnstileWidget = ref<TurnstileWidgetInstance | null>(null)
+const auth = useCustomerAuth()
+const { showSnackbar } = useSnackbar()
+const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
 
 const isLoading = ref<boolean>(false)
-const { showSnackbar } = useSnackbar()
-
 const firstName = ref<string>("")
 const lastName = ref<string>("")
 const email = ref<string>("")
 const password = ref<string>("")
-const formErrors = ref<{ firstName: string; lastName: string; email: string; password: string; verification: string }>({
+const formErrors = ref<{ firstName: string; lastName: string; email: string; password: string }>({
     firstName: "",
     lastName: "",
     email: "",
-    password: "",
-    verification: ""
+    password: ""
 })
-
-function showNotification(message: string, tone: "success" | "error"): void {
-    showSnackbar(message, tone)
-}
-
-function resetTurnstile(): void {
-    turnstileToken.value = ""
-    turnstileResetKey.value += 1
-}
-
-function handleTurnstileToken(token: string): void {
-    turnstileToken.value = token
-    formErrors.value.verification = ""
-}
-
-function handleTurnstileError(message: string): void {
-    turnstileToken.value = ""
-    formErrors.value.verification = message
-}
-
-function isValidEmail(value: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-}
 
 function validateForm(): boolean {
     formErrors.value = {
-        firstName: "",
-        lastName: "",
-        email: "",
-        password: "",
-        verification: ""
+        firstName: firstName.value ? "" : "First name is required",
+        lastName: lastName.value ? "" : "Last name is required",
+        email: !email.value ? "Email is required" : isValidEmail(email.value) ? "" : "Enter a valid email address",
+        password: !password.value
+            ? "Password is required"
+            : password.value.length < MIN_PASSWORD_LENGTH
+              ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+              : ""
     }
 
-    let isValid = true
-
-    if (!firstName.value.trim()) {
-        formErrors.value.firstName = "First name is required"
-        isValid = false
-    }
-
-    if (!lastName.value.trim()) {
-        formErrors.value.lastName = "Last name is required"
-        isValid = false
-    }
-
-    if (!email.value.trim()) {
-        formErrors.value.email = "Email is required"
-        isValid = false
-    } else if (!isValidEmail(email.value)) {
-        formErrors.value.email = "Enter a valid email address"
-        isValid = false
-    }
-
-    if (!password.value) {
-        formErrors.value.password = "Password is required"
-        isValid = false
-    } else if (password.value.length < 6) {
-        formErrors.value.password = "Password must be at least 6 characters"
-        isValid = false
-    }
-
-    if (!turnstileSiteKey.value) {
-        formErrors.value.verification = "Security verification is currently unavailable. Please try again later."
-        isValid = false
-    }
-
-    return isValid
+    return Object.values(formErrors.value).every((message) => !message)
 }
 
-function getErrorMessage(error: unknown): string {
-    if (error && typeof error === "object") {
-        const data = "data" in error ? error.data : undefined
-
-        if (data && typeof data === "object" && "statusMessage" in data && typeof data.statusMessage === "string") {
-            if (data.statusMessage === "Verification failed" || data.statusMessage === "Security verification failed") {
-                return "Security verification failed. Please complete the challenge and try again."
-            }
-
-            return data.statusMessage
-        }
-    }
-
-    return "We could not create your account. Check your details and try again."
-}
-
-async function handleRegister(): Promise<void> {
+async function handleRegister(event: Event): Promise<void> {
     if (isLoading.value) {
         return
     }
 
     if (!validateForm()) {
+        void focusFirstInvalidField(event.currentTarget)
         return
     }
 
     isLoading.value = true
 
     try {
-        if (!turnstileToken.value) {
-            showTurnstileVerification.value = true
-            await nextTick()
+        const turnstileToken = await challenge.value?.getToken()
 
-            try {
-                turnstileToken.value = await turnstileWidget.value?.execute() || ""
-            } catch (error) {
-                formErrors.value.verification =
-                    error instanceof Error ? error.message : "Security verification failed. Please complete the challenge and try again."
-                return
-            }
-
-            if (!turnstileToken.value) {
-                formErrors.value.verification = "Security verification failed. Please complete the challenge and try again."
-                return
-            }
+        if (!turnstileToken) {
+            return
         }
 
-        const response = await $fetch<CustomerResponseInterface>("/api/account/register", {
-            method: "POST",
-            body: {
-                email: email.value,
-                password: password.value,
-                first_name: firstName.value,
-                last_name: lastName.value,
-                turnstileToken: turnstileToken.value
-            }
+        const customer = await auth.register({
+            email: email.value,
+            password: password.value,
+            first_name: firstName.value,
+            last_name: lastName.value,
+            turnstileToken
         })
 
-        customerStore.setCustomer(response.customer)
-        posthog?.identify(email.value, {
-            email: email.value,
-            first_name: firstName.value,
-            last_name: lastName.value
-        })
-        posthog?.capture("user_registered", { email: email.value })
+        if (!customer) {
+            challenge.value?.reset()
+
+            if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
+                challenge.value?.showError("Security verification failed. Please complete the challenge and try again.")
+            } else {
+                showSnackbar(auth.error.value ?? "We could not create your account. Check your details and try again.", "error")
+            }
+
+            return
+        }
+
+        // Identified by customer id; the email stays out of analytics.
+        posthog?.identify(customer.id)
+        posthog?.capture("user_registered")
         await router.push(localizedPath("/"))
-    } catch (error: unknown) {
-        console.error("Register failed:", error)
-        showNotification(getErrorMessage(error), "error")
-        resetTurnstile()
     } finally {
         isLoading.value = false
     }
 }
-
 </script>
 
 <template>
@@ -254,26 +170,11 @@ async function handleRegister(): Promise<void> {
                     :aria-describedby="formErrors.password ? 'register-password-hint register-password-error' : 'register-password-hint'"
                     required
                 />
-                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">At least 6 characters.</p>
+                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">At least {{ MIN_PASSWORD_LENGTH }} characters.</p>
                 <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-rose-700">{{ formErrors.password }}</p>
             </div>
 
-            <div v-if="showTurnstileVerification || formErrors.verification">
-                <FormsTurnstileWidget
-                    v-if="showTurnstileVerification"
-                    ref="turnstileWidget"
-                    :site-key="turnstileSiteKey"
-                    action="register"
-                    appearance="execute"
-                    execution="execute"
-                    :reset-key="turnstileResetKey"
-                    :model-value="turnstileToken"
-                    @update:model-value="handleTurnstileToken"
-                    @error="handleTurnstileError"
-                    @expired="handleTurnstileError"
-                />
-                <p v-if="formErrors.verification" class="mt-1.5 text-sm text-rose-700" role="alert">{{ formErrors.verification }}</p>
-            </div>
+            <TurnstileChallenge ref="challenge" action="register" />
 
             <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="isLoading">
                 {{ isLoading ? "Creating account…" : "Create account" }}

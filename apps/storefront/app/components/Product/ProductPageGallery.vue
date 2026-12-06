@@ -1,137 +1,134 @@
 <script setup lang="ts">
 import type { ProductGalleryImage } from "~/types/product"
 
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 
-const props = defineProps<{
+// Product images: on large screens a thumbnail column beside the main image, with arrows; on smaller screens
+// a swipeable row with an image counter. The page owns the active index so both views stay in step.
+const { productTitle, productImages, activeImageIndex, discountPercent = null } = defineProps<{
     productTitle: string
     productImages: ProductGalleryImage[]
-    activeImage: ProductGalleryImage | null
     activeImageIndex: number
-    isOnSale: boolean
+    discountPercent?: number | null
 }>()
 
 const emit = defineEmits<{
-    (_e: "select-image", _index: number): void
+    "select-image": [index: number]
 }>()
 
-const mobileGalleryTrack = useTemplateRef<HTMLElement>("mobileGalleryTrack")
+const mainImageId = useId()
+const mobileTrack = useTemplateRef<HTMLElement>("mobileTrack")
+const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
+const hasMany = computed<boolean>(() => productImages.length > 1)
 
-function selectImage(index: number): void {
-    emit("select-image", index)
-
-    const selectedSlide = mobileGalleryTrack.value?.children.item(index)
-
-    if (!(selectedSlide instanceof HTMLElement)) {
-        return
-    }
-
-    selectedSlide.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center"
-    })
+function imageAlt(index: number): string {
+    return hasMany.value ? `${productTitle}, image ${index + 1} of ${productImages.length}` : productTitle
 }
 
-function syncActiveImageFromScroll(): void {
-    const track = mobileGalleryTrack.value
+function step(direction: 1 | -1): void {
+    emit("select-image", (activeImageIndex + direction + productImages.length) % productImages.length)
+}
 
-    if (!track) {
-        return
+function selectOnMobile(index: number): void {
+    emit("select-image", index)
+    const slide = mobileTrack.value?.children.item(index)
+
+    if (slide instanceof HTMLElement) {
+        mobileTrack.value?.scrollTo({ left: slide.offsetLeft, behavior: "smooth" })
     }
+}
 
-    const slideWidth = track.clientWidth
+function syncFromScroll(): void {
+    const track = mobileTrack.value
 
-    if (!slideWidth) {
-        return
+    if (track?.clientWidth) {
+        const index = Math.round(track.scrollLeft / track.clientWidth)
+        emit("select-image", Math.min(Math.max(index, 0), productImages.length - 1))
     }
-
-    const nextIndex = Math.round(track.scrollLeft / slideWidth)
-    emit("select-image", Math.min(Math.max(nextIndex, 0), Math.max(props.productImages.length - 1, 0)))
 }
 </script>
 
 <template>
-    <div class="rounded-panel relative border border-slate-200 bg-white p-3 shadow-sm sm:rounded-4xl sm:p-4 lg:sticky lg:top-6">
-        <div
-            v-if="isOnSale"
-            class="text-label-sm tracking-label absolute top-5 left-5 z-10 inline-flex rounded-full bg-rose-500 px-4 py-2 font-bold text-white uppercase"
+    <div class="relative min-w-0">
+        <span
+            v-if="discountPercent"
+            class="absolute top-3 left-3 z-10 inline-flex items-center rounded-lg bg-rose-600 px-2.5 py-1.5 text-sm leading-none font-bold text-white lg:left-[calc(4.5rem+1.5rem)]"
         >
-            Sale
-        </div>
+            −{{ discountPercent }}%
+        </span>
 
-        <div
-            ref="mobileGalleryTrack"
-            class="-mx-3 flex snap-x snap-mandatory overflow-x-auto px-3 lg:hidden"
-            @scroll.passive="syncActiveImageFromScroll"
-        >
-            <div v-for="(image, index) in productImages" :key="image.id" class="min-w-full snap-center px-0.5">
-                <div class="rounded-card relative aspect-square overflow-hidden bg-slate-100">
+        <!-- Small screens: swipe between images; the scrollbar is hidden, the counter and dots show position. -->
+        <div class="relative lg:hidden">
+            <div
+                ref="mobileTrack"
+                class="-mx-4 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:rounded-2xl [&::-webkit-scrollbar]:hidden"
+                @scroll.passive="syncFromScroll"
+            >
+                <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0 snap-center">
                     <NuxtImage
                         :src="image.src"
-                        :alt="`${productTitle} image ${index + 1}`"
-                        width="566"
-                        height="566"
+                        :alt="imageAlt(index)"
+                        width="800"
+                        height="800"
                         sizes="xs:100vw sm:100vw md:100vw"
                         :loading="index === 0 ? 'eager' : 'lazy'"
                         :fetchpriority="index === 0 ? 'high' : 'auto'"
-                        class="h-full w-full object-cover object-center"
+                        class="aspect-square w-full bg-white object-cover"
                     />
                 </div>
             </div>
+            <span v-if="hasMany" class="absolute right-3 bottom-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs font-semibold text-white" aria-hidden="true">
+                {{ activeImageIndex + 1 }} / {{ productImages.length }}
+            </span>
         </div>
-
-        <div class="hidden lg:block lg:space-y-4">
-            <div class="rounded-panel relative overflow-hidden bg-slate-100">
-                <NuxtImage
-                    :src="activeImage?.src || '/images/placeholder.png'"
-                    :alt="activeImage?.src ? `${productTitle} image` : productTitle"
-                    width="1200"
-                    height="1200"
-                    sizes="xs:100vw xl:48vw"
-                    loading="eager"
-                    class="block aspect-square w-full object-cover object-center"
-                />
-            </div>
-
-            <div v-if="productImages.length > 1" class="grid grid-cols-4 gap-3">
-                <BaseButton
-                    v-for="(image, index) in productImages"
-                    :key="image.id"
-                    type="button"
-                    class="overflow-hidden rounded-2xl border bg-slate-50 p-1.5 text-left transition motion-reduce:transition-none"
-                    :class="
-                        index === activeImageIndex ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200 hover:border-amber-200'
-                    "
-                    :aria-pressed="index === activeImageIndex"
-                    :aria-label="`Show image ${index + 1}`"
-                    @click="selectImage(index)"
-                >
-                    <NuxtImage
-                        :src="image.src"
-                        :alt="`${productTitle} thumbnail ${index + 1}`"
-                        width="300"
-                        height="300"
-                        loading="lazy"
-                        format="png"
-                        class="block aspect-square w-full rounded-xl object-cover object-center"
-                    />
-                </BaseButton>
-            </div>
-        </div>
-
-        <div v-if="productImages.length > 1" class="mt-4 flex items-center justify-center gap-2 lg:hidden">
-            <BaseButton
+        <div v-if="hasMany" class="mt-3 flex justify-center gap-1.5 lg:hidden">
+            <button
                 v-for="(image, index) in productImages"
-                :key="`${image.id}-dot-${index}`"
+                :key="`${image.id}-dot`"
                 type="button"
-                class="h-2.5 rounded-full transition motion-reduce:transition-none"
-                :class="index === activeImageIndex ? 'w-7 bg-slate-950' : 'w-2.5 bg-slate-300'"
-                :aria-label="`Go to image ${index + 1}`"
-                :aria-pressed="index === activeImageIndex"
-                @click="selectImage(index)"
-            />
+                class="h-2 rounded-full transition-all motion-reduce:transition-none"
+                :class="index === activeImageIndex ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300'"
+                :aria-label="`Show image ${index + 1}`"
+                :aria-current="index === activeImageIndex"
+                @click="selectOnMobile(index)"
+            ></button>
+        </div>
+
+        <!-- Large screens: thumbnail column and the selected image. -->
+        <div class="hidden gap-4 lg:grid" :class="hasMany ? 'grid-cols-[4.5rem_minmax(0,1fr)]' : 'grid-cols-1'">
+            <ul v-if="hasMany" class="grid max-h-[36rem] content-start gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Product images">
+                <li v-for="(image, index) in productImages" :key="image.id">
+                    <button
+                        type="button"
+                        class="block w-full overflow-hidden rounded-xl border-2 bg-white transition motion-reduce:transition-none"
+                        :class="index === activeImageIndex ? 'border-slate-900' : 'border-transparent hover:border-slate-300'"
+                        :aria-label="`Show image ${index + 1}`"
+                        :aria-controls="mainImageId"
+                        :aria-current="index === activeImageIndex"
+                        @click="emit('select-image', index)"
+                    >
+                        <NuxtImage :src="image.src" alt="" width="144" height="144" loading="lazy" class="aspect-square w-full object-cover" />
+                    </button>
+                </li>
+            </ul>
+
+            <div class="relative">
+                <NuxtImage
+                    :id="mainImageId"
+                    :src="activeImage?.src || '/images/placeholder.png'"
+                    :alt="imageAlt(activeImageIndex)"
+                    width="1000"
+                    height="1000"
+                    sizes="lg:50vw xl:640px"
+                    loading="eager"
+                    class="aspect-square w-full rounded-2xl border border-slate-200 bg-white object-cover"
+                />
+                <template v-if="hasMany">
+                    <CarouselArrow direction="previous" class="left-3" :controls="mainImageId" label="Previous image" @click="step(-1)" />
+                    <CarouselArrow direction="next" class="right-3" :controls="mainImageId" label="Next image" @click="step(1)" />
+                </template>
+            </div>
         </div>
     </div>
 </template>

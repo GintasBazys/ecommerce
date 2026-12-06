@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { addHeadingAnchors, normalizeBlogPost, normalizeBlogPostSummary, slugifyHeading } from '../../../../server/utils/blog'
+import { addHeadingAnchors, normalizeBlogPost, normalizeBlogPostSummary, sanitizeBlogHtml, slugifyHeading } from '../../../../server/utils/blog'
 
-const category = { id: 'bc_1', name: 'Style guides', slug: 'style-guides', description: null, postCount: 2 }
+const category = { id: 'bc_1', name: 'Style guides', slug: 'style-guides', description: null, postCount: 2, sharedAcrossLocales: false }
 const categoryMap = new Map([[category.id, category]])
 
 describe('blog normalizer', () => {
@@ -64,5 +64,16 @@ describe('blog normalizer', () => {
 
         expect(post?.html).toBe('<h2 id="hi">Hi</h2>')
         expect(post?.toc).toEqual([{ id: 'hi', text: 'Hi' }])
+    })
+})
+
+describe('sanitizeBlogHtml', () => {
+    it('strips event handlers, inline styles and javascript links from tags', () => {
+        expect(sanitizeBlogHtml('<a href="javascript:alert(1)" onclick="go()" style="color:red">x</a><script>bad()</script>')).toBe('<a>x</a>')
+    })
+
+    it('leaves article text that only looks like an attribute alone', () => {
+        const html = '<p>Set style = bold, go online=yes, or write &lt;a onclick="go()"&gt;.</p>'
+        expect(sanitizeBlogHtml(html)).toBe(html)
     })
 })

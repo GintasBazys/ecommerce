@@ -1,5 +1,12 @@
 /// <reference types="jest" />
-import { countPostsByCategory, countWords, getBlogPostStats, toStoreBlogPostSummary, withStoreBlogPostStats } from "../blog";
+import {
+  countPostsByCategory,
+  countWords,
+  getBlogPostStats,
+  sanitizeBlogContent,
+  toStoreBlogPostSummary,
+  withStoreBlogPostStats,
+} from "../blog";
 
 describe("blog helpers", () => {
   it("counts words in HTML and rounds reading time with a one-minute floor", () => {
@@ -29,5 +36,15 @@ describe("blog helpers", () => {
     const counts = countPostsByCategory([{ category_id: "a" }, { category_id: "a" }, { category_id: "b" }, { category_id: null }]);
 
     expect(Object.fromEntries(counts)).toEqual({ a: 2, b: 1 });
+  });
+});
+
+describe("sanitizeBlogContent", () => {
+  it("keeps article markup and images but drops scripts, handlers and unsafe links", () => {
+    const html = sanitizeBlogContent(
+      '<h2>Care</h2><p onclick="x()">Wash <a href=javascript:alert(1)>cold</a></p><img src="https://cdn.test/a.jpg" alt="Shirt" data-file-id="f1"><script>alert(1)</script>'
+    );
+
+    expect(html).toBe('<h2>Care</h2><p>Wash <a>cold</a></p><img src="https://cdn.test/a.jpg" alt="Shirt" data-file-id="f1" />');
   });
 });
