@@ -29,6 +29,11 @@
         @apply text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/70 bg-amber-50 px-4 py-2 font-bold text-amber-900 uppercase;
     }
 
+    /* Text field for account and form pages; aria-invalid turns it red. */
+    .ui-field {
+        @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 aria-invalid:border-rose-400 aria-invalid:focus:ring-rose-100 sm:text-sm;
+    }
+
     .ui-input {
         @apply focus:border-brand-500 focus:ring-brand-100 h-11 w-full rounded-full border border-slate-300 bg-white px-4 text-sm text-slate-800 outline-hidden transition placeholder:text-slate-500 focus:ring-2;
     }

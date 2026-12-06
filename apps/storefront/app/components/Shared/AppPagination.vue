@@ -2,10 +2,11 @@
 import { getPaginationItems } from "~/utils/pagination"
 
 // Numbered pagination made of real links, so every page is crawlable.
-const { currentPage, totalPages, pageHref } = defineProps<{
+const { currentPage, totalPages, pageHref, label = "Pagination" } = defineProps<{
     currentPage: number
     totalPages: number
     pageHref: (_page: number) => string
+    label?: string
 }>()
 
 const items = computed(() => getPaginationItems(currentPage, totalPages))
@@ -14,7 +15,7 @@ const linkClass =
 </script>
 
 <template>
-    <nav v-if="totalPages > 1" class="flex flex-wrap items-center justify-center gap-2" aria-label="Blog pagination">
+    <nav v-if="totalPages > 1" class="flex flex-wrap items-center justify-center gap-2" :aria-label="label">
         <NuxtLink
             v-if="currentPage > 1"
             :to="pageHref(currentPage - 1)"

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TurnstileWidgetInstance } from "~/types/forms"
 
+import AuthPage from "~/components/Auth/AuthPage.vue"
+import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
@@ -8,7 +10,7 @@ import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 useHead({
-    title: "Signin | Medusa Commerce",
+    title: "Sign in | Medusa Commerce",
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 definePageMeta({ layout: "default" })
@@ -34,6 +36,8 @@ const showLoginVerification = ref<boolean>(false)
 const loginTurnstileWidget = ref<TurnstileWidgetInstance | null>(null)
 
 const resetEmail = ref<string>("")
+const sharedLoginError = computed<boolean>(() => Boolean(loginErrors.value.email) && loginErrors.value.email === loginErrors.value.password)
+const accountBenefits = ["Faster checkout with saved addresses", "Order history and tracking", "A wishlist you can come back to"]
 const resetPasswordTitleId = useId()
 const resetPasswordDescriptionId = useId()
 
@@ -63,9 +67,9 @@ async function handleLogin(): Promise<void> {
     loginErrors.value = { email: "", password: "", verification: "" }
 
     if (!loginEmail.value) {
-        loginErrors.value.email = "E-mail is required"
+        loginErrors.value.email = "Email is required"
     } else if (!isValidEmail(loginEmail.value)) {
-        loginErrors.value.email = "E-mail must be valid"
+        loginErrors.value.email = "Enter a valid email address"
     }
 
     if (!loginPassword.value) {
@@ -157,12 +161,12 @@ async function handleReset(): Promise<void> {
     resetEmailError.value = ""
 
     if (!resetEmail.value) {
-        resetEmailError.value = "E-mail is required"
+        resetEmailError.value = "Email is required"
         return
     }
 
     if (!isValidEmail(resetEmail.value)) {
-        resetEmailError.value = "E-mail must be valid"
+        resetEmailError.value = "Enter a valid email address"
         return
     }
 
@@ -192,144 +196,113 @@ async function handleReset(): Promise<void> {
 </script>
 
 <template>
-    <main class="min-h-screen bg-linear-to-b from-slate-50 via-indigo-50 to-orange-50 text-slate-900">
-        <section class="mx-auto w-full max-w-6xl px-4 pt-6 pb-14 sm:px-6 lg:px-8 lg:pt-10">
-            <div class="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-                <div class="space-y-6">
-                    <span
-                        class="inline-flex min-h-9 items-center rounded-full border border-slate-300/90 bg-white/80 px-4 text-xs font-semibold tracking-widest text-slate-700 uppercase"
-                    >
-                        Welcome back
-                    </span>
-                    <h1 class="max-w-sm text-4xl leading-none font-semibold tracking-tight text-slate-950 sm:text-6xl">
-                        Sign in to pick up your order exactly where you left it.
-                    </h1>
-                    <p class="max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
-                        Access your saved details, revisit recent orders, and move from cart to checkout with less friction.
-                    </p>
-                    <div class="rounded-3xl border border-slate-200 bg-white/85 p-4 sm:p-5">
-                        <p class="text-xs font-medium tracking-widest text-slate-500 uppercase">Member access</p>
-                        <p class="mt-1 text-sm leading-6 font-semibold text-slate-900 sm:text-base">
-                            Faster checkout, order history, and saved profile details
-                        </p>
-                    </div>
+    <div>
+        <AuthPage title="Sign in" intro="Welcome back. Sign in to check out faster and see your orders.">
+            <form class="grid gap-4" novalidate @submit.prevent="handleLogin">
+                <p v-if="sharedLoginError" id="signin-credentials-error" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+                    {{ loginErrors.email }}
+                </p>
+
+                <div>
+                    <label for="signin-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                    <input
+                        id="signin-email"
+                        v-model.trim="loginEmail"
+                        name="email"
+                        type="email"
+                        inputmode="email"
+                        autocomplete="email"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        class="ui-field"
+                        :aria-invalid="Boolean(loginErrors.email) || undefined"
+                        :aria-describedby="loginErrors.email ? (sharedLoginError ? 'signin-credentials-error' : 'signin-email-error') : undefined"
+                        required
+                    />
+                    <p v-if="loginErrors.email && !sharedLoginError" id="signin-email-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.email }}</p>
                 </div>
 
-                <div class="rounded-panel border border-slate-200/95 bg-white/95 p-5 sm:p-7">
-                    <div>
-                        <span
-                            class="tracking-label-tight inline-flex min-h-9 items-center rounded-full border border-slate-300/90 bg-slate-50 px-4 text-xs font-semibold text-slate-700 uppercase"
-                        >
-                            Account login
-                        </span>
-                        <h2 class="mt-4 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                            Enter your details and continue.
-                        </h2>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">
-                            Use social sign-in or your email and password. You can reset access anytime.
-                        </p>
-                    </div>
-
-                    <div class="mt-6 grid gap-3">
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between gap-3">
+                        <label for="signin-password" class="text-sm font-semibold text-slate-950">Password</label>
                         <BaseButton
                             type="button"
-                            class="inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="handleSocialLogin('google')"
+                            class="rounded text-sm font-semibold text-amber-900 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                            @click="showResetDialog = true"
                         >
-                            <img src="/images/google_login_icon.svg" width="24" height="24" alt="" aria-hidden="true" />
-                            Log in with Google
-                        </BaseButton>
-                        <BaseButton
-                            type="button"
-                            class="inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="handleSocialLogin('facebook')"
-                        >
-                            <img src="/images/facebook_login_icon.svg" width="24" height="24" alt="" aria-hidden="true" />
-                            Log in with Facebook
+                            Forgot password?
                         </BaseButton>
                     </div>
-
-                    <div class="relative my-6 text-center text-xs font-medium tracking-widest text-slate-500 uppercase">
-                        <span class="absolute inset-x-0 top-1/2 z-0 border-t border-slate-200" aria-hidden="true"></span>
-                        <span class="relative z-10 bg-white px-3">Or continue with email</span>
-                    </div>
-
-                    <form class="grid gap-4" @submit.prevent="handleLogin">
-                        <div>
-                            <label for="signin-email" class="mb-1.5 block text-sm font-medium text-slate-700">E-mail</label>
-                            <input
-                                id="signin-email"
-                                v-model.trim="loginEmail"
-                                name="email"
-                                type="email"
-                                autocomplete="email"
-                                class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                :class="loginErrors.email ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                required
-                            />
-                            <p v-if="loginErrors.email" class="mt-1 text-sm text-rose-600">{{ loginErrors.email }}</p>
-                        </div>
-
-                        <div>
-                            <label for="signin-password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
-                            <input
-                                id="signin-password"
-                                v-model="loginPassword"
-                                name="password"
-                                type="password"
-                                autocomplete="current-password"
-                                class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                :class="loginErrors.password ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                required
-                            />
-                            <p v-if="loginErrors.password" class="mt-1 text-sm text-rose-600">{{ loginErrors.password }}</p>
-                        </div>
-
-                        <div class="flex justify-end">
-                            <BaseButton
-                                type="button"
-                                class="text-sm font-semibold text-slate-700 transition hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:outline-hidden"
-                                @click="showResetDialog = true"
-                            >
-                                Forgot password?
-                            </BaseButton>
-                        </div>
-
-                        <div>
-                            <FormsTurnstileWidget
-                                v-if="showLoginVerification"
-                                ref="loginTurnstileWidget"
-                                :site-key="turnstileSiteKey"
-                                action="login"
-                                appearance="execute"
-                                execution="execute"
-                                :reset-key="loginTurnstileResetKey"
-                                :model-value="loginTurnstileToken"
-                                @update:model-value="handleTurnstileToken"
-                                @error="handleTurnstileError"
-                                @expired="handleTurnstileError"
-                            />
-                            <p v-if="loginErrors.verification" class="mt-1 text-sm text-rose-600">{{ loginErrors.verification }}</p>
-                        </div>
-
-                        <BaseButton
-                            type="submit"
-                            class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-900 px-6 text-sm font-semibold text-white transition hover:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-70"
-                            :disabled="loginIsSubmitting"
-                        >
-                            {{ loginIsSubmitting ? "Logging in..." : "Log in" }}
-                        </BaseButton>
-                    </form>
-
-                    <p class="mt-5 text-center text-sm text-slate-600">
-                        Don't have an account?
-                        <NuxtLink :to="localizedPath('/register')" class="font-semibold text-slate-900 underline-offset-2 transition hover:underline">
-                            Register here
-                        </NuxtLink>
+                    <PasswordInput
+                        id="signin-password"
+                        v-model="loginPassword"
+                        name="password"
+                        autocomplete="current-password"
+                        :invalid="Boolean(loginErrors.password)"
+                        :aria-describedby="loginErrors.password ? (sharedLoginError ? 'signin-credentials-error' : 'signin-password-error') : undefined"
+                        required
+                    />
+                    <p v-if="loginErrors.password && !sharedLoginError" id="signin-password-error" class="mt-1.5 text-sm text-rose-700">
+                        {{ loginErrors.password }}
                     </p>
                 </div>
+
+                <div v-if="showLoginVerification || loginErrors.verification">
+                    <FormsTurnstileWidget
+                        v-if="showLoginVerification"
+                        ref="loginTurnstileWidget"
+                        :site-key="turnstileSiteKey"
+                        action="login"
+                        appearance="execute"
+                        execution="execute"
+                        :reset-key="loginTurnstileResetKey"
+                        :model-value="loginTurnstileToken"
+                        @update:model-value="handleTurnstileToken"
+                        @error="handleTurnstileError"
+                        @expired="handleTurnstileError"
+                    />
+                    <p v-if="loginErrors.verification" class="mt-1.5 text-sm text-rose-700" role="alert">{{ loginErrors.verification }}</p>
+                </div>
+
+                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="loginIsSubmitting">
+                    {{ loginIsSubmitting ? "Signing in…" : "Sign in" }}
+                </BaseButton>
+            </form>
+
+            <div class="relative my-6 text-center text-sm text-slate-500">
+                <span class="absolute inset-x-0 top-1/2 border-t border-slate-200" aria-hidden="true"></span>
+                <span class="relative bg-white px-3">or</span>
             </div>
-        </section>
+
+            <div class="grid gap-3">
+                <BaseButton type="button" class="ui-btn-secondary min-h-12 w-full gap-3" @click="handleSocialLogin('google')">
+                    <img src="/images/google_login_icon.svg" width="20" height="20" alt="" />
+                    Continue with Google
+                </BaseButton>
+                <BaseButton type="button" class="ui-btn-secondary min-h-12 w-full gap-3" @click="handleSocialLogin('facebook')">
+                    <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" />
+                    Continue with Facebook
+                </BaseButton>
+            </div>
+
+            <template #aside>
+                <h2 class="text-lg font-bold text-slate-950">New customer?</h2>
+                <p class="mt-1 text-sm leading-6 text-slate-600">Create an account in a minute and get:</p>
+                <ul class="mt-4 grid gap-2.5 text-sm text-slate-700">
+                    <li v-for="benefit in accountBenefits" :key="benefit" class="flex gap-2.5">
+                        <svg viewBox="0 0 20 20" fill="none" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <path d="m4.5 10.5 3.5 3.5 7.5-8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ benefit }}
+                    </li>
+                </ul>
+                <NuxtLink :to="localizedPath('/register')" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLink>
+                <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
+                    Checking on an order?
+                    <NuxtLink :to="localizedPath('/order-status')" class="font-semibold text-amber-900 hover:underline">Track it without signing in</NuxtLink>
+                </p>
+            </template>
+        </AuthPage>
 
         <BaseModal
             v-model="showResetDialog"
@@ -339,49 +312,33 @@ async function handleReset(): Promise<void> {
             size="sm"
             content-class="p-5 sm:p-7"
         >
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <span
-                        class="inline-flex min-h-8 items-center rounded-full border border-slate-300 bg-slate-50 px-3 text-xs font-semibold tracking-widest text-slate-700 uppercase"
-                    >
-                        Password reset
-                    </span>
-                    <h2 :id="resetPasswordTitleId" class="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-                        Forgot your password?
-                    </h2>
-                </div>
-            </div>
-
-            <p :id="resetPasswordDescriptionId" class="mt-4 text-sm leading-7 text-slate-600">
-                Enter your email and we will send a reset link so you can get back into your account.
+            <h2 :id="resetPasswordTitleId" class="pr-10 text-xl font-bold tracking-tight text-slate-950">Reset your password</h2>
+            <p :id="resetPasswordDescriptionId" class="mt-2 text-sm leading-6 text-slate-600">
+                Enter the email address you use to sign in and we will send you a link to choose a new password.
             </p>
 
-            <form class="mt-5 grid gap-4" @submit.prevent="handleReset">
+            <form class="mt-5 grid gap-4" novalidate @submit.prevent="handleReset">
                 <div>
-                    <label for="reset-email" class="mb-1.5 block text-sm font-medium text-slate-700">E-mail address</label>
+                    <label for="reset-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
                     <input
                         id="reset-email"
                         v-model.trim="resetEmail"
                         type="email"
+                        inputmode="email"
                         autocomplete="email"
+                        autocapitalize="off"
+                        spellcheck="false"
                         data-autofocus
-                        class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                        :class="resetEmailError ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                        :aria-invalid="Boolean(resetEmailError)"
-                        aria-describedby="reset-email-error"
+                        class="ui-field"
+                        :aria-invalid="Boolean(resetEmailError) || undefined"
+                        :aria-describedby="resetEmailError ? 'reset-email-error' : undefined"
                         required
                     />
-                    <p v-if="resetEmailError" id="reset-email-error" class="mt-1 text-sm text-rose-600">{{ resetEmailError }}</p>
+                    <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-rose-700">{{ resetEmailError }}</p>
                 </div>
 
-                <BaseButton
-                    type="submit"
-                    class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-900 px-6 text-sm font-semibold text-white transition hover:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                >
-                    Send reset link
-                </BaseButton>
+                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full">Send reset link</BaseButton>
             </form>
         </BaseModal>
-
-    </main>
+    </div>
 </template>

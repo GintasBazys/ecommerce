@@ -4,9 +4,9 @@ import type { BlogCategoriesResponse, BlogCategory, BlogPostSummary, BlogPostsRe
 
 import BlogCategoryNav from "~/components/Blog/BlogCategoryNav.vue"
 import BlogLeadPost from "~/components/Blog/BlogLeadPost.vue"
-import BlogPagination from "~/components/Blog/BlogPagination.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import AppPagination from "~/components/Shared/AppPagination.vue"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { createLocalizedAlternateLinks, type HeadLink } from "~/utils/locale"
 import { parsePageQuery } from "~/utils/pagination"
@@ -242,7 +242,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                     </ul>
                 </section>
 
-                <BlogPagination class="mt-10" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                <AppPagination label="Blog pagination" class="mt-10" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
             </template>
         </div>
     </div>

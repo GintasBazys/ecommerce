@@ -9,12 +9,15 @@ import {
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
+import { getSaleSummary, normalizeOnSaleSort, SaleSummary, sortSaleProducts } from "../../../../lib/on-sale"
+
 type OnSaleProductsQuery = {
   region_id?: string
   country_code?: string
   province?: string
   limit?: string | number
   offset?: string | number
+  sort?: string
 }
 
 type ProductVariant = {
@@ -42,20 +45,6 @@ function parsePositiveInteger(value: string | number | undefined, fallback: numb
   return Math.floor(parsed)
 }
 
-function isProductOnSale(product: ProductWithVariants) {
-  return (product.variants ?? []).some((variant) => {
-    const calculatedPrice = variant?.calculated_price
-    const calculatedAmount = Number(calculatedPrice?.calculated_amount)
-    const originalAmount = Number(calculatedPrice?.original_amount)
-
-    return (
-      Number.isFinite(calculatedAmount) &&
-      Number.isFinite(originalAmount) &&
-      originalAmount > calculatedAmount
-    )
-  })
-}
-
 export const GET = async (
   req: StoreRequestWithContext<unknown, OnSaleProductsQuery>,
   res: MedusaResponse
@@ -68,6 +57,7 @@ export const GET = async (
   const province = requestQuery.province
   const limit = parsePositiveInteger(requestQuery.limit, 20)
   const offset = parsePositiveInteger(requestQuery.offset, 0)
+  const sort = normalizeOnSaleSort(requestQuery.sort)
 
   if (!regionId) {
     return res.status(400).json({ message: "region_id is required" })
@@ -110,7 +100,7 @@ export const GET = async (
   const context = {
     variants: { calculated_price: QueryContext(pricingContext) },
   }
-  const saleProductIds: string[] = []
+  const saleProducts: (SaleSummary & { id: string })[] = []
   const batchSize = 200
   let currentOffset = 0
   let totalProducts = 0
@@ -143,18 +133,23 @@ export const GET = async (
     totalProducts = metadata?.count ?? products.length
 
     for (const product of products) {
-      if (isProductOnSale(product)) {
-        saleProductIds.push(product.id)
+      const summary = getSaleSummary(product.variants)
+
+      if (summary) {
+        saleProducts.push({ id: product.id, ...summary })
       }
     }
 
     currentOffset += batchSize
   } while (currentOffset < totalProducts)
 
-  const paginatedProductIds = saleProductIds.slice(offset, offset + limit)
+  const sortedSaleProducts = sortSaleProducts(saleProducts, sort)
+  const paginatedProductIds = sortedSaleProducts.slice(offset, offset + limit).map((product) => product.id)
+  // Largest saving across every sale product, for "Up to X% off" headings.
+  const maxDiscountPercent = saleProducts.reduce((max, product) => Math.max(max, product.discount_percent), 0)
 
   if (!paginatedProductIds.length) {
-    return res.json({ products: [], count: saleProductIds.length, limit, offset })
+    return res.json({ products: [], count: saleProducts.length, max_discount_percent: maxDiscountPercent, limit, offset })
   }
 
   const { data: rawProducts } = await query.graph({
@@ -217,7 +212,8 @@ export const GET = async (
 
   return res.json({
     products: onSaleProducts,
-    count: saleProductIds.length,
+    count: saleProducts.length,
+    max_discount_percent: maxDiscountPercent,
     limit,
     offset,
   })
