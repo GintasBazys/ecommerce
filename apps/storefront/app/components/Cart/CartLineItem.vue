@@ -4,7 +4,7 @@ import type { CartLineItemDTO } from "@medusajs/types"
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { productPagePath } from "~/utils/consts"
 
 const props = defineProps<{
     item: CartLineItemDTO
@@ -20,8 +20,7 @@ const emit = defineEmits<{
     quantityInput: [event: Event]
 }>()
 
-const { localizedPath } = useLocalizedPath()
-const productUrl = computed<string>(() => (props.item.product_handle ? localizedPath(`${PRODUCT_URL_HANDLE}/${props.item.product_handle}`) : "#"))
+const productUrl = computed<string>(() => (props.item.product_handle ? productPagePath(props.item.product_handle) : "#"))
 
 const productDescription = computed<string>(() => props.item.product_description || "Selected item in your cart.")
 const variantTitle = computed<string>(() => props.item.variant_title || "Standard option")

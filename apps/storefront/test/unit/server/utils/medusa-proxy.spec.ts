@@ -2,10 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assertMedusaResponse, getMedusaUrl, getSetCookieHeaders, toUpstreamError } from '../../../../server/utils/medusa-proxy'
 
-vi.mock('../../../../server/utils/locale', () => ({
-    getRequestMedusaLocale: () => 'en-US',
-}))
-
 function createError(input: { statusCode: number; statusMessage: string; data?: unknown }) {
     return Object.assign(new Error(input.statusMessage), input)
 }

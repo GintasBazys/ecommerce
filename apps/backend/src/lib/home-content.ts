@@ -1,5 +1,4 @@
 import sanitizeHtml from "sanitize-html";
-import { DEFAULT_CONTENT_LOCALE } from "./locale";
 import { isWithinSchedule } from "./schedule";
 
 export const HOME_BANNER_PLACEMENTS = ["hero", "hero_side", "promo"] as const;
@@ -8,7 +7,6 @@ export type HomeBannerPlacement = (typeof HOME_BANNER_PLACEMENTS)[number];
 export type HomeBannerRecord = {
   id: string;
   placement: HomeBannerPlacement;
-  locale: string | null;
   title: string;
   subtitle: string | null;
   alt_text: string;
@@ -24,7 +22,6 @@ export type HomeBannerRecord = {
 // The admin-editable banner columns: what the admin routes write and what compensation restores.
 export type HomeBannerFields = {
   placement: HomeBannerPlacement;
-  locale?: string | null;
   title: string;
   subtitle?: string | null;
   alt_text: string;
@@ -44,7 +41,6 @@ type StoredHomeBanner = Required<HomeBannerFields> & { id: string };
 export function toHomeBannerFields(banner: StoredHomeBanner): Required<HomeBannerFields> {
   return {
     placement: banner.placement,
-    locale: banner.locale,
     title: banner.title,
     subtitle: banner.subtitle,
     alt_text: banner.alt_text,
@@ -66,7 +62,6 @@ export function getHomeBannerFileIds(banner: Pick<HomeBannerFields, "image_file_
 }
 
 export type HomeSeoBlockRecord = {
-  locale: string;
   heading: string;
   content_html: string;
   is_active: boolean;
@@ -78,26 +73,15 @@ export type StoreHomeContent = Record<HomeBannerPlacement, StoreHomeBanner[]> & 
   seo: { heading: string; content_html: string } | null;
 };
 
-// Picks the banners shown to a shopper: active, scheduled now, for this locale or for
-// all locales. When a placement has nothing for the locale, the default locale's
-// banners are used so a new language does not ship with an empty hero.
-export function selectHomeContent(
-  banners: HomeBannerRecord[],
-  seoBlocks: HomeSeoBlockRecord[],
-  locale: string,
-  now: Date = new Date()
-): StoreHomeContent {
+// Picks the banners shown to a shopper (active and scheduled now) and the SEO block when it is active.
+export function selectHomeContent(banners: HomeBannerRecord[], seoBlock: HomeSeoBlockRecord | null, now: Date = new Date()): StoreHomeContent {
   const live = banners
     .filter((banner) => banner.is_active && isWithinSchedule(now, banner.starts_at, banner.ends_at))
     .sort((a, b) => a.sort_order - b.sort_order);
 
-  const pick = (placement: HomeBannerPlacement): StoreHomeBanner[] => {
-    const forPlacement = live.filter((banner) => banner.placement === placement);
-    const hasOwnBanners = forPlacement.some((banner) => banner.locale === locale);
-    const shownLocale = hasOwnBanners ? locale : DEFAULT_CONTENT_LOCALE;
-
-    return forPlacement
-      .filter((banner) => banner.locale === null || banner.locale === shownLocale)
+  const pick = (placement: HomeBannerPlacement): StoreHomeBanner[] =>
+    live
+      .filter((banner) => banner.placement === placement)
       .map(({ id, title, subtitle, alt_text, link_url, image_url, mobile_image_url }) => ({
         id,
         title,
@@ -107,17 +91,12 @@ export function selectHomeContent(
         image_url,
         mobile_image_url,
       }));
-  };
-
-  const activeSeo = seoBlocks.filter((block) => block.is_active);
-  const seo =
-    activeSeo.find((block) => block.locale === locale) ?? activeSeo.find((block) => block.locale === DEFAULT_CONTENT_LOCALE) ?? null;
 
   return {
     hero: pick("hero"),
     hero_side: pick("hero_side"),
     promo: pick("promo"),
-    seo: seo ? { heading: seo.heading, content_html: seo.content_html } : null,
+    seo: seoBlock?.is_active ? { heading: seoBlock.heading, content_html: seoBlock.content_html } : null,
   };
 }
 

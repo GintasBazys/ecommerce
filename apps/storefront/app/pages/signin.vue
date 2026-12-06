@@ -20,7 +20,6 @@ useHead({
 definePageMeta({ layout: "default" })
 
 const router = useRouter()
-const { localizedPath } = useLocalizedPath()
 
 const showResetDialog = ref<boolean>(false)
 const loginErrors = ref<{ email: string; password: string }>({ email: "", password: "" })
@@ -100,7 +99,7 @@ async function handleLogin(event: Event): Promise<void> {
         posthog?.identify(customer.id)
         posthog?.capture("user_signed_in", { method: "email" })
 
-        await router.push(localizedPath("/"))
+        await router.push("/")
     } finally {
         loginIsSubmitting.value = false
     }
@@ -144,7 +143,6 @@ async function handleReset(event: Event): Promise<void> {
         resetIsSubmitting.value = false
     }
 }
-
 </script>
 
 <template>
@@ -233,10 +231,10 @@ async function handleReset(event: Event): Promise<void> {
                         {{ benefit }}
                     </li>
                 </ul>
-                <NuxtLink :to="localizedPath('/register')" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLink>
+                <NuxtLink to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLink>
                 <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
                     Checking on an order?
-                    <NuxtLink :to="localizedPath('/order-status')" class="font-semibold text-amber-900 hover:underline">Track it without signing in</NuxtLink>
+                    <NuxtLink to="/order-status" class="font-semibold text-amber-900 hover:underline">Track it without signing in</NuxtLink>
                 </p>
             </template>
         </AuthPage>

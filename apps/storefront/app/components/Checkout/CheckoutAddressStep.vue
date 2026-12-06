@@ -5,9 +5,9 @@ import type { Address } from "~/types/interfaces"
 
 import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
+const regionMessages = ERROR_MESSAGES.region
 
 defineProps<{
     currentStep: string

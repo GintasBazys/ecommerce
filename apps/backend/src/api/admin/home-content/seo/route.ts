@@ -6,9 +6,9 @@ import type { PostAdminUpsertHomeSeoBlockBody } from "../validators";
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const homeContentModuleService: HomeContentModuleService = req.scope.resolve(HOME_CONTENT_MODULE);
-  const home_seo_blocks = await homeContentModuleService.listHomeSeoBlocks({}, { order: { locale: "ASC" } });
+  const home_seo_block = await homeContentModuleService.getHomeSeoBlock();
 
-  res.status(200).json({ home_seo_blocks });
+  res.status(200).json({ home_seo_block });
 }
 
 export async function POST(req: MedusaRequest<PostAdminUpsertHomeSeoBlockBody>, res: MedusaResponse) {

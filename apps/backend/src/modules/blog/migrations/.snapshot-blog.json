@@ -86,22 +86,6 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
-        "locale": {
-          "name": "locale",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "text"
-        },
         "sort_order": {
           "name": "sort_order",
           "type": "real",
@@ -187,15 +171,6 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_BLOG_CATEGORY_SLUG_UNIQUE\" ON \"blog_category\" (\"slug\") WHERE deleted_at IS NULL"
-        },
-        {
-          "keyName": "IDX_BLOG_CATEGORY_LOCALE",
-          "columnNames": [],
-          "composite": false,
-          "constraint": false,
-          "primary": false,
-          "unique": false,
-          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_BLOG_CATEGORY_LOCALE\" ON \"blog_category\" (\"locale\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "blog_category_pkey",
@@ -410,22 +385,6 @@
           "enumItems": [],
           "mappedType": "text"
         },
-        "locale": {
-          "name": "locale",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "text"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -522,15 +481,6 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_BLOG_POST_CATEGORY_ID\" ON \"blog_post\" (\"category_id\") WHERE deleted_at IS NULL"
-        },
-        {
-          "keyName": "IDX_BLOG_POST_LOCALE",
-          "columnNames": [],
-          "composite": false,
-          "constraint": false,
-          "primary": false,
-          "unique": false,
-          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_BLOG_POST_LOCALE\" ON \"blog_post\" (\"locale\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "IDX_BLOG_POST_THUMBNAIL_FILE_ID",

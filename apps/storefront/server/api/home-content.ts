@@ -1,7 +1,6 @@
 import type { HomeBanner, HomeContentResponse } from "~~/shared/home-content"
 
 import { sanitizeBlogHtml } from "#server/utils/blog"
-import { getQueryLocale } from "#server/utils/locale"
 import { fetchMedusaJson, PUBLIC_CONTENT_CACHE_CONTROL } from "#server/utils/medusa-proxy"
 
 type StoreHomeBanner = Partial<HomeBanner>
@@ -37,10 +36,8 @@ function normalizeBanners(banners: StoreHomeBanner[] | undefined): HomeBanner[] 
 
 // Homepage banners and SEO text managed in Medusa admin. Failures fall back to an empty homepage content set.
 export default defineEventHandler(async (event): Promise<HomeContentResponse> => {
-    const locale = getQueryLocale(event)
-
     try {
-        const payload = await fetchMedusaJson<StoreHomeContentResponse>(event, `/store/home-content?locale=${locale}`, { method: "GET" })
+        const payload = await fetchMedusaJson<StoreHomeContentResponse>(event, "/store/home-content", { method: "GET" })
         setHeader(event, "Cache-Control", PUBLIC_CONTENT_CACHE_CONTROL)
 
         const seoHtml = sanitizeBlogHtml(payload.seo?.content_html)

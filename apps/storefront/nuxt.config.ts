@@ -1,41 +1,12 @@
 import tailwindcss from "@tailwindcss/vite"
 
-import { NON_DEFAULT_LOCALES, localizeRoutePatternPath } from "./shared/route-slugs"
-
 const imageDomains = ["medusa-public-images.s3.eu-west-1.amazonaws.com", "api.medusa-commerce.de", "cdn.visa.com", "localhost"]
 const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
 const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
-const privateRobotsPaths = ["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"] as const
+const privateRobotsPaths = ["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"]
 // Pages whose own head sets noindex but robots.txt allows, kept out of the sitemap. Paths disallowed above are
 // left out of the sitemap already. Keep this in step when a page adds a robots noindex meta.
-const noindexSitemapPaths = ["/register", "/register/**", "/reset-password", "/search", "/signin"] as const
-type NonDefaultLocale = (typeof NON_DEFAULT_LOCALES)[number]
-
-type NuxtPageRoute = {
-    name?: string
-    path: string
-    file?: string
-    children?: NuxtPageRoute[]
-}
-
-function localizeConfigPath(path: string, locale: NonDefaultLocale): string {
-    return localizeRoutePatternPath(path, locale)
-}
-
-function cloneLocalizedRoutes(pages: NuxtPageRoute[], locale: NonDefaultLocale): NuxtPageRoute[] {
-    return pages
-        .filter((page) => !page.path.startsWith(`/${locale}`))
-        .map((page) => ({
-            ...page,
-            name: page.name ? `${locale}-${page.name}` : undefined,
-            path: localizeConfigPath(page.path, locale),
-            children: page.children ? cloneLocalizedRoutes(page.children, locale) : undefined
-        }))
-}
-
-function withLocalizedConfigPaths(paths: readonly string[]): string[] {
-    return paths.flatMap((path) => [path, ...NON_DEFAULT_LOCALES.map((locale) => localizeConfigPath(path, locale))])
-}
+const noindexSitemapPaths = ["/register", "/register/**", "/reset-password", "/search", "/signin"]
 
 export default defineNuxtConfig({
     compatibilityDate: "2025-07-15",
@@ -87,7 +58,7 @@ export default defineNuxtConfig({
 
     sitemap: {
         sources: ["/api/__sitemap__/urls"],
-        exclude: withLocalizedConfigPaths(noindexSitemapPaths)
+        exclude: noindexSitemapPaths
     },
 
     site: {
@@ -97,7 +68,7 @@ export default defineNuxtConfig({
     },
 
     robots: {
-        disallow: withLocalizedConfigPaths(privateRobotsPaths)
+        disallow: privateRobotsPaths
     },
 
     runtimeConfig: {
@@ -163,13 +134,9 @@ export default defineNuxtConfig({
         client: "hidden"
     },
 
-    hooks: {
-        "pages:extend"(pages) {
-            const basePages = [...pages] as NuxtPageRoute[]
-
-            for (const locale of NON_DEFAULT_LOCALES) {
-                pages.push(...cloneLocalizedRoutes(basePages, locale))
-            }
-        }
+    // The storefront used to serve Lithuanian pages under /lt with translated slugs; send those URLs home.
+    routeRules: {
+        "/lt": { redirect: { to: "/", statusCode: 301 } },
+        "/lt/**": { redirect: { to: "/", statusCode: 301 } }
     }
 })

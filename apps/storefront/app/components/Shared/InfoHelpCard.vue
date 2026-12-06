@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_PHONE_HREF, SUPPORT_RESPONSE_TIME } from "~/utils/support"
-
-const { localizedPath } = useLocalizedPath()
-const contactPath = computed<string>(() => localizedPath("/contact"))
 </script>
 
 <template>
@@ -27,6 +24,6 @@ const contactPath = computed<string>(() => localizedPath("/contact"))
                 <dd class="font-semibold text-slate-950">{{ SUPPORT_RESPONSE_TIME }}</dd>
             </div>
         </dl>
-        <NuxtLink :to="contactPath" class="ui-btn-primary mt-5 w-full">Contact us</NuxtLink>
+        <NuxtLink to="/contact" class="ui-btn-primary mt-5 w-full">Contact us</NuxtLink>
     </section>
 </template>

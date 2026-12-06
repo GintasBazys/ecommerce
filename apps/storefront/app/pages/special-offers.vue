@@ -10,7 +10,7 @@ import ProductGrid from "~/components/Shared/ProductGrid.vue"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
-import { createLocalizedAlternateLinks, type HeadLink } from "~/utils/locale"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 import { parsePageQuery } from "~/utils/pagination"
 import {
     DEFAULT_ON_SALE_SORT,
@@ -27,14 +27,11 @@ const PAGE_SIZE = 20
 const route = useRoute()
 const router = useRouter()
 const { siteName, absoluteUrl } = useSiteIdentity()
-const { localizedPath } = useLocalizedPath()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
+const regionMessages = ERROR_MESSAGES.region
 
-const offersPath = computed<string>(() => localizedPath("/special-offers"))
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
-const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: localizedPath("/") }, { label: "Special offers" }])
+const offersPath = "/special-offers"
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: "/" }, { label: "Special offers" }])
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const sort = computed<OnSaleSort>(() => parseOnSaleSort(route.query.sort))
@@ -83,7 +80,7 @@ function listingQuery(page: number, nextSort: OnSaleSort): Record<string, string
 
 function pageHref(page: number): string {
     const query = new URLSearchParams(listingQuery(page, sort.value)).toString()
-    return query ? `${offersPath.value}?${query}` : offersPath.value
+    return query ? `${offersPath}?${query}` : offersPath
 }
 
 // Changing the sort starts again from page 1. It replaces the history entry, as the category sort does.
@@ -96,7 +93,7 @@ const listStart = useTemplateRef<HTMLElement>("listStart")
 useScrollToListStart(listStart, [currentPage, sort])
 
 // Sorted views point search engines at the default order; each page is its own canonical URL.
-const canonicalUrl = computed<string>(() => absoluteUrl(currentPage.value > 1 ? `${offersPath.value}?page=${currentPage.value}` : offersPath.value))
+const canonicalUrl = computed<string>(() => absoluteUrl(currentPage.value > 1 ? `${offersPath}?page=${currentPage.value}` : offersPath))
 const metaTitle = computed<string>(() => `Special offers${currentPage.value > 1 ? ` - Page ${currentPage.value}` : ""} | ${siteName.value}`)
 const metaDescription = "Shop discounted products at Medusa Commerce. Sale prices update automatically for your delivery country."
 
@@ -109,15 +106,9 @@ useSeoMeta({
     ogUrl: canonicalUrl
 })
 
-useHead(() => {
-    const links: HeadLink[] = [{ rel: "canonical", href: canonicalUrl.value }]
-
-    if (currentPage.value === 1) {
-        links.push(...createLocalizedAlternateLinks(offersPath.value, absoluteUrl))
-    }
-
-    return { link: links }
-})
+useHead(() => ({
+    link: [{ rel: "canonical", href: canonicalUrl.value }]
+}))
 </script>
 
 <template>
@@ -160,7 +151,7 @@ useHead(() => {
                 <p class="mx-auto mt-2 max-w-md text-base text-slate-600">
                     Discounted products appear here automatically as soon as a sale starts. In the meantime, browse the full range.
                 </p>
-                <NuxtLink :to="allProductsPath" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
+                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
             </div>
         </div>
     </div>

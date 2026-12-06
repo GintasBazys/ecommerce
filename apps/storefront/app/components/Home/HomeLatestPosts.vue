@@ -11,23 +11,21 @@ import { BLOG_PATH, blogPostPath } from "~~/shared/blog"
 // Renders nothing when there are no posts or the blog is unavailable.
 const POST_COUNT = 4
 
-const { currentLocale, localizedPath } = useLocalizedPath()
-
 const { data } = await useFetch<BlogPostsResponse>("/api/blog/posts", {
-    key: computed(() => `home-blog-posts-${currentLocale.value}`),
-    query: computed(() => ({ locale: currentLocale.value, limit: POST_COUNT })),
+    key: "home-blog-posts",
+    query: { limit: POST_COUNT },
     default: () => ({ posts: [], count: 0, limit: POST_COUNT, offset: 0 })
 })
 
 const posts = computed<BlogPostSummary[]>(() => data.value?.posts ?? [])
 const leadPost = computed<BlogPostSummary | null>(() => posts.value[0] ?? null)
 const otherPosts = computed<BlogPostSummary[]>(() => posts.value.slice(1, POST_COUNT))
-const leadHref = computed<string>(() => (leadPost.value ? localizedPath(blogPostPath(leadPost.value.slug)) : ""))
+const leadHref = computed<string>(() => (leadPost.value ? blogPostPath(leadPost.value.slug) : ""))
 </script>
 
 <template>
     <section v-if="leadPost" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" aria-labelledby="home-blog-heading">
-        <SectionHeading id="home-blog-heading" title="From the blog" :link-to="localizedPath(BLOG_PATH)" link-label="All articles" />
+        <SectionHeading id="home-blog-heading" title="From the blog" :link-to="BLOG_PATH" link-label="All articles" />
 
         <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <article class="group relative isolate overflow-hidden rounded-2xl bg-slate-900">

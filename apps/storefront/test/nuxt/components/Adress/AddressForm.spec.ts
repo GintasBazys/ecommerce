@@ -11,15 +11,8 @@ const mocks = vi.hoisted(() => ({
 const regionCountries = shallowRef([])
 const status = shallowRef<'idle' | 'loading' | 'ready' | 'error'>('error')
 const errorMessage = shallowRef<string | null>('Regional pricing is temporarily unavailable.')
-const currentLocale = shallowRef<'en' | 'lt'>('en')
 
 mockNuxtImport('useRegionStore', () => () => ({ fetchRegion: mocks.fetchRegion, regionCountries, status, errorMessage }))
-mockNuxtImport('useLocaleStore', () => () => ({
-    currentLocale,
-    setLocale: (locale: 'en' | 'lt') => {
-        currentLocale.value = locale
-    },
-}))
 mockNuxtImport('storeToRefs', () => (store: object) => store)
 
 async function mountAddressForm() {
@@ -47,7 +40,6 @@ describe('AddressForm regional state', () => {
         regionCountries.value = []
         status.value = 'error'
         errorMessage.value = 'Regional pricing is temporarily unavailable.'
-        currentLocale.value = 'en'
     })
 
     afterEach(() => {

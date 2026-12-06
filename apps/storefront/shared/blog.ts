@@ -1,5 +1,5 @@
 // The storefront blog contract: what the Nuxt blog API routes return and the app renders,
-// plus the canonical (default-locale) blog paths. Localize paths with localizePath.
+// plus the blog paths.
 
 export const BLOG_PATH = "/blog"
 
@@ -17,8 +17,6 @@ export type BlogCategory = {
     slug: string
     description: string | null
     postCount: number
-    // Written once for every locale (no locale set), so it is served under each locale's blog URL.
-    sharedAcrossLocales: boolean
 }
 
 export type BlogPostSummary = {
@@ -34,8 +32,6 @@ export type BlogPostSummary = {
     wordCount: number
     createdAt: string | null
     updatedAt: string | null
-    // Written once for every locale (no locale set), so it is served under each locale's blog URL.
-    sharedAcrossLocales: boolean
 }
 
 export type BlogTocItem = {

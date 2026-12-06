@@ -18,7 +18,7 @@
 - [x] 3.1 Add a focused shared regional availability notice to the application shell with production copy, semantic status output, a native retry button, visible focus, an approximately 44px touch target, and an accessible busy state; verify rendering, keyboard activation, busy labeling, and retry deduplication with a component test.
 - [x] 3.2 On successful manual retry, clear the regional error and perform one controlled current-route reload so all one-shot data consumers restart from validated context; verify failed retry remains actionable and successful retry reloads exactly once in the notice/component integration test.
 - [x] 3.3 Replace indefinite country-loading states in address and checkout UI with distinct loading and regional-error states, keeping dependent controls and continuation actions disabled until ready; verify failure copy, retry access, and disabled behavior with focused component tests.
-- [x] 3.4 Add English and Lithuanian regional recovery and fatal error copy to the existing locale resources, resolve it from the active locale, and verify both locales plus in-modal retry access with focused Nuxt component tests.
+- [x] 3.4 Add regional recovery and fatal error copy to a shared constant (`app/utils/errorMessages.ts`; originally English and Lithuanian locale resources, which were removed with the custom localization) and verify the copy plus in-modal retry access with focused Nuxt component tests.
 
 ## 4. Commerce Guards
 

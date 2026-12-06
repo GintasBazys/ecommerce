@@ -17,8 +17,7 @@ const {
     headingLevel?: "h2" | "h3"
 }>()
 
-const { localizedPath } = useLocalizedPath()
-const articleHref = computed<string>(() => localizedPath(blogPostPath(article.slug)))
+const articleHref = computed<string>(() => blogPostPath(article.slug))
 </script>
 
 <template>

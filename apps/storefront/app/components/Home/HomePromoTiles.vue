@@ -6,8 +6,6 @@ import NuxtImage from "~/components/Shared/NuxtImage.vue"
 defineProps<{
     banners: HomeBanner[]
 }>()
-
-const { localizedPath } = useLocalizedPath()
 </script>
 
 <template>
@@ -15,7 +13,7 @@ const { localizedPath } = useLocalizedPath()
         <ul class="grid gap-3 sm:grid-cols-3">
             <li v-for="banner in banners.slice(0, 3)" :key="banner.id">
                 <NuxtLink
-                    :to="localizedPath(banner.link_url)"
+                    :to="banner.link_url"
                     class="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-card focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
                 >
                     <NuxtImage

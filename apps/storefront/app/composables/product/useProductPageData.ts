@@ -4,8 +4,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 
-import { PRODUCT_URL_HANDLE } from "~/utils/consts"
-import { localizePath } from "~/utils/locale"
+import { productPagePath } from "~/utils/consts"
 
 // Related products shown in the slider; one extra is fetched because the current product may be among them.
 const RELATED_LIMIT = 12
@@ -26,10 +25,8 @@ export async function useProductPageData(options: {
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
     absoluteUrl: (_path: string) => string
 }) {
-    const { currentLocale } = storeToRefs(useLocaleStore())
     const productParams = computed(() => ({
         handle: options.handle.value,
-        locale: currentLocale.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
         ...(options.selectedCountryCode.value ? { country_code: options.selectedCountryCode.value } : {})
     }))
@@ -84,10 +81,10 @@ export async function useProductPageData(options: {
 
     const productPath = computed<string>(() => {
         if (product.value?.handle) {
-            return localizePath(`${PRODUCT_URL_HANDLE}/${product.value.handle}`, currentLocale.value)
+            return productPagePath(product.value.handle)
         }
 
-        return localizePath(options.routePath.value, currentLocale.value)
+        return options.routePath.value
     })
 
     const productUrl = computed<string>(() => options.absoluteUrl(productPath.value))
@@ -122,7 +119,6 @@ export async function useProductPageData(options: {
                 signal: controller.signal,
                 query: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),
-                    locale: currentLocale.value,
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
                     limit: RELATED_LIMIT + 1
@@ -146,7 +142,7 @@ export async function useProductPageData(options: {
     }
 
     watch(
-        [() => product.value?.id, () => primaryCategory.value?.id, options.regionStoreId, options.selectedCountryCode, currentLocale, regionReady],
+        [() => product.value?.id, () => primaryCategory.value?.id, options.regionStoreId, options.selectedCountryCode, regionReady],
         () => {
             void refreshRelatedProducts()
         }

@@ -1,7 +1,7 @@
 import { Checkbox, Input, Label, Select, Text, Textarea } from "@medusajs/ui";
 import { ImageField } from "./banner-image";
 import type { BannerFormState } from "./banner-form";
-import { LOCALES, PLACEMENTS, type Placement } from "./types";
+import { PLACEMENTS, type Placement } from "./types";
 
 type BannerFormFieldsProps = {
   form: BannerFormState;
@@ -13,41 +13,20 @@ export const BannerFormFields = ({ form, onFieldChange }: BannerFormFieldsProps)
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label>Placement</Label>
-          <Select value={form.placement} onValueChange={(value) => onFieldChange("placement", value as Placement)}>
-            <Select.Trigger>
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content>
-              {PLACEMENTS.map((placement) => (
-                <Select.Item key={placement.value} value={placement.value}>
-                  {placement.label}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label>Language</Label>
-          <Select
-            value={form.locale}
-            onValueChange={(value) => onFieldChange("locale", value as BannerFormState["locale"])}
-          >
-            <Select.Trigger>
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value="all">All languages</Select.Item>
-              {LOCALES.map((locale) => (
-                <Select.Item key={locale.value} value={locale.value}>
-                  {locale.label}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select>
-        </div>
+      <div className="flex flex-col gap-2">
+        <Label>Placement</Label>
+        <Select value={form.placement} onValueChange={(value) => onFieldChange("placement", value as Placement)}>
+          <Select.Trigger>
+            <Select.Value />
+          </Select.Trigger>
+          <Select.Content>
+            {PLACEMENTS.map((placement) => (
+              <Select.Item key={placement.value} value={placement.value}>
+                {placement.label}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -76,9 +55,6 @@ export const BannerFormFields = ({ form, onFieldChange }: BannerFormFieldsProps)
           value={form.link_url}
           onChange={(e) => onFieldChange("link_url", e.target.value)}
         />
-        <Text size="small" className="text-ui-fg-subtle">
-          Storefront paths are opened in the shopper's language automatically.
-        </Text>
       </div>
 
       <ImageField label="Image" hint={placementHint} value={form.image} onChange={(image) => onFieldChange("image", image)} />

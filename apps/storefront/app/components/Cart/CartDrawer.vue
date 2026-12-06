@@ -14,13 +14,10 @@ const cartStore = useCartStore()
 const { cart, openCartDrawer, recoveryMessage } = storeToRefs(cartStore)
 const { removeLineItem, updateLineItem, clearRecoveryMessage } = cartStore
 const posthog = usePostHog()
-const { localizedPath } = useLocalizedPath()
 
 const isHydrated = ref<boolean>(false)
 const drawerRef = useTemplateRef<HTMLElement>('drawerRef')
 const titleId = useId()
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
-const cartPath = computed<string>(() => localizedPath("/cart"))
 
 const { quantities: qtyMap, isDirty: isCartDirty, startSaving, finishSaving } = useCartQuantityDrafts(cart)
 const updating = reactive<Record<string, boolean>>({})
@@ -334,7 +331,7 @@ function closeDrawer(): void {
                             <p class="mt-2 text-sm leading-6 text-slate-700">
                                 Add a few pieces you love and they will appear here for a quick final review.
                             </p>
-                            <NuxtLink :to="allProductsPath" class="ui-btn-accent mt-5"> Keep shopping </NuxtLink>
+                            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5"> Keep shopping </NuxtLink>
                         </section>
                     </div>
 
@@ -370,7 +367,7 @@ function closeDrawer(): void {
                             </BaseButton>
 
                             <NuxtLink
-                                :to="cartPath"
+                                to="/cart"
                                 class="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-amber-200 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
                                 :class="{ 'pointer-events-none opacity-50': isCartDirty || isAnyUpdating }"
                             >

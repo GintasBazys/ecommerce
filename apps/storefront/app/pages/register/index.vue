@@ -22,7 +22,6 @@ definePageMeta({
 })
 
 const router = useRouter()
-const { localizedPath } = useLocalizedPath()
 const posthog = usePostHog()
 const auth = useCustomerAuth()
 const { showSnackbar } = useSnackbar()
@@ -97,7 +96,7 @@ async function handleRegister(event: Event): Promise<void> {
         // Identified by customer id; the email stays out of analytics.
         posthog?.identify(customer.id)
         posthog?.capture("user_registered")
-        await router.push(localizedPath("/"))
+        await router.push("/")
     } finally {
         isLoading.value = false
     }
@@ -182,13 +181,13 @@ async function handleRegister(event: Event): Promise<void> {
 
             <p class="text-xs leading-5 text-slate-500">
                 Read how we use your details in our
-                <NuxtLink :to="localizedPath('/privacy')" class="font-semibold text-slate-700 underline">Privacy Policy</NuxtLink>.
+                <NuxtLink to="/privacy" class="font-semibold text-slate-700 underline">Privacy Policy</NuxtLink>.
             </p>
         </form>
 
         <template #footer>
             Already have an account?
-            <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-amber-900 hover:underline">Sign in</NuxtLink>
+            <NuxtLink to="/signin" class="font-semibold text-amber-900 hover:underline">Sign in</NuxtLink>
         </template>
     </AuthPage>
 </template>

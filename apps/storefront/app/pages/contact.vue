@@ -13,11 +13,6 @@ import {
     SUPPORT_RESPONSE_TIME
 } from "~/utils/support"
 
-const { localizedPath } = useLocalizedPath()
-const faqPath = computed<string>(() => localizedPath("/faq"))
-const shippingPath = computed<string>(() => localizedPath("/shipping"))
-const returnsPath = computed<string>(() => localizedPath("/returns"))
-
 useInfoPageSeo(INFO_PAGES.contact)
 const page = INFO_PAGES.contact
 </script>
@@ -74,9 +69,9 @@ const page = INFO_PAGES.contact
                     <h2 id="contact-help-heading" class="text-base font-bold text-slate-950">Find an answer now</h2>
                 </div>
                 <ul class="mt-3 grid gap-1 text-sm">
-                    <li><NuxtLink :to="faqPath" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Frequently asked questions</NuxtLink></li>
-                    <li><NuxtLink :to="shippingPath" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Payment & Shipping</NuxtLink></li>
-                    <li><NuxtLink :to="returnsPath" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Returns & Refunds</NuxtLink></li>
+                    <li><NuxtLink to="/faq" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Frequently asked questions</NuxtLink></li>
+                    <li><NuxtLink to="/shipping" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Payment & Shipping</NuxtLink></li>
+                    <li><NuxtLink to="/returns" class="block py-1 text-slate-700 hover:text-amber-900 hover:underline">Returns & Refunds</NuxtLink></li>
                 </ul>
             </nav>
         </template>

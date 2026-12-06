@@ -5,12 +5,12 @@ import type { AddressErrors, RequiredAddressField } from "~/types/checkout"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 const model = defineModel<boolean>()
 const regionStore = useRegionStore()
 const { regionCountries, status } = storeToRefs(regionStore)
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
+const regionMessages = ERROR_MESSAGES.region
 const isRetryingRegion = ref<boolean>(false)
 const addressTitleId = useId()
 const addressDescriptionId = useId()

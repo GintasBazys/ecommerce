@@ -1,15 +1,12 @@
 import type { BlogCategoriesResponse } from "~~/shared/blog"
 
 import { fetchBlogCategories } from "#server/utils/blog"
-import { getQueryLocale } from "#server/utils/locale"
 import { PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 
-// Active blog categories for a locale, in admin order, with published post counts.
+// Active blog categories in admin order, with published post counts.
 export default defineEventHandler(async (event): Promise<BlogCategoriesResponse> => {
-    const locale = getQueryLocale(event)
-
     try {
-        const categories = await fetchBlogCategories(event, locale)
+        const categories = await fetchBlogCategories(event)
         setHeader(event, "Cache-Control", PUBLIC_CONTENT_CACHE_CONTROL)
 
         return {

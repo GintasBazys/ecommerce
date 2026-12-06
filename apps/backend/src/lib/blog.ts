@@ -1,12 +1,6 @@
 import sanitizeHtml from "sanitize-html";
-import { ContentLocale } from "./locale";
 
 const WORDS_PER_MINUTE = 200;
-
-// Records for a locale, plus those shared by every locale (locale null).
-export function blogLocaleFilter(locale: ContentLocale) {
-  return { $or: [{ locale }, { locale: null }] };
-}
 
 export function countWords(html: string | null | undefined): number {
   if (!html) {

@@ -18,8 +18,6 @@ const emit = defineEmits<{
     "open-review": []
 }>()
 
-const { localizedPath } = useLocalizedPath()
-
 type ReviewItem = { id: string; rating: number; title: string; author: string; content: string; date: string }
 
 const items = computed<ReviewItem[]>(() =>
@@ -75,7 +73,7 @@ const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? 
 
                 <button v-if="canWrite" type="button" class="ui-btn-secondary w-full" @click="emit('open-review')">Write a review</button>
                 <p v-else class="text-sm text-slate-600">
-                    <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-slate-950 underline underline-offset-2">Sign in</NuxtLink>
+                    <NuxtLink to="/signin" class="font-semibold text-slate-950 underline underline-offset-2">Sign in</NuxtLink>
                     to write a review.
                 </p>
             </div>

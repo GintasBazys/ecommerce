@@ -4,7 +4,7 @@ import type { NavigationCategory } from "~/types/navigation"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 
 const props = defineProps<{
     open: boolean
@@ -16,7 +16,6 @@ const emit = defineEmits<{
 }>()
 
 const catalogMenuRef = useTemplateRef<HTMLElement>("catalogMenuRef")
-const { localizedPath } = useLocalizedPath()
 const activeCategoryId = ref<string | null>(null)
 
 const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCategories(props.categories))
@@ -38,10 +37,6 @@ function toggleCatalogMenu(): void {
 
 function closeCatalogMenu(): void {
     emit("update:open", false)
-}
-
-function getCategoryPath(handle: string): string {
-    return localizedPath(`${CATEGORY_HANDLE}/${handle}`)
 }
 
 function onDocumentPointerDown(event: PointerEvent): void {
@@ -104,7 +99,7 @@ onBeforeUnmount(() => {
                     <ul aria-label="Product categories">
                         <li v-for="category in topLevelCategories" :key="category.id">
                             <NuxtLink
-                                :to="getCategoryPath(category.handle)"
+                                :to="categoryPagePath(category.handle)"
                                 class="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition"
                                 :class="category.id === activeCategory?.id ? 'bg-amber-50 text-amber-900' : 'text-slate-700 hover:bg-slate-50'"
                                 @mouseenter="activeCategoryId = category.id"
@@ -123,7 +118,7 @@ onBeforeUnmount(() => {
                         </li>
                     </ul>
                     <NuxtLink
-                        :to="localizedPath(ALL_PRODUCTS_URL_HANDLE)"
+                        :to="ALL_PRODUCTS_URL_HANDLE"
                         class="mt-2 block rounded-xl px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-slate-50"
                         @click="closeCatalogMenu"
                     >
@@ -134,7 +129,7 @@ onBeforeUnmount(() => {
                 <div class="overflow-y-auto py-4 pl-6">
                     <div v-if="activeChildren.length && activeCategory" class="mb-3 flex items-center justify-between gap-4">
                         <p class="text-lg font-semibold text-slate-950">{{ activeCategory.name }}</p>
-                        <NuxtLink :to="getCategoryPath(activeCategory.handle)" class="text-sm font-semibold text-amber-900 hover:underline" @click="closeCatalogMenu">
+                        <NuxtLink :to="categoryPagePath(activeCategory.handle)" class="text-sm font-semibold text-amber-900 hover:underline" @click="closeCatalogMenu">
                             View all in {{ activeCategory.name }}
                         </NuxtLink>
                     </div>
@@ -142,7 +137,7 @@ onBeforeUnmount(() => {
                         <NuxtLink
                             v-for="category in tileCategories"
                             :key="category.id"
-                            :to="getCategoryPath(category.handle)"
+                            :to="categoryPagePath(category.handle)"
                             class="group flex items-center gap-3 rounded-2xl border border-slate-100 p-2 transition hover:border-amber-200 hover:bg-amber-50/40 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
                             @click="closeCatalogMenu"
                         >

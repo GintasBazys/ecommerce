@@ -5,7 +5,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "~/utils/support"
 import { BLOG_PATH } from "~~/shared/blog"
 
@@ -13,38 +13,30 @@ const { categories } = storeToRefs(useProductStore())
 const footerCategories = computed(() => getTopLevelCategories(categories.value).slice(0, 10))
 
 const LazyNewsletterComponent = defineAsyncComponent(() => import("@/components/Newsletter/NewsletterComponent.vue"))
-const { localizedPath } = useLocalizedPath()
 
-const helpLinks = computed<NavLink[]>(() => [
+const helpLinks: NavLink[] = [
     { label: "FAQ", to: "/faq" },
     { label: "Order Status", to: "/order-status" },
     { label: "Returns", to: "/returns" },
     { label: "Payment & Shipping", to: "/shipping" },
     { label: "Contact Us", to: "/contact" }
-].map((item) => ({ ...item, to: localizedPath(item.to) })))
+]
 
-const aboutLinks = computed<NavLink[]>(() => [
+const aboutLinks: NavLink[] = [
     { label: "About Us", to: "/about" },
     { label: "Blog", to: BLOG_PATH },
     { label: "Contact Us", to: "/contact" },
     { label: "Facebook", to: "https://facebook.com" },
     { label: "Instagram", to: "https://instagram.com" }
-].map((item) => ({ ...item, to: localizedPath(item.to) })))
+]
 
-const accountLinks = computed<NavLink[]>(() => [
+const accountLinks: NavLink[] = [
     { label: "My account", to: "/account" },
     { label: "Wishlist", to: "/account/wishlist" },
     { label: "Track an order", to: "/order-status" },
     { label: "Sign in", to: "/signin" },
     { label: "Create account", to: "/register" }
-].map((item) => ({ ...item, to: localizedPath(item.to) })))
-
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
-const privacyPath = computed<string>(() => localizedPath("/privacy"))
-
-function getCategoryPath(handle: string): string {
-    return localizedPath(`${CATEGORY_HANDLE}/${handle}`)
-}
+]
 
 const paymentIcons = [
     { src: "/images/mastercard.svg", alt: "Mastercard" },
@@ -118,12 +110,12 @@ function toggleMobileSection(key: "help" | "categories" | "about" | "account"): 
                     </BaseButton>
                     <ul v-show="expandedMobileSections.categories" class="mt-3 grid gap-2 text-sm md:mt-4">
                         <li>
-                            <NuxtLink :to="allProductsPath" class="text-slate-200/90 transition hover:text-white"
+                            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="text-slate-200/90 transition hover:text-white"
                             >All products</NuxtLink
                             >
                         </li>
                         <li v-for="category in footerCategories" :key="category.id">
-                            <NuxtLink :to="getCategoryPath(category.handle)" class="text-slate-200/90 transition hover:text-white">
+                            <NuxtLink :to="categoryPagePath(category.handle)" class="text-slate-200/90 transition hover:text-white">
                                 {{ category.name }}
                             </NuxtLink>
                         </li>
@@ -189,7 +181,7 @@ function toggleMobileSection(key: "help" | "categories" | "about" | "account"): 
                     <BaseButton type="button" class="text-sm font-semibold text-slate-200/90 transition hover:text-white" @click="openBanner">
                         Cookie Settings
                     </BaseButton>
-                    <NuxtLink :to="privacyPath" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
+                    <NuxtLink to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
                     >Privacy Policy</NuxtLink
                     >
                 </div>

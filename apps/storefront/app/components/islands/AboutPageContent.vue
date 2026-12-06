@@ -1,19 +1,10 @@
 <script setup lang="ts">
-import type { AppLocale } from "~/utils/locale"
-
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_LOCATION } from "~/utils/support"
-
-const { locale } = defineProps<{ locale: AppLocale }>()
-useIslandLocale(locale)
-
-const { localizedPath } = useLocalizedPath()
-const allProductsPath = computed<string>(() => localizedPath("/category/all-products"))
-const contactPath = computed<string>(() => localizedPath("/contact"))
 
 const facts = [
     { value: "Since 2012", label: "selling online" },
@@ -41,8 +32,8 @@ const page = INFO_PAGES.about
 <template>
     <InfoPage :page="page" :show-help="false">
         <template #actions>
-            <NuxtLink :to="allProductsPath" class="ui-btn-primary">Shop all products</NuxtLink>
-            <NuxtLink :to="contactPath" class="ui-btn-secondary bg-white">Contact us</NuxtLink>
+            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary">Shop all products</NuxtLink>
+            <NuxtLink to="/contact" class="ui-btn-secondary bg-white">Contact us</NuxtLink>
         </template>
 
         <ul class="grid gap-3 sm:grid-cols-3" aria-label="Key facts">

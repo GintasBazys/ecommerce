@@ -10,9 +10,6 @@ defineProps<{
 const emit = defineEmits<{
     retry: []
 }>()
-
-const { localizedPath } = useLocalizedPath()
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 </script>
 
 <template>
@@ -39,7 +36,7 @@ const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HA
             <p class="text-sm leading-6 text-slate-600">Please try again. If the problem continues, browse the catalogue instead.</p>
             <div class="mt-2 flex flex-wrap justify-center gap-3">
                 <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">Try again</BaseButton>
-                <NuxtLink :to="allProductsPath" class="ui-btn-secondary px-5">Browse products</NuxtLink>
+                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">Browse products</NuxtLink>
             </div>
         </div>
     </div>

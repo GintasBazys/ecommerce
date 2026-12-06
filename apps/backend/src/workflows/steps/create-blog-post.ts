@@ -15,7 +15,6 @@ export type CreateBlogPostStepInput = {
   author_id?: string | null;
   author_name?: string | null;
   category_id?: string | null;
-  locale?: string | null;
   images?: {
     file_id: string;
     url: string;

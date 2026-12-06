@@ -6,7 +6,6 @@ import RegionAvailabilityNotice from "@/components/Shared/RegionAvailabilityNoti
 import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 
 const { organizationSchema, websiteSchema } = useSiteIdentity()
-const { currentLocale } = storeToRefs(useLocaleStore())
 const LazyAppFooter = defineAsyncComponent(() => import("@/components/Footer/AppFooter.vue"))
 const LazyCookieBanner = defineAsyncComponent(() => import("@/components/Shared/CookieBanner.vue"))
 const LazyAppSnackbar = defineAsyncComponent(() => import("@/components/Shared/AppSnackbar.vue"))
@@ -15,7 +14,7 @@ const appShellInlineCss = `html{font-family:Archivo,Inter,ui-sans-serif,system-u
 
 useHead({
     htmlAttrs: {
-        lang: currentLocale
+        lang: "en"
     },
     link: [
         { rel: "preconnect", href: "https://fonts.googleapis.com" },

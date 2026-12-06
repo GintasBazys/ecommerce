@@ -15,8 +15,6 @@ const BlogPost = model
     // Byline shown on the storefront; author_id is kept for a future link to admin users.
     author_name: model.text().nullable(),
     category_id: model.text().nullable(),
-    // Storefront locale ("en", "lt"); null shows the post in every locale.
-    locale: model.text().nullable(),
   })
   .indexes([
     {
@@ -35,10 +33,6 @@ const BlogPost = model
     {
       on: ["category_id"],
       name: "IDX_BLOG_POST_CATEGORY_ID",
-    },
-    {
-      on: ["locale"],
-      name: "IDX_BLOG_POST_LOCALE",
     },
     {
       on: ["thumbnail_file_id"],

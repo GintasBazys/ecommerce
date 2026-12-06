@@ -13,10 +13,8 @@ definePageMeta({
     middleware: ["auth"]
 })
 
-const { localizedPath } = useLocalizedPath()
-
 function getOrderPath(orderId: string): string {
-    return localizedPath(`/account/orders/${orderId}`)
+    return `/account/orders/${orderId}`
 }
 
 useHead({ title: "Orders | Medusa Commerce" })

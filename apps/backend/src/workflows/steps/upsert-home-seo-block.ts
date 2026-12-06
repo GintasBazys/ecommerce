@@ -4,7 +4,6 @@ import { HOME_CONTENT_MODULE } from "../../modules/home-content";
 import HomeContentModuleService from "../../modules/home-content/service";
 
 export type UpsertHomeSeoBlockStepInput = {
-  locale: string;
   heading: string;
   content_html: string;
   is_active?: boolean;
@@ -15,7 +14,7 @@ export const upsertHomeSeoBlockStep = createStep(
   async (input: UpsertHomeSeoBlockStepInput, { container }) => {
     const homeContentModuleService: HomeContentModuleService = container.resolve(HOME_CONTENT_MODULE);
     const data = { ...input, content_html: sanitizeHomeSeoHtml(input.content_html) };
-    const [existing] = await homeContentModuleService.listHomeSeoBlocks({ locale: input.locale }, { take: 1 });
+    const existing = await homeContentModuleService.getHomeSeoBlock();
 
     const homeSeoBlock = existing
       ? await homeContentModuleService.updateHomeSeoBlocks({ id: existing.id, ...data })

@@ -1,8 +1,9 @@
 import type { SearchResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
 
-import { ALL_PRODUCTS_URL_HANDLE, PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, productPagePath } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 export const MIN_SEARCH_LENGTH = 3
 const MAX_SUGGESTIONS = 8
@@ -14,15 +15,13 @@ export function useProductSearch() {
     const error = ref<string | null>(null)
     const results = ref<ProductDTO[]>([])
     const hasSearched = ref<boolean>(false)
-    const { localizedPath } = useLocalizedPath()
-    const { currentLocale } = storeToRefs(useLocaleStore())
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 
     const normalizedQuery = computed<string>(() => query.value.trim())
     const canSearch = computed<boolean>(() => regionStatus.value === "ready" && Boolean(regionStoreId.value && selectedCountryCode.value))
     const canSubmit = computed<boolean>(() => normalizedQuery.value.length >= MIN_SEARCH_LENGTH && canSearch.value)
     // The full search results page for the current query.
-    const resultsLocation = computed(() => ({ path: localizedPath("/search"), query: { q: normalizedQuery.value } }))
+    const resultsLocation = computed(() => ({ path: "/search", query: { q: normalizedQuery.value } }))
 
     const runSearch = debounce(async (value: string) => {
         if (value.length < MIN_SEARCH_LENGTH) {
@@ -34,7 +33,7 @@ export function useProductSearch() {
 
         if (!canSearch.value) {
             results.value = []
-            error.value = getErrorMessages(currentLocale.value).region.search
+            error.value = ERROR_MESSAGES.region.search
             hasSearched.value = true
             loading.value = false
             return
@@ -67,7 +66,7 @@ export function useProductSearch() {
         }
 
         results.value = products ? products.slice(0, MAX_SUGGESTIONS) : []
-        error.value = products ? null : getErrorMessages(currentLocale.value).fatal.generic
+        error.value = products ? null : ERROR_MESSAGES.fatal.generic
         hasSearched.value = true
         loading.value = false
     }, 300)
@@ -86,7 +85,7 @@ export function useProductSearch() {
     }
 
     function getProductPath(handle?: string | null): string {
-        return localizedPath(handle ? `${PRODUCT_URL_HANDLE}/${handle}` : ALL_PRODUCTS_URL_HANDLE)
+        return handle ? productPagePath(handle) : ALL_PRODUCTS_URL_HANDLE
     }
 
     function getProductMeta(product: ProductDTO): string {

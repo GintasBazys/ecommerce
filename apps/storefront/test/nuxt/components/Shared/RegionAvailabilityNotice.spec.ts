@@ -12,15 +12,8 @@ const mocks = vi.hoisted(() => ({
 }))
 const status = shallowRef<'idle' | 'loading' | 'ready' | 'error'>('error')
 const errorMessage = shallowRef<string | null>('Regional pricing is temporarily unavailable.')
-const currentLocale = shallowRef<'en' | 'lt'>('en')
 
 mockNuxtImport('useRegionStore', () => () => ({ fetchRegion: mocks.fetchRegion, status, errorMessage }))
-mockNuxtImport('useLocaleStore', () => () => ({
-    currentLocale,
-    setLocale: (locale: 'en' | 'lt') => {
-        currentLocale.value = locale
-    },
-}))
 mockNuxtImport('storeToRefs', () => (store: object) => store)
 mockNuxtImport('reloadNuxtApp', () => mocks.reloadNuxtApp)
 
@@ -28,7 +21,6 @@ describe('RegionAvailabilityNotice', () => {
     beforeEach(() => {
         status.value = 'error'
         errorMessage.value = 'Regional pricing is temporarily unavailable.'
-        currentLocale.value = 'en'
     })
 
     afterEach(() => {
@@ -72,14 +64,6 @@ describe('RegionAvailabilityNotice', () => {
 
         expect(button.attributes('disabled')).toBeUndefined()
         expect(wrapper.text()).toContain('Retry regional pricing')
-    })
-
-    it('renders Lithuanian regional recovery copy for the Lithuanian locale', async () => {
-        currentLocale.value = 'lt'
-        const wrapper = trackWrapper(await mountSuspended(RegionAvailabilityNotice, { route: '/lt' }))
-
-        expect(wrapper.text()).toContain('Regioninės kainos laikinai nepasiekiamos')
-        expect(wrapper.get('button').text()).toContain('Bandyti įkelti regionines kainas dar kartą')
     })
 
     it('reloads the current route exactly once after a successful retry', async () => {

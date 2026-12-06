@@ -9,8 +9,6 @@ const { categories, activeSlug = null } = defineProps<{
     activeSlug?: string | null
 }>()
 
-const { localizedPath } = useLocalizedPath()
-
 type CategoryNavItem = {
     key: string
     label: string
@@ -20,13 +18,13 @@ type CategoryNavItem = {
 }
 
 const items = computed<CategoryNavItem[]>(() => [
-    { key: "all", label: "All articles", to: localizedPath(BLOG_PATH), active: !activeSlug, count: null },
+    { key: "all", label: "All articles", to: BLOG_PATH, active: !activeSlug, count: null },
     ...categories
         .filter((category) => category.postCount > 0 || category.slug === activeSlug)
         .map((category) => ({
             key: category.id,
             label: category.name,
-            to: localizedPath(blogCategoryPath(category.slug)),
+            to: blogCategoryPath(category.slug),
             active: category.slug === activeSlug,
             count: category.postCount
         }))

@@ -5,15 +5,14 @@ import type { SearchResponse } from "~/types/interfaces"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 definePageMeta({ layout: "default" })
 
 const route = useRoute()
 const router = useRouter()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-const { currentLocale } = storeToRefs(useLocaleStore())
-const regionMessages = computed(() => getErrorMessages(currentLocale.value).region)
-const { localizedPath } = useLocalizedPath()
+const regionMessages = ERROR_MESSAGES.region
 
 const searchInput = ref<string>(String(route.query.q || ""))
 const queryText = computed<string>(() => String(route.query.q || "").trim())
@@ -65,8 +64,6 @@ const { data, pending, error, refresh } = await useAsyncData<SearchResponse>(
 const products = computed<ProductDTO[]>(() => data.value?.products ?? [])
 const resultCount = computed<number>(() => Number(data.value?.count ?? products.value.length))
 const canLoadMore = computed<boolean>(() => products.value.length < resultCount.value)
-const searchPath = computed<string>(() => localizedPath("/search"))
-const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 
 useHead(() => ({
     title: queryText.value ? `Search results for ${queryText.value} | Medusa Commerce` : "Search products | Medusa Commerce",
@@ -86,12 +83,12 @@ async function submitSearch(): Promise<void> {
         return
     }
 
-    await router.push({ path: searchPath.value, query: { q: nextQuery, sort: sortOption.value, in_stock_only: inStockOnly.value ? "true" : undefined } })
+    await router.push({ path: "/search", query: { q: nextQuery, sort: sortOption.value, in_stock_only: inStockOnly.value ? "true" : undefined } })
 }
 
 async function updateSearchRefinement(nextQuery: Record<string, string | undefined>): Promise<void> {
     await router.push({
-        path: searchPath.value,
+        path: "/search",
         query: {
             q: queryText.value,
             sort: nextQuery.sort ?? sortOption.value,
@@ -200,7 +197,7 @@ async function loadMoreResults(): Promise<void> {
                 <div v-else-if="canSearch" class="grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                     <h2 class="text-lg font-semibold text-slate-950">No products found.</h2>
                     <p class="max-w-xl text-sm leading-6 text-slate-600">Try a different product name, category, or SKU.</p>
-                    <NuxtLink :to="allProductsPath" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
+                    <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
                 </div>
             </section>
         </div>

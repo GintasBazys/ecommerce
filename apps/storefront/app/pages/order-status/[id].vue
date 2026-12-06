@@ -6,12 +6,10 @@ import PublicOrderStatusTracker from "@/components/Orders/PublicOrderStatusTrack
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { INFO_PAGES } from "~/utils/info-pages"
+import { routeParamString } from "~/utils/routeParams"
 
 const route = useRoute()
-const { localizedPath } = useLocalizedPath()
-const orderId = computed<string>(() => String(route.params.id || ""))
-const orderStatusPath = computed<string>(() => localizedPath("/order-status"))
-const contactPath = computed<string>(() => localizedPath("/contact"))
+const orderId = computed<string>(() => routeParamString(route.params.id))
 
 // Order links are personal; keep them out of search results.
 const { siteName } = useSiteIdentity()
@@ -30,7 +28,7 @@ const {
 
 const order = computed<PublicOrderStatus | null>(() => orderRes.value?.order ?? null)
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { label: INFO_PAGES.orderStatus.breadcrumbLabel, to: orderStatusPath.value },
+    { label: INFO_PAGES.orderStatus.breadcrumbLabel, to: "/order-status" },
     { label: order.value ? `#${order.value.display_id || order.value.id}` : "Order" }
 ])
 </script>
@@ -48,8 +46,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
                 The link may be incomplete or the order ID may be wrong. Enter the ID from your confirmation email to try again.
             </p>
             <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-                <NuxtLink :to="orderStatusPath" class="ui-btn-primary px-6">Look up an order</NuxtLink>
-                <NuxtLink :to="contactPath" class="ui-btn-secondary px-6">Contact us</NuxtLink>
+                <NuxtLink to="/order-status" class="ui-btn-primary px-6">Look up an order</NuxtLink>
+                <NuxtLink to="/contact" class="ui-btn-secondary px-6">Contact us</NuxtLink>
             </div>
         </section>
 

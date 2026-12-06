@@ -1,7 +1,7 @@
 // Copy for the help and policy pages, read by both the page (meta tags, breadcrumb structured data) and the
 // island or template that renders it (heading, breadcrumbs, intro), so the two cannot drift apart.
 export type InfoPageContent = {
-    // Unlocalized route, e.g. "/shipping".
+    // Route path, e.g. "/shipping".
     path: string
     // Visible h1.
     title: string

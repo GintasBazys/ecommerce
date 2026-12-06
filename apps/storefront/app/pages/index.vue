@@ -12,8 +12,6 @@ definePageMeta({
 
 const route = useRoute()
 const { siteName, absoluteUrl } = useSiteIdentity()
-const { localizedPath } = useLocalizedPath()
-const { currentLocale } = storeToRefs(useLocaleStore())
 
 // Above the fold is server rendered; rails and lower sections hydrate when scrolled into view.
 const DeferredOnSaleProducts = defineLazyHydrationComponent("visible", () => import("@/components/Products/OnSaleProducts.vue"))
@@ -24,8 +22,7 @@ const DeferredLatestPosts = defineLazyHydrationComponent("visible", () => import
 const DeferredSeoContent = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeSeoContent.vue"))
 
 const { data: homeContent } = await useFetch<HomeContentResponse>("/api/home-content", {
-    key: computed(() => `home-content-${currentLocale.value}`),
-    query: computed(() => ({ locale: currentLocale.value })),
+    key: "home-content",
     default: () => ({ hero: [], hero_side: [], promo: [], seo: null })
 })
 
@@ -49,7 +46,7 @@ useStructuredData(
         },
         createBreadcrumbSchema(
             [
-                { name: "Home", path: localizedPath("/") },
+                { name: "Home", path: "/" },
                 { name: "Shop", path: route.path }
             ],
             absoluteUrl

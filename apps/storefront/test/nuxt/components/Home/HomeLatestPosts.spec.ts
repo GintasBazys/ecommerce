@@ -18,12 +18,11 @@ function post(id: string, title: string, thumbnail: string | null = `/images/blo
         thumbnail,
         publishedAt: "2026-12-01T09:00:00.000Z",
         author: null,
-        category: { id: "bc_1", name: "Style guides", slug: "style-guides", description: null, postCount: 4, sharedAcrossLocales: false },
+        category: { id: "bc_1", name: "Style guides", slug: "style-guides", description: null, postCount: 4 },
         readingMinutes: 3,
         wordCount: 600,
         createdAt: null,
-        updatedAt: null,
-        sharedAcrossLocales: false
+        updatedAt: null
     }
 }
 

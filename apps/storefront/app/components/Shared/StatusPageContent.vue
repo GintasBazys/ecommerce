@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { BLOG_PATH } from "~~/shared/blog"
 
 // Body of the 404 page and the fatal error page: status, a short explanation, a primary way back
@@ -9,16 +10,12 @@ const { status, title, message } = defineProps<{
     message: string
 }>()
 
-const { localizedPath } = useLocalizedPath()
-const specialOffersPath = computed<string>(() => localizedPath("/special-offers"))
-const allProductsPath = computed<string>(() => localizedPath("/category/all-products"))
-
 const helpLinks = computed(() => [
-    { label: "Blog", to: localizedPath(BLOG_PATH) },
-    { label: "FAQ", to: localizedPath("/faq") },
-    { label: "Payment & Shipping", to: localizedPath("/shipping") },
-    { label: "Returns", to: localizedPath("/returns") },
-    { label: "Contact us", to: localizedPath("/contact") }
+    { label: "Blog", to: BLOG_PATH },
+    { label: "FAQ", to: "/faq" },
+    { label: "Payment & Shipping", to: "/shipping" },
+    { label: "Returns", to: "/returns" },
+    { label: "Contact us", to: "/contact" }
 ])
 </script>
 
@@ -32,8 +29,8 @@ const helpLinks = computed(() => [
 
             <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <slot name="primary" />
-                <NuxtLink :to="allProductsPath" class="ui-btn-secondary bg-white px-6">Shop all products</NuxtLink>
-                <NuxtLink :to="specialOffersPath" class="ui-btn-secondary bg-white px-6">Browse offers</NuxtLink>
+                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary bg-white px-6">Shop all products</NuxtLink>
+                <NuxtLink to="/special-offers" class="ui-btn-secondary bg-white px-6">Browse offers</NuxtLink>
             </div>
 
             <nav class="mt-10 border-t border-slate-200 pt-6" aria-label="Help">

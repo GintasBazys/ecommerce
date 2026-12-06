@@ -1,11 +1,5 @@
 <script setup lang="ts">
 import type { PolicyItem } from "~/types/content-pages"
-import type { AppLocale } from "~/utils/locale"
-
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
-
-const { locale } = defineProps<{ locale: AppLocale }>()
-useIslandLocale(locale)
 
 const policies: PolicyItem[] = [
     {
@@ -30,8 +24,6 @@ const policies: PolicyItem[] = [
         action: "Contact support"
     }
 ]
-const { localizedPath } = useLocalizedPath()
-const localizedPolicies = computed<PolicyItem[]>(() => policies.map((policy) => ({ ...policy, to: localizedPath(policy.to) })))
 </script>
 
 <template>
@@ -39,7 +31,7 @@ const localizedPolicies = computed<PolicyItem[]>(() => policies.map((policy) => 
         <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
             <h2 id="policies-heading" class="sr-only">Shop with confidence</h2>
             <ul class="grid gap-3 md:grid-cols-3">
-                <li v-for="policy in localizedPolicies" :key="policy.title">
+                <li v-for="policy in policies" :key="policy.title">
                     <NuxtLink
                         :to="policy.to"
                         class="group flex items-start gap-3 rounded-2xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"

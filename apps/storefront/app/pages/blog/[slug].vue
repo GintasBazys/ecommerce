@@ -16,7 +16,7 @@ import {
 } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
-import { createLocalizedAlternateLinks, getCanonicalRouteParam } from "~/utils/locale"
+import { routeParamString } from "~/utils/routeParams"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
 // The table of contents is only worth showing for longer articles.
@@ -24,13 +24,11 @@ const MIN_TOC_ITEMS = 3
 
 const route = useRoute()
 const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
-const { currentLocale, localizedPath } = useLocalizedPath()
 
-const slug = computed<string>(() => getCanonicalRouteParam(route.params.slug))
+const slug = computed<string>(() => routeParamString(route.params.slug))
 
 const { data: postResponse, error: postError } = await useFetch<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
-    key: computed(() => `blog-post-${currentLocale.value}-${slug.value}`),
-    query: computed(() => ({ locale: currentLocale.value }))
+    key: computed(() => `blog-post-${slug.value}`)
 })
 
 const post = computed<BlogPost | null>(() => postResponse.value?.post ?? null)
@@ -48,13 +46,11 @@ if (!post.value) {
 const relatedPosts = computed<BlogPostSummary[]>(() => postResponse.value?.related ?? [])
 const showToc = computed<boolean>(() => (post.value?.toc.length ?? 0) >= MIN_TOC_ITEMS)
 
-const blogPath = computed<string>(() => localizedPath(BLOG_PATH))
-const articlePath = computed<string>(() => localizedPath(blogPostPath(slug.value)))
+const articlePath = computed<string>(() => blogPostPath(slug.value))
 const articleUrl = computed<string>(() => absoluteUrl(articlePath.value))
 const categoryPath = computed<string | null>(() =>
-    post.value?.category ? localizedPath(blogCategoryPath(post.value.category.slug)) : null
+    post.value?.category ? blogCategoryPath(post.value.category.slug) : null
 )
-const shopPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 
 // "Updated" only when the post changed at least a day after it was published.
 const updatedAt = computed<string | null>(() => {
@@ -65,8 +61,8 @@ const updatedAt = computed<string | null>(() => {
 })
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: localizedPath("/") },
-    { label: "Blog", to: blogPath.value },
+    { label: "Home", to: "/" },
+    { label: "Blog", to: BLOG_PATH },
     ...(post.value?.category && categoryPath.value ? [{ label: post.value.category.name, to: categoryPath.value }] : []),
     { label: post.value?.title ?? "Article" }
 ])
@@ -91,13 +87,8 @@ useSeoMeta({
     robots: "index,follow"
 })
 
-// Most posts are written for one locale and have no counterpart; a post shared by every locale is served
-// under each locale's URL, so those URLs point at each other as language alternates.
 useHead(() => ({
-    link: [
-        { rel: "canonical", href: articleUrl.value },
-        ...(post.value?.sharedAcrossLocales ? createLocalizedAlternateLinks(articlePath.value, absoluteUrl) : [])
-    ]
+    link: [{ rel: "canonical", href: articleUrl.value }]
 }))
 
 const articleSchema = computed<SchemaNode | null>(() => {
@@ -115,12 +106,12 @@ const articleSchema = computed<SchemaNode | null>(() => {
         image: imageUrl.value ? [imageUrl.value] : undefined,
         datePublished: normalizeSchemaDate(post.value.publishedAt),
         dateModified: normalizeSchemaDate(post.value.updatedAt || post.value.publishedAt),
-        inLanguage: currentLocale.value,
+        inLanguage: "en",
         articleSection: post.value.category?.name,
         wordCount: post.value.wordCount || undefined,
         author: post.value.author ? { "@type": "Person", name: post.value.author } : { "@id": organizationId.value },
         publisher: { "@id": organizationId.value },
-        isPartOf: { "@id": `${absoluteUrl(blogPath.value)}#blog` }
+        isPartOf: { "@id": `${absoluteUrl(BLOG_PATH)}#blog` }
     }
 })
 
@@ -201,7 +192,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                                 {{ post.category.name }}
                             </NuxtLink>
                         </template>
-                        <NuxtLink :to="blogPath" class="ml-auto font-semibold text-slate-700 hover:text-amber-900">
+                        <NuxtLink :to="BLOG_PATH" class="ml-auto font-semibold text-slate-700 hover:text-amber-900">
                             <span aria-hidden="true">←</span> All articles
                         </NuxtLink>
                     </footer>
@@ -214,7 +205,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
                             <p class="text-base font-bold text-slate-950">Shop the store</p>
                             <p class="mt-1 text-sm leading-6 text-slate-600">Tees, sweatshirts, pants and merch with delivery across the EU.</p>
-                            <NuxtLink :to="shopPath" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLink>
+                            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLink>
                         </div>
                     </div>
                 </aside>
@@ -224,7 +215,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
         <section v-if="relatedPosts.length" class="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6" aria-labelledby="blog-related-heading">
             <div class="mb-4 flex items-end justify-between gap-4 border-t border-slate-200 pt-8">
                 <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Keep reading</h2>
-                <NuxtLink :to="blogPath" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-amber-900 hover:underline">
+                <NuxtLink :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-amber-900 hover:underline">
                     All articles <span aria-hidden="true">→</span>
                 </NuxtLink>
             </div>
