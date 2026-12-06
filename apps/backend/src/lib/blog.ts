@@ -1,3 +1,4 @@
+import sanitizeHtml from "sanitize-html";
 import { ContentLocale } from "./locale";
 
 const WORDS_PER_MINUTE = 200;
@@ -58,4 +59,16 @@ export function countPostsByCategory(posts: { category_id?: string | null }[]): 
   }
 
   return counts;
+}
+
+// Admin-authored post HTML is rendered with v-html on the storefront, so it is cleaned on every write.
+export function sanitizeBlogContent(content: string): string {
+  return sanitizeHtml(content, {
+    allowedTags: [...sanitizeHtml.defaults.allowedTags, "img"],
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ["src", "alt", "title", "width", "height", "data-file-id"],
+    },
+    allowedSchemes: ["http", "https"],
+  });
 }

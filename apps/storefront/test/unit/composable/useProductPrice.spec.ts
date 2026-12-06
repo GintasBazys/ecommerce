@@ -158,6 +158,7 @@ describe('useProductPrice', () => {
     it('treats only sale price list prices as offers', () => {
         expect(isSalePrice(createVariant({ calculated_amount: 75, original_amount: 100, calculated_price: { price_list_type: 'sale' } }))).toBe(true)
         expect(isSalePrice(createVariant({ calculated_amount: 75, original_amount: 100, calculated_price: { price_list_type: 'override' } }))).toBe(false)
+        expect(isSalePrice(createVariant({ calculated_amount: 100, original_amount: 100, calculated_price: { price_list_type: 'sale' } }))).toBe(false)
         expect(isSalePrice(null)).toBe(false)
     })
 

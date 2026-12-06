@@ -13,6 +13,8 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { verifyTurnstileToken } from "#server/utils/turnstile"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type LoginBody = {
     email?: string
@@ -38,10 +40,6 @@ type HandledError = {
 const ALLOWED_TURNSTILE_ACTIONS = new Set(["login", "test"])
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
 
-function toTrimmedString(value: unknown): string {
-    return typeof value === "string" ? value.trim() : ""
-}
-
 function isInvalidCredentialsError(error: unknown): boolean {
     if (!error || typeof error !== "object") {
         return false
@@ -58,15 +56,19 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<LoginBody>(event)
 
     const email = toTrimmedString(body?.email)
-    const password = toTrimmedString(body?.password)
+    const password = toPassword(body?.password)
     const turnstileToken = toTrimmedString(body?.turnstileToken)
 
     if (!email || !password) {
         throw createError({ statusCode: 400, statusMessage: "Email and password are required" })
     }
 
+    if (!isValidEmail(email)) {
+        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+    }
+
     if (!turnstileToken) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification is required" })
+        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
     try {
@@ -79,7 +81,7 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!tokenData.token) {
-            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE })
+            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE, data: { code: API_ERROR_CODES.invalidCredentials } })
         }
 
         const incomingCookie = getIncomingCookie(event)
@@ -109,9 +111,9 @@ export default defineEventHandler(async (event) => {
             posthog?.capture({
                 distinctId,
                 event: "server_user_signed_in",
+                // No email: analytics identify customers by id only.
                 properties: {
-                    $session_id: sessionId,
-                    email
+                    $session_id: sessionId
                 }
             })
         }
@@ -122,7 +124,7 @@ export default defineEventHandler(async (event) => {
         }
     } catch (error: unknown) {
         if (isInvalidCredentialsError(error)) {
-            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE })
+            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE, data: { code: API_ERROR_CODES.invalidCredentials } })
         }
 
         throw toUpstreamError(error, "Login failed")

@@ -1,7 +1,11 @@
 import { getSaleSummary, normalizeOnSaleSort, sortSaleProducts } from "../on-sale";
 
-const price = (calculated: number | null, original: number | null) => ({
-  calculated_price: { calculated_amount: calculated, original_amount: original },
+const price = (calculated: number | null, original: number | null, priceListType: string | null = "sale") => ({
+  calculated_price: {
+    calculated_amount: calculated,
+    original_amount: original,
+    calculated_price: { price_list_type: priceListType },
+  },
 });
 
 describe("getSaleSummary", () => {
@@ -18,6 +22,14 @@ describe("getSaleSummary", () => {
       lowest_price: 0.4,
     });
     expect(getSaleSummary([price(0, 50)])).toBeNull();
+  });
+
+  it("only counts prices from a sale price list", () => {
+    expect(getSaleSummary([price(50, 100, "override"), price(90, 100)])).toEqual({
+      discount_percent: 10,
+      lowest_price: 50,
+    });
+    expect(getSaleSummary([price(50, 100, "override")])).toBeNull();
   });
 
   it("returns null when no variant is discounted", () => {

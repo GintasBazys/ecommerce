@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { BlogPost, BlogPostResponse, BlogPostSummary, BlogPostsResponse } from "~~/shared/blog"
+import type { BlogPost, BlogPostResponse, BlogPostSummary } from "~~/shared/blog"
 
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
+import BlogToc from "~/components/Blog/BlogToc.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import {
     createBreadcrumbSchema,
@@ -15,10 +16,9 @@ import {
 } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
-import { getCanonicalRouteParam } from "~/utils/locale"
+import { createLocalizedAlternateLinks, getCanonicalRouteParam } from "~/utils/locale"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
-const RELATED_COUNT = 3
 // The table of contents is only worth showing for longer articles.
 const MIN_TOC_ITEMS = 3
 
@@ -27,11 +27,6 @@ const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
 const { currentLocale, localizedPath } = useLocalizedPath()
 
 const slug = computed<string>(() => getCanonicalRouteParam(route.params.slug))
-
-// Post slugs are a single path segment; anything deeper is not an article.
-if (!slug.value || slug.value.includes("/")) {
-    throw createError({ statusCode: 404, statusMessage: "Blog post not found", fatal: true })
-}
 
 const { data: postResponse, error: postError } = await useFetch<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
     key: computed(() => `blog-post-${currentLocale.value}-${slug.value}`),
@@ -49,27 +44,8 @@ if (!post.value) {
     })
 }
 
-// Same category first, then the newest posts, never the current one. Both lists load in parallel.
-const { data: relatedData } = await useAsyncData(`blog-related-${currentLocale.value}-${slug.value}`, async () => {
-    const current = post.value
-
-    if (!current) {
-        return []
-    }
-
-    const fetchPosts = async (query: Record<string, string | number>) =>
-        (await $fetch<BlogPostsResponse>("/api/blog/posts", { query: { locale: currentLocale.value, exclude: current.id, ...query } })).posts
-
-    const [sameCategory, latest] = await Promise.all([
-        current.category ? fetchPosts({ category: current.category.slug, limit: RELATED_COUNT }) : [],
-        fetchPosts({ limit: RELATED_COUNT * 2 })
-    ])
-    const seen = new Set(sameCategory.map((item) => item.id))
-
-    return [...sameCategory, ...latest.filter((item) => !seen.has(item.id))].slice(0, RELATED_COUNT)
-})
-
-const relatedPosts = computed<BlogPostSummary[]>(() => relatedData.value ?? [])
+// "Keep reading": the same category first, then the newest posts. The post route picks them.
+const relatedPosts = computed<BlogPostSummary[]>(() => postResponse.value?.related ?? [])
 const showToc = computed<boolean>(() => (post.value?.toc.length ?? 0) >= MIN_TOC_ITEMS)
 
 const blogPath = computed<string>(() => localizedPath(BLOG_PATH))
@@ -115,9 +91,13 @@ useSeoMeta({
     robots: "index,follow"
 })
 
-// Posts are written per locale, so the canonical URL has no language alternates.
+// Most posts are written for one locale and have no counterpart; a post shared by every locale is served
+// under each locale's URL, so those URLs point at each other as language alternates.
 useHead(() => ({
-    link: [{ rel: "canonical", href: articleUrl.value }]
+    link: [
+        { rel: "canonical", href: articleUrl.value },
+        ...(post.value?.sharedAcrossLocales ? createLocalizedAlternateLinks(articlePath.value, absoluteUrl) : [])
+    ]
 }))
 
 const articleSchema = computed<SchemaNode | null>(() => {
@@ -203,17 +183,10 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-16">
                 <div class="min-w-0">
-                    <details v-if="showToc" class="mb-8 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
-                        <summary class="cursor-pointer text-sm font-semibold text-slate-900">In this article</summary>
-                        <ol class="mt-3 grid gap-2 text-sm">
-                            <li v-for="item in post.toc" :key="item.id">
-                                <a :href="`#${item.id}`" class="text-slate-600 hover:text-amber-900">{{ item.text }}</a>
-                            </li>
-                        </ol>
-                    </details>
+                    <BlogToc v-if="showToc" :items="post.toc" variant="inline" />
 
                     <!-- eslint-disable vue/no-v-html -->
-                    <!-- Blog HTML is sanitized by the backend on save and again in the server blog normalizer. -->
+                    <!-- Blog HTML is sanitized by the backend blog workflows on every save; sanitizeBlogHtml adds a best-effort second pass on tags. -->
                     <div v-if="post.html" class="richtext max-w-[68ch]" v-html="post.html"></div>
                     <!-- eslint-enable vue/no-v-html -->
                     <p v-else class="text-sm text-slate-600">This article does not have content yet.</p>
@@ -236,21 +209,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
                 <aside class="hidden lg:block" aria-label="Article tools">
                     <div class="sticky top-6 grid gap-6">
-                        <nav v-if="showToc" aria-labelledby="blog-toc-heading">
-                            <h2 id="blog-toc-heading" class="text-label-sm tracking-label-tight mb-3 font-bold text-slate-500 uppercase">
-                                In this article
-                            </h2>
-                            <ol class="grid gap-2 border-l border-slate-200 text-sm">
-                                <li v-for="item in post.toc" :key="item.id">
-                                    <a
-                                        :href="`#${item.id}`"
-                                        class="-ml-px block border-l-2 border-transparent py-0.5 pl-4 text-slate-600 hover:border-amber-500 hover:text-slate-950"
-                                    >
-                                        {{ item.text }}
-                                    </a>
-                                </li>
-                            </ol>
-                        </nav>
+                        <BlogToc v-if="showToc" :items="post.toc" variant="rail" />
 
                         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
                             <p class="text-base font-bold text-slate-950">Shop the store</p>

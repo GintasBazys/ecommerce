@@ -35,6 +35,7 @@ const leadHref = computed<string>(() => (leadPost.value ? localizedPath(blogPost
                     <BlogThumbnail
                         :src="leadPost.thumbnail"
                         :alt="leadPost.title"
+                        decorative
                         :label="leadPost.category?.name"
                         sizes="xs:100vw lg:600px"
                         :width="1200"

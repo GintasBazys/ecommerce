@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import type { InfoPageSection, InfoQuestion } from "~/types/info-page"
+import type { AppLocale } from "~/utils/locale"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+import { INFO_PAGES } from "~/utils/info-pages"
+
+const { locale } = defineProps<{ locale: AppLocale }>()
+useIslandLocale(locale)
 
 const sections: InfoPageSection[] = [
     { id: "return-policy", label: "Return policy" },
@@ -48,15 +54,11 @@ const questions: InfoQuestion[] = [
         answer: "Contact us before sending it back and we will confirm whether the item is eligible."
     }
 ]
+const page = INFO_PAGES.returns
 </script>
 
 <template>
-    <InfoPage
-        title="Returns & Refunds"
-        breadcrumb-label="Returns"
-        intro="Return eligible items within 30 days of delivery for a refund or exchange."
-        :sections="sections"
-    >
+    <InfoPage :page="page" :sections="sections">
         <InfoSection id="return-policy" title="Return policy">
             <dl class="divide-y divide-slate-200 border-y border-slate-200 text-sm sm:text-base">
                 <div v-for="row in policy" :key="row.label" class="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">

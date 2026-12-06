@@ -1,0 +1,22 @@
+<script setup lang="ts">
+// The compact page heading used across the storefront: an accent bar, the h1 (with "· Page N" on later
+// pages of a listing) and an optional intro. Extra lines such as dates or actions go in the default slot.
+const { title, intro = "", page = 1, accent = "amber" } = defineProps<{
+    title: string
+    intro?: string
+    page?: number
+    accent?: "amber" | "rose"
+}>()
+</script>
+
+<template>
+    <header class="mb-6 grid gap-2 sm:mb-8">
+        <span class="h-1 w-10 rounded-full" :class="accent === 'rose' ? 'bg-rose-600' : 'bg-amber-500'" aria-hidden="true"></span>
+        <h1 class="text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">
+            {{ title }}
+            <span v-if="page > 1" class="text-slate-400"> · Page {{ page }}</span>
+        </h1>
+        <p v-if="intro" class="max-w-2xl text-base leading-7 text-slate-600">{{ intro }}</p>
+        <slot />
+    </header>
+</template>

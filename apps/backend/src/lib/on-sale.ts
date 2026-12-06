@@ -10,6 +10,7 @@ type PricedVariant = {
   calculated_price?: {
     calculated_amount?: number | string | null;
     original_amount?: number | string | null;
+    calculated_price?: { price_list_type?: string | null } | null;
   } | null;
 };
 
@@ -25,7 +26,8 @@ function toAmount(value: number | string | null | undefined): number {
   return value === null || value === undefined || value === "" ? Number.NaN : Number(value);
 }
 
-// A product is on sale when at least one variant's calculated price is below its original price.
+// A product is on sale when at least one variant is priced from a "sale" price list below its original price.
+// This matches the storefront's isSalePrice, so the listing, its badges and "up to X% off" agree.
 export function getSaleSummary(variants: PricedVariant[] | null | undefined): SaleSummary | null {
   let discountPercent = 0;
   let lowestPrice = Number.POSITIVE_INFINITY;
@@ -41,7 +43,9 @@ export function getSaleSummary(variants: PricedVariant[] | null | undefined): Sa
 
     lowestPrice = Math.min(lowestPrice, calculated);
 
-    if (Number.isFinite(original) && original > calculated && original > 0) {
+    const isSalePriceList = variant?.calculated_price?.calculated_price?.price_list_type === "sale";
+
+    if (isSalePriceList && Number.isFinite(original) && original > calculated && original > 0) {
       // Rounded down so "up to X% off" never overstates the saving.
       discountPercent = Math.max(discountPercent, Math.floor(((original - calculated) / original) * 100));
     }

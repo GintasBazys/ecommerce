@@ -4,7 +4,9 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 defineOptions({ inheritAttrs: false })
 
 type ModalSize = "sm" | "md" | "lg"
-type ModalMobileMode = "center" | "sheet"
+// center: a dialog in the middle; sheet: slides up from the bottom on small screens;
+// drawer: a full-height panel on the right edge at every width (the size is ignored).
+type ModalMobileMode = "center" | "sheet" | "drawer"
 
 const model = defineModel<boolean>({ default: false })
 
@@ -66,12 +68,20 @@ const overlayClass = computed<string>(() => {
         return `fixed inset-0 flex overflow-hidden ${props.overlayClass}`
     }
 
+    if (props.mobileMode === "drawer") {
+        return "fixed inset-0 z-90 flex justify-end overflow-hidden bg-slate-950/45"
+    }
+
     const placement = props.mobileMode === "sheet" ? "items-end sm:items-center sm:justify-center" : "items-center justify-center"
 
     return `fixed inset-0 z-90 flex overflow-hidden bg-slate-950/55 p-3 sm:p-4 ${placement}`
 })
 
 const panelBaseClass = computed<string>(() => {
+    if (props.mobileMode === "drawer") {
+        return "relative flex h-dvh w-full max-w-sm flex-col overflow-hidden bg-white shadow-2xl"
+    }
+
     const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
 
     return `relative flex max-h-full min-h-0 w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl ${radius} ${sizeClass.value}`

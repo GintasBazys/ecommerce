@@ -5,6 +5,12 @@ export type CategoryImage = {
     url?: string
 }
 
+export type CategoryLink = {
+    id: string
+    label: string
+    to: string
+}
+
 export type FacetItem = {
     id: string
     label: string
@@ -31,6 +37,13 @@ export type CategoryPriceRange = {
     currencyCode: string | null
 }
 
+// A price range known to have both ends, as the price filter needs it.
+export type CategoryPriceBounds = {
+    min: number
+    max: number
+    currencyCode: string
+}
+
 export type CategoryProductsResponse = {
     products: CategoryProduct[]
     count: number
@@ -43,16 +56,7 @@ export type CategorySortOption = {
     value: string
 }
 
-export type CategoryFilterSection = {
-    id: string
-    title: string
-}
-
-export type CategorySelectionGroup = "child" | "collection" | "type" | "tag"
-
-export type ActiveCategoryFilterChip = {
-    id: string
-    group: CategorySelectionGroup | "price" | "stock"
-    label: string
-    value?: string
-}
+// One applied filter, shown as a removable chip: a selected id from a list filter, or the price or stock filter.
+export type ActiveCategoryFilterChip =
+    | { id: string; label: string; kind: "list"; filter: "childCategoryIds" | "collectionIds" | "typeIds" | "tagIds"; value: string }
+    | { id: string; label: string; kind: "price" | "stock" }

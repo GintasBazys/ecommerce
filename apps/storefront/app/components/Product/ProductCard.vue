@@ -4,9 +4,10 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
-import { useProductPrice } from "~/composables/product/useProductPrice"
+import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
+import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
@@ -25,12 +26,18 @@ const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCa
     source: "product_card"
 })
 
+// The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
+// else any orderable one, else the first.
 const selectedVariant = computed<ProductVariantDTO | null>(() => {
     const variants = product.variants ?? []
-    return variants.find((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null) ?? variants[0] ?? null
+    const orderable = variants.filter((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null)
+    return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null
 })
 
 const productHref = computed<string>(() => (product.handle ? localizedPath(`${PRODUCT_URL_HANDLE}/${product.handle}`) : "#"))
+
+// Short preview under the title; the subtitle stands in when there is no description.
+const productSummary = computed<string>(() => toPlainText(product.description) || toPlainText(product.subtitle))
 
 const productImage = computed<string>(() => product.thumbnail || product.images?.[0]?.url || FALLBACK_IMAGE)
 
@@ -170,10 +177,14 @@ async function toggleWishlist(): Promise<void> {
                 :to="productHref"
                 class="text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-hidden"
             >
-                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-slate-900 group-hover:text-amber-900">
+                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-slate-900 group-hover:text-amber-900">
                     {{ product.title }}
                 </h3>
             </NuxtLink>
+
+            <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-slate-500" data-testid="product-card-summary">
+                {{ productSummary }}
+            </p>
 
             <div v-if="averageRating" class="flex items-center gap-1 text-amber-500">
                 <span class="flex items-center" aria-hidden="true">

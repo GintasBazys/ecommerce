@@ -18,11 +18,12 @@ function post(id: string, title: string, thumbnail: string | null = `/images/blo
         thumbnail,
         publishedAt: "2026-12-01T09:00:00.000Z",
         author: null,
-        category: { id: "bc_1", name: "Style guides", slug: "style-guides", description: null, postCount: 4 },
+        category: { id: "bc_1", name: "Style guides", slug: "style-guides", description: null, postCount: 4, sharedAcrossLocales: false },
         readingMinutes: 3,
         wordCount: 600,
         createdAt: null,
-        updatedAt: null
+        updatedAt: null,
+        sharedAcrossLocales: false
     }
 }
 
@@ -47,8 +48,10 @@ describe("HomeLatestPosts", () => {
             expect.arrayContaining(["/blog", "/blog/one", "/blog/two", "/blog/three", "/blog/four"])
         )
         expect(wrapper.text()).toContain("3 min read")
-        // A post without an image gets a labelled placeholder instead of a broken image.
-        expect(wrapper.find('[role="img"][aria-label="Second"]').exists()).toBe(true)
+        // A post without an image gets a placeholder instead of a broken image. Its title is the link right
+        // beside it, so the placeholder is hidden from screen readers rather than announcing the title twice.
+        expect(wrapper.find('[aria-hidden="true"][class*="from-amber-50"]').exists()).toBe(true)
+        expect(wrapper.find('[role="img"][aria-label="Second"]').exists()).toBe(false)
     })
 
     it("renders nothing when there are no posts", async () => {

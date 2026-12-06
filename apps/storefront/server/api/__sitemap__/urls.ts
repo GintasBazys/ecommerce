@@ -50,7 +50,7 @@ async function fetchBlogPosts(event: H3Event, locale: AppLocale) {
     return posts
 }
 
-// Blog posts and categories are written per locale, so each is listed only under its own locale's URL.
+// Each locale lists the posts and categories it serves: those written for it and those shared across locales.
 async function fetchBlogEntries(event: H3Event): Promise<SitemapEntry[]> {
     const perLocale = await Promise.all(
         SUPPORTED_LOCALES.map(async (locale) => {

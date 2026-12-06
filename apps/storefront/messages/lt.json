@@ -9,7 +9,9 @@
             "badRequest": "Užklausos nepavyko įvykdyti.",
             "forbidden": "Neturite prieigos prie šio puslapio.",
             "generic": "Nepavyko įkelti šio puslapio.",
+            "genericTitle": "Kažkas nutiko ne taip",
             "notFound": "Prašomas puslapis nerastas.",
+            "notFoundTitle": "Puslapis nerastas",
             "server": "Parduotuvė laikinai nepasiekiama. Netrukus bandykite dar kartą.",
             "signIn": "Norėdami tęsti, prisijunkite."
         },

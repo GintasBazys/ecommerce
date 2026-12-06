@@ -2,6 +2,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
+import { INFO_PAGES } from "~/utils/info-pages"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 describe("InfoPage", () => {
@@ -11,9 +12,7 @@ describe("InfoPage", () => {
         const wrapper = trackWrapper(
             await mountSuspended(InfoPage, {
                 props: {
-                    title: "Returns & Refunds",
-                    breadcrumbLabel: "Returns",
-                    intro: "Return eligible items within 30 days.",
+                    page: INFO_PAGES.returns,
                     updated: "25 April 2026",
                     sections: [
                         { id: "return-policy", label: "Return policy" },
@@ -28,7 +27,7 @@ describe("InfoPage", () => {
         )
 
         expect(wrapper.get("h1").text()).toBe("Returns & Refunds")
-        expect(wrapper.text()).toContain("Return eligible items within 30 days.")
+        expect(wrapper.text()).toContain(INFO_PAGES.returns.intro)
         expect(wrapper.text()).toContain("Last updated 25 April 2026")
         expect(wrapper.text()).toContain("Main content")
         expect(wrapper.text()).toContain("Action buttons")
@@ -44,12 +43,28 @@ describe("InfoPage", () => {
     it("drops the side rail when there is nothing to put in it", async () => {
         const wrapper = trackWrapper(
             await mountSuspended(InfoPage, {
-                props: { title: "About", breadcrumbLabel: "About", showHelp: false },
+                props: { page: INFO_PAGES.about, showHelp: false },
                 slots: { default: () => "Story" }
             })
         )
 
         expect(wrapper.find("aside").exists()).toBe(false)
         expect(wrapper.text()).not.toContain("Need help?")
+    })
+
+    it("lets a sub-page replace the breadcrumb trail and intro", async () => {
+        const wrapper = trackWrapper(
+            await mountSuspended(InfoPage, {
+                props: {
+                    page: INFO_PAGES.orderStatus,
+                    intro: "",
+                    breadcrumbs: [{ label: "Order status", to: "/order-status" }, { label: "#42" }]
+                }
+            })
+        )
+
+        expect(wrapper.find('a[href="/order-status"]').exists()).toBe(true)
+        expect(wrapper.text()).toContain("#42")
+        expect(wrapper.text()).not.toContain(INFO_PAGES.orderStatus.intro)
     })
 })

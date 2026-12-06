@@ -32,7 +32,6 @@ const regionMessages = computed(() => getErrorMessages(currentLocale.value).regi
 const regionErrorMessage = computed<string>(() => regionMessages.value.description)
 
 const auth = useCustomerAuth()
-const config = useRuntimeConfig()
 const router = useRouter()
 const posthog = usePostHog()
 const { localizedPath } = useLocalizedPath()
@@ -45,7 +44,6 @@ const errorMessage = shallowRef<string | null>(null)
 const isOrderSummaryOpen = shallowRef<boolean>(false)
 
 const checkoutCart = computed<CheckoutCart | null>(() => cart.value ?? null)
-const turnstileSiteKey = computed<string>(() => String(config.public.TURNSTILE_SITE_KEY || ""))
 const checkoutEmail = computed<string>(() => checkoutCart.value?.email ?? "")
 const currencyCode = computed<string>(() => checkoutCart.value?.currency_code ?? DEFAULT_CURENCY)
 const lineItems = computed<CartLineItemDTO[]>(() => checkoutCart.value?.items ?? [])
@@ -360,11 +358,6 @@ watch(currentStep, async (step) => {
                                 :login-errors="identity.loginErrors"
                                 :register-errors="identity.registerErrors"
                                 :guest-errors="identity.guestErrors"
-                                :turnstile-site-key="turnstileSiteKey"
-                                :login-turnstile-token="identity.loginTurnstileToken.value"
-                                :register-turnstile-token="identity.registerTurnstileToken.value"
-                                :login-turnstile-reset-key="identity.loginTurnstileResetKey.value"
-                                :register-turnstile-reset-key="identity.registerTurnstileResetKey.value"
                                 :is-submitting="isSubmitting"
                                 :is-auth-loading="auth.loading.value"
                                 @update:auth-tab="identity.authTab.value = $event"
@@ -374,12 +367,9 @@ watch(currentStep, async (step) => {
                                 @update:reg-last-name="identity.regLastName.value = $event"
                                 @update:reg-email="identity.regEmail.value = $event"
                                 @update:reg-password="identity.regPassword.value = $event"
-                                @update:login-turnstile-token="identity.updateLoginTurnstileToken"
-                                @update:register-turnstile-token="identity.updateRegisterTurnstileToken"
                                 @update:guest-email="identity.guestEmail.value = $event"
-                                @turnstile-error="identity.handleTurnstileError"
-                                @submit-login="identity.handleCheckoutLogin(turnstileSiteKey)"
-                                @submit-register="identity.submitRegister(turnstileSiteKey)"
+                                @submit-login="identity.handleCheckoutLogin"
+                                @submit-register="identity.submitRegister"
                                 @submit-guest="identity.submitGuest"
                                 @social-login="identity.handleCheckoutSocialLogin"
                                 @change-identity="returnToAccountOptions"

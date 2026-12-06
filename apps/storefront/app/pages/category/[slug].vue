@@ -1,93 +1,72 @@
 <script setup lang="ts">
+import { createReusableTemplate, useMediaQuery } from "@vueuse/core"
+
 import CategoryFilterChips from "~/components/Category/CategoryFilterChips.vue"
+import CategoryFiltersButton from "~/components/Category/CategoryFiltersButton.vue"
 import CategoryFiltersPanel from "~/components/Category/CategoryFiltersPanel.vue"
-import CategoryPagination from "~/components/Category/CategoryPagination.vue"
+import CategoryPageHeader from "~/components/Category/CategoryPageHeader.vue"
 import CategoryResultsGrid from "~/components/Category/CategoryResultsGrid.vue"
-import CategoryToolbar from "~/components/Category/CategoryToolbar.vue"
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import AppPagination from "~/components/Shared/AppPagination.vue"
+import BaseModal from "~/components/Shared/BaseModal.vue"
+import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { useCategoryListing } from "~/composables/category/useCategoryListing"
 import { useCategoryPageData } from "~/composables/category/useCategoryPageData"
 import { useCategoryPageSeo } from "~/composables/category/useCategoryPageSeo"
-import { useViewportDrawer } from "~/composables/shared/useViewportDrawer"
+import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 
 definePageMeta({ layout: "default" })
 
 const route = useRoute()
-const { regionStoreId, selectedCountryCode } = storeToRefs(useRegionStore())
 
 const productsStartRef = useTemplateRef<HTMLElement>("productsStartRef")
-const mobileFilterDrawerRef = useTemplateRef<HTMLElement>("mobileFilterDrawerRef")
 const mobileFilterTitleId = "mobile-filter-title"
-const mobileFilterDescriptionId = "mobile-filter-description"
-const {
-    category,
-    notFoundPath,
-    isAllProductsPage,
-    heroImage,
-    categoryPath,
-    pageHeading,
-    basePageDescription,
-    sidebarTitle,
-    emptyStateText,
-    heroEyebrow,
-    breadcrumbItems,
-    loadCategoryPage
-} = useCategoryPageData()
-const {
-    isOpen: isMobileFilterDrawerOpen,
-    drawerStyle: mobileFilterDrawerStyle,
-    openDrawer: openMobileFilters,
-    closeDrawer: closeMobileFilters
-} = useViewportDrawer(mobileFilterDrawerRef)
+const isFilterDrawerOpen = ref<boolean>(false)
+// The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
+const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
 
+const { category, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
+    await useCategoryPageData()
 const {
     products,
     totalCount,
-    loadingRef,
-    errorRef,
+    loading,
+    errorMessage,
     regionUnavailable,
-    sortLoading,
-    filterLoading,
     facets,
-    priceRange,
+    priceBounds,
     sortOption,
     sortOptions,
     selectedChildCategoryIds,
     selectedCollectionIds,
     selectedTypeIds,
     selectedTagIds,
-    selectedMinPrice,
-    selectedMaxPrice,
+    selectedPrice,
     inStockOnly,
-    isChangingCategoryPage,
     currentPage,
     totalPages,
     offset,
+    isPageOutOfRange,
     activeFilterCount,
     activeFilterChips,
     childCategoryFacets,
     hasFacetedQuery,
-    gridIsInitialLoading,
     paginationLabel,
-    paginationItems,
-    buildPageLink,
-    applyQueryStateFromRoute,
-    resetCategoryPageState,
-    fetchProducts,
+    countLabel,
+    statusText,
+    pageHref,
+    retry,
     clearAllFilters,
     removeFilterChip
-} = useCategoryListing({
-    category,
-    isAllProductsPage,
-    regionStoreId,
-    selectedCountryCode
-})
+} = await useCategoryListing({ category, isAllProductsPage })
 
-await loadCategoryPage({ isChangingCategoryPage, resetCategoryPageState, applyQueryStateFromRoute, fetchProducts })
+// A page past the last one (an old or hand-edited ?page=) is a 404, as on the blog and special offers.
+// Later in-page navigation to such a page shows the not-found content below instead.
+if (isPageOutOfRange.value) {
+    throw createError({ statusCode: 404, statusMessage: "Page not found", fatal: true })
+}
 
 useCategoryPageSeo({
-    notFoundPath,
     pageHeading,
     basePageDescription,
     categoryPath,
@@ -99,154 +78,106 @@ useCategoryPageSeo({
     offset
 })
 
-watch(
-    () => String(route.params.slug || ""),
-    async (nextSlug, previousSlug) => {
-        if (!nextSlug || nextSlug === previousSlug) {
-            return
-        }
+useScrollToListStart(productsStartRef, [currentPage])
 
-        await loadCategoryPage({ isChangingCategoryPage, resetCategoryPageState, applyQueryStateFromRoute, fetchProducts })
+// The drawer is hidden from the lg breakpoint up, so close it if the window grows past it while open.
+const isDesktop = useMediaQuery("(min-width: 1024px)")
+watch(isDesktop, (desktop) => {
+    if (desktop) {
+        isFilterDrawerOpen.value = false
     }
-)
-
-watch(currentPage, async (page, previousPage) => {
-    if (!import.meta.client || !previousPage || page === previousPage) {
-        return
-    }
-
-    await nextTick()
-    productsStartRef.value?.scrollIntoView({ behavior: "smooth", block: "start" })
 })
-
 </script>
 
 <template>
-    <NotFoundPageContent v-if="notFoundPath" :requested-path="notFoundPath" />
-    <section v-else class="from-brand-50 to-brand-50 bg-linear-to-b via-white">
-        <NuxtIsland
-            name="CategoryHero"
-            :props="{
-                breadcrumbItems,
-                heroEyebrow,
-                pageHeading,
-                description: basePageDescription,
-                heroImage,
-                isAllProductsPage
-            }"
-        />
+    <NotFoundPageContent v-if="isPageOutOfRange" :requested-path="route.fullPath" />
+    <div v-else class="bg-slate-50 pb-16">
+        <DefineFiltersPanel>
+            <CategoryFiltersPanel
+                v-model:selected-child-category-ids="selectedChildCategoryIds"
+                v-model:selected-collection-ids="selectedCollectionIds"
+                v-model:selected-type-ids="selectedTypeIds"
+                v-model:selected-tag-ids="selectedTagIds"
+                v-model:price="selectedPrice"
+                v-model:in-stock-only="inStockOnly"
+                :child-category-facets="childCategoryFacets"
+                :facets="facets"
+                :price-bounds="priceBounds"
+            />
+        </DefineFiltersPanel>
 
-        <div class="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:pb-20">
-            <Teleport to="body">
-                <template v-if="isMobileFilterDrawerOpen">
-                    <div class="fixed inset-0 z-50 xl:hidden">
-                        <BaseButton
-                            type="button"
-                            class="absolute inset-0 bg-slate-950/45"
-                            aria-label="Close filters"
-                            @click="closeMobileFilters"
-                        />
-                        <template v-if="isMobileFilterDrawerOpen">
-                            <div
-                                ref="mobileFilterDrawerRef"
-                                class="mobile-filter-drawer rounded-t-panel absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain bg-white p-4 shadow-2xl sm:p-5"
-                                :style="mobileFilterDrawerStyle"
-                                role="dialog"
-                                aria-modal="true"
-                                :aria-labelledby="mobileFilterTitleId"
-                                :aria-describedby="mobileFilterDescriptionId"
-                                tabindex="-1"
-                            >
-                                <h2 :id="mobileFilterTitleId" class="sr-only">Filter products</h2>
-                                <p :id="mobileFilterDescriptionId" class="sr-only">
-                                    Refine the current product listing by category and availability.
-                                </p>
-                                <CategoryFiltersPanel
-                                    v-model:selected-child-category-ids="selectedChildCategoryIds"
-                                    v-model:selected-collection-ids="selectedCollectionIds"
-                                    v-model:selected-type-ids="selectedTypeIds"
-                                    v-model:selected-tag-ids="selectedTagIds"
-                                    v-model:selected-min-price="selectedMinPrice"
-                                    v-model:selected-max-price="selectedMaxPrice"
-                                    v-model:in-stock-only="inStockOnly"
-                                    :sidebar-title="sidebarTitle"
-                                    :active-filter-count="activeFilterCount"
-                                    :child-category-facets="childCategoryFacets"
-                                    :facets="facets"
-                                    :price-range="priceRange"
-                                    :show-mobile-close="true"
-                                    @clear-all="clearAllFilters"
-                                    @close="closeMobileFilters"
-                                />
-                            </div>
-                        </template>
-                    </div>
-                </template>
-            </Teleport>
+        <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+            <CategoryPageHeader
+                :breadcrumb-items="breadcrumbItems"
+                :title="pageHeading"
+                :description="basePageDescription"
+                :image="bannerImage"
+                :child-links="childCategoryLinks"
+            />
 
-            <div class="grid gap-6 xl:flex xl:items-start xl:gap-8">
-                <aside
-                    class="hidden xl:grid xl:w-96 xl:shrink-0 xl:self-start xl:pr-2 xl:pb-2"
-                >
-                    <CategoryFiltersPanel
-                        v-model:selected-child-category-ids="selectedChildCategoryIds"
-                        v-model:selected-collection-ids="selectedCollectionIds"
-                        v-model:selected-type-ids="selectedTypeIds"
-                        v-model:selected-tag-ids="selectedTagIds"
-                        v-model:selected-min-price="selectedMinPrice"
-                        v-model:selected-max-price="selectedMaxPrice"
-                        v-model:in-stock-only="inStockOnly"
-                        :sidebar-title="sidebarTitle"
-                        :active-filter-count="activeFilterCount"
-                        :child-category-facets="childCategoryFacets"
-                        :facets="facets"
-                        :price-range="priceRange"
-                        @clear-all="clearAllFilters"
-                    />
+            <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+                <!-- Not sticky: a long filter list scrolls with the page instead of being cut off at the viewport. -->
+                <aside class="hidden lg:block" aria-labelledby="desktop-filter-title">
+                    <h2 id="desktop-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-slate-950">Filters</h2>
+                    <FiltersPanel />
                 </aside>
 
-                <div ref="productsStartRef" class="min-w-0 xl:flex-1">
-                    <CategoryToolbar
-                        v-model:sort-option="sortOption"
-                        :total-count="totalCount"
-                        :sort-loading="sortLoading"
-                        :filter-loading="filterLoading"
-                        :loading="loadingRef"
-                        :grid-is-initial-loading="gridIsInitialLoading"
-                        :current-page="currentPage"
-                        :active-filter-count="activeFilterCount"
-                        :sort-options="sortOptions"
-                        @open-filters="openMobileFilters"
-                    />
+                <div ref="productsStartRef" class="min-w-0 scroll-mt-44">
+                    <ListingToolbar v-model:sort="sortOption" :status-text="statusText" :sort-options="sortOptions">
+                        <CategoryFiltersButton :active-filter-count="activeFilterCount" @click="isFilterDrawerOpen = true" />
+                    </ListingToolbar>
 
-                    <CategoryFilterChips
-                        :chips="activeFilterChips"
-                        :active-filter-count="activeFilterCount"
-                        @remove="removeFilterChip"
-                        @clear-all="clearAllFilters"
-                    />
+                    <CategoryFilterChips :chips="activeFilterChips" @remove="removeFilterChip" @clear-all="clearAllFilters" />
 
                     <CategoryResultsGrid
-                        :loading="loadingRef"
-                        :error-message="errorRef"
-                        :grid-is-initial-loading="gridIsInitialLoading"
+                        :loading="loading"
+                        :error-message="errorMessage"
                         :products="products"
-                        :empty-state-text="emptyStateText"
+                        :has-active-filters="activeFilterCount > 0"
                         :retryable="!regionUnavailable"
-                        @retry="fetchProducts('initial')"
+                        @retry="retry"
                         @clear-all="clearAllFilters"
                     />
 
-                    <CategoryPagination
-                        v-if="products.length"
-                        :current-page="currentPage"
-                        :total-pages="totalPages"
-                        :pagination-items="paginationItems"
-                        :pagination-label="paginationLabel"
-                        :build-page-link="buildPageLink"
-                    />
+                    <template v-if="products.length">
+                        <AppPagination class="mt-10" label="Category pagination" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                        <p class="mt-3 text-center text-sm text-slate-500">{{ paginationLabel }}</p>
+                    </template>
                 </div>
             </div>
         </div>
-    </section>
+
+        <BaseModal
+            v-model="isFilterDrawerOpen"
+            :title-id="mobileFilterTitleId"
+            :show-close-button="false"
+            mobile-mode="drawer"
+        >
+            <template #default="{ close }">
+                <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+                    <h2 :id="mobileFilterTitleId" class="text-base font-bold text-slate-950">Filters</h2>
+                    <button
+                        type="button"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                        aria-label="Close filters"
+                        @click="close"
+                    >
+                        <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M5 5L15 15" stroke-linecap="round" />
+                            <path d="M15 5L5 15" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="px-4">
+                    <FiltersPanel />
+                </div>
+
+                <div class="sticky bottom-0 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                    <button type="button" class="ui-btn-secondary" :disabled="!activeFilterCount" @click="clearAllFilters">Clear all</button>
+                    <button type="button" class="ui-btn-primary" @click="close">Show {{ countLabel }}</button>
+                </div>
+            </template>
+        </BaseModal>
+    </div>
 </template>

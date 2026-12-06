@@ -94,3 +94,23 @@ describe("ProductCard pricing", () => {
         expect(wrapper.text()).not.toContain("Sale")
     })
 })
+
+describe("ProductCard summary", () => {
+    afterEach(() => cleanupMountedWrappers())
+
+    it("shows the description as plain text", async () => {
+        const item = { ...product(), description: "<p>Lightweight linen pants</p>" } as ProductDTO
+        const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
+        expect(wrapper.find("[data-testid='product-card-summary']").text()).toBe("Lightweight linen pants")
+    })
+
+    it("falls back to the subtitle and leaves the line empty when there is no text", async () => {
+        const withSubtitle = { ...product(), description: null, subtitle: "Summer edit" } as unknown as ProductDTO
+        const subtitleWrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: withSubtitle } }))
+        expect(subtitleWrapper.find("[data-testid='product-card-summary']").text()).toBe("Summer edit")
+
+        const empty = trackWrapper(await mountSuspended(ProductCard, { props: { product: product() } }))
+        // The line keeps its height so prices and buttons stay aligned across a grid row.
+        expect(empty.find("[data-testid='product-card-summary']").text()).toBe("")
+    })
+})

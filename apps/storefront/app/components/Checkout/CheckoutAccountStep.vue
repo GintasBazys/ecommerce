@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { AuthTab, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
-import type { TurnstileWidgetInstance } from "~/types/forms"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 
-const props = defineProps<{
+defineProps<{
     currentStep: string
     authTab: AuthTab
     identityCompleted: boolean
@@ -20,11 +21,6 @@ const props = defineProps<{
     loginErrors: LoginErrors
     registerErrors: RegisterErrors
     guestErrors: GuestErrors
-    turnstileSiteKey: string
-    loginTurnstileToken: string
-    registerTurnstileToken: string
-    loginTurnstileResetKey: number
-    registerTurnstileResetKey: number
     isSubmitting: boolean
     isAuthLoading: boolean
 }>()
@@ -37,10 +33,7 @@ const emit = defineEmits<{
     "update:regLastName": [value: string]
     "update:regEmail": [value: string]
     "update:regPassword": [value: string]
-    "update:loginTurnstileToken": [value: string]
-    "update:registerTurnstileToken": [value: string]
     "update:guestEmail": [value: string]
-    "turnstile-error": [target: "login" | "register", message: string]
     "submit-login": []
     "submit-register": []
     "submit-guest": []
@@ -48,13 +41,17 @@ const emit = defineEmits<{
     "change-identity": []
 }>()
 
-const loginTurnstileWidget = ref<TurnstileWidgetInstance | null>(null)
-const registerTurnstileWidget = ref<TurnstileWidgetInstance | null>(null)
-const showLoginTurnstileVerification = ref<boolean>(false)
-const showRegisterTurnstileVerification = ref<boolean>(false)
+const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChallenge")
+const registerChallenge = useTemplateRef<TurnstileChallengeInstance>("registerChallenge")
 
 function getInputValue(event: Event): string {
     return event.target instanceof HTMLInputElement ? event.target.value : ""
+}
+
+// Emails never contain spaces, so a pasted or autofilled trailing space is dropped as it arrives,
+// matching the account pages' v-model.trim.
+function getEmailValue(event: Event): string {
+    return getInputValue(event).trim()
 }
 
 const tabBaseClass =
@@ -65,29 +62,8 @@ const socialIconBaseUrl = computed<string>(() => (import.meta.client ? window.lo
 const googleIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/google_login_icon.svg`)
 const facebookIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/facebook_login_icon.svg`)
 
-async function executeLoginTurnstile(): Promise<string> {
-    if (props.loginTurnstileToken) {
-        return props.loginTurnstileToken
-    }
-
-    showLoginTurnstileVerification.value = true
-    await nextTick()
-
-    return await loginTurnstileWidget.value?.execute() || ""
-}
-
-async function executeRegisterTurnstile(): Promise<string> {
-    if (props.registerTurnstileToken) {
-        return props.registerTurnstileToken
-    }
-
-    showRegisterTurnstileVerification.value = true
-    await nextTick()
-
-    return await registerTurnstileWidget.value?.execute() || ""
-}
-
-defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
+// The checkout's identity logic runs the security checks for the login and register forms rendered here.
+defineExpose({ loginChallenge, registerChallenge })
 </script>
 
 <template>
@@ -220,7 +196,7 @@ defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
                                 spellcheck="false"
                                 class="ui-input rounded-2xl"
                                 :class="loginErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                @input="emit('update:loginEmail', getInputValue($event))"
+                                @input="emit('update:loginEmail', getEmailValue($event))"
                             />
                             <span v-if="loginErrors.email" class="block text-sm leading-6 text-rose-600">{{
                                 loginErrors.email
@@ -244,24 +220,7 @@ defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
                             </span>
                         </label>
 
-                        <div>
-                            <FormsTurnstileWidget
-                                v-if="showLoginTurnstileVerification"
-                                ref="loginTurnstileWidget"
-                                :site-key="turnstileSiteKey"
-                                action="login"
-                                appearance="execute"
-                                execution="execute"
-                                :reset-key="loginTurnstileResetKey"
-                                :model-value="loginTurnstileToken"
-                                @update:model-value="emit('update:loginTurnstileToken', $event)"
-                                @error="emit('turnstile-error', 'login', $event)"
-                                @expired="emit('turnstile-error', 'login', $event)"
-                            />
-                            <p v-if="loginErrors.verification" class="text-sm leading-6 text-rose-600">
-                                {{ loginErrors.verification }}
-                            </p>
-                        </div>
+                        <TurnstileChallenge ref="loginChallenge" action="login" />
 
                         <BaseButton
                             type="submit"
@@ -323,7 +282,7 @@ defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
                             spellcheck="false"
                             class="ui-input rounded-2xl"
                             :class="registerErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                            @input="emit('update:regEmail', getInputValue($event))"
+                            @input="emit('update:regEmail', getEmailValue($event))"
                         />
                         <span v-if="registerErrors.email" class="block text-sm leading-6 text-rose-600">{{
                             registerErrors.email
@@ -347,24 +306,7 @@ defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
                         </span>
                     </label>
 
-                    <div>
-                        <FormsTurnstileWidget
-                            v-if="showRegisterTurnstileVerification"
-                            ref="registerTurnstileWidget"
-                            :site-key="turnstileSiteKey"
-                            action="register"
-                            appearance="execute"
-                            execution="execute"
-                            :reset-key="registerTurnstileResetKey"
-                            :model-value="registerTurnstileToken"
-                            @update:model-value="emit('update:registerTurnstileToken', $event)"
-                            @error="emit('turnstile-error', 'register', $event)"
-                            @expired="emit('turnstile-error', 'register', $event)"
-                        />
-                        <p v-if="registerErrors.verification" class="text-sm leading-6 text-rose-600">
-                            {{ registerErrors.verification }}
-                        </p>
-                    </div>
+                    <TurnstileChallenge ref="registerChallenge" action="register" />
 
                     <BaseButton
                         type="submit"
@@ -393,7 +335,7 @@ defineExpose({ executeLoginTurnstile, executeRegisterTurnstile })
                             spellcheck="false"
                             class="ui-input rounded-2xl"
                             :class="guestErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                            @input="emit('update:guestEmail', getInputValue($event))"
+                            @input="emit('update:guestEmail', getEmailValue($event))"
                         />
                         <span v-if="guestErrors.email" class="block text-sm leading-6 text-rose-600">{{
                             guestErrors.email

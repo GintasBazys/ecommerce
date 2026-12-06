@@ -1,8 +1,10 @@
 import { MedusaResponse } from "@medusajs/framework/http"
-import { HttpTypes } from "@medusajs/framework/types"
+import { HttpTypes, RemoteQueryFunction } from "@medusajs/framework/types"
 import {
   ContainerRegistrationKeys,
   getTotalVariantAvailability,
+  PriceListStatus,
+  PriceListType,
   getVariantAvailability,
   QueryContext,
 } from "@medusajs/framework/utils"
@@ -32,8 +34,11 @@ type ProductVariant = {
 
 type ProductWithVariants = {
   id: string
+  created_at?: string | Date
   variants?: ProductVariant[]
 }
+
+const MAX_LIMIT = 48
 
 function parsePositiveInteger(value: string | number | undefined, fallback: number) {
   const parsed = Number(value ?? fallback)
@@ -43,6 +48,36 @@ function parsePositiveInteger(value: string | number | undefined, fallback: numb
   }
 
   return Math.floor(parsed)
+}
+
+// Products that could be on sale: those with a variant priced in an active sale price list. Only these are
+// priced for the listing, instead of the whole catalogue; the calculated price still decides which really are
+// (regional prices, date window, customer group rules).
+async function findSaleCandidateProductIds(query: Omit<RemoteQueryFunction, symbol>): Promise<string[]> {
+  const { data: priceLists } = await query.graph({
+    entity: "price_list",
+    fields: ["prices.price_set_id"],
+    filters: { type: PriceListType.SALE, status: PriceListStatus.ACTIVE },
+  })
+  const priceSetIds = [
+    ...new Set(
+      (priceLists as { prices?: { price_set_id?: string | null }[] }[]).flatMap((priceList) =>
+        (priceList.prices ?? []).map((price) => price.price_set_id).filter((id): id is string => Boolean(id))
+      )
+    ),
+  ]
+
+  if (!priceSetIds.length) {
+    return []
+  }
+
+  const { data: variants } = await query.graph({
+    entity: "product_variant",
+    fields: ["product_id"],
+    filters: { price_set: { id: priceSetIds } },
+  })
+
+  return [...new Set((variants as { product_id?: string | null }[]).map((variant) => variant.product_id).filter((id): id is string => Boolean(id)))]
 }
 
 export const GET = async (
@@ -55,7 +90,7 @@ export const GET = async (
   const regionId = requestQuery.region_id
   const countryCode = requestQuery.country_code
   const province = requestQuery.province
-  const limit = parsePositiveInteger(requestQuery.limit, 20)
+  const limit = Math.min(parsePositiveInteger(requestQuery.limit, 20), MAX_LIMIT)
   const offset = parsePositiveInteger(requestQuery.offset, 0)
   const sort = normalizeOnSaleSort(requestQuery.sort)
 
@@ -100,13 +135,15 @@ export const GET = async (
   const context = {
     variants: { calculated_price: QueryContext(pricingContext) },
   }
-  const saleProducts: (SaleSummary & { id: string })[] = []
+  // Only products sold through the publishable key's sales channels, as on every other store listing.
+  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
+  const candidateProductIds = await findSaleCandidateProductIds(query)
+  const saleProducts: (SaleSummary & { id: string; created_at: number })[] = []
   const batchSize = 200
   let currentOffset = 0
-  let totalProducts = 0
 
-  do {
-    const { data: rawProducts, metadata } = await query.graph({
+  while (currentOffset < candidateProductIds.length) {
+    const { data: rawProducts } = await query.graph({
       entity: "product",
       fields: [
         "id",
@@ -114,35 +151,30 @@ export const GET = async (
         "variants.id",
         "variants.calculated_price.calculated_amount",
         "variants.calculated_price.original_amount",
+        "variants.calculated_price.calculated_price.price_list_type",
       ],
       filters: {
+        id: candidateProductIds.slice(currentOffset, currentOffset + batchSize),
         status: "published",
+        ...(salesChannelIds.length ? { sales_channels: { id: salesChannelIds } } : {}),
       },
       context,
-      pagination: {
-        skip: currentOffset,
-        take: batchSize,
-        order: {
-          created_at: "DESC",
-          id: "ASC",
-        },
-      },
     })
     const products = rawProducts as ProductWithVariants[]
-
-    totalProducts = metadata?.count ?? products.length
 
     for (const product of products) {
       const summary = getSaleSummary(product.variants)
 
       if (summary) {
-        saleProducts.push({ id: product.id, ...summary })
+        saleProducts.push({ id: product.id, created_at: new Date(product.created_at ?? 0).getTime(), ...summary })
       }
     }
 
     currentOffset += batchSize
-  } while (currentOffset < totalProducts)
+  }
 
+  // Newest first, which every sort keeps as its tie-breaker.
+  saleProducts.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id))
   const sortedSaleProducts = sortSaleProducts(saleProducts, sort)
   const paginatedProductIds = sortedSaleProducts.slice(offset, offset + limit).map((product) => product.id)
   // Largest saving across every sale product, for "Up to X% off" headings.

@@ -1,63 +1,44 @@
 <script setup lang="ts">
 import type { CategoryProduct } from "~/types/category-listing"
 
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import ProductGrid from "~/components/Shared/ProductGrid.vue"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 
 defineProps<{
     loading: boolean
     errorMessage: string | null
-    gridIsInitialLoading: boolean
     products: CategoryProduct[]
-    emptyStateText: string
-    retryable?: boolean
+    hasActiveFilters: boolean
+    retryable: boolean
 }>()
 
 const emit = defineEmits<{
     clearAll: []
     retry: []
 }>()
+
+const { localizedPath } = useLocalizedPath()
+const allProductsPath = computed<string>(() => localizedPath(ALL_PRODUCTS_URL_HANDLE))
 </script>
 
 <template>
-    <div v-if="loading" class="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-        <div class="bg-brand-700 h-full w-1/3 animate-pulse rounded-full"></div>
+    <div v-if="errorMessage" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800" role="alert">
+        <h2 class="font-semibold">Products could not be loaded.</h2>
+        <p class="mt-1 text-sm">{{ errorMessage }}</p>
+        <button v-if="retryable" type="button" class="ui-btn-primary mt-4 px-5" @click="emit('retry')">Try again</button>
     </div>
 
-    <div
-        v-if="errorMessage"
-        class="grid justify-items-center gap-3 rounded-3xl border border-rose-200 bg-rose-50 px-6 py-8 text-center shadow-panel"
-        role="alert"
-    >
-        <h2 class="text-2xl leading-tight font-semibold text-slate-950">Products could not be loaded.</h2>
-        <p class="max-w-120 text-sm leading-6 text-rose-700">{{ errorMessage }}</p>
-        <BaseButton v-if="retryable !== false" type="button" variant="accent" @click="emit('retry')">Try again</BaseButton>
+    <ProductGrid v-else-if="loading || products.length" :products="products" :loading="loading" :columns="4" />
+
+    <div v-else-if="hasActiveFilters" class="rounded-2xl border border-slate-200 bg-white p-6 text-center sm:p-10">
+        <h2 class="text-xl font-bold text-slate-950">No products match these filters</h2>
+        <p class="mx-auto mt-2 max-w-md text-base text-slate-600">Try removing a filter or two.</p>
+        <button type="button" class="ui-btn-primary mt-5 px-6" @click="emit('clearAll')">Clear all filters</button>
     </div>
 
-    <div v-else-if="gridIsInitialLoading" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <div
-            v-for="n in 6"
-            :key="n"
-            class="overflow-hidden rounded-card-sm border border-slate-200 bg-white p-3 shadow-card"
-        >
-            <div class="aspect-square w-full animate-pulse rounded-2xl bg-slate-200"></div>
-            <div class="mt-3 h-4 w-2/3 animate-pulse rounded bg-slate-200"></div>
-            <div class="mt-2 h-3 w-5/6 animate-pulse rounded bg-slate-200"></div>
-            <div class="mt-4 h-9 w-full animate-pulse rounded-full bg-slate-200"></div>
-        </div>
-    </div>
-
-    <div v-else-if="products.length" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <div v-for="product in products" :key="product.id" class="min-w-0">
-            <ProductCard :product="product" compact />
-        </div>
-    </div>
-
-    <div
-        v-else
-        class="grid justify-items-center gap-3 rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 px-6 py-8 text-center shadow-panel"
-    >
-        <h2 class="text-2xl leading-tight font-semibold text-slate-950">No products match these filters.</h2>
-        <p class="max-w-120 text-sm leading-6 text-slate-600">{{ emptyStateText }}</p>
-        <BaseButton type="button" variant="accent" @click="emit('clearAll')">Reset filters</BaseButton>
+    <div v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center sm:p-10">
+        <h2 class="text-xl font-bold text-slate-950">No products here yet</h2>
+        <p class="mx-auto mt-2 max-w-md text-base text-slate-600">New products are added regularly. In the meantime, browse the full range.</p>
+        <NuxtLink :to="allProductsPath" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
     </div>
 </template>

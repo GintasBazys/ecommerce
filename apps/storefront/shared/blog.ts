@@ -17,6 +17,8 @@ export type BlogCategory = {
     slug: string
     description: string | null
     postCount: number
+    // Written once for every locale (no locale set), so it is served under each locale's blog URL.
+    sharedAcrossLocales: boolean
 }
 
 export type BlogPostSummary = {
@@ -32,6 +34,8 @@ export type BlogPostSummary = {
     wordCount: number
     createdAt: string | null
     updatedAt: string | null
+    // Written once for every locale (no locale set), so it is served under each locale's blog URL.
+    sharedAcrossLocales: boolean
 }
 
 export type BlogTocItem = {
@@ -53,6 +57,8 @@ export type BlogPostsResponse = {
 
 export type BlogPostResponse = {
     post: BlogPost
+    // Up to three other posts to read next: the same category first, then the newest.
+    related: BlogPostSummary[]
 }
 
 export type BlogCategoriesResponse = {

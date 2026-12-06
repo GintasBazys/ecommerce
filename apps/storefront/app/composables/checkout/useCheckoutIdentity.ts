@@ -1,8 +1,10 @@
 import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
-import { checkoutEmailRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
+import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
 
 type CheckoutAuth = ReturnType<typeof useCustomerAuth>
 type CartStore = ReturnType<typeof useCartStore>
@@ -27,18 +29,14 @@ export function useCheckoutIdentity(options: {
 
     const loginEmail = shallowRef<string>("")
     const loginPassword = shallowRef<string>("")
-    const loginTurnstileToken = shallowRef<string>("")
-    const loginTurnstileResetKey = shallowRef<number>(0)
     const regFirstName = shallowRef<string>("")
     const regLastName = shallowRef<string>("")
     const regEmail = shallowRef<string>("")
     const regPassword = shallowRef<string>("")
-    const registerTurnstileToken = shallowRef<string>("")
-    const registerTurnstileResetKey = shallowRef<number>(0)
     const guestEmail = shallowRef<string>("")
 
-    const loginErrors = reactive<LoginErrors>({ email: "", password: "", verification: "" })
-    const registerErrors = reactive<RegisterErrors>({ first_name: "", last_name: "", email: "", password: "", verification: "" })
+    const loginErrors = reactive<LoginErrors>({ email: "", password: "" })
+    const registerErrors = reactive<RegisterErrors>({ first_name: "", last_name: "", email: "", password: "" })
     const guestErrors = reactive<GuestErrors>({ email: "" })
 
     const hasPersistedGuestIdentity = computed<boolean>(() => Boolean(options.checkoutEmail.value && guestCheckoutEmailCookie.value === options.checkoutEmail.value))
@@ -50,28 +48,19 @@ export function useCheckoutIdentity(options: {
     const identityCompleted = computed<boolean>(() => options.isAuthenticated.value || isGuestIdentity.value)
     const shouldShowIdentityReady = computed<boolean>(() => identityCompleted.value && !(isGuestIdentity.value && isEditingIdentity.value))
 
-    function validateLoginForm(turnstileSiteKey: string): boolean {
+    function validateLoginForm(): boolean {
         clearValidationErrors(loginErrors)
         loginErrors.email = runValidationRules(loginEmail.value, checkoutEmailRules)
         loginErrors.password = runValidationRules(loginPassword.value, checkoutPasswordRules)
-
-        if (!turnstileSiteKey) {
-            loginErrors.verification = "Security verification is currently unavailable. Please try again later."
-        }
-
-        return !loginErrors.email && !loginErrors.password && !loginErrors.verification
+        return !loginErrors.email && !loginErrors.password
     }
 
-    function validateRegisterForm(turnstileSiteKey: string): boolean {
+    function validateRegisterForm(): boolean {
         clearValidationErrors(registerErrors)
         registerErrors.first_name = runValidationRules(regFirstName.value, [checkoutAddressRules.required])
         registerErrors.last_name = runValidationRules(regLastName.value, [checkoutAddressRules.required])
         registerErrors.email = runValidationRules(regEmail.value, checkoutEmailRules)
-        registerErrors.password = runValidationRules(regPassword.value, checkoutPasswordRules)
-
-        if (!turnstileSiteKey) {
-            registerErrors.verification = "Security verification is currently unavailable. Please try again later."
-        }
+        registerErrors.password = runValidationRules(regPassword.value, checkoutNewPasswordRules)
 
         return !Object.values(registerErrors).some(Boolean)
     }
@@ -103,8 +92,8 @@ export function useCheckoutIdentity(options: {
         await options.cartStore.loadCart()
     }
 
-    async function handleCheckoutLogin(turnstileSiteKey: string): Promise<void> {
-        if (!validateLoginForm(turnstileSiteKey)) {
+    async function handleCheckoutLogin(): Promise<void> {
+        if (!validateLoginForm()) {
             return
         }
 
@@ -112,17 +101,18 @@ export function useCheckoutIdentity(options: {
         options.isSubmitting.value = true
 
         try {
-            if (!loginTurnstileToken.value && !(await executeLoginTurnstile())) {
+            const challenge = options.checkoutAccountStep.value?.loginChallenge
+            const turnstileToken = await challenge?.getToken()
+
+            if (!turnstileToken) {
                 return
             }
 
-            const loggedInCustomer = await options.auth.login(loginEmail.value, loginPassword.value, {
-                loadCart: false,
-                turnstileToken: loginTurnstileToken.value
-            })
+            const loggedInCustomer = await options.auth.login(loginEmail.value, loginPassword.value, { loadCart: false, turnstileToken })
 
             if (!loggedInCustomer) {
-                handleLoginFailure(options.auth.error.value ?? "Could not sign in. Check your email and password, then try again.")
+                challenge?.reset()
+                handleLoginFailure(challenge)
                 return
             }
 
@@ -136,46 +126,27 @@ export function useCheckoutIdentity(options: {
         }
     }
 
-    async function executeLoginTurnstile(): Promise<boolean> {
-        try {
-            loginTurnstileToken.value = await options.checkoutAccountStep.value?.executeLoginTurnstile() || ""
-        } catch (error) {
-            loginErrors.verification = error instanceof Error ? error.message : "Security verification failed. Please complete the challenge and try again."
-            return false
-        }
-
-        if (!loginTurnstileToken.value) {
-            loginErrors.verification = "Security verification failed. Please complete the challenge and try again."
-            return false
-        }
-
-        return true
-    }
-
-    function handleLoginFailure(message: string): void {
-        loginTurnstileToken.value = ""
-        loginTurnstileResetKey.value += 1
-
-        if (/verification|turnstile/i.test(message)) {
-            loginErrors.verification = message
+    function handleLoginFailure(challenge: TurnstileChallengeInstance | null | undefined): void {
+        if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
+            challenge?.showError("Security verification failed. Please complete the challenge and try again.")
             return
         }
 
-        if (/email or password|invalid credentials|incorrect/i.test(message)) {
+        if (options.auth.errorCode.value === API_ERROR_CODES.invalidCredentials) {
             loginErrors.email = "Email or password is incorrect. Please check your details and try again."
             loginErrors.password = "Email or password is incorrect. Please check your details and try again."
             return
         }
 
-        options.errorMessage.value = message
+        options.errorMessage.value = options.auth.error.value ?? "Could not sign in. Please try again."
     }
 
     async function handleCheckoutSocialLogin(provider: "google" | "facebook"): Promise<void> {
         await options.auth.startSocialLogin(provider, localizedPath("/checkout"))
     }
 
-    async function submitRegister(turnstileSiteKey: string): Promise<void> {
-        if (!validateRegisterForm(turnstileSiteKey)) {
+    async function submitRegister(): Promise<void> {
+        if (!validateRegisterForm()) {
             return
         }
 
@@ -183,7 +154,10 @@ export function useCheckoutIdentity(options: {
         options.isSubmitting.value = true
 
         try {
-            if (!registerTurnstileToken.value && !(await executeRegisterTurnstile())) {
+            const challenge = options.checkoutAccountStep.value?.registerChallenge
+            const turnstileToken = await challenge?.getToken()
+
+            if (!turnstileToken) {
                 return
             }
 
@@ -193,15 +167,20 @@ export function useCheckoutIdentity(options: {
                     password: regPassword.value,
                     first_name: regFirstName.value,
                     last_name: regLastName.value,
-                    turnstileToken: registerTurnstileToken.value
+                    turnstileToken
                 },
                 { loadCart: false }
             )
 
             if (!registeredCustomer) {
-                options.errorMessage.value = options.auth.error.value ?? "Registration failed"
-                registerTurnstileToken.value = ""
-                registerTurnstileResetKey.value += 1
+                challenge?.reset()
+
+                if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
+                    challenge?.showError("Security verification failed. Please complete the challenge and try again.")
+                } else {
+                    options.errorMessage.value = options.auth.error.value ?? "Registration failed"
+                }
+
                 return
             }
 
@@ -213,22 +192,6 @@ export function useCheckoutIdentity(options: {
         } finally {
             options.isSubmitting.value = false
         }
-    }
-
-    async function executeRegisterTurnstile(): Promise<boolean> {
-        try {
-            registerTurnstileToken.value = await options.checkoutAccountStep.value?.executeRegisterTurnstile() || ""
-        } catch (error) {
-            registerErrors.verification = error instanceof Error ? error.message : "Security verification failed. Please complete the challenge and try again."
-            return false
-        }
-
-        if (!registerTurnstileToken.value) {
-            registerErrors.verification = "Security verification failed. Please complete the challenge and try again."
-            return false
-        }
-
-        return true
     }
 
     async function submitGuest(): Promise<void> {
@@ -258,27 +221,6 @@ export function useCheckoutIdentity(options: {
         }
     }
 
-    function updateLoginTurnstileToken(value: string): void {
-        loginTurnstileToken.value = value
-        loginErrors.verification = ""
-    }
-
-    function updateRegisterTurnstileToken(value: string): void {
-        registerTurnstileToken.value = value
-        registerErrors.verification = ""
-    }
-
-    function handleTurnstileError(target: "login" | "register", message: string): void {
-        if (target === "login") {
-            loginTurnstileToken.value = ""
-            loginErrors.verification = message
-            return
-        }
-
-        registerTurnstileToken.value = ""
-        registerErrors.verification = message
-    }
-
     function syncGuestIdentityCookie(): void {
         if (options.isAuthenticated.value || !options.checkoutEmail.value || guestCheckoutEmailCookie.value !== options.checkoutEmail.value) {
             guestCheckoutEmailCookie.value = null
@@ -295,14 +237,10 @@ export function useCheckoutIdentity(options: {
         guestCheckoutEmailCookie,
         loginEmail,
         loginPassword,
-        loginTurnstileToken,
-        loginTurnstileResetKey,
         regFirstName,
         regLastName,
         regEmail,
         regPassword,
-        registerTurnstileToken,
-        registerTurnstileResetKey,
         guestEmail,
         loginErrors,
         registerErrors,
@@ -315,9 +253,6 @@ export function useCheckoutIdentity(options: {
         handleCheckoutSocialLogin,
         submitRegister,
         submitGuest,
-        updateLoginTurnstileToken,
-        updateRegisterTurnstileToken,
-        handleTurnstileError,
         syncGuestIdentityCookie
     }
 }

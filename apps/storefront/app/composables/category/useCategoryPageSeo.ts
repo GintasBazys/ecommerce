@@ -2,24 +2,23 @@ import type { Ref } from "vue"
 import type { CategoryProductsResponse } from "~/types/category-listing"
 
 import { useSiteIdentity, type SchemaNode, createBreadcrumbSchema, useStructuredData } from "~/composables/shared/useStructuredData"
+import { listingPagePath } from "~/utils/categoryListing"
 import { PRODUCT_URL_HANDLE } from "~/utils/consts"
 import { createLocalizedAlternateLinks, localizePath, type HeadLink } from "~/utils/locale"
 
 type UseCategoryPageSeoOptions = {
-    notFoundPath: Ref<string | null>
     pageHeading: Readonly<Ref<string>>
     basePageDescription: Readonly<Ref<string>>
     categoryPath: Readonly<Ref<string>>
     hasFacetedQuery: Readonly<Ref<boolean>>
     currentPage: Readonly<Ref<number>>
     totalPages: Readonly<Ref<number>>
-    totalCount: Ref<number>
-    products: Ref<CategoryProductsResponse["products"]>
+    totalCount: Readonly<Ref<number>>
+    products: Readonly<Ref<CategoryProductsResponse["products"]>>
     offset: Readonly<Ref<number>>
 }
 
 export function useCategoryPageSeo({
-    notFoundPath,
     pageHeading,
     basePageDescription,
     categoryPath,
@@ -33,14 +32,8 @@ export function useCategoryPageSeo({
     const { absoluteUrl } = useSiteIdentity()
     const { currentLocale } = storeToRefs(useLocaleStore())
 
-    const currentListingPath = computed<string>(() => {
-        if (currentPage.value <= 1) {
-            return categoryPath.value
-        }
-
-        return `${categoryPath.value}?page=${currentPage.value}`
-    })
-    const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : currentListingPath.value))
+    // Filtered and re-sorted views point search engines at the plain listing; each page is its own canonical URL.
+    const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
     const metaTitle = computed<string>(() => {
         if (currentPage.value <= 1) {
             return `${pageHeading.value} | Medusa Commerce`
@@ -58,7 +51,7 @@ export function useCategoryPageSeo({
         return `${baseDescription} Page ${currentPage.value} of ${totalPages.value}.`
     })
     const collectionSchema = computed<SchemaNode | null>(() => {
-        if (notFoundPath.value || !pageHeading.value) {
+        if (!pageHeading.value) {
             return null
         }
 
@@ -85,32 +78,17 @@ export function useCategoryPageSeo({
         }
     })
 
-    const breadcrumbSchema = computed<SchemaNode | null>(() =>
-        notFoundPath.value
-            ? null
-            : createBreadcrumbSchema(
-                  [
-                      { name: "Home", path: localizePath("/", currentLocale.value) },
-                      { name: pageHeading.value, path: categoryPath.value }
-                  ],
-                  absoluteUrl
-              )
+    const breadcrumbSchema = computed<SchemaNode>(() =>
+        createBreadcrumbSchema(
+            [
+                { name: "Home", path: localizePath("/", currentLocale.value) },
+                { name: pageHeading.value, path: categoryPath.value }
+            ],
+            absoluteUrl
+        )
     )
 
     useHead(() => {
-        if (notFoundPath.value) {
-            return {
-                title: "404 | Medusa Commerce",
-                meta: [
-                    {
-                        name: "description",
-                        content: "The requested page could not be found. Continue browsing current products and active storefront pages."
-                    },
-                    { name: "robots", content: "noindex,follow" }
-                ]
-            }
-        }
-
         const links: HeadLink[] = [
             { rel: "canonical", href: absoluteUrl(canonicalPath.value) },
             ...createLocalizedAlternateLinks(canonicalPath.value, absoluteUrl)
@@ -118,14 +96,11 @@ export function useCategoryPageSeo({
 
         if (!hasFacetedQuery.value && totalPages.value > 1) {
             if (currentPage.value > 1) {
-                links.push({
-                    rel: "prev",
-                    href: absoluteUrl(currentPage.value - 1 === 1 ? categoryPath.value : `${categoryPath.value}?page=${currentPage.value - 1}`)
-                })
+                links.push({ rel: "prev", href: absoluteUrl(listingPagePath(categoryPath.value, currentPage.value - 1)) })
             }
 
             if (currentPage.value < totalPages.value) {
-                links.push({ rel: "next", href: absoluteUrl(`${categoryPath.value}?page=${currentPage.value + 1}`) })
+                links.push({ rel: "next", href: absoluteUrl(listingPagePath(categoryPath.value, currentPage.value + 1)) })
             }
         }
 

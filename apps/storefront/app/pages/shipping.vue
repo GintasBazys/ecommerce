@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
+import { INFO_PAGES } from "~/utils/info-pages"
 
-useInfoPageSeo({
-    title: "Payment & Shipping",
-    description: "Delivery times, shipping costs, order processing and accepted payment methods at Medusa Commerce.",
-    path: "/shipping",
-    breadcrumbLabel: "Payment & Shipping"
-})
+useInfoPageSeo(INFO_PAGES.shipping)
+const { currentLocale } = storeToRefs(useLocaleStore())
 </script>
 
 <template>
-    <NuxtIsland name="ShippingContent" />
+    <NuxtIsland name="ShippingContent" :props="{ locale: currentLocale }" />
 </template>

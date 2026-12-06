@@ -1,21 +1,13 @@
 import type { CustomerDTO } from "@medusajs/types"
 
+import { type ApiErrorCode, getApiErrorCode, getApiErrorMessage } from "~~/shared/api-errors"
+
 type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null
-}
-
 function normalizeError(error: unknown): string {
-    const errorRecord = isRecord(error) ? error : {}
-    const data = isRecord(errorRecord.data) ? errorRecord.data : {}
-    const message = [data.message, data.statusMessage, errorRecord.statusMessage, errorRecord.message].find(
-        (value): value is string => typeof value === "string" && value.length > 0
-    )
-
-    return message ?? "Something went wrong"
+    return getApiErrorMessage(error, "Something went wrong")
 }
 
 export function useCustomerAuth() {
@@ -25,9 +17,12 @@ export function useCustomerAuth() {
 
     const loading = ref<boolean>(false)
     const error = ref<string | null>(null)
+    // Set with error when an account route reports a known failure (wrong credentials, failed verification).
+    const errorCode = ref<ApiErrorCode | null>(null)
 
     function clearError() {
         error.value = null
+        errorCode.value = null
     }
 
     async function fetchMe() {
@@ -56,7 +51,7 @@ export function useCustomerAuth() {
 
     async function login(email: string, password: string, opts?: { loadCart?: boolean; turnstileToken?: string }) {
         loading.value = true
-        error.value = null
+        clearError()
         try {
             const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/login", {
                 method: "POST",
@@ -84,6 +79,7 @@ export function useCustomerAuth() {
             return res.customer
         } catch (e) {
             error.value = normalizeError(e)
+            errorCode.value = getApiErrorCode(e)
             return null
         } finally {
             loading.value = false
@@ -101,7 +97,7 @@ export function useCustomerAuth() {
         opts?: { loadCart?: boolean }
     ) {
         loading.value = true
-        error.value = null
+        clearError()
         try {
             const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/register", {
                 method: "POST",
@@ -125,6 +121,7 @@ export function useCustomerAuth() {
             return res.customer
         } catch (e) {
             error.value = normalizeError(e)
+            errorCode.value = getApiErrorCode(e)
             return null
         } finally {
             loading.value = false
@@ -160,6 +157,7 @@ export function useCustomerAuth() {
     return {
         loading,
         error,
+        errorCode,
         clearError,
         fetchMe,
         login,

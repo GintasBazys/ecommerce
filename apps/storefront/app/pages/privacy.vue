@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
+import { INFO_PAGES } from "~/utils/info-pages"
 
-useInfoPageSeo({
-    title: "Privacy Policy",
-    description: "How Medusa Commerce collects, uses, shares and protects personal data, and how to exercise your data protection rights.",
-    path: "/privacy",
-    breadcrumbLabel: "Privacy Policy"
-})
+useInfoPageSeo(INFO_PAGES.privacy)
+const { currentLocale } = storeToRefs(useLocaleStore())
 </script>
 
 <template>
-    <NuxtIsland name="PrivacyContent" />
+    <NuxtIsland name="PrivacyContent" :props="{ locale: currentLocale }" />
 </template>

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import type { TurnstileWidgetInstance } from "~/types/forms"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
+import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { isValidEmail } from "~~/shared/validation"
 
 useHead({
     title: "Sign in | Medusa Commerce",
@@ -16,26 +20,19 @@ useHead({
 definePageMeta({ layout: "default" })
 
 const router = useRouter()
-const config = useRuntimeConfig()
 const { localizedPath } = useLocalizedPath()
 
 const showResetDialog = ref<boolean>(false)
-const errorMessage = ref<string | null>(null)
-const successMessage = ref<string | null>(null)
-const loginErrors = ref<{ email: string; password: string; verification: string }>({ email: "", password: "", verification: "" })
+const loginErrors = ref<{ email: string; password: string }>({ email: "", password: "" })
 const resetEmailError = ref<string>("")
 
 const loginEmail = ref<string>("")
 const loginPassword = ref<string>("")
-const loginTurnstileToken = ref<string>("")
-const loginTurnstileResetKey = ref<number>(0)
 const loginIsSubmitting = ref<boolean>(false)
-const hasAttemptedLogin = ref<boolean>(false)
-const showLoginVerification = ref<boolean>(false)
-
-const loginTurnstileWidget = ref<TurnstileWidgetInstance | null>(null)
+const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChallenge")
 
 const resetEmail = ref<string>("")
+const resetIsSubmitting = ref<boolean>(false)
 const sharedLoginError = computed<boolean>(() => Boolean(loginErrors.value.email) && loginErrors.value.email === loginErrors.value.password)
 const accountBenefits = ["Faster checkout with saved addresses", "Order history and tracking", "A wishlist you can come back to"]
 const resetPasswordTitleId = useId()
@@ -44,27 +41,16 @@ const resetPasswordDescriptionId = useId()
 const auth = useCustomerAuth()
 const posthog = usePostHog()
 const { showSnackbar } = useSnackbar()
-const turnstileSiteKey = computed<string>(() => String(config.public.TURNSTILE_SITE_KEY || ""))
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
 
-function isValidEmail(value: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-}
-
-function isVerificationError(message: string): boolean {
-    return /verification|turnstile/i.test(message)
-}
-
-function isCredentialError(message: string): boolean {
-    return /email or password|invalid credentials|incorrect/i.test(message)
-}
-
-async function handleLogin(): Promise<void> {
+async function handleLogin(event: Event): Promise<void> {
     if (loginIsSubmitting.value) {
         return
     }
 
-    loginErrors.value = { email: "", password: "", verification: "" }
+    const form = event.currentTarget
+
+    loginErrors.value = { email: "", password: "" }
 
     if (!loginEmail.value) {
         loginErrors.value.email = "Email is required"
@@ -77,60 +63,41 @@ async function handleLogin(): Promise<void> {
     }
 
     if (loginErrors.value.email || loginErrors.value.password) {
-        return
-    }
-
-    hasAttemptedLogin.value = true
-
-    if (!turnstileSiteKey.value) {
-        loginErrors.value.verification = "Security verification is currently unavailable. Please try again later."
+        void focusFirstInvalidField(form)
         return
     }
 
     loginIsSubmitting.value = true
 
     try {
-        if (!loginTurnstileToken.value) {
-            showLoginVerification.value = true
-            await nextTick()
+        const turnstileToken = await loginChallenge.value?.getToken()
 
-            try {
-                loginTurnstileToken.value = await loginTurnstileWidget.value?.execute() || ""
-            } catch (error) {
-                loginErrors.value.verification =
-                    error instanceof Error ? error.message : "Security verification failed. Please complete the challenge and try again."
-                return
-            }
-
-            if (!loginTurnstileToken.value) {
-                loginErrors.value.verification = "Security verification failed. Please complete the challenge and try again."
-                return
-            }
-        }
-
-        const customer = await auth.login(loginEmail.value, loginPassword.value, {
-            loadCart: true,
-            turnstileToken: loginTurnstileToken.value
-        })
-        if (!customer) {
-            const message = auth.error.value ?? "Could not sign in. Check your email and password, then try again."
-
-            loginTurnstileToken.value = ""
-            showLoginVerification.value = true
-            loginTurnstileResetKey.value += 1
-
-            if (isVerificationError(message)) {
-                loginErrors.value.verification = message
-            } else if (isCredentialError(message)) {
-                loginErrors.value.email = INVALID_CREDENTIALS_MESSAGE
-                loginErrors.value.password = INVALID_CREDENTIALS_MESSAGE
-            }
-
-            showSnackbar(message, "error")
+        if (!turnstileToken) {
             return
         }
 
-        posthog?.identify(loginEmail.value, { email: loginEmail.value })
+        const customer = await auth.login(loginEmail.value, loginPassword.value, { loadCart: true, turnstileToken })
+
+        if (!customer) {
+            loginChallenge.value?.reset()
+
+            // Errors with an inline alert are announced there (and credential errors move focus to the email
+            // field); only the rest go to the snackbar, so nothing is announced twice.
+            if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
+                loginChallenge.value?.showError("Security verification failed. Please complete the challenge and try again.")
+            } else if (auth.errorCode.value === API_ERROR_CODES.invalidCredentials) {
+                loginErrors.value.email = INVALID_CREDENTIALS_MESSAGE
+                loginErrors.value.password = INVALID_CREDENTIALS_MESSAGE
+                void focusFirstInvalidField(form)
+            } else {
+                showSnackbar(auth.error.value ?? "Could not sign in. Please try again.", "error")
+            }
+
+            return
+        }
+
+        // Identified by customer id; the email stays out of analytics.
+        posthog?.identify(customer.id)
         posthog?.capture("user_signed_in", { method: "email" })
 
         await router.push(localizedPath("/"))
@@ -139,57 +106,42 @@ async function handleLogin(): Promise<void> {
     }
 }
 
-function handleTurnstileToken(token: string): void {
-    loginTurnstileToken.value = token
-    loginErrors.value.verification = ""
-}
-
-function handleTurnstileError(message: string): void {
-    loginTurnstileToken.value = ""
-
-    if (hasAttemptedLogin.value) {
-        loginErrors.value.verification = message
-    }
-}
-
 async function handleSocialLogin(provider: "google" | "facebook") {
     posthog?.capture("user_signed_in", { method: provider })
     await auth.startSocialLogin(provider, "/")
 }
 
-async function handleReset(): Promise<void> {
-    resetEmailError.value = ""
-
+async function handleReset(event: Event): Promise<void> {
     if (!resetEmail.value) {
         resetEmailError.value = "Email is required"
+    } else if (!isValidEmail(resetEmail.value)) {
+        resetEmailError.value = "Enter a valid email address"
+    } else {
+        resetEmailError.value = ""
+    }
+
+    if (resetEmailError.value) {
+        void focusFirstInvalidField(event.currentTarget)
         return
     }
 
-    if (!isValidEmail(resetEmail.value)) {
-        resetEmailError.value = "Enter a valid email address"
+    if (resetIsSubmitting.value) {
         return
     }
+
+    resetIsSubmitting.value = true
 
     try {
-        errorMessage.value = null
-        successMessage.value = null
+        await $fetch("/api/account/password-reset", { method: "POST", body: { email: resetEmail.value } })
 
-        await $fetch("/api/account/password-reset", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ email: resetEmail.value })
-        })
-
-        successMessage.value = "If an account exists, password reset instructions will be sent."
-        showSnackbar(successMessage.value, "success")
-
+        // Same message whether or not the account exists, so the form cannot be used to probe for accounts.
+        showSnackbar("If an account exists, password reset instructions will be sent.", "success")
         showResetDialog.value = false
         resetEmail.value = ""
     } catch {
-        errorMessage.value = "An unexpected error occurred. Please try again."
-        showSnackbar(errorMessage.value, "error")
+        showSnackbar("An unexpected error occurred. Please try again.", "error")
+    } finally {
+        resetIsSubmitting.value = false
     }
 }
 
@@ -247,22 +199,7 @@ async function handleReset(): Promise<void> {
                     </p>
                 </div>
 
-                <div v-if="showLoginVerification || loginErrors.verification">
-                    <FormsTurnstileWidget
-                        v-if="showLoginVerification"
-                        ref="loginTurnstileWidget"
-                        :site-key="turnstileSiteKey"
-                        action="login"
-                        appearance="execute"
-                        execution="execute"
-                        :reset-key="loginTurnstileResetKey"
-                        :model-value="loginTurnstileToken"
-                        @update:model-value="handleTurnstileToken"
-                        @error="handleTurnstileError"
-                        @expired="handleTurnstileError"
-                    />
-                    <p v-if="loginErrors.verification" class="mt-1.5 text-sm text-rose-700" role="alert">{{ loginErrors.verification }}</p>
-                </div>
+                <TurnstileChallenge ref="loginChallenge" action="login" />
 
                 <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="loginIsSubmitting">
                     {{ loginIsSubmitting ? "Signing in…" : "Sign in" }}
@@ -337,7 +274,9 @@ async function handleReset(): Promise<void> {
                     <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-rose-700">{{ resetEmailError }}</p>
                 </div>
 
-                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full">Send reset link</BaseButton>
+                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="resetIsSubmitting">
+                    {{ resetIsSubmitting ? "Sending…" : "Send reset link" }}
+                </BaseButton>
             </form>
         </BaseModal>
     </div>

@@ -4,6 +4,7 @@ import type { ContactFormErrors, ContactFormState } from "~/types/contact"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { isValidEmail } from "~~/shared/validation"
 
 const posthog = usePostHog()
 const route = useRoute()
@@ -41,10 +42,10 @@ function validateForm(): boolean {
         isValid = false
     }
 
-    if (!form.email.trim()) {
+    if (!form.email) {
         formErrors.value.email = "Email is required."
         isValid = false
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (!isValidEmail(form.email)) {
         formErrors.value.email = "Please enter a valid email."
         isValid = false
     }
@@ -109,7 +110,7 @@ onMounted(() => {
                 <label for="contact-email" class="mb-2 block text-sm font-semibold text-slate-900">Email</label>
                 <input
                     id="contact-email"
-                    v-model="form.email"
+                    v-model.trim="form.email"
                     name="email"
                     type="email"
                     placeholder="name@example.com"

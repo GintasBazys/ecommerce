@@ -3,6 +3,7 @@ import type { BlogCategory, BlogPost, BlogPostSummary, BlogTocItem } from "~~/sh
 import type { AppLocale } from "~~/shared/route-slugs"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { toPlainText } from "~~/shared/plainText"
 
 type StoreBlogPost = {
     id?: string | null
@@ -18,6 +19,7 @@ type StoreBlogPost = {
     word_count?: number | null
     created_at?: string | null
     updated_at?: string | null
+    locale?: string | null
 }
 
 type StoreBlogCategory = {
@@ -26,6 +28,7 @@ type StoreBlogCategory = {
     slug?: string | null
     description?: string | null
     post_count?: number | null
+    locale?: string | null
 }
 
 export type StoreBlogPostsResponse = {
@@ -55,7 +58,10 @@ function cleanText(value: unknown) {
     return normalizedValue ? normalizedValue : null
 }
 
-// Defense in depth for admin-authored HTML rendered with v-html; the backend sanitizes on save as well.
+// Best-effort second pass for admin-authored HTML rendered with v-html. The real allowlist sanitizer runs in
+// the backend blog workflows on every save; this only strips the most common dangerous patterns. Attribute
+// patterns run inside opening tags only, so article text such as "style = bold" or an escaped code sample
+// is left alone.
 export function sanitizeBlogHtml(value: unknown): string {
     const html = cleanText(value)
 
@@ -66,23 +72,17 @@ export function sanitizeBlogHtml(value: unknown): string {
     return html
         .replace(/<\s*(script|style|iframe|object|embed|form|input|button|textarea|select)[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
         .replace(/<\s*(script|style|iframe|object|embed|form|input|button|textarea|select)\b[^>]*\/?>/gi, "")
-        .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-        .replace(/\s+(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, "")
-        .replace(/\s+style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+        .replace(/<[a-z][^>]*>/gi, (tag) =>
+            tag
+                .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+                .replace(/\s+(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, "")
+                .replace(/\s+style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+        )
 }
 
 function toCount(value: unknown) {
     const count = Number(value)
     return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
-}
-
-function stripTags(value: string) {
-    return value
-        .replace(/<[^>]*>/g, "")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&amp;/g, "&")
-        .replace(/\s+/g, " ")
-        .trim()
 }
 
 // "Šventinių dovanų gidas" -> "sventiniu-dovanu-gidas"
@@ -101,7 +101,7 @@ export function addHeadingAnchors(html: string): { html: string; toc: BlogTocIte
     const usedIds = new Set<string>()
 
     const anchoredHtml = html.replace(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/gi, (match, attributes: string, inner: string) => {
-        const text = stripTags(inner)
+        const text = toPlainText(inner)
 
         if (!text) {
             return match
@@ -149,7 +149,8 @@ export function normalizeBlogCategory(rawCategory: StoreBlogCategory): BlogCateg
         name,
         slug,
         description: cleanText(rawCategory.description),
-        postCount: toCount(rawCategory.post_count)
+        postCount: toCount(rawCategory.post_count),
+        sharedAcrossLocales: rawCategory.locale === null
     }
 }
 
@@ -166,6 +167,57 @@ export async function fetchBlogCategories(event: H3Event, locale: AppLocale): Pr
 
 export function createBlogCategoryMap(categories: BlogCategory[]) {
     return new Map(categories.map((category) => [category.id, category]))
+}
+
+type BlogPostListQuery = {
+    locale: AppLocale
+    limit: number
+    offset?: number
+    categoryId?: string
+    excludeId?: string
+}
+
+// One page of published posts from the backend, as summaries with their categories attached.
+export async function fetchBlogPostSummaries(
+    event: H3Event,
+    { locale, limit, offset = 0, categoryId, excludeId }: BlogPostListQuery,
+    categoryMap: Map<string, BlogCategory>
+): Promise<{ posts: BlogPostSummary[]; count: number }> {
+    const searchParams = new URLSearchParams({ limit: String(limit), offset: String(offset), locale })
+
+    if (categoryId) {
+        searchParams.set("category_id", categoryId)
+    }
+
+    if (excludeId) {
+        searchParams.set("exclude_id", excludeId)
+    }
+
+    const payload = await fetchMedusaJson<StoreBlogPostsResponse>(event, `/store/blog/posts?${searchParams.toString()}`, { method: "GET" })
+
+    return {
+        posts: (payload.posts || []).map((post) => normalizeBlogPostSummary(post, categoryMap)).filter((post) => post !== null),
+        count: payload.count ?? 0
+    }
+}
+
+// "Keep reading" for an article: posts from its category first, then the newest, never the article itself.
+export async function fetchRelatedBlogPosts(
+    event: H3Event,
+    post: BlogPost,
+    locale: AppLocale,
+    categoryMap: Map<string, BlogCategory>,
+    count: number
+): Promise<BlogPostSummary[]> {
+    const [sameCategory, latest] = await Promise.all([
+        post.category
+            ? fetchBlogPostSummaries(event, { locale, limit: count, categoryId: post.category.id, excludeId: post.id }, categoryMap)
+            : { posts: [] },
+        fetchBlogPostSummaries(event, { locale, limit: count * 2, excludeId: post.id }, categoryMap)
+    ])
+    const seen = new Set(sameCategory.posts.map((item) => item.id))
+
+    return [...sameCategory.posts, ...latest.posts.filter((item) => !seen.has(item.id))].slice(0, count)
 }
 
 export function normalizeBlogPostSummary(
@@ -194,7 +246,8 @@ export function normalizeBlogPostSummary(
         readingMinutes: Math.max(1, toCount(rawPost.reading_minutes)),
         wordCount: toCount(rawPost.word_count),
         createdAt: normalizeDate(rawPost.created_at),
-        updatedAt: normalizeDate(rawPost.updated_at)
+        updatedAt: normalizeDate(rawPost.updated_at),
+        sharedAcrossLocales: rawPost.locale === null
     }
 }
 

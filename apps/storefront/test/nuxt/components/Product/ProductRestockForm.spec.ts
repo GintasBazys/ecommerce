@@ -15,7 +15,7 @@ const TurnstileWidgetStub = defineComponent({
         return () => null
     }
 })
-const global = { stubs: { FormsTurnstileWidget: TurnstileWidgetStub } }
+const global = { stubs: { TurnstileWidget: TurnstileWidgetStub } }
 
 describe("ProductRestockForm", () => {
     beforeEach(() => {

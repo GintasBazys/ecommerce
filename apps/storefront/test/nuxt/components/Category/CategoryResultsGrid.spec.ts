@@ -48,9 +48,9 @@ describe("CategoryResultsGrid motion", () => {
             props: {
                 loading: false,
                 errorMessage: null,
-                gridIsInitialLoading: false,
                 products: [createProduct("one"), createProduct("two")],
-                emptyStateText: "Try changing your filters."
+                hasActiveFilters: false,
+                retryable: true
             }
         }))
 

@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import type { InfoPageSection } from "~/types/info-page"
+import type { AppLocale } from "~/utils/locale"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_EMAIL, SUPPORT_LOCATION } from "~/utils/support"
+
+const { locale } = defineProps<{ locale: AppLocale }>()
+useIslandLocale(locale)
 
 const EFFECTIVE_DATE = "25 April 2026"
 
@@ -23,13 +29,12 @@ const sections: InfoPageSection[] = [
     { id: "changes", label: "Changes" },
     { id: "contact", label: "Contact" }
 ]
+const page = INFO_PAGES.privacy
 </script>
 
 <template>
     <InfoPage
-        title="Privacy Policy"
-        breadcrumb-label="Privacy Policy"
-        intro="How Medusa Commerce collects, uses and protects your personal data when you shop with us."
+        :page="page"
         :updated="EFFECTIVE_DATE"
         :sections="sections"
         :show-help="false"

@@ -19,9 +19,14 @@ type ProductVariantWithPrice = ProductVariantDTO & {
     calculated_price?: ProductVariantPrice | null
 }
 
-// Only prices from a "sale" price list count as offers; other price lists are regular prices.
+// Only prices from a "sale" price list that are below the original count as offers; other price lists are
+// regular prices. The backend's getSaleSummary (apps/backend/src/lib/on-sale.ts) applies the same rule.
 export function isSalePrice(variant: ProductVariantWithPrice | null | undefined): boolean {
-    return variant?.calculated_price?.calculated_price?.price_list_type === "sale" && Boolean(variant.calculated_price.original_amount)
+    const price = variant?.calculated_price
+    const calculated = Number(price?.calculated_amount)
+    const original = Number(price?.original_amount)
+
+    return price?.calculated_price?.price_list_type === "sale" && calculated > 0 && original > calculated
 }
 
 export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | null>) {

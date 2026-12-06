@@ -4,17 +4,19 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
 import PublicOrderStatusTracker from "@/components/Orders/PublicOrderStatusTracker.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
+import { useSiteIdentity } from "~/composables/shared/useStructuredData"
+import { INFO_PAGES } from "~/utils/info-pages"
 
 const route = useRoute()
 const { localizedPath } = useLocalizedPath()
 const orderId = computed<string>(() => String(route.params.id || ""))
 const orderStatusPath = computed<string>(() => localizedPath("/order-status"))
 const contactPath = computed<string>(() => localizedPath("/contact"))
-const breadcrumbParent = computed<BreadcrumbItem>(() => ({ label: "Order status", to: orderStatusPath.value }))
 
 // Order links are personal; keep them out of search results.
+const { siteName } = useSiteIdentity()
 useHead({
-    title: "Track your order | Medusa Commerce",
+    title: () => `${INFO_PAGES.orderStatus.title} | ${siteName.value}`,
     meta: [{ name: "robots", content: "noindex, nofollow" }]
 })
 
@@ -27,11 +29,14 @@ const {
 })
 
 const order = computed<PublicOrderStatus | null>(() => orderRes.value?.order ?? null)
-const breadcrumbLabel = computed<string>(() => (order.value ? `#${order.value.display_id || order.value.id}` : "Order"))
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+    { label: INFO_PAGES.orderStatus.breadcrumbLabel, to: orderStatusPath.value },
+    { label: order.value ? `#${order.value.display_id || order.value.id}` : "Order" }
+])
 </script>
 
 <template>
-    <InfoPage title="Track your order" :breadcrumb-label="breadcrumbLabel" :breadcrumb-parent="breadcrumbParent">
+    <InfoPage :page="INFO_PAGES.orderStatus" intro="" :breadcrumbs="breadcrumbs">
         <div v-if="pending" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600" aria-live="polite">
             <span class="inline-flex h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-amber-500" aria-hidden="true"></span>
             Loading order status…

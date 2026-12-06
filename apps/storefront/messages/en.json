@@ -9,7 +9,9 @@
             "badRequest": "The request could not be completed.",
             "forbidden": "You do not have access to this page.",
             "generic": "We could not load this page.",
+            "genericTitle": "Something went wrong",
             "notFound": "The page you requested could not be found.",
+            "notFoundTitle": "Page not found",
             "server": "The storefront is temporarily unavailable. Please try again shortly.",
             "signIn": "Please sign in to continue."
         },

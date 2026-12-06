@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
+import { INFO_PAGES } from "~/utils/info-pages"
 
-useInfoPageSeo({
-    title: "Returns & Refunds",
-    description: "Return eligible items within 30 days of delivery. See conditions, how to start a return, and refund timing.",
-    path: "/returns",
-    breadcrumbLabel: "Returns"
-})
+useInfoPageSeo(INFO_PAGES.returns)
+const { currentLocale } = storeToRefs(useLocaleStore())
 </script>
 
 <template>
-    <NuxtIsland name="ReturnsContent" />
+    <NuxtIsland name="ReturnsContent" :props="{ locale: currentLocale }" />
 </template>

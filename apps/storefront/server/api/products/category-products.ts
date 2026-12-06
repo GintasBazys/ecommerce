@@ -7,6 +7,7 @@ import {
     getProductCurrencyCode,
     VARIANT_AVAILABILITY_FIELDS
 } from "#server/utils/products"
+import { parsePositiveInteger } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { isProductInStock } from "~~/shared/variant-availability"
 
@@ -66,16 +67,6 @@ function parseNumber(value: unknown) {
 
     const parsedValue = Number(value)
     return Number.isFinite(parsedValue) ? parsedValue : null
-}
-
-function parsePositiveInteger(value: unknown, fallbackValue: number) {
-    const parsedValue = parseNumber(value)
-
-    if (parsedValue === null || parsedValue < 0) {
-        return fallbackValue
-    }
-
-    return Math.floor(parsedValue)
 }
 
 function parsePriceFilter(value: unknown) {
