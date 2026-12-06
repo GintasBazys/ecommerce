@@ -214,7 +214,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
                     <!-- eslint-disable vue/no-v-html -->
                     <!-- Blog HTML is sanitized by the backend on save and again in the server blog normalizer. -->
-                    <div v-if="post.html" class="blog-richtext max-w-[68ch]" v-html="post.html"></div>
+                    <div v-if="post.html" class="richtext max-w-[68ch]" v-html="post.html"></div>
                     <!-- eslint-enable vue/no-v-html -->
                     <p v-else class="text-sm text-slate-600">This article does not have content yet.</p>
 

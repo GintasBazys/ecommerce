@@ -1,430 +1,258 @@
 <script setup lang="ts">
-import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import type { InfoPageSection } from "~/types/info-page"
 
-const breadcrumbItems = [{ label: "Home", to: "/" }, { label: "Privacy Policy" }]
+import InfoPage from "~/components/Shared/InfoPage.vue"
+import { SUPPORT_EMAIL, SUPPORT_LOCATION } from "~/utils/support"
+
+const EFFECTIVE_DATE = "25 April 2026"
+
+const sections: InfoPageSection[] = [
+    { id: "controller", label: "Who we are" },
+    { id: "data-we-collect", label: "Data we collect" },
+    { id: "how-we-use-data", label: "How we use data" },
+    { id: "legal-bases", label: "Legal bases" },
+    { id: "cookies", label: "Cookies" },
+    { id: "sharing", label: "Sharing" },
+    { id: "forms-reviews", label: "Forms and reviews" },
+    { id: "retention", label: "Retention" },
+    { id: "transfers", label: "International transfers" },
+    { id: "security", label: "Security" },
+    { id: "your-rights", label: "Your rights" },
+    { id: "complaints", label: "Complaints" },
+    { id: "third-party-links", label: "Third-party links" },
+    { id: "changes", label: "Changes" },
+    { id: "contact", label: "Contact" }
+]
 </script>
 
 <template>
-    <main class="min-h-screen bg-linear-to-b from-slate-50 via-indigo-50 to-orange-50 text-slate-900">
-        <section class="mx-auto w-full max-w-5xl px-4 pt-8 pb-14 sm:px-6 lg:px-8 lg:pt-12">
-            <div class="rounded-panel border border-slate-200/95 bg-white/95 p-5 sm:p-7 lg:p-9">
-                <AppBreadcrumbs :items="breadcrumbItems" class="mb-4" />
+    <InfoPage
+        title="Privacy Policy"
+        breadcrumb-label="Privacy Policy"
+        intro="How Medusa Commerce collects, uses and protects your personal data when you shop with us."
+        :updated="EFFECTIVE_DATE"
+        :sections="sections"
+        :show-help="false"
+    >
+        <article class="richtext rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
+            <p>
+                This policy applies to our online store, customer accounts, orders, support requests, product reviews and related
+                services.
+            </p>
 
-                <div class="max-w-3xl">
-                    <span
-                        class="tracking-label-tight inline-flex min-h-9 items-center rounded-full border border-slate-300/90 bg-slate-50 px-4 text-xs font-semibold text-slate-700 uppercase"
-                    >
-                        Privacy policy
-                    </span>
-                    <h1 class="mt-4 text-3xl font-semibold tracking-tighter text-slate-950 sm:text-5xl">Privacy Policy</h1>
-                    <p class="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
-                        This policy explains how Medusa Commerce collects, uses, stores, and protects personal data when you browse the
-                        storefront, place an order, create an account, or contact the team.
-                    </p>
-                </div>
+            <h2 id="controller">1. Who we are</h2>
+            <p>
+                <strong>Medusa Commerce</strong>, based in {{ SUPPORT_LOCATION }}, is the data controller for personal data processed
+                through this store under the General Data Protection Regulation (GDPR) and other applicable data protection law. For
+                questions about this policy or to exercise your rights, email <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a>.
+            </p>
 
-                <div class="mt-10 space-y-10">
-                    <section class="space-y-5 rounded-3xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
-                        <div class="grid gap-4 sm:grid-cols-3 sm:items-start sm:gap-6">
-                            <div class="space-y-3 sm:col-span-2">
-                                <p class="text-sm font-semibold tracking-widest text-slate-500 uppercase">Policy details</p>
-                                <p class="text-base leading-7 text-slate-700">
-                                    This Privacy Policy explains how Medusa Commerce collects, uses, stores, and shares personal data in
-                                    connection with the storefront, customer accounts, orders, support requests, reviews, and related
-                                    services.
-                                </p>
-                            </div>
-                            <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 sm:col-span-1 sm:min-w-60">
-                                <p><span class="font-semibold text-slate-950">Effective date:</span> 25 April 2026</p>
-                                <p class="mt-1"><span class="font-semibold text-slate-950">Controller:</span> Medusa Commerce</p>
-                                <p class="mt-1"><span class="font-semibold text-slate-950">Location:</span> Vilnius, Lithuania</p>
-                            </div>
-                        </div>
-                    </section>
+            <h2 id="data-we-collect">2. Data we collect</h2>
+            <p>What we collect depends on how you use the store:</p>
+            <ul>
+                <li>
+                    <strong>Account and checkout details:</strong> name, email address, phone number, billing and shipping addresses, and
+                    other details needed to create an account, place an order or deliver it.
+                </li>
+                <li>
+                    <strong>Order records:</strong> products purchased, cart contents, totals, shipping choices, delivery status, refunds
+                    and related support history.
+                </li>
+                <li>
+                    <strong>Payment information:</strong> payments are processed by our payment providers. We do not store full card
+                    details.
+                </li>
+                <li><strong>Account data:</strong> saved addresses, sign-in details and order history.</li>
+                <li>
+                    <strong>Communications and technical data:</strong> what you send us through support, newsletter sign-ups or reviews,
+                    plus IP address, browser and device type, referral source, pages viewed and cookie data needed to run and measure the
+                    store.
+                </li>
+            </ul>
 
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">1. Data Controller</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            For the purposes of applicable data protection law, including the General Data Protection Regulation (GDPR), the
-                            data controller for personal data processed through this storefront is
-                            <strong class="font-semibold text-slate-950">Medusa Commerce</strong>. If you have any questions about this
-                            policy or wish to exercise your data protection rights, you can contact us at
-                            <a
-                                href="mailto:info@medusa-commerce.de"
-                                class="font-semibold text-slate-950 underline decoration-slate-300 underline-offset-4"
-                            >info@medusa-commerce.de</a
-                            >.
-                        </p>
-                    </section>
+            <h2 id="how-we-use-data">3. How we use your data</h2>
+            <ul>
+                <li><strong>Running the store:</strong> sessions, your cart, and region and account preferences.</li>
+                <li><strong>Fulfilling orders:</strong> confirming purchases, taking payment, arranging delivery and sending order updates.</li>
+                <li><strong>Customer support:</strong> answering questions about delivery, returns, accounts and products.</li>
+                <li><strong>Improving the store:</strong> understanding how the site is used to improve navigation, search and checkout.</li>
+                <li><strong>Marketing:</strong> sending updates only when you asked for them or the law otherwise allows it.</li>
+                <li><strong>Security:</strong> detecting fraud, spam, misuse and malicious activity.</li>
+                <li><strong>Legal obligations:</strong> keeping records for tax, accounting, consumer protection and dispute handling.</li>
+            </ul>
 
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">2. Personal Data We Collect</h2>
-                        <p class="text-base leading-8 text-slate-700">The data we collect depends on how you use the site.</p>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="rounded-card border border-slate-200 bg-white p-5">
-                                <h3 class="text-lg font-semibold text-slate-950">Account and checkout details</h3>
-                                <p class="mt-2 text-sm leading-7 text-slate-600">
-                                    Name, email address, phone number, billing address, shipping address, and other information required to
-                                    create an account, place an order, or manage delivery.
-                                </p>
-                            </div>
-                            <div class="rounded-card border border-slate-200 bg-white p-5">
-                                <h3 class="text-lg font-semibold text-slate-950">Order and transaction records</h3>
-                                <p class="mt-2 text-sm leading-7 text-slate-600">
-                                    Purchased products, cart contents, totals, shipping selections, delivery status, refunds, and related
-                                    customer support history.
-                                </p>
-                            </div>
-                            <div class="rounded-card border border-slate-200 bg-white p-5">
-                                <h3 class="text-lg font-semibold text-slate-950">Payment-related information</h3>
-                                <p class="mt-2 text-sm leading-7 text-slate-600">
-                                    Payment details are processed by our payment providers. We do not store full payment card details on
-                                    this site.
-                                </p>
-                            </div>
-                            <div class="rounded-card border border-slate-200 bg-white p-5">
-                                <h3 class="text-lg font-semibold text-slate-950">Profile and saved account data</h3>
-                                <p class="mt-2 text-sm leading-7 text-slate-600">
-                                    Saved addresses, login-related details, and order history associated with your customer account.
-                                </p>
-                            </div>
-                            <div class="rounded-card border border-slate-200 bg-white p-5 sm:col-span-2">
-                                <h3 class="text-lg font-semibold text-slate-950">Communications, review, and technical data</h3>
-                                <p class="mt-2 text-sm leading-7 text-slate-600">
-                                    Information you provide when contacting support, subscribing to email updates, or submitting a review,
-                                    as well as IP address, browser type, device data, referral source, page views, and cookie-related data
-                                    needed to operate and measure the storefront.
-                                </p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">3. How We Use Personal Data</h2>
-                        <ul class="grid gap-3 text-base leading-8 text-slate-700">
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Storefront operations:</strong> To run the site, maintain
-                                sessions, preserve cart state, and support region or account preferences.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Order fulfilment:</strong> To confirm purchases, arrange
-                                payment, coordinate shipping, and provide order updates.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Customer support:</strong> To respond to delivery questions,
-                                returns, account issues, and product-related requests.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Service improvement:</strong> To understand site usage and
-                                improve navigation, search, product discovery, and checkout.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Marketing communications:</strong> To send updates only where
-                                you have requested them or where otherwise permitted by law.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Security and abuse prevention:</strong> To detect fraud, spam,
-                                misuse, and malicious activity affecting public-facing forms or commerce flows.
-                            </li>
-                            <li class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                                <strong class="font-semibold text-slate-950">Legal compliance:</strong> To keep records required for tax,
-                                accounting, consumer protection, fraud prevention, and dispute handling.
-                            </li>
-                        </ul>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">
-                            4. GDPR Legal Bases for Processing
-                        </h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            Where GDPR applies, we process personal data on one or more of the following legal bases:
-                        </p>
-                        <div class="overflow-hidden rounded-card border border-slate-200 bg-white">
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full border-collapse text-left text-sm text-slate-700">
-                                    <thead class="bg-slate-50 text-slate-950">
-                                        <tr>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Purpose</th>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Legal basis</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Creating accounts, maintaining carts, processing orders, and delivering purchases
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Performance of a contract or steps taken at your request before entering into a contract
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Handling support requests, product questions, and post-purchase care
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Performance of a contract and our legitimate interests in providing customer support
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Keeping financial records, tax records, and compliance documentation
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Compliance with a legal obligation
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Preventing fraud, spam, abuse, and misuse of the storefront
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Our legitimate interests in protecting the business, customers, and platform integrity
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Analytics and non-essential measurement technologies
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Consent, where required</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-4 py-3 align-top">Newsletter and promotional emails</td>
-                                            <td class="px-4 py-3 align-top">
-                                                Consent or, where permitted by law, our legitimate interests in promoting our products
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">
-                            5. Cookies and Similar Technologies
-                        </h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            We use cookies and similar technologies to operate the storefront and, where permitted, understand how visitors
-                            use it. Essential cookies are used to keep the ecommerce experience functional. Analytics cookies are only
-                            enabled after you explicitly accept them through our cookie banner.
-                        </p>
-                        <div class="overflow-hidden rounded-card border border-slate-200 bg-white">
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full border-collapse text-left text-sm text-slate-700">
-                                    <thead class="bg-slate-50 text-slate-950">
-                                        <tr>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Cookie category</th>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Why we use it</th>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Examples in Medusa Commerce</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top font-semibold text-slate-950">
-                                                Strictly necessary
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Required to keep the storefront secure and support core ecommerce functions.
-                                            </td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Cart continuity, login sessions, region selection, checkout state, and security-related
-                                                preferences.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-4 py-3 align-top font-semibold text-slate-950">Analytics</td>
-                                            <td class="px-4 py-3 align-top">
-                                                Used only after consent to understand how visitors interact with the site and where
-                                                improvements are needed.
-                                            </td>
-                                            <td class="px-4 py-3 align-top">
-                                                PostHog analytics used to improve product discovery, navigation, and checkout flows.
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <p class="text-sm leading-7 text-slate-600">
-                            You can manage your cookie preferences through the cookie banner. If you want to reset your choice later, you
-                            can clear cookies in your browser and set your preference again on your next visit.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">
-                            6. How We Share Personal Data
-                        </h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            We do not sell personal data. We may share it with trusted providers where necessary to run the business,
-                            including:
-                        </p>
-                        <ul class="grid gap-3 text-base leading-8 text-slate-700">
-                            <li>commerce and infrastructure providers that support product, cart, order, and account operations;</li>
-                            <li>payment providers that authorize and process transactions securely;</li>
-                            <li>delivery and logistics partners that ship products and support tracking;</li>
-                            <li>analytics, marketing, and subscription tools used in accordance with your settings and applicable law;</li>
-                            <li>security and verification providers, including bot-protection tools used on public-facing forms;</li>
-                            <li>
-                                authorities, advisers, or counterparties where disclosure is required by law or needed to protect our rights
-                                and customers.
-                            </li>
-                        </ul>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">
-                            7. Reviews, Forms, and Customer Communications
-                        </h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            If you submit a support request, join a mailing list, or leave a product review, we process the information you
-                            provide so we can respond, moderate submissions, improve service quality, and maintain appropriate records.
-                        </p>
-                        <p class="text-base leading-8 text-slate-700">
-                            We may use verification tools such as Cloudflare Turnstile on public-facing forms to reduce spam and automated
-                            abuse. Information processed through those tools is used for security purposes.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">8. Data Retention</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            We keep personal data only for as long as necessary for the purpose for which it was collected, including
-                            customer support, order fulfilment, security, and legal compliance.
-                        </p>
-                        <div class="overflow-hidden rounded-card border border-slate-200 bg-white">
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full border-collapse text-left text-sm text-slate-700">
-                                    <thead class="bg-slate-50 text-slate-950">
-                                        <tr>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Data type</th>
-                                            <th class="border-b border-slate-200 px-4 py-3 font-semibold">Typical retention approach</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Account profile data</td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Retained while your account remains active and for a reasonable period afterward where
-                                                needed for support, fraud prevention, or legal claims.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Order and transaction records</td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Retained for as long as necessary to fulfil the order and meet accounting, tax, refund, and
-                                                consumer protection obligations.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Contact and support messages</td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Retained for as long as needed to handle the request and maintain a support history where
-                                                reasonably necessary.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Review submissions</td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Retained while the review remains published or needed for moderation, dispute handling, or
-                                                abuse prevention.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">Analytics and cookie-related data</td>
-                                            <td class="border-b border-slate-200 px-4 py-3 align-top">
-                                                Retained according to the settings of the relevant analytics provider and your cookie
-                                                preferences.
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-4 py-3 align-top">Security and verification logs</td>
-                                            <td class="px-4 py-3 align-top">
-                                                Retained only as long as needed to monitor abuse, investigate incidents, and protect the
-                                                storefront and its users.
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">9. International Transfers</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            Some of our service providers may process personal data outside your country. Where this happens, we rely on
-                            appropriate safeguards required by applicable law, such as contractual protections or other recognized transfer
-                            mechanisms.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">10. Data Security</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            We use reasonable technical and organizational measures to protect personal data against unauthorized access,
-                            loss, misuse, or disclosure. No online service or storage system can be guaranteed completely secure, so we
-                            cannot promise absolute security.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">11. Your Rights</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            Depending on your location and the laws that apply, you may have the right to request access to your personal
-                            data, ask us to correct inaccurate data, request deletion, object to certain processing, restrict processing,
-                            request portability, or withdraw consent where consent is the basis for processing.
-                        </p>
-                        <p class="text-base leading-8 text-slate-700">
-                            You may also opt out of marketing communications at any time by using the unsubscribe link in the message or by
-                            contacting us directly.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">
-                            12. Complaints and Supervisory Authority
-                        </h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            If you believe that our processing of your personal data does not comply with applicable data protection law, we
-                            ask that you contact us first so we can try to resolve the issue. You also have the right to lodge a complaint
-                            with the supervisory authority responsible for data protection in your place of residence, work, or the place of
-                            the alleged infringement.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">13. Third-Party Links</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            The site may contain links to third-party websites or services. We are not responsible for the privacy practices
-                            of those third parties, and you should review their own policies before providing personal data.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">14. Changes to This Policy</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            We may update this Privacy Policy from time to time to reflect changes to the storefront, our services, legal
-                            requirements, or our data practices. The latest version will always be published on this page with the revised
-                            effective date.
-                        </p>
-                    </section>
-
-                    <section class="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
-                        <h2 class="text-2xl font-semibold tracking-tighter text-slate-950 sm:text-3xl">15. Contact Us</h2>
-                        <p class="text-base leading-8 text-slate-700">
-                            For privacy questions or data protection requests, contact Medusa Commerce at
-                            <a
-                                href="mailto:info@medusa-commerce.de"
-                                class="font-semibold text-slate-950 underline decoration-slate-300 underline-offset-4"
-                            >info@medusa-commerce.de</a
-                            >.
-                        </p>
-                        <p class="text-base leading-8 text-slate-700">Location: Vilnius, Lithuania</p>
-                    </section>
-                </div>
+            <h2 id="legal-bases">4. Legal bases for processing</h2>
+            <p>Where the GDPR applies, we rely on the following legal bases:</p>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Purpose</th>
+                            <th scope="col">Legal basis</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Accounts, carts, orders and delivery</td>
+                            <td>Performance of a contract, or steps at your request before entering into one</td>
+                        </tr>
+                        <tr>
+                            <td>Support requests and after-sales care</td>
+                            <td>Performance of a contract and our legitimate interest in supporting customers</td>
+                        </tr>
+                        <tr>
+                            <td>Financial, tax and compliance records</td>
+                            <td>Compliance with a legal obligation</td>
+                        </tr>
+                        <tr>
+                            <td>Preventing fraud, spam and misuse</td>
+                            <td>Our legitimate interest in protecting the business, our customers and the store</td>
+                        </tr>
+                        <tr>
+                            <td>Analytics and non-essential measurement</td>
+                            <td>Consent, where required</td>
+                        </tr>
+                        <tr>
+                            <td>Newsletters and promotional emails</td>
+                            <td>Consent or, where the law allows, our legitimate interest in promoting our products</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-        </section>
-    </main>
+
+            <h2 id="cookies">5. Cookies and similar technologies</h2>
+            <p>
+                Essential cookies keep the store working. Analytics cookies are set only after you accept them in the cookie banner.
+            </p>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Category</th>
+                            <th scope="col">Purpose</th>
+                            <th scope="col">Examples</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Strictly necessary</td>
+                            <td>Security and core store functions</td>
+                            <td>Cart, sign-in session, region selection, checkout state, security preferences</td>
+                        </tr>
+                        <tr>
+                            <td>Analytics</td>
+                            <td>Understanding how visitors use the site, only with your consent</td>
+                            <td>PostHog analytics, used to improve product discovery, navigation and checkout</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>You can change your choice at any time with the <strong>Cookie Settings</strong> link in the site footer.</p>
+
+            <h2 id="sharing">6. Who we share data with</h2>
+            <p>We do not sell personal data. We share it only where needed to run the business, with:</p>
+            <ul>
+                <li>commerce and hosting providers that run products, carts, orders and accounts;</li>
+                <li>payment providers that authorize and process payments;</li>
+                <li>delivery partners that ship orders and provide tracking;</li>
+                <li>analytics, marketing and email tools, in line with your settings and the law;</li>
+                <li>security and verification providers, including bot protection on public forms;</li>
+                <li>authorities, advisers or other parties where the law requires it or to protect our rights and customers.</li>
+            </ul>
+
+            <h2 id="forms-reviews">7. Forms, reviews and messages</h2>
+            <p>
+                When you contact support, subscribe to emails or write a product review, we use what you send to reply, moderate
+                submissions, improve our service and keep appropriate records. Public forms may use verification tools such as Cloudflare
+                Turnstile to block spam and automated abuse; that data is used only for security.
+            </p>
+
+            <h2 id="retention">8. How long we keep data</h2>
+            <p>We keep personal data only as long as needed for the purpose it was collected for, including support, orders, security and legal compliance.</p>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Retention</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Account profile</td>
+                            <td>While your account is active, then for a reasonable period where needed for support, fraud prevention or legal claims</td>
+                        </tr>
+                        <tr>
+                            <td>Orders and transactions</td>
+                            <td>As long as needed to fulfil the order and meet accounting, tax, refund and consumer protection obligations</td>
+                        </tr>
+                        <tr>
+                            <td>Support messages</td>
+                            <td>As long as needed to handle the request and keep a reasonable support history</td>
+                        </tr>
+                        <tr>
+                            <td>Reviews</td>
+                            <td>While the review is published or needed for moderation, disputes or abuse prevention</td>
+                        </tr>
+                        <tr>
+                            <td>Analytics and cookie data</td>
+                            <td>According to the analytics provider's settings and your cookie choice</td>
+                        </tr>
+                        <tr>
+                            <td>Security and verification logs</td>
+                            <td>Only as long as needed to monitor abuse, investigate incidents and protect the store</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="transfers">9. International transfers</h2>
+            <p>
+                Some providers may process data outside your country. When they do, we rely on the safeguards required by law, such as
+                contractual protections or other recognized transfer mechanisms.
+            </p>
+
+            <h2 id="security">10. Security</h2>
+            <p>
+                We use reasonable technical and organizational measures to protect personal data against unauthorized access, loss, misuse
+                or disclosure. No online service is completely secure, so we cannot guarantee absolute security.
+            </p>
+
+            <h2 id="your-rights">11. Your rights</h2>
+            <p>Depending on where you live and the law that applies, you can ask us to:</p>
+            <ul>
+                <li>give you access to your personal data;</li>
+                <li>correct inaccurate data;</li>
+                <li>delete your data;</li>
+                <li>restrict or object to certain processing;</li>
+                <li>provide your data in a portable format;</li>
+                <li>stop processing that is based on consent, by withdrawing it.</li>
+            </ul>
+            <p>You can unsubscribe from marketing emails at any time using the link in the email or by contacting us.</p>
+
+            <h2 id="complaints">12. Complaints</h2>
+            <p>
+                If you think we have not handled your data lawfully, please contact us first so we can try to resolve it. You also have the
+                right to complain to the data protection authority where you live, work or where the issue occurred.
+            </p>
+
+            <h2 id="third-party-links">13. Third-party links</h2>
+            <p>
+                Our site may link to other websites and services. We are not responsible for their privacy practices; please read their
+                policies before sharing personal data with them.
+            </p>
+
+            <h2 id="changes">14. Changes to this policy</h2>
+            <p>
+                We may update this policy to reflect changes to the store, our services, the law or our data practices. The current version
+                is always published on this page with its effective date.
+            </p>
+
+            <h2 id="contact">15. Contact</h2>
+            <p>
+                For privacy questions or data protection requests, email <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a>.
+                Medusa Commerce, {{ SUPPORT_LOCATION }}.
+            </p>
+        </article>
+    </InfoPage>
 </template>

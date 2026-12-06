@@ -1,13 +1,3 @@
-export type ContactChannel = {
-    icon: string
-    title: string
-    detail: string
-    meta: string
-    cta: string
-    href?: string
-    to?: string
-}
-
 export type ContactFormState = {
     subject: string
     email: string

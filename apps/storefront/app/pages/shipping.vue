@@ -1,11 +1,11 @@
 <script setup lang="ts">
-useHead({
-    title: "Payment & Shipping | Medusa Commerce"
-})
+import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
 
-useSeoMeta({
-    description:
-        "Review Medusa Commerce payment methods, shipping options, order processing, tracking, and international delivery guidance."
+useInfoPageSeo({
+    title: "Payment & Shipping",
+    description: "Delivery times, shipping costs, order processing and accepted payment methods at Medusa Commerce.",
+    path: "/shipping",
+    breadcrumbLabel: "Payment & Shipping"
 })
 </script>
 
