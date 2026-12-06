@@ -2,12 +2,15 @@
 import type { CustomerResponseInterface } from "@/types/interfaces"
 import type { TurnstileWidgetInstance } from "~/types/forms"
 
+import AuthPage from "~/components/Auth/AuthPage.vue"
+import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 useHead({
-    title: "Register | Medusa Commerce"
+    title: "Create an account | Medusa Commerce",
+    meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
 definePageMeta({
@@ -86,10 +89,10 @@ function validateForm(): boolean {
     }
 
     if (!email.value.trim()) {
-        formErrors.value.email = "E-mail is required"
+        formErrors.value.email = "Email is required"
         isValid = false
     } else if (!isValidEmail(email.value)) {
-        formErrors.value.email = "E-mail must be valid"
+        formErrors.value.email = "Enter a valid email address"
         isValid = false
     }
 
@@ -122,7 +125,7 @@ function getErrorMessage(error: unknown): string {
         }
     }
 
-    return "Register failed. Please check your details and try again."
+    return "We could not create your account. Check your details and try again."
 }
 
 async function handleRegister(): Promise<void> {
@@ -186,139 +189,105 @@ async function handleRegister(): Promise<void> {
 </script>
 
 <template>
-    <main class="min-h-screen bg-linear-to-b from-slate-50 via-indigo-50 to-orange-50 text-slate-900">
-        <section class="mx-auto w-full max-w-6xl px-4 pt-6 pb-14 sm:px-6 lg:px-8 lg:pt-10">
-            <div class="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-                <div class="space-y-6">
-                    <span
-                        class="inline-flex min-h-9 items-center rounded-full border border-slate-300/90 bg-white/80 px-4 text-xs font-semibold tracking-widest text-slate-700 uppercase"
-                    >
-                        Create an account
-                    </span>
-                    <h1 class="max-w-sm text-4xl leading-none font-semibold tracking-tight text-slate-950 sm:text-6xl">
-                        Join the shop and keep every order detail in one calm place.
-                    </h1>
-                    <p class="max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
-                        Save your profile, move through checkout faster, and make future orders feel easier from the very first click.
-                    </p>
-
-                    <div class="rounded-3xl border border-slate-200 bg-white/85 p-4 sm:p-5">
-                        <p class="text-xs font-medium tracking-widest text-slate-500 uppercase">Why create one?</p>
-                        <p class="mt-1 text-sm leading-6 font-semibold text-slate-900 sm:text-base">
-                            Saved customer details, easier reorders, and a smoother path from cart to delivery
-                        </p>
-                    </div>
+    <AuthPage title="Create an account" intro="Save your details for faster checkout and keep track of your orders.">
+        <form class="grid gap-4" novalidate @submit.prevent="handleRegister">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="register-first-name" class="mb-1.5 block text-sm font-semibold text-slate-950">First name</label>
+                    <input
+                        id="register-first-name"
+                        v-model.trim="firstName"
+                        name="firstName"
+                        type="text"
+                        autocomplete="given-name"
+                        class="ui-field"
+                        :aria-invalid="Boolean(formErrors.firstName) || undefined"
+                        :aria-describedby="formErrors.firstName ? 'register-first-name-error' : undefined"
+                        required
+                    />
+                    <p v-if="formErrors.firstName" id="register-first-name-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.firstName }}</p>
                 </div>
-
-                <div class="rounded-3xl border border-slate-200/95 bg-white/95 p-5 sm:p-7">
-                    <span
-                        class="tracking-label-tight inline-flex min-h-9 items-center rounded-full border border-slate-300/90 bg-slate-50 px-4 text-xs font-semibold text-slate-700 uppercase"
-                    >
-                        Account details
-                    </span>
-                    <h2 class="mt-4 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                        Set up your profile in a minute.
-                    </h2>
-                    <p class="mt-3 text-sm leading-7 text-slate-600">
-                        Add your basic information and choose a password to start shopping with a saved account.
-                    </p>
-
-                    <form class="mt-6 grid gap-4" @submit.prevent="handleRegister">
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label for="register-first-name" class="mb-1.5 block text-sm font-medium text-slate-700">First name</label>
-                                <input
-                                    id="register-first-name"
-                                    v-model.trim="firstName"
-                                    name="firstName"
-                                    type="text"
-                                    class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                    :class="formErrors.firstName ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                    required
-                                />
-                                <p v-if="formErrors.firstName" class="mt-1 text-sm text-rose-600">{{ formErrors.firstName }}</p>
-                            </div>
-
-                            <div>
-                                <label for="register-last-name" class="mb-1.5 block text-sm font-medium text-slate-700">Last name</label>
-                                <input
-                                    id="register-last-name"
-                                    v-model.trim="lastName"
-                                    name="lastName"
-                                    type="text"
-                                    class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                    :class="formErrors.lastName ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                    required
-                                />
-                                <p v-if="formErrors.lastName" class="mt-1 text-sm text-rose-600">{{ formErrors.lastName }}</p>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="register-email" class="mb-1.5 block text-sm font-medium text-slate-700">E-mail</label>
-                            <input
-                                id="register-email"
-                                v-model.trim="email"
-                                name="email"
-                                type="email"
-                                autocomplete="email"
-                                class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                :class="formErrors.email ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                required
-                            />
-                            <p v-if="formErrors.email" class="mt-1 text-sm text-rose-600">{{ formErrors.email }}</p>
-                        </div>
-
-                        <div>
-                            <label for="register-password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
-                            <input
-                                id="register-password"
-                                v-model="password"
-                                name="password"
-                                type="password"
-                                autocomplete="new-password"
-                                class="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                :class="formErrors.password ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                required
-                            />
-                            <p v-if="formErrors.password" class="mt-1 text-sm text-rose-600">{{ formErrors.password }}</p>
-                        </div>
-
-                        <div>
-                            <FormsTurnstileWidget
-                                v-if="showTurnstileVerification"
-                                ref="turnstileWidget"
-                                :site-key="turnstileSiteKey"
-                                action="register"
-                                appearance="execute"
-                                execution="execute"
-                                :reset-key="turnstileResetKey"
-                                :model-value="turnstileToken"
-                                @update:model-value="handleTurnstileToken"
-                                @error="handleTurnstileError"
-                                @expired="handleTurnstileError"
-                            />
-                            <p v-if="formErrors.verification" class="text-sm text-rose-600">{{ formErrors.verification }}</p>
-                        </div>
-
-                        <BaseButton
-                            type="submit"
-                            class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-900 px-6 text-sm font-semibold text-white transition hover:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-70"
-                            :disabled="isLoading"
-                        >
-                            {{ isLoading ? "Creating account..." : "Register" }}
-                        </BaseButton>
-                    </form>
-
-                    <p class="mt-5 text-center text-sm text-slate-600">
-                        Already have an account?
-                        <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-slate-900 underline-offset-2 transition hover:underline">
-                            Login here
-                        </NuxtLink>
-                    </p>
+                <div>
+                    <label for="register-last-name" class="mb-1.5 block text-sm font-semibold text-slate-950">Last name</label>
+                    <input
+                        id="register-last-name"
+                        v-model.trim="lastName"
+                        name="lastName"
+                        type="text"
+                        autocomplete="family-name"
+                        class="ui-field"
+                        :aria-invalid="Boolean(formErrors.lastName) || undefined"
+                        :aria-describedby="formErrors.lastName ? 'register-last-name-error' : undefined"
+                        required
+                    />
+                    <p v-if="formErrors.lastName" id="register-last-name-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.lastName }}</p>
                 </div>
             </div>
-        </section>
 
-    </main>
+            <div>
+                <label for="register-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <input
+                    id="register-email"
+                    v-model.trim="email"
+                    name="email"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="ui-field"
+                    :aria-invalid="Boolean(formErrors.email) || undefined"
+                    :aria-describedby="formErrors.email ? 'register-email-error' : undefined"
+                    required
+                />
+                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.email }}</p>
+            </div>
+
+            <div>
+                <label for="register-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                <PasswordInput
+                    id="register-password"
+                    v-model="password"
+                    name="password"
+                    autocomplete="new-password"
+                    :invalid="Boolean(formErrors.password)"
+                    :aria-describedby="formErrors.password ? 'register-password-hint register-password-error' : 'register-password-hint'"
+                    required
+                />
+                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">At least 6 characters.</p>
+                <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-rose-700">{{ formErrors.password }}</p>
+            </div>
+
+            <div v-if="showTurnstileVerification || formErrors.verification">
+                <FormsTurnstileWidget
+                    v-if="showTurnstileVerification"
+                    ref="turnstileWidget"
+                    :site-key="turnstileSiteKey"
+                    action="register"
+                    appearance="execute"
+                    execution="execute"
+                    :reset-key="turnstileResetKey"
+                    :model-value="turnstileToken"
+                    @update:model-value="handleTurnstileToken"
+                    @error="handleTurnstileError"
+                    @expired="handleTurnstileError"
+                />
+                <p v-if="formErrors.verification" class="mt-1.5 text-sm text-rose-700" role="alert">{{ formErrors.verification }}</p>
+            </div>
+
+            <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="isLoading">
+                {{ isLoading ? "Creating account…" : "Create account" }}
+            </BaseButton>
+
+            <p class="text-xs leading-5 text-slate-500">
+                Read how we use your details in our
+                <NuxtLink :to="localizedPath('/privacy')" class="font-semibold text-slate-700 underline">Privacy Policy</NuxtLink>.
+            </p>
+        </form>
+
+        <template #footer>
+            Already have an account?
+            <NuxtLink :to="localizedPath('/signin')" class="font-semibold text-amber-900 hover:underline">Sign in</NuxtLink>
+        </template>
+    </AuthPage>
 </template>

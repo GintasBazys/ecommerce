@@ -3,6 +3,7 @@ import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
+import { ON_SALE_SORTS, type OnSaleSort } from "~~/shared/on-sale"
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
@@ -12,6 +13,7 @@ export default defineEventHandler(async (event) => {
     const regionId = getRequiredRegionId(query.region_id)
     const countryCode = query.country_code ? String(query.country_code) : ""
     const view = query.view ? String(query.view) : "default"
+    const sort = typeof query.sort === "string" && ON_SALE_SORTS.includes(query.sort as OnSaleSort) ? query.sort : ""
 
     const searchParams = new URLSearchParams({
         region_id: regionId,
@@ -30,6 +32,10 @@ export default defineEventHandler(async (event) => {
 
     if (countryCode) {
         searchParams.set("country_code", countryCode)
+    }
+
+    if (sort) {
+        searchParams.set("sort", sort)
     }
 
     try {
