@@ -49,75 +49,91 @@
         }
     }
 
-    .blog-richtext {
+    .richtext {
         @apply text-base leading-8 text-slate-700;
     }
 
-    .blog-richtext > :first-child {
+    .richtext > :first-child {
         @apply mt-0;
     }
 
-    .blog-richtext h2,
-    .blog-richtext h3,
-    .blog-richtext h4 {
+    .richtext h2,
+    .richtext h3,
+    .richtext h4 {
         @apply mt-9 mb-3 scroll-mt-44 font-bold tracking-tight text-slate-950;
     }
 
-    .blog-richtext h2 {
+    .richtext h2 {
         @apply text-2xl;
     }
 
-    .blog-richtext h3 {
+    .richtext h3 {
         @apply text-xl;
     }
 
-    .blog-richtext h4 {
+    .richtext h4 {
         @apply text-lg;
     }
 
-    .blog-richtext a {
+    .richtext a {
         @apply font-medium text-amber-800 underline decoration-amber-300 decoration-2 underline-offset-2;
     }
 
-    .blog-richtext a:hover {
+    .richtext a:hover {
         @apply text-amber-900 decoration-amber-600;
     }
 
-    .blog-richtext p {
+    .richtext p {
         @apply my-4;
     }
 
-    .blog-richtext li {
+    .richtext li {
         @apply my-1.5 pl-1;
     }
 
-    .blog-richtext li::marker {
+    .richtext li::marker {
         @apply text-amber-600;
     }
 
-    .blog-richtext blockquote {
+    .richtext blockquote {
         @apply my-6 border-l-4 border-amber-400 pl-5 text-lg text-slate-800 italic;
     }
 
-    .blog-richtext p,
-    .blog-richtext li {
+    .richtext p,
+    .richtext li {
         @apply text-base leading-8 text-slate-700;
     }
 
-    .blog-richtext img {
+    .richtext img {
         @apply my-5 rounded-2xl;
     }
 
-    .blog-richtext ul,
-    .blog-richtext ol {
+    .richtext ul,
+    .richtext ol {
         @apply my-4 pl-5;
     }
 
-    .blog-richtext ul {
+    .richtext ul {
         list-style: disc;
     }
 
-    .blog-richtext ol {
+    .richtext ol {
         list-style: decimal;
+    }
+
+    .richtext strong {
+        @apply font-semibold text-slate-950;
+    }
+
+    .richtext table {
+        @apply my-5 w-full border-collapse text-left text-sm;
+    }
+
+    .richtext th {
+        @apply border-b border-slate-300 py-2 pr-4 font-semibold text-slate-950;
+    }
+
+    .richtext td {
+        @apply border-b border-slate-200 py-2.5 pr-4 align-top leading-6 text-slate-700;
     }
 }

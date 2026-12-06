@@ -1,11 +1,11 @@
 <script setup lang="ts">
-useHead({
-    title: "Returns | Medusa Commerce"
-})
+import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
 
-useSeoMeta({
-    description:
-        "Read the Medusa Commerce returns policy, return window, refund timing, and support guidance in a clear mobile-first format."
+useInfoPageSeo({
+    title: "Returns & Refunds",
+    description: "Return eligible items within 30 days of delivery. See conditions, how to start a return, and refund timing.",
+    path: "/returns",
+    breadcrumbLabel: "Returns"
 })
 </script>
 

@@ -6,6 +6,7 @@ import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { getTopLevelCategories } from "~/utils/categories"
 import { ALL_PRODUCTS_URL_HANDLE, CATEGORY_HANDLE } from "~/utils/consts"
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "~/utils/support"
 import { BLOG_PATH } from "~~/shared/blog"
 
 const { categories } = storeToRefs(useProductStore())
@@ -51,9 +52,6 @@ const paymentIcons = [
 ]
 
 const currentYear = useState<number>("footer-current-year", () => new Date().getFullYear())
-const supportEmail = "info@medusa-commerce.de"
-const supportPhone = "+370 600 00000"
-const supportPhoneHref = "tel:+37060000000"
 const { openBanner } = useCookieConsent()
 
 const expandedMobileSections = reactive<Record<string, boolean>>({
@@ -78,16 +76,16 @@ function toggleMobileSection(key: "help" | "categories" | "about" | "account"): 
                 </div>
                 <div class="flex flex-wrap gap-3">
                     <NuxtLink
-                        :to="`mailto:${supportEmail}`"
+                        :to="`mailto:${SUPPORT_EMAIL}`"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
                     >
-                        <span class="text-slate-400">Email</span> {{ supportEmail }}
+                        <span class="text-slate-400">Email</span> {{ SUPPORT_EMAIL }}
                     </NuxtLink>
                     <NuxtLink
-                        :to="supportPhoneHref"
+                        :to="SUPPORT_PHONE_HREF"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
                     >
-                        <span class="text-slate-400">Phone</span> {{ supportPhone }}
+                        <span class="text-slate-400">Phone</span> {{ SUPPORT_PHONE }}
                     </NuxtLink>
                 </div>
             </section>

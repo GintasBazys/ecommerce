@@ -37,8 +37,7 @@ export function useCategoryPageData() {
             []) as CategoryImage[]
         return images.find((image) => image.type === "thumbnail")?.url || images.find((image) => image.url)?.url || null
     })
-    const heroFallbackImage = computed<string>(() => (isAllProductsPage.value ? "/images/hero-premium.jpg" : "/images/hero-main.jpg"))
-    const heroImage = computed<string>(() => categoryThumbnail.value || heroFallbackImage.value)
+    const heroImage = computed<string>(() => categoryThumbnail.value || "/images/hero-premium.jpg")
     const categoryPath = computed<string>(() =>
         localizePath(isAllProductsPage.value ? ALL_PRODUCTS_URL_HANDLE : `${CATEGORY_HANDLE}/${canonicalCategorySlug.value}`, currentLocale.value)
     )

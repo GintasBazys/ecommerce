@@ -1,92 +1,89 @@
 <script setup lang="ts">
-import AboutColumns from "~/components/islands/AboutColumns.vue"
-import AboutCta from "~/components/islands/AboutCta.vue"
-import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import InfoPage from "~/components/Shared/InfoPage.vue"
+import InfoSection from "~/components/Shared/InfoSection.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { SUPPORT_LOCATION } from "~/utils/support"
 
 const { localizedPath } = useLocalizedPath()
-const breadcrumbItems = computed(() => [{ label: "Home", to: localizedPath("/") }, { label: "About" }])
-const specialOffersPath = computed<string>(() => localizedPath("/special-offers"))
+const allProductsPath = computed<string>(() => localizedPath("/category/all-products"))
 const contactPath = computed<string>(() => localizedPath("/contact"))
 
-const heroStats = [
-    { value: "12+", label: "years curating online retail" },
-    { value: "24/7", label: "secure shopping access" },
-    { value: "Global", label: "delivery support network" }
+const facts = [
+    { value: "Since 2012", label: "selling online" },
+    { value: SUPPORT_LOCATION, label: "where our team works" },
+    { value: "International", label: "delivery to selected countries" }
+]
+
+const principles = [
+    {
+        title: "A focused selection",
+        text: "We choose products for quality, usefulness and long-term value instead of stocking everything."
+    },
+    {
+        title: "Clear information",
+        text: "Product details, prices and delivery terms are written to be easy to compare before you buy."
+    },
+    {
+        title: "Support after checkout",
+        text: "Real people help with orders, delivery and returns, before and after your purchase."
+    }
 ]
 </script>
 
 <template>
-    <div class="via-brand-900 bg-linear-to-b from-slate-950 to-white">
-        <section class="relative isolate overflow-hidden text-white">
-            <div class="from-accent-300/20 to-brand-700/20 absolute inset-0 -z-10 bg-linear-to-br via-transparent"></div>
-            <div class="bg-accent-300/20 absolute -top-24 -left-24 -z-10 h-80 w-80 rounded-full blur-3xl"></div>
-            <div class="absolute top-10 right-12 -z-10 h-72 w-72 rounded-full bg-blue-300/15 blur-3xl"></div>
+    <InfoPage
+        title="About Medusa Commerce"
+        breadcrumb-label="About"
+        intro="An online store for carefully chosen everyday products, run by our team in Vilnius."
+        :show-help="false"
+    >
+        <template #actions>
+            <NuxtLink :to="allProductsPath" class="ui-btn-primary">Shop all products</NuxtLink>
+            <NuxtLink :to="contactPath" class="ui-btn-secondary bg-white">Contact us</NuxtLink>
+        </template>
 
-            <div class="mx-auto w-full max-w-7xl px-4 pt-12 pb-6 sm:px-6 sm:pt-14 lg:pt-16 lg:pb-8 xl:pt-18">
-                <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-                    <div class="max-w-3xl">
-                        <AppBreadcrumbs :items="breadcrumbItems" tone="inverse" class="mb-4" />
-                        <span
-                            class="text-label-sm tracking-label border-accent-300/30 text-accent-100 inline-flex min-h-9 items-center rounded-full border bg-white/10 px-4 py-2 font-bold uppercase backdrop-blur"
-                        >
-                            About Medusa Commerce
-                        </span>
+        <ul class="grid gap-3 sm:grid-cols-3" aria-label="Key facts">
+            <li v-for="fact in facts" :key="fact.value" class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+                <p class="text-lg font-bold text-slate-950">{{ fact.value }}</p>
+                <p class="text-sm text-slate-600">{{ fact.label }}</p>
+            </li>
+        </ul>
 
-                        <h1 class="mt-5 max-w-3xl text-4xl leading-none font-bold tracking-tighter text-white sm:text-6xl xl:text-6xl">
-                            Curated commerce with a quieter, more considered point of view.
-                        </h1>
-
-                        <p class="mt-5 max-w-2xl text-base leading-8 text-slate-200 sm:text-lg">
-                            We build a cleaner way to shop: fewer distractions, better product context, and dependable support from
-                            discovery to delivery.
-                        </p>
-
-                        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                            <NuxtLink :to="specialOffersPath" class="ui-btn-accent min-w-44 px-7">Shop curated picks</NuxtLink>
-                            <NuxtLink
-                                :to="contactPath"
-                                class="hover:border-accent-200 focus-visible:ring-focus-inverse inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-7 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-hidden"
-                            >
-                                Contact support
-                            </NuxtLink>
-                        </div>
-
-                        <div class="mt-9 grid gap-3 sm:grid-cols-3">
-                            <article
-                                v-for="stat in heroStats"
-                                :key="stat.label"
-                                class="rounded-3xl border border-white/12 bg-white/8 p-4 backdrop-blur"
-                            >
-                                <strong class="text-accent-100 block text-2xl leading-none font-semibold sm:text-3xl">{{
-                                    stat.value
-                                }}</strong>
-                                <span class="mt-2 block text-sm leading-5 text-slate-200">{{ stat.label }}</span>
-                            </article>
-                        </div>
-                    </div>
-
-                    <div class="relative lg:pb-3">
-                        <div class="bg-accent-300/20 absolute -top-5 -right-5 h-28 w-28 rounded-full blur-2xl"></div>
-                        <div class="relative rounded-4xl border border-white/15 bg-white/10 p-3 shadow-2xl backdrop-blur">
-                            <NuxtImage
-                                src="/images/about/about-premium.jpg"
-                                alt="Premium living space with elegant furniture and warm styling"
-                                width="900"
-                                height="1080"
-                                sizes="xs:92vw lg:480px"
-                                densities="x1"
-                                format="webp"
-                                quality="70"
-                                class="aspect-square w-full rounded-3xl object-cover lg:aspect-4/3"
-                            />
-                        </div>
-                    </div>
+        <InfoSection id="who-we-are" title="Who we are">
+            <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start">
+                <div class="grid gap-4 text-base leading-7 text-slate-700">
+                    <p>
+                        Since 2012 we have sold a curated range of products online, with one goal: make shopping straightforward. That means
+                        fewer, better products, honest information and a checkout without surprises.
+                    </p>
+                    <p>
+                        Our team works from Vilnius, Lithuania, and ships to customers across selected countries. Every support message is answered
+                        by a real person.
+                    </p>
                 </div>
+                <NuxtImage
+                    src="/images/about/about-premium.jpg"
+                    alt="A bright, furnished living room"
+                    width="512"
+                    height="384"
+                    sizes="xs:92vw md:256px"
+                    densities="x1 x2"
+                    format="webp"
+                    quality="70"
+                    loading="lazy"
+                    decoding="async"
+                    class="aspect-4/3 w-full rounded-xl object-cover"
+                />
             </div>
-        </section>
+        </InfoSection>
 
-        <AboutCta extra-spacer-class="pb-0" />
-        <AboutColumns />
-    </div>
+        <InfoSection id="how-we-work" title="How we work">
+            <ul class="grid gap-5 sm:grid-cols-3">
+                <li v-for="principle in principles" :key="principle.title" class="border-t-2 border-amber-500 pt-3">
+                    <h3 class="font-semibold text-slate-950">{{ principle.title }}</h3>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">{{ principle.text }}</p>
+                </li>
+            </ul>
+        </InfoSection>
+    </InfoPage>
 </template>

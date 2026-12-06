@@ -11,7 +11,9 @@ const router = useRouter()
 const requestUrl = useRequestURL()
 const { showSnackbar } = useSnackbar()
 const formSubmitEndpoint = "https://formsubmit.co/ea50e93bb59d60512a0ab63ded1f9169"
-const formSubmitSuccessRedirect = computed<string>(() => `${requestUrl.origin}/contact?contact=sent`)
+const { localizedPath } = useLocalizedPath()
+// The form service redirects back here after sending; keep the visitor's language.
+const formSubmitSuccessRedirect = computed<string>(() => `${requestUrl.origin}${localizedPath("/contact")}?contact=sent`)
 
 const errorMessage = ref<string | null>(null)
 const successMessage = ref<string | null>(null)
@@ -163,7 +165,7 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm leading-6 text-slate-600">By sending this form, you share contact details only for support follow-up.</p>
+            <p class="text-sm leading-6 text-slate-600">We use your details only to reply to your message.</p>
             <BaseButton type="submit" variant="primary" class="px-7">Send message</BaseButton>
         </div>
 

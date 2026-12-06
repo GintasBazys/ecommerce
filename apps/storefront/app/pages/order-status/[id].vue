@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import type { PublicOrderStatus } from "@/types/order-status"
+import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
 import PublicOrderStatusTracker from "@/components/Orders/PublicOrderStatusTracker.vue"
+import InfoPage from "~/components/Shared/InfoPage.vue"
 
 const route = useRoute()
 const { localizedPath } = useLocalizedPath()
 const orderId = computed<string>(() => String(route.params.id || ""))
 const orderStatusPath = computed<string>(() => localizedPath("/order-status"))
 const contactPath = computed<string>(() => localizedPath("/contact"))
+const breadcrumbParent = computed<BreadcrumbItem>(() => ({ label: "Order status", to: orderStatusPath.value }))
 
+// Order links are personal; keep them out of search results.
 useHead({
-    title: "Track Order | Medusa Commerce",
+    title: "Track your order | Medusa Commerce",
     meta: [{ name: "robots", content: "noindex, nofollow" }]
 })
 
@@ -23,35 +27,27 @@ const {
 })
 
 const order = computed<PublicOrderStatus | null>(() => orderRes.value?.order ?? null)
+const breadcrumbLabel = computed<string>(() => (order.value ? `#${order.value.display_id || order.value.id}` : "Order"))
 </script>
 
 <template>
-    <main class="bg-linear-to-b from-brand-50 via-white to-slate-50 px-4 pt-15 pb-14 sm:px-6 sm:pt-18 lg:pb-20 xl:pt-23">
-        <div class="mx-auto w-full max-w-7xl">
-            <div v-if="pending" class="rounded-panel border border-white/80 bg-white p-8 text-center shadow-panel">
-                <span class="border-brand-100 border-t-brand-700 inline-flex h-10 w-10 animate-spin rounded-full border-4"></span>
-                <p class="mt-4 text-sm font-medium text-slate-600">Loading order status...</p>
-            </div>
-
-            <div v-else-if="error" class="rounded-panel border border-white/80 bg-white p-6 text-center shadow-panel sm:p-8" role="alert">
-                <div class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-700">
-                    <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M12 9v4" stroke-linecap="round" />
-                        <path d="M12 17h.01" stroke-linecap="round" />
-                        <path d="M10.3 4.3 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z" />
-                    </svg>
-                </div>
-                <h1 class="mt-4 text-2xl font-bold tracking-tighter text-slate-950">Order status unavailable</h1>
-                <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">
-                    We could not find a public status update for this order. Check the order ID and try again.
-                </p>
-                <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-                    <NuxtLink :to="orderStatusPath" class="ui-btn-primary px-6">Check another order</NuxtLink>
-                    <NuxtLink :to="contactPath" class="ui-btn-secondary px-6">Contact support</NuxtLink>
-                </div>
-            </div>
-
-            <PublicOrderStatusTracker v-else-if="order" :order="order" />
+    <InfoPage title="Track your order" :breadcrumb-label="breadcrumbLabel" :breadcrumb-parent="breadcrumbParent">
+        <div v-if="pending" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600" aria-live="polite">
+            <span class="inline-flex h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-amber-500" aria-hidden="true"></span>
+            Loading order status…
         </div>
-    </main>
+
+        <section v-else-if="error" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" role="alert">
+            <h2 class="text-xl font-bold tracking-tight text-slate-950">We could not find this order</h2>
+            <p class="mt-2 max-w-xl text-base leading-7 text-slate-600">
+                The link may be incomplete or the order ID may be wrong. Enter the ID from your confirmation email to try again.
+            </p>
+            <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <NuxtLink :to="orderStatusPath" class="ui-btn-primary px-6">Look up an order</NuxtLink>
+                <NuxtLink :to="contactPath" class="ui-btn-secondary px-6">Contact us</NuxtLink>
+            </div>
+        </section>
+
+        <PublicOrderStatusTracker v-else-if="order" :order="order" />
+    </InfoPage>
 </template>

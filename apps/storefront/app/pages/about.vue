@@ -1,30 +1,12 @@
 <script setup lang="ts">
-import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
 
-const route = useRoute()
-const { absoluteUrl } = useSiteIdentity()
-const { localizedPath } = useLocalizedPath()
-
-useHead({
-    title: "About | Medusa Commerce"
+useInfoPageSeo({
+    title: "About us",
+    description: "Medusa Commerce has sold a curated range of everyday products online since 2012, with support from our team in Vilnius.",
+    path: "/about",
+    breadcrumbLabel: "About"
 })
-
-useSeoMeta({
-    description:
-        "Learn how Medusa Commerce curates products, supports customers, and builds a calmer shopping experience from discovery to delivery."
-})
-
-const breadcrumbSchema = computed<SchemaNode>(() =>
-    createBreadcrumbSchema(
-        [
-            { name: "Home", path: localizedPath("/") },
-            { name: "About", path: route.path }
-        ],
-        absoluteUrl
-    )
-)
-
-useStructuredData(() => [breadcrumbSchema.value], "about-structured-data")
 </script>
 
 <template>
