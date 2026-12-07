@@ -2,14 +2,17 @@
 import type { ProductVariantDTO } from "@medusajs/types"
 
 import { useProductPrice } from "~/composables/product/useProductPrice"
+import { DEFAULT_CURENCY } from "~/utils/consts"
 
 const props = withDefaults(
     defineProps<{
         amountWithTax: number
         amountWithoutTax: number
+        currencyCode?: string
         showTaxLabel?: boolean
     }>(),
     {
+        currencyCode: DEFAULT_CURENCY,
         showTaxLabel: true
     }
 )
@@ -23,7 +26,7 @@ const selectedVariant = computed<ProductVariantDTO | null>(
                 calculated_amount_with_tax: props.amountWithTax,
                 calculated_amount_without_tax: props.amountWithoutTax,
                 original_amount: props.amountWithTax,
-                currency_code: "EUR",
+                currency_code: props.currencyCode,
                 is_calculated_price_tax_inclusive: false,
                 calculated_price: {
                     price_list_type: "default"

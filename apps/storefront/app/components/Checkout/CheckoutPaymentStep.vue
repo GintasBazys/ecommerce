@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ShippingOption } from "~/types/interfaces"
 
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 
+// Step 3: shipping method and the Stripe payment element, then the place-order button.
 const props = defineProps<{
     currentStep: string
     addressCompleted: boolean
@@ -18,13 +19,30 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "update:selectedShippingOptionId": [value: string]
-    back: []
     submit: []
 }>()
 
 const needsShippingSelection = computed<boolean>(() =>
     props.currentStep === "payment" && props.addressCompleted && props.shippingOptions.length > 0 && !props.selectedShippingOptionId
 )
+
+const isOpen = computed<boolean>(() => props.addressCompleted && props.currentStep === "payment")
+const isPlaceOrderDisabled = computed<boolean>(
+    () =>
+        !props.clientSecretValue ||
+        needsShippingSelection.value ||
+        props.isShippingLoading ||
+        props.isPaymentInitializing ||
+        props.isLoading ||
+        props.isRedirectingToOrder
+)
+const placeOrderLabel = computed<string>(() => {
+    if (props.isRedirectingToOrder) {
+        return "Finishing order..."
+    }
+
+    return props.isLoading || props.isPaymentInitializing ? "Processing..." : "Pay now"
+})
 
 const paymentDisabledReason = computed<string | null>(() => {
     if (needsShippingSelection.value) {
@@ -40,134 +58,84 @@ const paymentDisabledReason = computed<string | null>(() => {
 </script>
 
 <template>
-    <section class="grid gap-4">
-        <div>
-            <span
-                class="text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/70 bg-amber-50 px-4 py-2 font-bold text-amber-900 uppercase"
-            >
-                Step 3
-            </span>
-            <h2
-                class="mt-4 text-3xl leading-tight font-semibold tracking-tight"
-                :class="currentStep === 'payment' ? 'text-slate-950' : 'text-slate-900'"
-            >
-                Shipping and payment
-            </h2>
-            <p class="mt-3 text-sm leading-7 text-slate-600 sm:text-base">
-                Choose a delivery method and finish payment on the same screen.
-            </p>
-        </div>
+    <CheckoutStepPanel :step="3" title="Shipping and payment" :state="isOpen ? 'current' : 'upcoming'">
+        <div class="grid gap-6">
+            <fieldset>
+                <legend class="mb-3 text-base font-bold text-slate-950">Shipping method</legend>
 
-        <div
-            v-if="!addressCompleted"
-            class="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-5 text-sm leading-7 text-slate-600"
-        >
-            Save your address details first to unlock shipping options and payment.
-        </div>
-
-        <div
-            v-else-if="currentStep !== 'payment'"
-            class="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-5 text-sm leading-7 text-slate-600"
-        >
-            Shipping options and payment will appear after the address step is saved.
-        </div>
-
-        <div
-            v-else
-            class="grid gap-5 rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-5 sm:p-6 xl:grid-cols-2 xl:items-start"
-        >
-            <div class="grid content-start gap-4">
-                <div>
-                    <h3 class="text-base font-semibold text-slate-950">Shipping method</h3>
-                    <p class="mt-1 text-sm leading-6 text-slate-600">Select the option that best fits this order.</p>
+                <div v-if="isShippingLoading" class="grid gap-2" role="status">
+                    <span class="sr-only">Loading shipping methods...</span>
+                    <div class="h-14 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"></div>
+                    <div class="h-14 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"></div>
                 </div>
 
-                <template v-if="isShippingLoading">
-                    <div class="h-16 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100"></div>
-                    <div class="h-16 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100"></div>
-                </template>
-
-                <div v-else-if="shippingOptions.length" class="grid gap-3" role="radiogroup" aria-label="Shipping method">
+                <div v-else-if="shippingOptions.length" class="grid gap-2">
                     <label
                         v-for="option in shippingOptions"
                         :key="option.id"
-                        class="flex items-center gap-3 self-start rounded-3xl border px-4 py-4 transition"
-                        :class="
-                            selectedShippingOptionId === option.id
-                                ? 'border-amber-300 bg-amber-50/70'
-                                : 'border-slate-200/80 bg-white/90 hover:border-amber-200'
-                        "
+                        class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition focus-within:ring-2 focus-within:ring-amber-300 motion-reduce:transition-none"
+                        :class="selectedShippingOptionId === option.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
                     >
                         <input
                             :checked="selectedShippingOptionId === option.id"
                             type="radio"
+                            name="checkout-shipping-option"
                             :value="option.id"
-                            class="accent-accent-500 mt-1 h-4 w-4"
+                            class="h-4 w-4 shrink-0 accent-slate-950"
                             @change="emit('update:selectedShippingOptionId', option.id)"
                         />
-                        <span class="min-w-0 flex-1 text-sm leading-6 font-semibold text-slate-900">{{
-                            getShippingOptionLabel(option)
-                        }}</span>
-                        <span
-                            v-if="selectedShippingOptionId === option.id"
-                            class="text-label-2xs tracking-label inline-flex min-h-7 items-center rounded-full border border-amber-200 bg-amber-100 px-3 font-bold text-amber-900 uppercase"
-                        >
-                            Selected
-                        </span>
+                        <span class="min-w-0 flex-1 font-semibold text-slate-950">{{ getShippingOptionLabel(option) }}</span>
                     </label>
                 </div>
 
-                <p v-else class="text-sm leading-7 text-slate-600">No shipping options are available for this address yet.</p>
-            </div>
+                <p v-else class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                    No shipping methods are available for this address.
+                </p>
+            </fieldset>
 
-            <div class="grid content-start gap-4">
-                <div>
-                    <h3 class="text-base font-semibold text-slate-950">Payment details</h3>
-                    <p class="mt-1 text-sm leading-6 text-slate-600">Your payment is confirmed securely before the order is completed.</p>
-                </div>
-
-                <div class="rounded-3xl border border-slate-200/80 bg-white/90 p-4 sm:p-5">
+            <div>
+                <h3 class="mb-3 text-base font-bold text-slate-950">Payment</h3>
+                <div class="min-h-24 rounded-xl border border-slate-200 p-4">
+                    <div v-if="isPaymentInitializing && !clientSecretValue" class="grid gap-3" aria-hidden="true">
+                        <div class="h-11 animate-pulse rounded-lg bg-slate-100"></div>
+                        <div class="h-11 animate-pulse rounded-lg bg-slate-100"></div>
+                    </div>
                     <div id="link-authentication-element"></div>
                     <div id="payment-element" class="mt-4"></div>
                 </div>
+            </div>
 
-                <p v-if="paymentDisabledReason" id="payment-disabled-reason" class="text-sm leading-6 text-amber-900" role="status">
+            <div class="grid gap-3">
+                <p v-if="paymentDisabledReason" id="payment-disabled-reason" class="text-sm text-amber-900" role="status">
                     {{ paymentDisabledReason }}
                 </p>
 
-                <div class="flex flex-col gap-3 sm:flex-row sm:justify-between">
-                    <BaseButton
-                        type="button"
-                        class="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-900 transition hover:border-amber-300 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
-                        :disabled="isRedirectingToOrder"
-                        @click="emit('back')"
-                    >
-                        Back
-                    </BaseButton>
-                    <BaseButton
-                        type="button"
-                        class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
-                        :disabled="
-                            !clientSecretValue ||
-                                needsShippingSelection ||
-                                isShippingLoading ||
-                                isPaymentInitializing ||
-                                isLoading ||
-                                isRedirectingToOrder
-                        "
-                        :aria-describedby="paymentDisabledReason ? 'payment-disabled-reason' : undefined"
-                        @click="emit('submit')"
-                    >
-                        {{
-                            isRedirectingToOrder
-                                ? "Finishing order..."
-                                : isLoading || isPaymentInitializing
-                                    ? "Processing..."
-                                    : "Pay now"
-                        }}
-                    </BaseButton>
-                </div>
+                <button
+                    type="button"
+                    class="ui-btn-accent h-12 w-full text-base"
+                    :disabled="isPlaceOrderDisabled"
+                    :aria-describedby="paymentDisabledReason ? 'payment-disabled-reason' : undefined"
+                    @click="emit('submit')"
+                >
+                    {{ placeOrderLabel }}
+                </button>
+
+                <ul class="grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+                    <li class="flex items-center gap-2">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V6z" />
+                            <path d="m9.5 12 1.7 1.7 3.3-3.4" />
+                        </svg>
+                        Secure checkout
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
+                        </svg>
+                        <span>30-day returns · <NuxtLink to="/returns" class="font-semibold text-slate-950 underline underline-offset-2">Details</NuxtLink></span>
+                    </li>
+                </ul>
             </div>
         </div>
-    </section>
+    </CheckoutStepPanel>
 </template>

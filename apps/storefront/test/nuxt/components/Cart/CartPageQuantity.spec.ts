@@ -8,73 +8,168 @@ import { useCartStore } from "~/stores/cart"
 import { flushNuxtUpdates } from "~~/test/utils/async"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
-describe("cart page quantity", () => {
-    afterEach(() => cleanupMountedWrappers())
+// Quantity changes save themselves after a short pause; the tests wait it out with fake timers.
+async function waitForAutoSave(): Promise<void> {
+    await vi.advanceTimersByTimeAsync(600)
+    await flushNuxtUpdates()
+}
 
-    it("allows reducing and saving an item whose stocked quantity is zero", async () => {
-        const store = useCartStore()
-        store.cart = { id: "cart_1", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }] } as CartDTO
+async function mountCart(cart: Partial<CartDTO>) {
+    const store = useCartStore()
+    store.cart = { currency_code: "eur", ...cart } as CartDTO
+    const wrapper = trackWrapper(await mountSuspended(CartPage))
+    await flushNuxtUpdates()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    return { store, wrapper }
+}
+
+function quantityValue(wrapper: Awaited<ReturnType<typeof mountCart>>["wrapper"], title: string): string {
+    return (wrapper.get(`input[aria-label="Quantity for ${title}"]`).element as HTMLInputElement).value
+}
+
+describe("cart page", () => {
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+        cleanupMountedWrappers()
+    })
+
+    it("renders the plain title with the item count and the summary rows", async () => {
+        const { wrapper } = await mountCart({
+            id: "cart_1",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, unit_price: 10, total: 20 }],
+            subtotal: 20,
+            tax_total: 0,
+            total: 20
+        } as Partial<CartDTO>)
+
+        expect(wrapper.get("h1").text()).toBe("Shopping cart (2 items)")
+        expect(wrapper.text()).toContain("Calculated at checkout")
+        expect(wrapper.get('a[href="/checkout"]').text()).toBe("Checkout")
+        expect(wrapper.text()).not.toContain("Update cart")
+    })
+
+    it("saves a quantity change automatically and blocks checkout until it is saved", async () => {
+        const { store, wrapper } = await mountCart({
+            id: "cart_1",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }],
+            total: 20
+        } as Partial<CartDTO>)
         const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
-        const wrapper = trackWrapper(await mountSuspended(CartPage))
-        await flushNuxtUpdates()
 
         await wrapper.get('[aria-label="Decrease quantity for Coat"]').trigger("click")
-        await wrapper.findAll("button").find((button) => button.text().includes("Update cart"))!.trigger("click")
-        await flushNuxtUpdates()
+        expect(quantityValue(wrapper, "Coat")).toBe("1")
+        expect(wrapper.find('a[href="/checkout"]').exists()).toBe(false)
+        expect(update).not.toHaveBeenCalled()
+
+        await waitForAutoSave()
+        expect(update).toHaveBeenCalledTimes(1)
         expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 1, true)
     })
 
-    it("preserves a failed draft when another line saves successfully", async () => {
-        const store = useCartStore()
+    it("combines quick clicks into one save", async () => {
+        const { store, wrapper } = await mountCart({
+            id: "cart_1",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 }],
+            total: 10
+        } as Partial<CartDTO>)
+        const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
+        const increase = wrapper.get('[aria-label="Increase quantity for Coat"]')
+
+        await increase.trigger("click")
+        await increase.trigger("click")
+        await increase.trigger("click")
+        await waitForAutoSave()
+
+        expect(update).toHaveBeenCalledTimes(1)
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 4, true)
+    })
+
+    it("saves a typed quantity", async () => {
+        const { store, wrapper } = await mountCart({
+            id: "cart_1",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 }],
+            total: 10
+        } as Partial<CartDTO>)
+        const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
+
+        await wrapper.get('input[aria-label="Quantity for Coat"]').setValue("5")
+        await wrapper.get('input[aria-label="Quantity for Coat"]').trigger("change")
+        await waitForAutoSave()
+
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 5, true)
+    })
+
+    it("rolls back a rejected quantity and keeps a line that saved", async () => {
         const items = [
             { id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 },
             { id: "item_2", variant_id: "variant_2", product_title: "Hat", quantity: 1, unit_price: 10 }
         ]
-        store.cart = { id: "cart_1", items, total: 20, currency_code: "eur" } as CartDTO
+        const { store, wrapper } = await mountCart({ id: "cart_1", items, total: 20 } as Partial<CartDTO>)
         vi.spyOn(console, "error").mockImplementation(() => {})
-        const update = vi.spyOn(store, "updateLineItem").mockImplementation(async (variant) => {
+        vi.spyOn(store, "updateLineItem").mockImplementation(async (variant) => {
             if (variant.id === "variant_1") {
                 store.cart = { ...store.cart!, items: [{ ...items[0]!, quantity: 2 }, items[1]!] } as CartDTO
             } else {
                 throw new Error("Insufficient inventory")
             }
         })
-        const wrapper = trackWrapper(await mountSuspended(CartPage))
-        await flushNuxtUpdates()
+
         await wrapper.get('[aria-label="Increase quantity for Coat"]').trigger("click")
         await wrapper.get('[aria-label="Increase quantity for Hat"]').trigger("click")
-        await wrapper.findAll("button").find((button) => button.text().includes("Update cart"))!.trigger("click")
-        await flushNuxtUpdates()
+        await waitForAutoSave()
 
-        expect(update).toHaveBeenCalledTimes(2)
-        expect((wrapper.get('[aria-label="Quantity for Coat"]').element as HTMLInputElement).value).toBe("2")
-        expect((wrapper.get('[aria-label="Quantity for Hat"]').element as HTMLInputElement).value).toBe("2")
-        expect(wrapper.text()).toContain("unsaved quantity changes")
+        expect(quantityValue(wrapper, "Coat")).toBe("2")
+        expect(quantityValue(wrapper, "Hat")).toBe("1")
         expect(wrapper.get('[role="alert"]').text()).toContain("Hat")
-        expect(wrapper.findComponent({ name: "CartSummary" }).props("isCheckoutDisabled")).toBe(true)
+        expect(wrapper.find('a[href="/checkout"]').exists()).toBe(true)
     })
 
-    it("preserves a change back to the original quantity while a save is pending", async () => {
-        const store = useCartStore()
+    it("saves a change made while the previous save is running", async () => {
         const item = { id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 }
-        store.cart = { id: "cart_1", items: [item], total: 10, currency_code: "eur" } as CartDTO
+        const { store, wrapper } = await mountCart({ id: "cart_1", items: [item], total: 10 } as Partial<CartDTO>)
         let complete!: () => void
-        vi.spyOn(store, "updateLineItem").mockImplementation(() => new Promise<void>((resolve) => {
-            complete = () => {
-                store.cart = { ...store.cart!, items: [{ ...item, quantity: 2 }] } as CartDTO
-                resolve()
-            }
-        }))
-        const wrapper = trackWrapper(await mountSuspended(CartPage))
-        await flushNuxtUpdates()
+        const update = vi
+            .spyOn(store, "updateLineItem")
+            .mockImplementationOnce(
+                (_variant, quantity) =>
+                    new Promise<void>((resolve) => {
+                        complete = () => {
+                            store.cart = { ...store.cart!, items: [{ ...item, quantity }] } as CartDTO
+                            resolve()
+                        }
+                    })
+            )
+            .mockResolvedValue()
+
         await wrapper.get('[aria-label="Increase quantity for Coat"]').trigger("click")
-        await wrapper.findAll("button").find((button) => button.text().includes("Update cart"))!.trigger("click")
+        await waitForAutoSave()
         await wrapper.get('[aria-label="Decrease quantity for Coat"]').trigger("click")
-        expect(wrapper.findComponent({ name: "CartSummary" }).props("isCheckoutDisabled")).toBe(true)
         complete()
         await flushNuxtUpdates()
 
-        expect((wrapper.get('[aria-label="Quantity for Coat"]').element as HTMLInputElement).value).toBe("1")
-        expect(wrapper.text()).toContain("unsaved quantity changes")
+        expect(quantityValue(wrapper, "Coat")).toBe("1")
+        await waitForAutoSave()
+        expect(update).toHaveBeenLastCalledWith({ id: "variant_1" }, 1, true)
+    })
+
+    it("shows a compact empty state", async () => {
+        const { wrapper } = await mountCart({ id: "cart_1", items: [] } as Partial<CartDTO>)
+
+        expect(wrapper.get("h1").text()).toBe("Shopping cart")
+        expect(wrapper.text()).toContain("Your cart is empty")
+        expect(wrapper.get("a.ui-btn-accent").text()).toBe("Browse products")
+    })
+
+    it("dismisses the recovery message with an icon button", async () => {
+        const store = useCartStore()
+        store.recoveryMessage = "Your previous cart could not be restored."
+        const { wrapper } = await mountCart({ id: "cart_1", items: [] } as Partial<CartDTO>)
+
+        const dismiss = wrapper.get('button[aria-label="Dismiss cart message"]')
+        expect(dismiss.find("svg").exists()).toBe(true)
+        expect(dismiss.text()).toBe("")
+        await dismiss.trigger("click")
+        expect(store.recoveryMessage).toBeNull()
     })
 })

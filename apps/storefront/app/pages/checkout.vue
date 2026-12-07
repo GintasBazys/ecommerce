@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { Address } from "@/types/interfaces"
 import type { CartDTO, CartLineItemDTO } from "@medusajs/types"
+import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CheckoutAccountStepInstance, CheckoutCart, CheckoutStep, PricedCartLineItem } from "~/types/checkout"
 
 import CheckoutAccountStep from "~/components/Checkout/CheckoutAccountStep.vue"
 import CheckoutAddressStep from "~/components/Checkout/CheckoutAddressStep.vue"
 import CheckoutOrderSummary from "~/components/Checkout/CheckoutOrderSummary.vue"
 import CheckoutPaymentStep from "~/components/Checkout/CheckoutPaymentStep.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import PageHeader from "~/components/Shared/PageHeader.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
@@ -40,12 +44,28 @@ const isBooting = shallowRef<boolean>(true)
 const isSubmitting = shallowRef<boolean>(false)
 const errorMessage = shallowRef<string | null>(null)
 const isOrderSummaryOpen = shallowRef<boolean>(false)
+const isRetryingRegion = shallowRef<boolean>(false)
+
+const breadcrumbItems: BreadcrumbItem[] = [{ label: "Cart", to: "/cart" }, { label: "Checkout" }]
 
 const checkoutCart = computed<CheckoutCart | null>(() => cart.value ?? null)
 const checkoutEmail = computed<string>(() => checkoutCart.value?.email ?? "")
 const currencyCode = computed<string>(() => checkoutCart.value?.currency_code ?? DEFAULT_CURENCY)
 const lineItems = computed<CartLineItemDTO[]>(() => checkoutCart.value?.items ?? [])
 const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => sum + Number(item.quantity), 0))
+const summaryProps = computed(() => ({
+    itemCount: itemCount.value,
+    currencyCode: currencyCode.value,
+    subtotal: Number(checkoutCart.value?.subtotal || 0),
+    discountTotal: Number(checkoutCart.value?.discount_total || 0),
+    shippingTotal: Number(checkoutCart.value?.shipping_total || 0),
+    hasShippingMethod: Boolean(checkoutCart.value?.shipping_methods?.length),
+    taxTotal: Number(checkoutCart.value?.tax_total || 0),
+    total: Number(checkoutCart.value?.total || 0),
+    lineItems: lineItems.value,
+    getAmountWithTax,
+    getAmountWithoutTax
+}))
 const hasAuthenticatedIdentity = computed<boolean>(() => isAuthenticated.value)
 const isRegionLoading = computed<boolean>(() => regionStatus.value === "idle" || regionStatus.value === "loading")
 const isRegionReady = computed<boolean>(() => regionStatus.value === "ready")
@@ -134,6 +154,12 @@ async function goToAddressStep(): Promise<void> {
     currentStep.value = "address"
 }
 
+function editAddress(): void {
+    if (!payment.isRedirectingToOrder.value) {
+        currentStep.value = "address"
+    }
+}
+
 function returnToAccountOptions(): void {
     currentStep.value = "account"
     identity.returnToAccountOptions()
@@ -167,6 +193,24 @@ async function submitAddresses(): Promise<void> {
     } finally {
         isSubmitting.value = false
     }
+}
+
+// Same recovery as the site-wide region notice: once regional data loads again, the page reloads so the
+// checkout boots with prices and delivery countries.
+async function retryRegion(): Promise<void> {
+    if (isRetryingRegion.value) {
+        return
+    }
+
+    isRetryingRegion.value = true
+    const result = await regionStore.fetchRegion()
+
+    if (result.success) {
+        reloadNuxtApp({ path: "/checkout", force: true })
+        return
+    }
+
+    isRetryingRegion.value = false
 }
 
 onMounted(async () => {
@@ -270,170 +314,122 @@ watch(currentStep, async (step) => {
 </script>
 
 <template>
-    <main class="bg-linear-to-b from-blue-50 via-white to-slate-50 pt-28 pb-14 sm:pt-32 sm:pb-18">
-        <div class="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-            <div v-if="isRegionLoading" class="grid justify-items-center gap-4 px-4 py-20 text-center" role="status">
-                <span class="border-brand-200 border-t-brand-700 inline-flex h-10 w-10 animate-spin rounded-full border-4"></span>
-                <p class="text-sm leading-6 text-slate-600">{{ regionMessages.loadingPricing }}</p>
-            </div>
+    <main class="bg-slate-50 pb-16">
+        <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
+            <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
+            <PageHeader title="Checkout">
+                <NuxtLink to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline">
+                    <span aria-hidden="true">←</span> Back to cart
+                </NuxtLink>
+            </PageHeader>
 
             <section
-                v-else-if="isRegionError"
-                class="mx-auto max-w-2xl rounded-3xl border border-rose-200 bg-rose-50 px-5 py-6 text-center"
+                v-if="isRegionError"
+                class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
                 aria-labelledby="checkout-region-error-title"
             >
-                <h1 id="checkout-region-error-title" class="text-2xl font-bold tracking-tight text-slate-950">{{ regionMessages.checkoutTitle }}</h1>
-                <p class="mt-3 text-sm leading-7 text-rose-800">
-                    {{ regionMessages.description }}
-                </p>
-                <a
-                    href="#region-availability-retry"
-                    class="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-rose-900 px-5 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 focus-visible:ring-offset-rose-50 focus-visible:outline-hidden"
-                >
-                    Go to retry action
-                </a>
+                <h2 id="checkout-region-error-title" class="text-xl font-bold text-slate-950">{{ regionMessages.checkoutTitle }}</h2>
+                <p class="mt-2 text-sm leading-6 text-slate-600">{{ regionMessages.description }}</p>
+                <button type="button" class="ui-btn-accent mt-5 px-6" :disabled="isRetryingRegion" @click="retryRegion">
+                    {{ isRetryingRegion ? "Trying again..." : "Try again" }}
+                </button>
+                <p v-if="isRetryingRegion" class="sr-only" role="status">{{ regionMessages.retrying }}</p>
             </section>
 
-            <div v-else-if="isBooting" class="grid justify-items-center gap-4 px-4 py-20 text-center" role="status">
-                <span class="border-brand-200 border-t-brand-700 inline-flex h-10 w-10 animate-spin rounded-full border-4"></span>
-                <p class="text-sm leading-6 text-slate-600">Preparing your checkout...</p>
+            <div
+                v-else-if="isRegionLoading || isBooting"
+                class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]"
+                role="status"
+            >
+                <span class="sr-only">{{ isRegionLoading ? regionMessages.loadingPricing : "Preparing your checkout..." }}</span>
+                <div class="grid gap-4" aria-hidden="true">
+                    <div class="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>
+                    <div class="h-16 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>
+                    <div class="h-16 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>
+                </div>
+                <div class="hidden h-80 animate-pulse rounded-2xl border border-slate-200 bg-white lg:block" aria-hidden="true"></div>
             </div>
 
-            <template v-else>
-                <section class="xl:grid-cols-checkout grid gap-5 xl:items-start xl:gap-7">
-                    <div class="space-y-5 sm:space-y-6">
-                        <div class="rounded-panel border border-white/80 bg-linear-to-b from-white to-slate-50 p-5 sm:rounded-4xl sm:p-7">
-                            <span
-                                class="text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/70 bg-amber-50 px-4 py-2 font-bold text-amber-900 uppercase"
-                            >
-                                Single-page checkout
-                            </span>
-                            <h1
-                                class="mt-4 max-w-xl text-4xl leading-none font-bold tracking-tighter text-slate-950 sm:text-5xl lg:text-7xl"
-                            >
-                                Move from cart to confirmation in one calm, guided flow.
-                            </h1>
-                        </div>
+            <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+                <div class="grid min-w-0 gap-4">
+                    <CheckoutOrderSummary v-model:open="isOrderSummaryOpen" collapsible class="lg:hidden" v-bind="summaryProps" />
 
-                        <CheckoutOrderSummary
-                            collapsible
-                            :is-open="isOrderSummaryOpen"
-                            :item-count="itemCount"
-                            :currency-code="currencyCode"
-                            :subtotal="Number(checkoutCart?.subtotal || 0)"
-                            :shipping-total="Number(checkoutCart?.shipping_total || 0)"
-                            :tax-total="Number(checkoutCart?.tax_total || 0)"
-                            :total="Number(checkoutCart?.total || 0)"
-                            :line-items="lineItems"
-                            :get-amount-with-tax="getAmountWithTax"
-                            :get-amount-without-tax="getAmountWithoutTax"
-                            @toggle="isOrderSummaryOpen = !isOrderSummaryOpen"
-                        />
+                    <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>
 
-                        <div
-                            v-if="errorMessage"
-                            class="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm leading-6 text-rose-700"
-                            role="alert"
-                        >
-                            {{ errorMessage }}
-                        </div>
+                    <CheckoutAccountStep
+                        ref="checkoutAccountStep"
+                        v-model:auth-tab="identity.authTab.value"
+                        v-model:login-email="identity.loginEmail.value"
+                        v-model:login-password="identity.loginPassword.value"
+                        v-model:reg-first-name="identity.regFirstName.value"
+                        v-model:reg-last-name="identity.regLastName.value"
+                        v-model:reg-email="identity.regEmail.value"
+                        v-model:reg-password="identity.regPassword.value"
+                        v-model:guest-email="identity.guestEmail.value"
+                        :identity-completed="identity.shouldShowIdentityReady.value"
+                        :is-guest-identity="identity.isGuestIdentity.value"
+                        :checkout-identity="customer?.email || checkoutEmail"
+                        :login-errors="identity.loginErrors"
+                        :register-errors="identity.registerErrors"
+                        :guest-errors="identity.guestErrors"
+                        :is-submitting="isSubmitting"
+                        :is-auth-loading="auth.loading.value"
+                        @submit-login="identity.handleCheckoutLogin"
+                        @submit-register="identity.submitRegister"
+                        @submit-guest="identity.submitGuest"
+                        @social-login="identity.handleCheckoutSocialLogin"
+                        @change-identity="returnToAccountOptions"
+                    />
 
-                        <div class="grid gap-5">
-                            <CheckoutAccountStep
-                                ref="checkoutAccountStep"
-                                :current-step="currentStep"
-                                :auth-tab="identity.authTab.value"
-                                :identity-completed="identity.shouldShowIdentityReady.value"
-                                :is-guest-identity="identity.isGuestIdentity.value"
-                                :checkout-identity="customer?.email || checkoutEmail"
-                                :login-email="identity.loginEmail.value"
-                                :login-password="identity.loginPassword.value"
-                                :reg-first-name="identity.regFirstName.value"
-                                :reg-last-name="identity.regLastName.value"
-                                :reg-email="identity.regEmail.value"
-                                :reg-password="identity.regPassword.value"
-                                :guest-email="identity.guestEmail.value"
-                                :login-errors="identity.loginErrors"
-                                :register-errors="identity.registerErrors"
-                                :guest-errors="identity.guestErrors"
-                                :is-submitting="isSubmitting"
-                                :is-auth-loading="auth.loading.value"
-                                @update:auth-tab="identity.authTab.value = $event"
-                                @update:login-email="identity.loginEmail.value = $event"
-                                @update:login-password="identity.loginPassword.value = $event"
-                                @update:reg-first-name="identity.regFirstName.value = $event"
-                                @update:reg-last-name="identity.regLastName.value = $event"
-                                @update:reg-email="identity.regEmail.value = $event"
-                                @update:reg-password="identity.regPassword.value = $event"
-                                @update:guest-email="identity.guestEmail.value = $event"
-                                @submit-login="identity.handleCheckoutLogin"
-                                @submit-register="identity.submitRegister"
-                                @submit-guest="identity.submitGuest"
-                                @social-login="identity.handleCheckoutSocialLogin"
-                                @change-identity="returnToAccountOptions"
-                            />
+                    <CheckoutAddressStep
+                        :current-step="currentStep"
+                        :identity-completed="identity.shouldShowIdentityReady.value"
+                        :address-completed="addressCompleted"
+                        :use-separate-shipping="addresses.useSeparateShipping.value"
+                        :billing-address="addresses.billingAddress"
+                        :shipping-address="addresses.shippingAddress"
+                        :billing-errors="addresses.billingErrors"
+                        :shipping-errors="addresses.shippingErrors"
+                        :countries="regionCountries"
+                        :saved-addresses="addresses.savedAddresses.value"
+                        :is-saved-addresses-loading="addresses.isSavedAddressesLoading.value"
+                        :saved-addresses-error="addresses.savedAddressesError.value"
+                        :selected-billing-saved-address-id="addresses.selectedBillingSavedAddressId.value"
+                        :selected-shipping-saved-address-id="addresses.selectedShippingSavedAddressId.value"
+                        :is-submitting="isSubmitting"
+                        :is-region-ready="isRegionReady"
+                        :is-region-loading="isRegionLoading"
+                        :region-error-message="regionMessages.description"
+                        :is-preparing="isSubmitting && currentStep === 'account'"
+                        @update:use-separate-shipping="addresses.useSeparateShipping.value = $event"
+                        @update:selected-billing-saved-address-id="addresses.updateSelectedBillingSavedAddress"
+                        @update:selected-shipping-saved-address-id="addresses.updateSelectedShippingSavedAddress"
+                        @update:billing-field="addresses.updateBillingAddressField"
+                        @update:shipping-field="addresses.updateShippingAddressField"
+                        @edit="editAddress"
+                        @submit="submitAddresses"
+                    />
 
-                            <CheckoutAddressStep
-                                :current-step="currentStep"
-                                :identity-completed="identity.identityCompleted.value"
-                                :address-completed="addressCompleted"
-                                :use-separate-shipping="addresses.useSeparateShipping.value"
-                                :billing-address="addresses.billingAddress"
-                                :shipping-address="addresses.shippingAddress"
-                                :billing-errors="addresses.billingErrors"
-                                :shipping-errors="addresses.shippingErrors"
-                                :countries="regionCountries"
-                                :saved-addresses="addresses.savedAddresses.value"
-                                :is-saved-addresses-loading="addresses.isSavedAddressesLoading.value"
-                                :saved-addresses-error="addresses.savedAddressesError.value"
-                                :selected-billing-saved-address-id="addresses.selectedBillingSavedAddressId.value"
-                                :selected-shipping-saved-address-id="addresses.selectedShippingSavedAddressId.value"
-                                :is-submitting="isSubmitting"
-                                :is-region-ready="isRegionReady"
-                                :is-region-loading="isRegionLoading"
-                                :region-error-message="regionMessages.description"
-                                @update:use-separate-shipping="addresses.useSeparateShipping.value = $event"
-                                @update:selected-billing-saved-address-id="addresses.updateSelectedBillingSavedAddress"
-                                @update:selected-shipping-saved-address-id="addresses.updateSelectedShippingSavedAddress"
-                                @update:billing-field="addresses.updateBillingAddressField"
-                                @update:shipping-field="addresses.updateShippingAddressField"
-                                @back="currentStep = 'account'"
-                                @submit="submitAddresses"
-                            />
+                    <CheckoutPaymentStep
+                        :current-step="currentStep"
+                        :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
+                        :is-shipping-loading="payment.isShippingLoading.value"
+                        :shipping-options="payment.shippingOptions.value"
+                        :selected-shipping-option-id="payment.selectedShippingOptionId.value"
+                        :client-secret-value="payment.clientSecretValue.value"
+                        :is-payment-initializing="payment.isPaymentInitializing.value"
+                        :is-loading="payment.isLoading.value"
+                        :is-redirecting-to-order="payment.isRedirectingToOrder.value"
+                        :get-shipping-option-label="payment.getShippingOptionLabel"
+                        @update:selected-shipping-option-id="payment.selectedShippingOptionId.value = $event"
+                        @submit="payment.handleSubmit"
+                    />
+                </div>
 
-                            <CheckoutPaymentStep
-                                :current-step="currentStep"
-                                :address-completed="addressCompleted"
-                                :is-shipping-loading="payment.isShippingLoading.value"
-                                :shipping-options="payment.shippingOptions.value"
-                                :selected-shipping-option-id="payment.selectedShippingOptionId.value"
-                                :client-secret-value="payment.clientSecretValue.value"
-                                :is-payment-initializing="payment.isPaymentInitializing.value"
-                                :is-loading="payment.isLoading.value"
-                                :is-redirecting-to-order="payment.isRedirectingToOrder.value"
-                                :get-shipping-option-label="payment.getShippingOptionLabel"
-                                @update:selected-shipping-option-id="payment.selectedShippingOptionId.value = $event"
-                                @back="currentStep = 'address'"
-                                @submit="payment.handleSubmit"
-                            />
-                        </div>
-                    </div>
-
-                    <aside class="hidden xl:sticky xl:top-28 xl:block xl:self-start">
-                        <CheckoutOrderSummary
-                            :item-count="itemCount"
-                            :currency-code="currencyCode"
-                            :subtotal="Number(checkoutCart?.subtotal || 0)"
-                            :shipping-total="Number(checkoutCart?.shipping_total || 0)"
-                            :tax-total="Number(checkoutCart?.tax_total || 0)"
-                            :total="Number(checkoutCart?.total || 0)"
-                            :line-items="lineItems"
-                            :get-amount-with-tax="getAmountWithTax"
-                            :get-amount-without-tax="getAmountWithoutTax"
-                        />
-                    </aside>
-                </section>
-            </template>
+                <aside class="hidden lg:block">
+                    <CheckoutOrderSummary v-bind="summaryProps" />
+                </aside>
+            </div>
         </div>
     </main>
 </template>

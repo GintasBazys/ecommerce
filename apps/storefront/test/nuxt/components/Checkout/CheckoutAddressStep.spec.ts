@@ -29,7 +29,10 @@ const emptyErrors: AddressErrors = {
     phone: ''
 }
 
-async function mountAddressStep(regionProps: { isRegionReady: boolean; isRegionLoading: boolean; regionErrorMessage: string | null }) {
+async function mountAddressStep(
+    regionProps: { isRegionReady: boolean; isRegionLoading: boolean; regionErrorMessage: string | null },
+    overrides: Record<string, unknown> = {}
+) {
     return trackWrapper(await mountSuspended(CheckoutAddressStep, {
         props: {
             currentStep: 'address',
@@ -47,7 +50,8 @@ async function mountAddressStep(regionProps: { isRegionReady: boolean; isRegionL
             selectedBillingSavedAddressId: '',
             selectedShippingSavedAddressId: '',
             isSubmitting: false,
-            ...regionProps
+            ...regionProps,
+            ...overrides
         }
     }))
 }
@@ -73,5 +77,40 @@ describe('CheckoutAddressStep regional state', () => {
         expect(wrapper.text()).toContain('Regional pricing is temporarily unavailable.')
         expect(wrapper.get('select').attributes('disabled')).toBeDefined()
         expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    })
+
+    it('collapses to a one-line address with Edit once the payment step is open', async () => {
+        const wrapper = await mountAddressStep(
+            { isRegionReady: true, isRegionLoading: false, regionErrorMessage: null },
+            {
+                currentStep: 'payment',
+                addressCompleted: true,
+                billingAddress: { ...emptyAddress, first_name: 'Ada', last_name: 'Lovelace', address_1: 'Main St 1', postal_code: '10001', city: 'Vilnius', country_code: 'lt' }
+            }
+        )
+
+        expect(wrapper.find('form').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Ada Lovelace, Main St 1, 10001 Vilnius, LT')
+
+        await wrapper.findAll('button').find((button) => button.text().startsWith('Edit'))!.trigger('click')
+        expect(wrapper.emitted('edit')).toHaveLength(1)
+    })
+
+    it('stays closed until the contact step is done', async () => {
+        const wrapper = await mountAddressStep({ isRegionReady: true, isRegionLoading: false, regionErrorMessage: null }, { identityCompleted: false })
+
+        expect(wrapper.find('form').exists()).toBe(false)
+        expect(wrapper.get('h2').text()).toContain('Delivery address')
+    })
+
+    it('waits for sign-in and saved addresses before showing the form', async () => {
+        const ready = { isRegionReady: true, isRegionLoading: false, regionErrorMessage: null }
+
+        for (const overrides of [{ isPreparing: true }, { isSavedAddressesLoading: true }]) {
+            const wrapper = await mountAddressStep(ready, overrides)
+
+            expect(wrapper.find('form').exists()).toBe(false)
+            expect(wrapper.get('[role="status"]').text()).toContain('Loading your saved addresses')
+        }
     })
 })
