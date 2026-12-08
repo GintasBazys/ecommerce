@@ -46,11 +46,6 @@ const tabs: { value: AuthTab; label: string }[] = [
     { value: "guest", label: "Guest" }
 ]
 
-const requestUrl = useRequestURL()
-const socialIconBaseUrl = computed<string>(() => (import.meta.client ? window.location.origin : requestUrl.origin))
-const googleIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/google_login_icon.svg`)
-const facebookIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/facebook_login_icon.svg`)
-
 // The checkout's identity logic runs the security checks for the login and register forms rendered here.
 defineExpose({ loginChallenge, registerChallenge })
 </script>
@@ -154,11 +149,11 @@ defineExpose({ loginChallenge, registerChallenge })
 
             <div class="grid gap-2 sm:grid-cols-2">
                 <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'google')">
-                    <img :src="googleIconUrl" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
+                    <img src="/images/google_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
                     Continue with Google
                 </button>
                 <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
-                    <img :src="facebookIconUrl" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
+                    <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
                     Continue with Facebook
                 </button>
             </div>

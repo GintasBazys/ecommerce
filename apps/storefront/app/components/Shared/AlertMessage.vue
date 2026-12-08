@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The inline message box used by the account and form pages: rose for errors (announced as alerts), amber for
+// An inline message box: rose for errors (announced as alerts), amber for
 // notices. `dismissible` adds a close button that emits `dismiss`.
 const { tone = "error", dismissible = false, dismissLabel = "Dismiss message" } = defineProps<{
     tone?: "error" | "warning"

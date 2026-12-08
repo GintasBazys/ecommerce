@@ -84,10 +84,6 @@ const totals = computed<{ label: string; value: string; tone?: "discount" }[]>((
     ]
 })
 
-function getOrderStatusPath(id: string): string {
-    return `/order-status/${id}`
-}
-
 watch(
     order,
     (currentOrder) => {
@@ -165,7 +161,7 @@ function formatAddressLines(address: OrderAddress): string[] {
                     </p>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <NuxtLink to="/" class="ui-btn-accent px-6">Continue shopping</NuxtLink>
-                        <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary px-6">Track order</NuxtLink>
+                        <NuxtLink :to="`/order-status/${order.id}`" class="ui-btn-secondary px-6">Track order</NuxtLink>
                         <a v-if="invoiceDownloadUrl" :href="invoiceDownloadUrl" class="ui-btn-secondary px-6">Download invoice (PDF)</a>
                     </div>
                 </header>

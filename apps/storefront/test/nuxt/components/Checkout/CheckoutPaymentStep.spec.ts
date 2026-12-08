@@ -1,6 +1,7 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
+import type { CheckoutStep } from "~/types/checkout"
 import type { ShippingOption } from "~/types/interfaces"
 
 import CheckoutPaymentStep from "~/components/Checkout/CheckoutPaymentStep.vue"
@@ -10,7 +11,7 @@ const shippingOptions = [{ id: "so_1", name: "Standard", prices: [] }] as unknow
 
 function baseProps(overrides: Record<string, unknown> = {}) {
     return {
-        currentStep: "payment",
+        currentStep: "payment" as CheckoutStep,
         addressCompleted: true,
         isShippingLoading: false,
         shippingOptions,

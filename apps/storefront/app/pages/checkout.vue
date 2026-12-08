@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Address } from "@/types/interfaces"
-import type { CartDTO, CartLineItemDTO } from "@medusajs/types"
+import type { CartDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { CheckoutAccountStepInstance, CheckoutCart, CheckoutStep, PricedCartLineItem } from "~/types/checkout"
+import type { CheckoutAccountStepInstance, CheckoutCart, CheckoutStep } from "~/types/checkout"
 
 import CheckoutAccountStep from "~/components/Checkout/CheckoutAccountStep.vue"
 import CheckoutAddressStep from "~/components/Checkout/CheckoutAddressStep.vue"
@@ -16,6 +16,7 @@ import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
+import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
@@ -43,29 +44,13 @@ const checkoutAccountStep = shallowRef<CheckoutAccountStepInstance | null>(null)
 const isBooting = shallowRef<boolean>(true)
 const isSubmitting = shallowRef<boolean>(false)
 const errorMessage = shallowRef<string | null>(null)
-const isOrderSummaryOpen = shallowRef<boolean>(false)
-const isRetryingRegion = shallowRef<boolean>(false)
+const { isRetrying: isRetryingRegion, retry: retryRegion } = useRegionRetry()
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: "Cart", to: "/cart" }, { label: "Checkout" }]
 
 const checkoutCart = computed<CheckoutCart | null>(() => cart.value ?? null)
 const checkoutEmail = computed<string>(() => checkoutCart.value?.email ?? "")
 const currencyCode = computed<string>(() => checkoutCart.value?.currency_code ?? DEFAULT_CURENCY)
-const lineItems = computed<CartLineItemDTO[]>(() => checkoutCart.value?.items ?? [])
-const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => sum + Number(item.quantity), 0))
-const summaryProps = computed(() => ({
-    itemCount: itemCount.value,
-    currencyCode: currencyCode.value,
-    subtotal: Number(checkoutCart.value?.subtotal || 0),
-    discountTotal: Number(checkoutCart.value?.discount_total || 0),
-    shippingTotal: Number(checkoutCart.value?.shipping_total || 0),
-    hasShippingMethod: Boolean(checkoutCart.value?.shipping_methods?.length),
-    taxTotal: Number(checkoutCart.value?.tax_total || 0),
-    total: Number(checkoutCart.value?.total || 0),
-    lineItems: lineItems.value,
-    getAmountWithTax,
-    getAmountWithoutTax
-}))
 const hasAuthenticatedIdentity = computed<boolean>(() => isAuthenticated.value)
 const isRegionLoading = computed<boolean>(() => regionStatus.value === "idle" || regionStatus.value === "loading")
 const isRegionReady = computed<boolean>(() => regionStatus.value === "ready")
@@ -120,21 +105,6 @@ const payment = useCheckoutPayment({
     guestCheckoutEmailCookie: identity.guestCheckoutEmailCookie,
     hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity
 })
-
-function getAmountWithTax(item: CartLineItemDTO): number {
-    const pricedItem = item as PricedCartLineItem
-    return Number(pricedItem.total ?? pricedItem.unit_price ?? 0)
-}
-
-function getAmountWithoutTax(item: CartLineItemDTO): number {
-    const pricedItem = item as PricedCartLineItem
-
-    if (pricedItem.subtotal != null) {
-        return Number(pricedItem.subtotal)
-    }
-
-    return getAmountWithTax(item) - Number(pricedItem.tax_total ?? 0)
-}
 
 function deriveInitialStep(): CheckoutStep {
     if (!identity.identityCompleted.value) {
@@ -193,24 +163,6 @@ async function submitAddresses(): Promise<void> {
     } finally {
         isSubmitting.value = false
     }
-}
-
-// Same recovery as the site-wide region notice: once regional data loads again, the page reloads so the
-// checkout boots with prices and delivery countries.
-async function retryRegion(): Promise<void> {
-    if (isRetryingRegion.value) {
-        return
-    }
-
-    isRetryingRegion.value = true
-    const result = await regionStore.fetchRegion()
-
-    if (result.success) {
-        reloadNuxtApp({ path: "/checkout", force: true })
-        return
-    }
-
-    isRetryingRegion.value = false
 }
 
 onMounted(async () => {
@@ -352,7 +304,7 @@ watch(currentStep, async (step) => {
 
             <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div class="grid min-w-0 gap-4">
-                    <CheckoutOrderSummary v-model:open="isOrderSummaryOpen" collapsible class="lg:hidden" v-bind="summaryProps" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" collapsible class="lg:hidden" />
 
                     <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>
 
@@ -427,7 +379,7 @@ watch(currentStep, async (step) => {
                 </div>
 
                 <aside class="hidden lg:block">
-                    <CheckoutOrderSummary v-bind="summaryProps" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" />
                 </aside>
             </div>
         </div>

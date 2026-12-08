@@ -7,7 +7,7 @@ type CartAddress = {
     [key: string]: unknown
 }
 
-type StoreCartLike = {
+export type StoreCartLike = {
     id: string
     region_id?: string | null
     items?: Array<{

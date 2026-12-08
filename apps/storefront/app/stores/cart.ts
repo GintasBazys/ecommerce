@@ -64,6 +64,9 @@ export const useCartStore = defineStore("cart", () => {
         recoveryMessage.value = null
     }
 
+    // Adds `quantity` to the variant's line (or sets it when `replace` is true). An aborted `signal` drops the
+    // request if its turn in the queue has not come yet; once sent, the server may still apply it, so the cart
+    // is reloaded to stay truthful.
     const updateLineItem = (
         selectedVariant: {
             inventory_quantity?: number | null
@@ -71,9 +74,11 @@ export const useCartStore = defineStore("cart", () => {
             allow_backorder?: boolean
             id: string | null
         },
-        quantityToAdd = 1,
-        updateItem = false
+        quantity = 1,
+        { replace = false, signal }: { replace?: boolean, signal?: AbortSignal } = {}
     ): Promise<void> => queueCartMutation(async () => {
+            signal?.throwIfAborted()
+
             if (!cart.value || !cart.value.items) {
                 throw new Error("Cart is not ready yet. Please try again.")
             }
@@ -82,62 +87,41 @@ export const useCartStore = defineStore("cart", () => {
                 throw new Error("This product option is unavailable.")
             }
 
-            if (!updateItem && selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
+            if (!replace && selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
                 typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
                 throw new Error("This product option is currently out of stock.")
             }
 
+            const existingItem = cart.value.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
+            const [url, body] = existingItem
+                ? [
+                    `/api/cart/line-items/${cart.value.id}/${existingItem.id}`,
+                    { variant_id: selectedVariant.id, quantity: (replace ? 0 : Number(existingItem.quantity)) + quantity }
+                ]
+                : ["/api/cart/line-items", { cartId: cart.value.id, variant_id: selectedVariant.id, quantity }]
+
             try {
-                const existingItem = cart.value.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
+                const response = await $fetch<CartResponseInterface>(url, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body,
+                    signal
+                })
 
-                if (existingItem) {
-                    const newQuantity = Number(!updateItem ? existingItem.quantity : 0) + quantityToAdd
-
-                    const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/${cart.value.id}/${existingItem.id}`, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: {
-                            variant_id: selectedVariant.id,
-                            quantity: newQuantity
-                        }
-                    })
-
-                    if (response && response.success) {
-                        clearRecoveryMessage()
-                        cart.value = response.cart
-                        if (!updateItem) {
-                            openCartDrawer.value = true
-                        }
-                    } else {
-                        throw new Error(response?.error || "Could not update the cart. Please try again.")
-                    }
-                } else {
-                    const response = await $fetch<CartResponseInterface>("/api/cart/line-items", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: {
-                            cartId: cart.value.id,
-                            variant_id: selectedVariant.id,
-                            quantity: quantityToAdd
-                        }
-                    })
-
-                    if (response && response.success) {
-                        clearRecoveryMessage()
-                        cart.value = response.cart
-                        if (!updateItem) {
-                            openCartDrawer.value = true
-                        }
-                    } else {
-                        throw new Error(response?.error || "Could not update the cart. Please try again.")
-                    }
+                if (!response?.success) {
+                    throw new Error(response?.error || "Could not update the cart. Please try again.")
                 }
+
+                clearRecoveryMessage()
+                cart.value = response.cart
             } catch (error) {
-                console.error("Failed to update line item:", error)
+                if (signal?.aborted) {
+                    await loadCart()
+                } else {
+                    console.error("Failed to update line item:", error)
+                }
                 throw error
             }
         })

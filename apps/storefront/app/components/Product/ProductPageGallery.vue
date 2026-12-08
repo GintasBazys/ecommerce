@@ -3,9 +3,11 @@ import type { ProductGalleryImage } from "~/types/product"
 
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 // Product images: on large screens a thumbnail column beside the main image, with arrows; on smaller screens
-// a swipeable row with an image counter. The page owns the active index so both views stay in step.
+// a row to swipe or drag through, with an image counter and dots. The page owns the active index so both
+// views stay in step.
 const { productTitle, productImages, activeImageIndex, discountPercent = null } = defineProps<{
     productTitle: string
     productImages: ProductGalleryImage[]
@@ -17,10 +19,29 @@ const emit = defineEmits<{
     "select-image": [index: number]
 }>()
 
+// Pulling past the first or last image moves the row only this fraction of the distance.
+const EDGE_RESISTANCE = 0.35
+
 const mainImageId = useId()
-const mobileTrack = useTemplateRef<HTMLElement>("mobileTrack")
+const mobileViewport = useTemplateRef<HTMLElement>("mobileViewport")
 const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
 const hasMany = computed<boolean>(() => productImages.length > 1)
+
+const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(mobileViewport, {
+    enabled: () => hasMany.value,
+    onRelease(offset) {
+        // Same feel as the product card rows: a short flick is enough to move one image.
+        if (Math.abs(offset) > 30) {
+            emit("select-image", Math.min(Math.max(activeImageIndex - Math.sign(offset), 0), productImages.length - 1))
+        }
+    }
+})
+
+const mobileTrackStyle = computed(() => {
+    const atEdge = (activeImageIndex === 0 && dragOffset.value > 0) || (activeImageIndex === productImages.length - 1 && dragOffset.value < 0)
+    const offset = atEdge ? dragOffset.value * EDGE_RESISTANCE : dragOffset.value
+    return { transform: `translateX(calc(${activeImageIndex * -100}% + ${offset}px))` }
+})
 
 function imageAlt(index: number): string {
     return hasMany.value ? `${productTitle}, image ${index + 1} of ${productImages.length}` : productTitle
@@ -28,24 +49,6 @@ function imageAlt(index: number): string {
 
 function step(direction: 1 | -1): void {
     emit("select-image", (activeImageIndex + direction + productImages.length) % productImages.length)
-}
-
-function selectOnMobile(index: number): void {
-    emit("select-image", index)
-    const slide = mobileTrack.value?.children.item(index)
-
-    if (slide instanceof HTMLElement) {
-        mobileTrack.value?.scrollTo({ left: slide.offsetLeft, behavior: "smooth" })
-    }
-}
-
-function syncFromScroll(): void {
-    const track = mobileTrack.value
-
-    if (track?.clientWidth) {
-        const index = Math.round(track.scrollLeft / track.clientWidth)
-        emit("select-image", Math.min(Math.max(index, 0), productImages.length - 1))
-    }
 }
 </script>
 
@@ -58,24 +61,35 @@ function syncFromScroll(): void {
             −{{ discountPercent }}%
         </span>
 
-        <!-- Small screens: swipe between images; the scrollbar is hidden, the counter and dots show position. -->
-        <div class="relative lg:hidden">
+        <!-- Small screens: swipe or drag between images; the counter and dots show position. -->
+        <div class="relative -mx-4 sm:mx-0 lg:hidden">
             <div
-                ref="mobileTrack"
-                class="-mx-4 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:rounded-2xl [&::-webkit-scrollbar]:hidden"
-                @scroll.passive="syncFromScroll"
+                ref="mobileViewport"
+                class="touch-pan-y overflow-hidden select-none sm:rounded-2xl"
+                @pointerdown="onPointerDown"
+                @pointermove="onPointerMove"
+                @pointerup="onPointerUp"
+                @pointercancel="onPointerCancel"
+                @click.capture="onClickCapture"
+                @dragstart.prevent
             >
-                <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0 snap-center">
-                    <NuxtImage
-                        :src="image.src"
-                        :alt="imageAlt(index)"
-                        width="800"
-                        height="800"
-                        sizes="xs:100vw sm:100vw md:100vw"
-                        :loading="index === 0 ? 'eager' : 'lazy'"
-                        :fetchpriority="index === 0 ? 'high' : 'auto'"
-                        class="aspect-square w-full bg-white object-cover"
-                    />
+                <div
+                    class="flex"
+                    :class="dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    :style="mobileTrackStyle"
+                >
+                    <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">
+                        <NuxtImage
+                            :src="image.src"
+                            :alt="imageAlt(index)"
+                            width="800"
+                            height="800"
+                            sizes="xs:100vw sm:100vw md:100vw"
+                            :loading="Math.abs(index - activeImageIndex) <= 1 ? 'eager' : 'lazy'"
+                            :fetchpriority="index === 0 ? 'high' : 'auto'"
+                            class="aspect-square w-full bg-white object-cover"
+                        />
+                    </div>
                 </div>
             </div>
             <span v-if="hasMany" class="absolute right-3 bottom-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs font-semibold text-white" aria-hidden="true">
@@ -91,7 +105,7 @@ function syncFromScroll(): void {
                 :class="index === activeImageIndex ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300'"
                 :aria-label="`Show image ${index + 1}`"
                 :aria-current="index === activeImageIndex"
-                @click="selectOnMobile(index)"
+                @click="emit('select-image', index)"
             ></button>
         </div>
 

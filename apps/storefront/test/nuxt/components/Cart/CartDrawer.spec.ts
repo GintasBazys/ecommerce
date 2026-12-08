@@ -76,7 +76,7 @@ describe("CartDrawer interactions", () => {
 
         await vi.advanceTimersByTimeAsync(600)
         await flushNuxtUpdates()
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 3, true)
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 3, { replace: true })
         expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("Could not update")
         expect(document.body.querySelector<HTMLInputElement>('input[aria-label="Quantity for Coat"]')!.value).toBe("2")
     })

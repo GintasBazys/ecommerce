@@ -112,7 +112,7 @@ describe('useCartStore', () => {
         expect($fetchMock).not.toHaveBeenCalled()
     })
 
-    it('adds new line items and opens the cart drawer', async () => {
+    it('adds new line items', async () => {
         const updatedCart = cart({ id: 'cart_updated' })
         $fetchMock.mockResolvedValueOnce({ success: true, cart: updatedCart })
         const store = await createCartStore()
@@ -131,13 +131,13 @@ describe('useCartStore', () => {
                 variant_id: 'variant_123',
                 quantity: 2,
             },
+            signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
         expect(store.recoveryMessage.value).toBeNull()
-        expect(store.openCartDrawer.value).toBe(true)
     })
 
-    it('updates existing line items without opening the drawer for quantity edits', async () => {
+    it('replaces existing line item quantities for quantity edits', async () => {
         const updatedCart = cart({ id: 'cart_updated' })
         $fetchMock.mockResolvedValueOnce({ success: true, cart: updatedCart })
         const store = await createCartStore()
@@ -146,7 +146,7 @@ describe('useCartStore', () => {
             items: [lineItem('item_123', 'variant_123', 3)] as MedusaCart['items'],
         })
 
-        await store.updateLineItem(variant(), 5, true)
+        await store.updateLineItem(variant(), 5, { replace: true })
 
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/cart_123/item_123', {
             method: 'POST',
@@ -157,9 +157,9 @@ describe('useCartStore', () => {
                 variant_id: 'variant_123',
                 quantity: 5,
             },
+            signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
-        expect(store.openCartDrawer.value).toBe(false)
     })
 
     it('sends an existing item quantity change even when inventory is zero', async () => {
@@ -167,7 +167,7 @@ describe('useCartStore', () => {
         const store = await createCartStore()
         store.cart.value = cart({ items: [lineItem('item_123', 'variant_123', 3)] as MedusaCart['items'] })
 
-        await store.updateLineItem(variant({ inventory_quantity: 0 }), 2, true)
+        await store.updateLineItem(variant({ inventory_quantity: 0 }), 2, { replace: true })
 
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/cart_123/item_123', expect.objectContaining({
             body: { variant_id: 'variant_123', quantity: 2 },
@@ -193,7 +193,6 @@ describe('useCartStore', () => {
                 },
             })
         )
-        expect(store.openCartDrawer.value).toBe(true)
     })
 
     it('ignores temporary line items when deciding whether to add or update', async () => {
@@ -215,6 +214,42 @@ describe('useCartStore', () => {
         store.cart.value = cart()
 
         await expect(store.updateLineItem(variant())).rejects.toThrow('Selected quantity is unavailable')
+    })
+
+    it('drops a queued line item update whose signal was aborted before its turn', async () => {
+        let releaseFirst!: () => void
+        $fetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+            releaseFirst = () => resolve({ success: true, cart: cart() })
+        }))
+        const store = await createCartStore()
+        store.cart.value = cart()
+        const controller = new AbortController()
+
+        const first = store.updateLineItem(variant({ id: 'variant_first' }))
+        const second = store.updateLineItem(variant({ id: 'variant_second' }), 1, { signal: controller.signal })
+        await vi.waitFor(() => expect($fetchMock).toHaveBeenCalledTimes(1))
+        controller.abort()
+        releaseFirst()
+
+        await first
+        await expect(second).rejects.toThrow()
+        expect($fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('reloads the cart when a sent line item update is aborted', async () => {
+        const controller = new AbortController()
+        $fetchMock.mockImplementationOnce(() => {
+            controller.abort()
+            return Promise.reject(new Error('aborted'))
+        })
+        const serverCart = cart({ id: 'cart_123', items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] })
+        fetchMock.mockResolvedValueOnce({ json: async () => ({ cart: serverCart }) })
+        const store = await createCartStore()
+        store.cart.value = cart()
+
+        await expect(store.updateLineItem(variant(), 1, { signal: controller.signal })).rejects.toThrow('aborted')
+
+        expect(store.cart.value).toEqual(serverCart)
     })
 
     it('removes line items and stores recovery messages', async () => {

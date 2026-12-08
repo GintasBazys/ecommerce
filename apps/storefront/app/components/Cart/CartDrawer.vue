@@ -4,14 +4,14 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
-import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
 const cartStore = useCartStore()
 const { openCartDrawer, recoveryMessage } = storeToRefs(cartStore)
 const { clearRecoveryMessage } = cartStore
 const lines = useCartLineEditing()
-const { cart, actionError, hasPendingChanges } = lines
+const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
 const posthog = usePostHog()
 
 const isHydrated = ref<boolean>(false)
@@ -48,9 +48,6 @@ watch(openCartDrawer, (opened) => {
     }
 })
 
-const items = computed(() => cart.value?.items ?? [])
-const currencyCode = computed<string>(() => cart.value?.currency_code ?? DEFAULT_CURENCY)
-const itemCount = computed<number>(() => items.value.reduce((total, item) => total + lines.getQuantity(item), 0))
 const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
 const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))
 
@@ -123,8 +120,6 @@ function closeDrawer(): void {
                                 compact
                                 :item="item"
                                 :quantity="lines.getQuantity(item)"
-                                :amount-with-tax="lines.getAmountWithTax(item)"
-                                :amount-without-tax="lines.getAmountWithoutTax(item)"
                                 :currency-code="currencyCode"
                                 :saving="lines.isItemSaving(item.id)"
                                 @update:quantity="lines.setQuantity(item, $event)"

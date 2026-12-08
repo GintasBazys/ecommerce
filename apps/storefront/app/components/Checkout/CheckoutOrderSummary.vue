@@ -1,29 +1,32 @@
 <script setup lang="ts">
-import type { CartLineItemDTO } from "@medusajs/types"
+import type { BigNumberValue } from "@medusajs/types"
+import type { CheckoutCart } from "~/types/checkout"
 
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
+import { getCartLineAmounts } from "~/utils/cartLineAmounts"
+import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
 // The checkout's order summary. `collapsible` renders the mobile version: a toggle row with the total
 // that opens the same lines and totals.
 const props = defineProps<{
+    cart: CheckoutCart
     collapsible?: boolean
-    itemCount: number
-    currencyCode: string
-    subtotal: number
-    discountTotal: number
-    shippingTotal: number
-    hasShippingMethod: boolean
-    taxTotal: number
-    total: number
-    lineItems: CartLineItemDTO[]
-    getAmountWithTax: (_item: CartLineItemDTO) => number
-    getAmountWithoutTax: (_item: CartLineItemDTO) => number
 }>()
 
-const isOpen = defineModel<boolean>("open", { default: false })
+const isOpen = shallowRef<boolean>(false)
 const panelId = useId()
-const itemLabel = computed<string>(() => `${props.itemCount} ${props.itemCount === 1 ? "item" : "items"}`)
+
+const lineItems = computed(() => props.cart.items ?? [])
+const currencyCode = computed<string>(() => props.cart.currency_code ?? DEFAULT_CURENCY)
+const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => sum + Number(item.quantity), 0))
+const itemLabel = computed<string>(() => `${itemCount.value} ${itemCount.value === 1 ? "item" : "items"}`)
+const discountTotal = computed<number>(() => Number(props.cart.discount_total || 0))
+const hasShippingMethod = computed<boolean>(() => Boolean(props.cart.shipping_methods?.length))
+
+function price(amount: BigNumberValue | null | undefined): string {
+    return formatPrice(Number(amount || 0), currencyCode.value)
+}
 </script>
 
 <template>
@@ -43,7 +46,7 @@ const itemLabel = computed<string>(() => `${props.itemCount} ${props.itemCount =
                     <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
             </span>
-            <strong class="text-base font-bold text-slate-950" aria-live="polite">{{ formatPrice(total, currencyCode) }}</strong>
+            <strong class="text-base font-bold text-slate-950" aria-live="polite">{{ price(cart.total) }}</strong>
         </button>
         <h2 v-else class="px-5 pt-5 text-lg font-bold text-slate-950 sm:px-6 sm:pt-6">Order summary</h2>
 
@@ -73,8 +76,7 @@ const itemLabel = computed<string>(() => `${props.itemCount} ${props.itemCount =
                     </div>
                     <div class="shrink-0 text-sm text-slate-950">
                         <TaxedLinePrice
-                            :amount-with-tax="getAmountWithTax(item)"
-                            :amount-without-tax="getAmountWithoutTax(item)"
+                            v-bind="getCartLineAmounts(item)"
                             :currency-code="currencyCode"
                             :show-tax-label="false"
                         />
@@ -85,24 +87,24 @@ const itemLabel = computed<string>(() => `${props.itemCount} ${props.itemCount =
             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-slate-600">Subtotal</dt>
-                    <dd class="font-semibold text-slate-950">{{ formatPrice(subtotal, currencyCode) }}</dd>
+                    <dd class="font-semibold text-slate-950">{{ price(cart.subtotal) }}</dd>
                 </div>
                 <div v-if="discountTotal > 0" class="flex items-center justify-between gap-3">
                     <dt class="text-slate-600">Discount</dt>
-                    <dd class="font-semibold text-emerald-700">−{{ formatPrice(discountTotal, currencyCode) }}</dd>
+                    <dd class="font-semibold text-emerald-700">−{{ price(discountTotal) }}</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-slate-600">Shipping</dt>
-                    <dd v-if="hasShippingMethod" class="font-semibold text-slate-950">{{ formatPrice(shippingTotal, currencyCode) }}</dd>
+                    <dd v-if="hasShippingMethod" class="font-semibold text-slate-950">{{ price(cart.shipping_total) }}</dd>
                     <dd v-else class="text-slate-600">Calculated at the next step</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-slate-600">Tax</dt>
-                    <dd class="font-semibold text-slate-950">{{ formatPrice(taxTotal, currencyCode) }}</dd>
+                    <dd class="font-semibold text-slate-950">{{ price(cart.tax_total) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
                     <dt class="text-base font-bold text-slate-950">Total</dt>
-                    <dd class="text-xl font-bold text-slate-950">{{ formatPrice(total, currencyCode) }}</dd>
+                    <dd class="text-xl font-bold text-slate-950">{{ price(cart.total) }}</dd>
                 </div>
             </dl>
         </div>

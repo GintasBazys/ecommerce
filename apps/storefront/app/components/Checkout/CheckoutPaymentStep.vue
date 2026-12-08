@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { CheckoutStep } from "~/types/checkout"
 import type { ShippingOption } from "~/types/interfaces"
 
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 
 // Step 3: shipping method and the Stripe payment element, then the place-order button.
 const props = defineProps<{
-    currentStep: string
+    currentStep: CheckoutStep
     addressCompleted: boolean
     isShippingLoading: boolean
     shippingOptions: ShippingOption[]
@@ -22,11 +23,8 @@ const emit = defineEmits<{
     submit: []
 }>()
 
-const needsShippingSelection = computed<boolean>(() =>
-    props.currentStep === "payment" && props.addressCompleted && props.shippingOptions.length > 0 && !props.selectedShippingOptionId
-)
-
 const isOpen = computed<boolean>(() => props.addressCompleted && props.currentStep === "payment")
+const needsShippingSelection = computed<boolean>(() => isOpen.value && props.shippingOptions.length > 0 && !props.selectedShippingOptionId)
 const isPlaceOrderDisabled = computed<boolean>(
     () =>
         !props.clientSecretValue ||

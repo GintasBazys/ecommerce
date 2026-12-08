@@ -55,4 +55,40 @@ describe("useAddToCart feedback", () => {
         expect(wrapper.get('[role="alert"]').text()).toContain("Could not add this product to your cart")
         expect(useSnackbar().snackbar.value.visible).toBe(false)
     })
+
+    it("opens the cart drawer after a successful add", async () => {
+        const cartStore = useCartStore()
+        cartStore.openCartDrawer = false
+        vi.spyOn(cartStore, "updateLineItem").mockResolvedValue()
+        const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+
+        expect(cartStore.openCartDrawer).toBe(true)
+    })
+
+    it("cancels a pending add when the caller unmounts, without any success or error feedback", async () => {
+        clearNuxtState("app-snackbar")
+        const cartStore = useCartStore()
+        cartStore.openCartDrawer = false
+        let signal: AbortSignal | undefined
+        let settle!: () => void
+        vi.spyOn(cartStore, "updateLineItem").mockImplementation((_variant, _quantity, options) => {
+            signal = options?.signal
+            return new Promise<void>((resolve) => {
+                settle = resolve
+            })
+        })
+        const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+
+        await wrapper.get("button").trigger("click")
+        wrapper.unmount()
+        settle()
+        await flushPromises()
+
+        expect(signal?.aborted).toBe(true)
+        expect(cartStore.openCartDrawer).toBe(false)
+        expect(useSnackbar().snackbar.value.visible).toBe(false)
+    })
 })

@@ -1,18 +1,13 @@
-import type { RecoverableCartItem } from "#server/utils/cart"
+import type { StoreCartLike } from "#server/utils/cart"
 import type { H3Event } from "h3"
 
 import { createCartWithItems, getCartCookieOptions, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
 import { assertMedusaResponse, fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 
-type SignedInCart = {
-    region_id?: string | null
-    items?: RecoverableCartItem[] | null
-}
-
 // The signed-in cart carries the customer's email, addresses and account link. After logout the browser gets a
 // new anonymous cart with the same items instead, so a guest checkout on this device starts empty. If that
 // fails the cart is dropped rather than left behind.
-async function replaceCartForGuest(event: H3Event, signedInCart: SignedInCart | null): Promise<void> {
+async function replaceCartForGuest(event: H3Event, signedInCart: StoreCartLike | null): Promise<void> {
     const regionId = signedInCart?.region_id ?? (getCookie(event, "region_id") || null)
 
     if (!signedInCart || !regionId) {
@@ -33,7 +28,7 @@ async function replaceCartForGuest(event: H3Event, signedInCart: SignedInCart | 
 export default defineEventHandler(async (event) => {
     const cartId = getSessionCartId(event)
     // Read before the session ends, while the customer can still see their cart.
-    const signedInCart = cartId ? ((await retrieveExpandedCart(event, cartId).catch(() => null)) as SignedInCart | null) : null
+    const signedInCart = cartId ? await retrieveExpandedCart(event, cartId).catch(() => null) : null
 
     try {
         const response = await fetchMedusaResponse(event, "/auth/session", {

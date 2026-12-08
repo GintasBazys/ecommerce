@@ -8,7 +8,7 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
-import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
 definePageMeta({ layout: "checkout" })
@@ -22,7 +22,7 @@ const cartStore = useCartStore()
 const { recoveryMessage } = storeToRefs(cartStore)
 const { loadCart, clearRecoveryMessage } = cartStore
 const lines = useCartLineEditing()
-const { cart, actionError, hasPendingChanges } = lines
+const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
 
 const isCartLoading = ref<boolean>(!cart.value)
 const isApplyingCoupon = ref<boolean>(false)
@@ -31,12 +31,9 @@ const couponError = ref<string | null>(null)
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: "Home", to: "/" }, { label: "Shopping cart" }]
 
-const items = computed(() => cart.value?.items ?? [])
 const hasCartItems = computed<boolean>(() => items.value.length > 0)
-const currencyCode = computed<string>(() => cart.value?.currency_code ?? DEFAULT_CURENCY)
-const cartItemCount = computed<number>(() => items.value.reduce((total, item) => total + lines.getQuantity(item), 0))
 const pageTitle = computed<string>(() =>
-    hasCartItems.value ? `Shopping cart (${cartItemCount.value} ${cartItemCount.value === 1 ? "item" : "items"})` : "Shopping cart"
+    hasCartItems.value ? `Shopping cart (${itemCount.value} ${itemCount.value === 1 ? "item" : "items"})` : "Shopping cart"
 )
 
 const shippingAmount = computed<number>(() => Number(cart.value?.shipping_total || 0))
@@ -148,8 +145,6 @@ function getPromotionValue(promo: PromotionSummary): string {
                             :key="item.id"
                             :item="item"
                             :quantity="lines.getQuantity(item)"
-                            :amount-with-tax="lines.getAmountWithTax(item)"
-                            :amount-without-tax="lines.getAmountWithoutTax(item)"
                             :currency-code="currencyCode"
                             :saving="lines.isItemSaving(item.id)"
                             @update:quantity="lines.setQuantity(item, $event)"

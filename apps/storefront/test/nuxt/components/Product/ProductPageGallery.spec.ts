@@ -18,6 +18,15 @@ async function mountGallery(activeImageIndex = 0, discountPercent: number | null
     }))
 }
 
+async function swipe(wrapper: Awaited<ReturnType<typeof mountGallery>>, fromX: number, toX: number) {
+    const viewport = wrapper.get(".touch-pan-y")
+    const init = { pointerId: 1, pointerType: "touch", button: 0, clientY: 100 }
+
+    await viewport.trigger("pointerdown", { ...init, clientX: fromX })
+    await viewport.trigger("pointermove", { ...init, clientX: toX })
+    await viewport.trigger("pointerup", { ...init, clientX: toX })
+}
+
 describe("ProductPageGallery", () => {
     afterEach(() => cleanupMountedWrappers())
 
@@ -41,16 +50,27 @@ describe("ProductPageGallery", () => {
         expect(wrapper.emitted("select-image")?.at(-1)).toEqual([0])
     })
 
-    it("follows the swiped image on small screens and shows the discount", async () => {
-        const wrapper = await mountGallery(0, 25)
-        const track = wrapper.get(".snap-x")
-        Object.defineProperty(track.element, "clientWidth", { configurable: true, value: 300 })
-        Object.defineProperty(track.element, "scrollLeft", { configurable: true, value: 300 })
+    it("swipes between images on small screens, stopping at the ends, and shows the discount", async () => {
+        const wrapper = await mountGallery(1, 25)
 
-        await track.trigger("scroll")
+        await swipe(wrapper, 300, 250)
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([2])
 
-        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([1])
+        await swipe(wrapper, 100, 300)
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([0])
+
+        await wrapper.setProps({ activeImageIndex: 2 })
+        await swipe(wrapper, 300, 100)
+        expect(wrapper.emitted("select-image")?.at(-1)).toEqual([2])
+
         expect(wrapper.text()).toContain("−25%")
-        expect(wrapper.text()).toContain("1 / 3")
+        expect(wrapper.text()).toContain("3 / 3")
+    })
+
+    it("ignores a small movement that is not a swipe", async () => {
+        const wrapper = await mountGallery(1)
+
+        await swipe(wrapper, 300, 280)
+        expect(wrapper.emitted("select-image")).toBeUndefined()
     })
 })

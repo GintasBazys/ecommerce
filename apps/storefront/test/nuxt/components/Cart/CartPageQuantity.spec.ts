@@ -64,7 +64,7 @@ describe("cart page", () => {
 
         await waitForAutoSave()
         expect(update).toHaveBeenCalledTimes(1)
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 1, true)
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 1, { replace: true })
     })
 
     it("combines quick clicks into one save", async () => {
@@ -82,7 +82,7 @@ describe("cart page", () => {
         await waitForAutoSave()
 
         expect(update).toHaveBeenCalledTimes(1)
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 4, true)
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 4, { replace: true })
     })
 
     it("saves a typed quantity", async () => {
@@ -97,7 +97,7 @@ describe("cart page", () => {
         await wrapper.get('input[aria-label="Quantity for Coat"]').trigger("change")
         await waitForAutoSave()
 
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 5, true)
+        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 5, { replace: true })
     })
 
     it("rolls back a rejected quantity and keeps a line that saved", async () => {
@@ -150,7 +150,7 @@ describe("cart page", () => {
 
         expect(quantityValue(wrapper, "Coat")).toBe("1")
         await waitForAutoSave()
-        expect(update).toHaveBeenLastCalledWith({ id: "variant_1" }, 1, true)
+        expect(update).toHaveBeenLastCalledWith({ id: "variant_1" }, 1, { replace: true })
     })
 
     it("shows a compact empty state", async () => {

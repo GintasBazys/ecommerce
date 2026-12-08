@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import type { CustomerAddressDTO } from "@medusajs/types"
-import type { AddressErrors, CountryOption, EditableAddressField } from "~/types/checkout"
+import type { AddressErrors, CheckoutStep, CountryOption, EditableAddressField } from "~/types/checkout"
 import type { Address } from "~/types/interfaces"
 
 import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.vue"
+import CheckoutSavedAddressOptions from "~/components/Checkout/CheckoutSavedAddressOptions.vue"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 const regionMessages = ERROR_MESSAGES.region
 
 // Step 2: billing and (optionally separate) shipping address, with saved addresses for signed-in customers.
 const props = defineProps<{
-    currentStep: string
+    currentStep: CheckoutStep
     identityCompleted: boolean
     addressCompleted: boolean
     useSeparateShipping: boolean
@@ -62,29 +64,6 @@ const deliverySummary = computed<string>(() => {
 function onSeparateShippingChange(event: Event): void {
     emit("update:useSeparateShipping", event.target instanceof HTMLInputElement ? event.target.checked : false)
 }
-
-function getSavedAddressTitle(address: CustomerAddressDTO): string {
-    const name = [address.first_name, address.last_name].filter(Boolean).join(" ")
-    return address.address_name || name || "Saved address"
-}
-
-function getSavedAddressLines(address: CustomerAddressDTO): string[] {
-    const cityLine = [address.postal_code, address.city].filter(Boolean).join(" ")
-    const regionLine = [address.province, address.country_code?.toUpperCase()].filter(Boolean).join(", ")
-
-    return [address.address_1, address.address_2, cityLine, regionLine, address.phone].filter((line): line is string => Boolean(line))
-}
-
-function onSavedAddressChange(event: Event, target: "billing" | "shipping"): void {
-    const value = event.target instanceof HTMLInputElement ? event.target.value : ""
-
-    if (target === "billing") {
-        emit("update:selectedBillingSavedAddressId", value)
-        return
-    }
-
-    emit("update:selectedShippingSavedAddressId", value)
-}
 </script>
 
 <template>
@@ -111,33 +90,15 @@ function onSavedAddressChange(event: Event, target: "billing" | "shipping"): voi
             <fieldset v-if="savedAddressesError || savedAddresses.length" class="grid gap-3">
                 <legend class="mb-3 text-base font-bold text-slate-950">Saved addresses</legend>
 
-                <p v-if="savedAddressesError" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
-                    {{ savedAddressesError }}
-                </p>
+                <AlertMessage v-if="savedAddressesError">{{ savedAddressesError }}</AlertMessage>
 
-                <div v-else class="grid gap-3 sm:grid-cols-2">
-                    <label
-                        v-for="address in savedAddresses"
-                        :key="address.id"
-                        class="flex cursor-pointer gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-amber-300 motion-reduce:transition-none"
-                        :class="selectedBillingSavedAddressId === address.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
-                    >
-                        <input
-                            type="radio"
-                            name="checkout-saved-billing-address"
-                            class="mt-1 h-4 w-4 shrink-0 accent-slate-950"
-                            :value="address.id"
-                            :checked="selectedBillingSavedAddressId === address.id"
-                            @change="onSavedAddressChange($event, 'billing')"
-                        />
-                        <span class="grid gap-1 text-sm">
-                            <span class="font-semibold text-slate-950">{{ getSavedAddressTitle(address) }}</span>
-                            <span class="grid text-slate-600">
-                                <span v-for="line in getSavedAddressLines(address)" :key="line">{{ line }}</span>
-                            </span>
-                        </span>
-                    </label>
-                </div>
+                <CheckoutSavedAddressOptions
+                    v-else
+                    :model-value="selectedBillingSavedAddressId"
+                    :addresses="savedAddresses"
+                    name="checkout-saved-billing-address"
+                    @update:model-value="emit('update:selectedBillingSavedAddressId', $event)"
+                />
             </fieldset>
 
             <CheckoutAddressFields
@@ -159,29 +120,12 @@ function onSavedAddressChange(event: Event, target: "billing" | "shipping"): voi
 
             <fieldset v-if="useSeparateShipping && savedAddresses.length" class="grid gap-3">
                 <legend class="mb-3 text-base font-bold text-slate-950">Saved delivery addresses</legend>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <label
-                        v-for="address in savedAddresses"
-                        :key="address.id"
-                        class="flex cursor-pointer gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-amber-300 motion-reduce:transition-none"
-                        :class="selectedShippingSavedAddressId === address.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
-                    >
-                        <input
-                            type="radio"
-                            name="checkout-saved-shipping-address"
-                            class="mt-1 h-4 w-4 shrink-0 accent-slate-950"
-                            :value="address.id"
-                            :checked="selectedShippingSavedAddressId === address.id"
-                            @change="onSavedAddressChange($event, 'shipping')"
-                        />
-                        <span class="grid gap-1 text-sm">
-                            <span class="font-semibold text-slate-950">{{ getSavedAddressTitle(address) }}</span>
-                            <span class="grid text-slate-600">
-                                <span v-for="line in getSavedAddressLines(address)" :key="line">{{ line }}</span>
-                            </span>
-                        </span>
-                    </label>
-                </div>
+                <CheckoutSavedAddressOptions
+                    :model-value="selectedShippingSavedAddressId"
+                    :addresses="savedAddresses"
+                    name="checkout-saved-shipping-address"
+                    @update:model-value="emit('update:selectedShippingSavedAddressId', $event)"
+                />
             </fieldset>
 
             <CheckoutAddressFields

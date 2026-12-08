@@ -1,28 +1,28 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { CartLineItemDTO } from "@medusajs/types"
+import type { CheckoutCart } from "~/types/checkout"
 
 import CheckoutOrderSummary from "~/components/Checkout/CheckoutOrderSummary.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
-const lineItems = [{ id: "item_1", product_title: "Coat", variant_title: "M", quantity: 2, total: 2000, subtotal: 2000 }] as unknown as CartLineItemDTO[]
+const items = [{ id: "item_1", product_title: "Coat", variant_title: "M", quantity: 2, total: 2000, subtotal: 2000 }]
 
-function baseProps(overrides: Record<string, unknown> = {}) {
-    return {
-        itemCount: 2,
-        currencyCode: "eur",
+function baseProps(cartOverrides: Record<string, unknown> = {}, props: Record<string, unknown> = {}) {
+    const cart = {
+        id: "cart_1",
+        currency_code: "eur",
         subtotal: 2000,
-        discountTotal: 0,
-        shippingTotal: 0,
-        hasShippingMethod: false,
-        taxTotal: 0,
+        discount_total: 0,
+        shipping_total: 0,
+        shipping_methods: [],
+        tax_total: 0,
         total: 2000,
-        lineItems,
-        getAmountWithTax: (item: CartLineItemDTO) => Number((item as CartLineItemDTO & { total: number }).total),
-        getAmountWithoutTax: (item: CartLineItemDTO) => Number((item as CartLineItemDTO & { subtotal: number }).subtotal),
-        ...overrides
-    }
+        items,
+        ...cartOverrides
+    } as unknown as CheckoutCart
+
+    return { cart, ...props }
 }
 
 describe("CheckoutOrderSummary", () => {
@@ -39,7 +39,7 @@ describe("CheckoutOrderSummary", () => {
 
     it("shows the discount and the chosen shipping amount", async () => {
         const wrapper = trackWrapper(
-            await mountSuspended(CheckoutOrderSummary, { props: baseProps({ discountTotal: 500, hasShippingMethod: true, shippingTotal: 450 }) })
+            await mountSuspended(CheckoutOrderSummary, { props: baseProps({ discount_total: 500, shipping_methods: [{ shipping_option_id: "so_1" }], shipping_total: 450 }) })
         )
 
         expect(wrapper.text()).toContain("Discount")
@@ -47,15 +47,18 @@ describe("CheckoutOrderSummary", () => {
     })
 
     it("collapses on mobile behind a toggle that shows the total", async () => {
-        const wrapper = trackWrapper(await mountSuspended(CheckoutOrderSummary, { props: baseProps({ collapsible: true, open: false }) }))
+        const wrapper = trackWrapper(await mountSuspended(CheckoutOrderSummary, { props: baseProps({}, { collapsible: true }) }))
 
         const toggle = wrapper.get("button[aria-expanded]")
         expect(toggle.attributes("aria-expanded")).toBe("false")
         expect(toggle.text()).toContain("Show order summary")
         expect(toggle.text()).toContain("€2,000.00")
-        expect((wrapper.get(`#${toggle.attributes("aria-controls")}`).element as HTMLElement).style.display).toBe("none")
+        const panel = wrapper.get(`#${toggle.attributes("aria-controls")}`).element as HTMLElement
+        expect(panel.style.display).toBe("none")
 
         await toggle.trigger("click")
-        expect(wrapper.emitted("update:open")?.at(-1)).toEqual([true])
+        expect(toggle.attributes("aria-expanded")).toBe("true")
+        expect(toggle.text()).toContain("Hide order summary")
+        expect(panel.style.display).toBe("")
     })
 })

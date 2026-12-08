@@ -4,6 +4,7 @@ import type { CartLineItemDTO } from "@medusajs/types"
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import QuantityStepper from "~/components/Shared/QuantityStepper.vue"
+import { getCartLineAmounts } from "~/utils/cartLineAmounts"
 import { productPagePath } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
@@ -11,9 +12,8 @@ import { formatPrice } from "~/utils/formatPrice"
 // Used by the cart page and the cart drawer (`compact` drops the unit price and uses a smaller image).
 const props = defineProps<{
     item: CartLineItemDTO
+    // The quantity shown, which may still be saving; the line total follows it.
     quantity: number
-    amountWithTax: number
-    amountWithoutTax: number
     currencyCode: string
     saving?: boolean
     compact?: boolean
@@ -31,7 +31,8 @@ const variantTitle = computed<string>(() => {
     const value = props.item.variant_title?.trim() ?? ""
     return /^default( variant)?$/i.test(value) ? "" : value
 })
-const unitPrice = computed<string>(() => formatPrice(props.amountWithTax / Math.max(props.quantity, 1), props.currencyCode))
+const amounts = computed(() => getCartLineAmounts(props.item, props.quantity))
+const unitPrice = computed<string>(() => formatPrice(amounts.value.amountWithTax / Math.max(props.quantity, 1), props.currencyCode))
 </script>
 
 <template>
@@ -68,18 +69,13 @@ const unitPrice = computed<string>(() => formatPrice(props.amountWithTax / Math.
 
                 <div class="shrink-0 text-right text-sm text-slate-950 sm:text-base" aria-live="polite" aria-atomic="true">
                     <span class="sr-only">Line total for {{ title }}: </span>
-                    <TaxedLinePrice :amount-with-tax="amountWithTax" :amount-without-tax="amountWithoutTax" :currency-code="currencyCode" />
+                    <TaxedLinePrice v-bind="amounts" :currency-code="currencyCode" />
                 </div>
             </div>
 
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <QuantityStepper
-                        :model-value="quantity"
-                        :label="title"
-                        size="sm"
-                        @update:model-value="emit('update:quantity', $event)"
-                    />
+                    <QuantityStepper :model-value="quantity" :label="title" @update:model-value="emit('update:quantity', $event)" />
                     <span v-if="saving" class="text-xs text-slate-500" role="status">Saving…</span>
                 </div>
 
