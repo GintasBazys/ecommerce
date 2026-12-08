@@ -35,6 +35,13 @@ services:
       - caddy_config:/config
       # Uploaded files on the Storage Box, served directly (see Caddyfile).
       - medusa_static:/srv/static:ro
+    networks:
+      default:
+        # Inside the stack the API domain resolves to Caddy, so the storefront's image optimizer
+        # fetches uploads directly (with Caddy's real certificate) instead of through Cloudflare,
+        # which can block server-to-server requests.
+        aliases:
+          - ${API_DOMAIN}
     depends_on:
       - storefront
       - medusa
