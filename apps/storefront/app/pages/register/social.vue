@@ -79,6 +79,9 @@ const statusText = computed<string>(() => {
     return "Taking you back to the store…"
 })
 
+// Calls to Medusa from this page authenticate with the bearer token only and send no cookies
+// (`credentials: "omit"`): Medusa prefers a session cookie over the token, so a browser that is also
+// signed in to the admin would otherwise get an admin token back from the refresh.
 function getMedusaUrl(path: string): string {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`
     return `${medusaBaseUrl}${normalizedPath}`
@@ -144,7 +147,7 @@ async function sendCallback(activeProvider: SocialProvider): Promise<string> {
     const callbackUrl = `${getMedusaUrl(`/auth/customer/${activeProvider}/callback`)}?${searchParams.toString()}`
 
     const response = await fetch(callbackUrl, {
-        credentials: "include",
+        credentials: "omit",
         method: "POST"
     })
     const payload = await parseResponsePayload(response)
@@ -198,7 +201,7 @@ function mapIdentityToCustomerFields(metadata: Record<string, unknown>): {
 async function createCustomer(token: string, metadata: Record<string, unknown>): Promise<void> {
     const customerFields = mapIdentityToCustomerFields(metadata)
     const response = await fetch(getMedusaUrl("/store/customers"), {
-        credentials: "include",
+        credentials: "omit",
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -220,7 +223,7 @@ async function createCustomer(token: string, metadata: Record<string, unknown>):
 
 async function refreshToken(token: string): Promise<string> {
     const response = await fetch(getMedusaUrl("/auth/token/refresh"), {
-        credentials: "include",
+        credentials: "omit",
         method: "POST",
         headers: {
             Authorization: `Bearer ${token}`

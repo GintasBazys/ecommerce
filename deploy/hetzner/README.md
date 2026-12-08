@@ -35,7 +35,7 @@ If the box is unreachable when the stack starts, the `medusa_static` volume cann
 
 1. Hetzner Console: create a CX23 with Ubuntu 24.04 in your chosen location and add your SSH key.
 2. Create a Cloud Firewall and attach it: allow inbound TCP 22, 80, 443 and UDP 443 only.
-3. DNS: point the shop domain and the API domain (A and AAAA records) at the server.
+3. DNS: point the shop domain, `www.` + the shop domain (redirected to the shop domain) and the API domain (A and AAAA records) at the server. With Cloudflare, keep them **DNS only** until the first deploy has its certificates; see [Cloudflare](#cloudflare).
 
 ## 2. Prepare the server
 
@@ -149,6 +149,22 @@ docker compose up -d
 ```
 
 Uploads: restore files from a Storage Box snapshot (Hetzner Console > Storage Box > Snapshots, or copy from the read-only `.zfs/snapshot/` directory over SFTP).
+
+## Cloudflare
+
+Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is optional. To use it:
+
+1. Deploy once with the records on **DNS only**, and check that every domain loads over HTTPS.
+2. SSL/TLS: set the encryption mode to **Full (strict)**. Flexible causes a redirect loop; Full does not check the server's certificate.
+3. Leave **Always Use HTTPS** off: Caddy already redirects, and certificate renewals reach Caddy over plain HTTP through Cloudflare.
+4. Switch the records to **Proxied**.
+
+The Caddyfile trusts `CF-Connecting-IP` only from [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and passes the visitor's IP on to the apps (Turnstile checks, logs). Update the list there if Cloudflare changes its ranges.
+
+Optional hardening:
+
+- **Accept web traffic only from Cloudflare**: in the Hetzner Cloud Firewall, limit TCP 80 and 443 and UDP 443 to Cloudflare's ranges (keep 22 open, ideally to your own IP). Then nobody can bypass Cloudflare by calling the server's IP. Every domain must stay proxied, or its certificate cannot renew.
+- **Limit the admin to your IP**: Security > WAF > Custom rules, action Block, expression `(http.host eq "api.example.com" and (starts_with(http.request.uri.path, "/app") or starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/auth/user")) and not ip.src in {203.0.113.10})`. Only effective together with the firewall rule above. For a changing home IP, Cloudflare Zero Trust Access (free for up to 50 users, sign-in by email code) on the same paths works better.
 
 ## Everyday commands
 
