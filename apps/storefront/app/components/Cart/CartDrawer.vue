@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
@@ -12,7 +11,6 @@ const { openCartDrawer, recoveryMessage } = storeToRefs(cartStore)
 const { clearRecoveryMessage } = cartStore
 const lines = useCartLineEditing()
 const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
-const posthog = usePostHog()
 
 const isHydrated = ref<boolean>(false)
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
@@ -50,20 +48,6 @@ watch(openCartDrawer, (opened) => {
 
 const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
 const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))
-
-async function removeItem(itemId: string): Promise<void> {
-    const item = items.value.find((line) => line.id === itemId)
-
-    if (await lines.removeItem(itemId)) {
-        posthog?.capture("cart_item_removed", {
-            product_id: item?.product_id,
-            product_name: item?.product_title,
-            variant_id: item?.variant_id,
-            variant_name: item?.variant_title,
-            quantity: item?.quantity
-        })
-    }
-}
 
 function closeDrawer(): void {
     openCartDrawer.value = false
@@ -123,7 +107,7 @@ function closeDrawer(): void {
                                 :currency-code="currencyCode"
                                 :saving="lines.isItemSaving(item.id)"
                                 @update:quantity="lines.setQuantity(item, $event)"
-                                @remove="removeItem(item.id)"
+                                @remove="lines.removeItem(item.id)"
                             />
                         </ul>
 

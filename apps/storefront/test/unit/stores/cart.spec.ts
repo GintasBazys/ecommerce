@@ -301,13 +301,24 @@ describe('useCartStore', () => {
         expect($fetchMock).not.toHaveBeenCalled()
     })
 
-    it('keeps remove failures non-blocking', async () => {
+    it('rejects remove failures and keeps the cart unchanged', async () => {
         const store = await createCartStore()
         const existingCart = cart({ id: 'cart_123' })
         store.cart.value = existingCart
         $fetchMock.mockRejectedValueOnce(new Error('Network failed'))
 
-        await expect(store.removeLineItem('item_123')).resolves.toBeUndefined()
+        await expect(store.removeLineItem('item_123')).rejects.toThrow('Network failed')
+
+        expect(store.cart.value).toEqual(existingCart)
+    })
+
+    it('rejects unsuccessful remove responses', async () => {
+        const store = await createCartStore()
+        const existingCart = cart({ id: 'cart_123' })
+        store.cart.value = existingCart
+        $fetchMock.mockResolvedValueOnce({ success: false, error: 'Line item not found.' })
+
+        await expect(store.removeLineItem('item_123')).rejects.toThrow('Line item not found.')
 
         expect(store.cart.value).toEqual(existingCart)
     })

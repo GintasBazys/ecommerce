@@ -1,6 +1,7 @@
 import type { CartLineItemDTO } from "@medusajs/types"
 import type { DebouncedFunction } from "~/utils/debounce"
 
+import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
@@ -14,6 +15,7 @@ export function useCartLineEditing() {
     const cartStore = useCartStore()
     const { cart } = storeToRefs(cartStore)
     const { quantities, isDirty, isSaving, isItemSaving, startSaving, finishSaving } = useCartQuantityDrafts(cart)
+    const posthog = usePostHog()
 
     const actionError = shallowRef<string | null>(null)
     const scheduledSaves = new Map<string, DebouncedFunction<[]>>()
@@ -94,11 +96,19 @@ export function useCartLineEditing() {
             return false
         }
 
+        const item = findItem(itemId)
         scheduledSaves.get(itemId)?.cancel()
         actionError.value = null
 
         try {
             await cartStore.removeLineItem(itemId)
+            posthog?.capture("cart_item_removed", {
+                product_id: item?.product_id,
+                product_name: item?.product_title,
+                variant_id: item?.variant_id,
+                variant_name: item?.variant_title,
+                quantity: item?.quantity
+            })
             return true
         } catch (error) {
             console.error("Failed to remove item:", error)

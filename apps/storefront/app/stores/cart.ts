@@ -130,19 +130,18 @@ export const useCartStore = defineStore("cart", () => {
         if (!cart.value?.id) {return Promise.resolve()}
 
         return queueCartMutation(async () => {
-            try {
-                const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cart.value!.id}/${lineItemId}`, {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json" }
-                })
+            const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cart.value!.id}/${lineItemId}`, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" }
+            })
 
-                if (response?.success) {
-                    recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
-                    cart.value = response.cart.parent ?? response.cart
-                }
-            } catch (err) {
-                console.error("Failed to remove item:", err)
+            // The caller shows the failure to the shopper, so it is thrown rather than swallowed here.
+            if (!response?.success) {
+                throw new Error(response?.error || "Could not remove this item. Please try again.")
             }
+
+            recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
+            cart.value = response.cart.parent ?? response.cart
         })
     }
 

@@ -1,6 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertCartOwnership, getSessionCartId, isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
+import { assertCartOwnership, createCartWithItems, getSessionCartId, isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
+
+const { fetchMedusaResponse, fetchMedusaJson } = vi.hoisted(() => ({
+    fetchMedusaResponse: vi.fn(),
+    fetchMedusaJson: vi.fn()
+}))
+
+vi.mock('../../../../server/utils/medusa-proxy', () => ({
+    fetchMedusaResponse,
+    fetchMedusaJson,
+    assertMedusaResponse: vi.fn(),
+    safeJson: (response: { json: () => unknown }) => response.json()
+}))
 
 function createError(input: { statusCode: number; statusMessage: string; data?: unknown }) {
     return Object.assign(new Error(input.statusMessage), input)
@@ -46,5 +58,26 @@ describe('server cart utilities', () => {
                 upstreamMessage: 'The payment session cannot be cleared',
             })
         ).toBe(true)
+    })
+
+    it('creates a cart with all valid items in one request', async () => {
+        fetchMedusaResponse.mockResolvedValue({ json: () => ({ cart: { id: 'cart_new', shipping_address: { country_code: 'de' } } }) })
+        fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_new', items: [] } })
+
+        const cart = await createCartWithItems({} as never, 'reg_1', 'de', [
+            { id: 'item_1', variant_id: 'variant_1', quantity: 2 },
+            { id: 'item_2', variant_id: null, quantity: 1 },
+            { id: 'item_3', variant_id: 'variant_3', quantity: 0 }
+        ], { cookie: '' })
+
+        expect(fetchMedusaResponse).toHaveBeenCalledTimes(1)
+        expect(fetchMedusaResponse).toHaveBeenCalledWith({}, '/store/carts', {
+            cookie: '',
+            method: 'POST',
+            body: JSON.stringify({ region_id: 'reg_1', items: [{ variant_id: 'variant_1', quantity: 2 }] })
+        })
+        expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
+        expect(fetchMedusaJson.mock.calls[0]?.[1]).toMatch(/^\/store\/carts\/cart_new\?fields=/)
+        expect(cart).toEqual({ id: 'cart_new', items: [] })
     })
 })

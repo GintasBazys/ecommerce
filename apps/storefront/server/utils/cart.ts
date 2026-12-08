@@ -126,6 +126,11 @@ type CartRequestOptions = {
     cookie?: string
 }
 
+type CartLineItemInput = {
+    variant_id: string
+    quantity: number
+}
+
 // A new cart in the region with the same variants and quantities as `items`, and nothing else: no email,
 // addresses, customer, promotions or shipping methods.
 export async function createCartWithItems(
@@ -135,31 +140,27 @@ export async function createCartWithItems(
     items: RecoverableCartItem[],
     requestOptions: CartRequestOptions = {}
 ) {
-    const cart = await createCartForRegion(event, regionId, countryCode, requestOptions)
+    const lineItems = items.flatMap((item) =>
+        item.variant_id && item.quantity && item.quantity > 0 ? [{ variant_id: item.variant_id, quantity: item.quantity }] : []
+    )
+    const cart = await createCartForRegion(event, regionId, countryCode, requestOptions, lineItems)
 
-    for (const item of items) {
-        if (!item.variant_id || !item.quantity || item.quantity <= 0) {
-            continue
-        }
-
-        await fetchMedusaJson(event, `/store/carts/${cart.id}/line-items`, {
-            ...requestOptions,
-            method: "POST",
-            body: JSON.stringify({
-                variant_id: item.variant_id,
-                quantity: item.quantity
-            })
-        })
-    }
-
+    // The create response does not carry the expanded item fields the other cart responses have.
     return retrieveExpandedCart(event, cart.id, requestOptions)
 }
 
-export async function createCartForRegion(event: H3Event, regionId: string, countryCode: string | null, requestOptions: CartRequestOptions = {}) {
+export async function createCartForRegion(
+    event: H3Event,
+    regionId: string,
+    countryCode: string | null,
+    requestOptions: CartRequestOptions = {},
+    items: CartLineItemInput[] = []
+) {
+    // Medusa adds the line items as part of creating the cart, in one request.
     const response = await fetchMedusaResponse(event, "/store/carts", {
         ...requestOptions,
         method: "POST",
-        body: JSON.stringify({ region_id: regionId })
+        body: JSON.stringify(items.length ? { region_id: regionId, items } : { region_id: regionId })
     })
 
     await assertMedusaResponse(response, "Failed to create cart")

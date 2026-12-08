@@ -13,7 +13,6 @@ const props = defineProps<{
     address: Address
     errors: AddressErrors
     countries: CountryOption[]
-    countryDisabled?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -96,7 +95,6 @@ function onInput(field: EditableAddressField, event: Event): void {
                     :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
                     :aria-invalid="Boolean(fieldError(input.field))"
                     :aria-describedby="fieldErrorDescription(input.field)"
-                    :disabled="countryDisabled"
                     @update:model-value="emit('update:field', { field: 'country_code', value: String($event) })"
                 />
                 <input

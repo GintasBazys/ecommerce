@@ -7,11 +7,9 @@ import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.v
 import CheckoutSavedAddressOptions from "~/components/Checkout/CheckoutSavedAddressOptions.vue"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
-
-const regionMessages = ERROR_MESSAGES.region
 
 // Step 2: billing and (optionally separate) shipping address, with saved addresses for signed-in customers.
+// Checkout renders the steps only once the region is ready, so the countries are always available here.
 const props = defineProps<{
     currentStep: CheckoutStep
     identityCompleted: boolean
@@ -28,9 +26,6 @@ const props = defineProps<{
     selectedBillingSavedAddressId: string
     selectedShippingSavedAddressId: string
     isSubmitting: boolean
-    isRegionReady: boolean
-    isRegionLoading: boolean
-    regionErrorMessage: string | null
     // Signing in is still attaching the cart and fetching saved addresses: the form waits so it does not
     // appear empty and then fill in.
     isPreparing?: boolean
@@ -80,13 +75,6 @@ function onSeparateShippingChange(event: Event): void {
         </div>
 
         <form v-else class="grid gap-6" novalidate @submit.prevent="emit('submit')">
-            <p v-if="isRegionLoading" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600" role="status">
-                {{ regionMessages.loadingPricing }}
-            </p>
-            <p v-else-if="!isRegionReady" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="status">
-                {{ regionErrorMessage || regionMessages.deliveryCountries }}
-            </p>
-
             <fieldset v-if="savedAddressesError || savedAddresses.length" class="grid gap-3">
                 <legend class="mb-3 text-base font-bold text-slate-950">Saved addresses</legend>
 
@@ -109,7 +97,6 @@ function onSeparateShippingChange(event: Event): void {
                 :address="billingAddress"
                 :errors="billingErrors"
                 :countries="countries"
-                :country-disabled="!isRegionReady"
                 @update:field="emit('update:billingField', $event)"
             />
 
@@ -136,11 +123,10 @@ function onSeparateShippingChange(event: Event): void {
                 :address="shippingAddress"
                 :errors="shippingErrors"
                 :countries="countries"
-                :country-disabled="!isRegionReady"
                 @update:field="emit('update:shippingField', $event)"
             />
 
-            <button type="submit" class="ui-btn-accent h-12 w-full text-base sm:w-auto sm:justify-self-end sm:px-8" :disabled="isSubmitting || !isRegionReady">
+            <button type="submit" class="ui-btn-accent h-12 w-full text-base sm:w-auto sm:justify-self-end sm:px-8" :disabled="isSubmitting">
                 {{ isSubmitting ? "Saving..." : "Continue to payment" }}
             </button>
         </form>
