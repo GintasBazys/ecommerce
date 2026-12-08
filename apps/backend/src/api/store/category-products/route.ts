@@ -74,7 +74,7 @@ export const GET = async (
       new Set(
         (categories[0]?.products ?? [])
           .map((product: CategoryProductReference) => product.id)
-          .filter((id): id is string => typeof id === "string")
+          .filter((id: unknown): id is string => typeof id === "string")
       )
     )
 
