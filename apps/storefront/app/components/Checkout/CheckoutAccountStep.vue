@@ -2,22 +2,16 @@
 import type { AuthTab, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
+import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
-import BaseButton from "~/components/Shared/BaseButton.vue"
 
+// Step 1: sign in, create an account or continue as a guest. The form values are v-models bound to the
+// checkout identity composable, which validates and submits them.
 defineProps<{
-    currentStep: string
-    authTab: AuthTab
     identityCompleted: boolean
     isGuestIdentity: boolean
     checkoutIdentity: string
-    loginEmail: string
-    loginPassword: string
-    regFirstName: string
-    regLastName: string
-    regEmail: string
-    regPassword: string
-    guestEmail: string
     loginErrors: LoginErrors
     registerErrors: RegisterErrors
     guestErrors: GuestErrors
@@ -25,15 +19,17 @@ defineProps<{
     isAuthLoading: boolean
 }>()
 
+const authTab = defineModel<AuthTab>("authTab", { required: true })
+// Emails are trimmed as typed (v-model.trim); passwords are kept exactly as entered.
+const loginEmail = defineModel<string>("loginEmail", { required: true })
+const loginPassword = defineModel<string>("loginPassword", { required: true })
+const regFirstName = defineModel<string>("regFirstName", { required: true })
+const regLastName = defineModel<string>("regLastName", { required: true })
+const regEmail = defineModel<string>("regEmail", { required: true })
+const regPassword = defineModel<string>("regPassword", { required: true })
+const guestEmail = defineModel<string>("guestEmail", { required: true })
+
 const emit = defineEmits<{
-    "update:authTab": [value: AuthTab]
-    "update:loginEmail": [value: string]
-    "update:loginPassword": [value: string]
-    "update:regFirstName": [value: string]
-    "update:regLastName": [value: string]
-    "update:regEmail": [value: string]
-    "update:regPassword": [value: string]
-    "update:guestEmail": [value: string]
     "submit-login": []
     "submit-register": []
     "submit-guest": []
@@ -44,313 +40,193 @@ const emit = defineEmits<{
 const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChallenge")
 const registerChallenge = useTemplateRef<TurnstileChallengeInstance>("registerChallenge")
 
-function getInputValue(event: Event): string {
-    return event.target instanceof HTMLInputElement ? event.target.value : ""
-}
-
-// Emails never contain spaces, so a pasted or autofilled trailing space is dropped as it arrives,
-// matching the account pages' v-model.trim.
-function getEmailValue(event: Event): string {
-    return getInputValue(event).trim()
-}
-
-const tabBaseClass =
-    "min-h-11 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-200"
-
-const requestUrl = useRequestURL()
-const socialIconBaseUrl = computed<string>(() => (import.meta.client ? window.location.origin : requestUrl.origin))
-const googleIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/google_login_icon.svg`)
-const facebookIconUrl = computed<string>(() => `${socialIconBaseUrl.value}/images/facebook_login_icon.svg`)
+const tabs: { value: AuthTab; label: string }[] = [
+    { value: "login", label: "Sign in" },
+    { value: "register", label: "Register" },
+    { value: "guest", label: "Guest" }
+]
 
 // The checkout's identity logic runs the security checks for the login and register forms rendered here.
 defineExpose({ loginChallenge, registerChallenge })
 </script>
 
 <template>
-    <section class="grid gap-4">
-        <div>
-            <span
-                class="text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/70 bg-amber-50 px-4 py-2 font-bold text-amber-900 uppercase"
+    <CheckoutStepPanel
+        :step="1"
+        title="Contact"
+        :state="identityCompleted ? 'complete' : 'current'"
+        :editable="isGuestIdentity"
+        edit-label="contact details"
+        @edit="emit('change-identity')"
+    >
+        <template #summary>
+            <span class="block">{{ isGuestIdentity ? "Guest checkout" : "Signed in" }}</span>
+            <span class="block wrap-anywhere text-slate-950">{{ checkoutIdentity }}</span>
+        </template>
+
+        <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="How to continue">
+            <button
+                v-for="tab in tabs"
+                :key="tab.value"
+                type="button"
+                class="min-h-10 rounded-lg px-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                :class="authTab === tab.value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600 hover:text-slate-950'"
+                :aria-pressed="authTab === tab.value"
+                @click="authTab = tab.value"
             >
-                Step 1
-            </span>
-            <h2
-                class="mt-4 text-3xl leading-tight font-semibold tracking-tight"
-                :class="currentStep === 'account' ? 'text-slate-950' : 'text-slate-900'"
-            >
-                Account or guest
-            </h2>
-            <p class="mt-3 text-sm leading-7 text-slate-600 sm:text-base">Choose the quickest way to continue with this order.</p>
+                {{ tab.label }}
+            </button>
         </div>
 
-        <div
-            v-if="identityCompleted"
-            class="flex flex-col gap-4 rounded-3xl border border-slate-200/80 bg-linear-to-b from-white to-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
+        <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
             <div>
-                <span
-                    class="text-label-xs tracking-label inline-flex min-h-8 items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-bold text-amber-900 uppercase"
-                >
-                    Ready for checkout
-                </span>
-                <strong class="mt-3 block text-base font-semibold text-slate-950">Checkout identity ready</strong>
-                <p class="mt-1 text-sm leading-6 text-slate-600">{{ checkoutIdentity }}</p>
+                <label for="checkout-guest-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <input
+                    id="checkout-guest-email"
+                    v-model.trim="guestEmail"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    inputmode="email"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    class="ui-field"
+                    :aria-invalid="guestErrors.email ? 'true' : undefined"
+                    :aria-describedby="guestErrors.email ? 'checkout-guest-email-error' : 'checkout-guest-email-hint'"
+                />
+                <p v-if="guestErrors.email" id="checkout-guest-email-error" class="mt-1.5 text-sm text-rose-700">{{ guestErrors.email }}</p>
+                <p v-else id="checkout-guest-email-hint" class="mt-1.5 text-sm text-slate-500">We send the order confirmation to this address.</p>
             </div>
-            <div v-if="isGuestIdentity" class="flex flex-col gap-3 sm:flex-row">
-                <BaseButton
-                    type="button"
-                    class="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-900 transition hover:border-amber-300 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden"
-                    @click="emit('change-identity')"
-                >
-                    Sign in or create account
-                </BaseButton>
+
+            <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting">
+                {{ isSubmitting ? "Continuing..." : "Continue" }}
+            </button>
+        </form>
+
+        <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
+            <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
+                <div>
+                    <label for="checkout-login-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                    <input
+                        id="checkout-login-email"
+                        v-model.trim="loginEmail"
+                        name="email"
+                        type="email"
+                        autocomplete="email"
+                        inputmode="email"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        class="ui-field"
+                        :aria-invalid="loginErrors.email ? 'true' : undefined"
+                        :aria-describedby="loginErrors.email ? 'checkout-login-email-error' : undefined"
+                    />
+                    <p v-if="loginErrors.email" id="checkout-login-email-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.email }}</p>
+                </div>
+
+                <div>
+                    <label for="checkout-login-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                    <PasswordInput
+                        id="checkout-login-password"
+                        v-model="loginPassword"
+                        name="password"
+                        :invalid="Boolean(loginErrors.password)"
+                        :aria-describedby="loginErrors.password ? 'checkout-login-password-error' : undefined"
+                    />
+                    <p v-if="loginErrors.password" id="checkout-login-password-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.password }}</p>
+                </div>
+
+                <TurnstileChallenge ref="loginChallenge" action="login" />
+
+                <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
+                    {{ isSubmitting || isAuthLoading ? "Signing in..." : "Sign in and continue" }}
+                </button>
+            </form>
+
+            <p class="relative text-center text-sm text-slate-500">
+                <span class="absolute inset-x-0 top-1/2 h-px bg-slate-200" aria-hidden="true"></span>
+                <span class="relative bg-white px-3">or</span>
+            </p>
+
+            <div class="grid gap-2 sm:grid-cols-2">
+                <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'google')">
+                    <img src="/images/google_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
+                    Continue with Google
+                </button>
+                <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
+                    <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
+                    Continue with Facebook
+                </button>
             </div>
         </div>
 
-        <div
-            v-else
-            class="rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-5 sm:p-6"
-        >
-            <div class="rounded-card border border-slate-200/80 bg-white/90 p-4 sm:p-5">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p class="text-label-xs tracking-label font-bold text-slate-500 uppercase">Checkout access</p>
-                        <h3 class="mt-2 text-lg font-semibold tracking-tight text-slate-950">Choose how you want to continue</h3>
-                    </div>
-                    <p class="text-sm leading-6 text-slate-600">Sign in faster, create an account, or finish as a guest.</p>
+        <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-register')">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="checkout-first-name" class="mb-1.5 block text-sm font-semibold text-slate-950">First name</label>
+                    <input
+                        id="checkout-first-name"
+                        v-model="regFirstName"
+                        name="given-name"
+                        type="text"
+                        autocomplete="given-name"
+                        class="ui-field"
+                        :aria-invalid="registerErrors.first_name ? 'true' : undefined"
+                        :aria-describedby="registerErrors.first_name ? 'checkout-first-name-error' : undefined"
+                    />
+                    <p v-if="registerErrors.first_name" id="checkout-first-name-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.first_name }}</p>
+                </div>
+                <div>
+                    <label for="checkout-last-name" class="mb-1.5 block text-sm font-semibold text-slate-950">Last name</label>
+                    <input
+                        id="checkout-last-name"
+                        v-model="regLastName"
+                        name="family-name"
+                        type="text"
+                        autocomplete="family-name"
+                        class="ui-field"
+                        :aria-invalid="registerErrors.last_name ? 'true' : undefined"
+                        :aria-describedby="registerErrors.last_name ? 'checkout-last-name-error' : undefined"
+                    />
+                    <p v-if="registerErrors.last_name" id="checkout-last-name-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.last_name }}</p>
                 </div>
             </div>
 
-            <div class="mt-5 grid gap-2 rounded-3xl border border-slate-200/80 bg-slate-950 p-2 sm:grid-cols-3">
-                <BaseButton
-                    type="button"
-                    :class="[
-                        tabBaseClass,
-                        authTab === 'login' ? 'bg-accent-500 text-slate-950' : 'text-amber-100 hover:bg-white/8 hover:text-white'
-                    ]"
-                    @click="emit('update:authTab', 'login')"
-                >
-                    Login
-                </BaseButton>
-                <BaseButton
-                    type="button"
-                    :class="[
-                        tabBaseClass,
-                        authTab === 'register' ? 'bg-accent-500 text-slate-950' : 'text-amber-100 hover:bg-white/8 hover:text-white'
-                    ]"
-                    @click="emit('update:authTab', 'register')"
-                >
-                    Create account
-                </BaseButton>
-                <BaseButton
-                    type="button"
-                    :class="[
-                        tabBaseClass,
-                        authTab === 'guest' ? 'bg-accent-500 text-slate-950' : 'text-amber-100 hover:bg-white/8 hover:text-white'
-                    ]"
-                    @click="emit('update:authTab', 'guest')"
-                >
-                    Guest
-                </BaseButton>
+            <div>
+                <label for="checkout-register-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <input
+                    id="checkout-register-email"
+                    v-model.trim="regEmail"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    inputmode="email"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    class="ui-field"
+                    :aria-invalid="registerErrors.email ? 'true' : undefined"
+                    :aria-describedby="registerErrors.email ? 'checkout-register-email-error' : undefined"
+                />
+                <p v-if="registerErrors.email" id="checkout-register-email-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.email }}</p>
             </div>
 
-            <div class="mt-5">
-                <div v-if="authTab === 'login'" class="grid gap-5">
-                    <div class="grid gap-3">
-                        <BaseButton
-                            type="button"
-                            class="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="emit('social-login', 'google')"
-                        >
-                            <img :src="googleIconUrl" width="24" height="24" alt="" aria-hidden="true" class="block h-6 w-6 shrink-0" />
-                            <span class="inline-flex items-center leading-none">Log in with Google</span>
-                        </BaseButton>
-                        <BaseButton
-                            type="button"
-                            class="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="emit('social-login', 'facebook')"
-                        >
-                            <img :src="facebookIconUrl" width="24" height="24" alt="" aria-hidden="true" class="block h-6 w-6 shrink-0" />
-                            <span class="inline-flex items-center leading-none">Log in with Facebook</span>
-                        </BaseButton>
-                    </div>
-
-                    <div class="relative text-center text-sm text-slate-500">
-                        <div class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-slate-200"></div>
-                        <span class="relative bg-slate-50 px-3"
-                        >Or continue with email</span
-                        >
-                    </div>
-
-                    <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
-                        <label class="grid gap-2">
-                            <span class="text-sm font-semibold text-slate-900">Email</span>
-                            <input
-                                id="checkout-login-email"
-                                name="email"
-                                :value="loginEmail"
-                                type="email"
-                                autocomplete="email"
-                                inputmode="email"
-                                autocapitalize="none"
-                                spellcheck="false"
-                                class="ui-input rounded-2xl"
-                                :class="loginErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                @input="emit('update:loginEmail', getEmailValue($event))"
-                            />
-                            <span v-if="loginErrors.email" class="block text-sm leading-6 text-rose-600">{{
-                                loginErrors.email
-                            }}</span>
-                        </label>
-
-                        <label class="grid gap-2">
-                            <span class="text-sm font-semibold text-slate-900">Password</span>
-                            <input
-                                id="checkout-login-password"
-                                name="password"
-                                :value="loginPassword"
-                                type="password"
-                                autocomplete="current-password"
-                                class="ui-input rounded-2xl"
-                                :class="loginErrors.password ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                @input="emit('update:loginPassword', getInputValue($event))"
-                            />
-                            <span v-if="loginErrors.password" class="block text-sm leading-6 text-rose-600">
-                                {{ loginErrors.password }}
-                            </span>
-                        </label>
-
-                        <TurnstileChallenge ref="loginChallenge" action="login" />
-
-                        <BaseButton
-                            type="submit"
-                            class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
-                            :disabled="isSubmitting || isAuthLoading"
-                        >
-                            {{ isSubmitting || isAuthLoading ? "Logging in..." : "Log in and continue" }}
-                        </BaseButton>
-                    </form>
-                </div>
-
-                <form v-else-if="authTab === 'register'" class="grid gap-4" novalidate @submit.prevent="emit('submit-register')">
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="grid gap-2">
-                            <span class="text-sm font-semibold text-slate-900">First name</span>
-                            <input
-                                id="checkout-first-name"
-                                name="given-name"
-                                :value="regFirstName"
-                                type="text"
-                                autocomplete="given-name"
-                                class="ui-input rounded-2xl"
-                                :class="registerErrors.first_name ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                @input="emit('update:regFirstName', getInputValue($event))"
-                            />
-                            <span v-if="registerErrors.first_name" class="block text-sm leading-6 text-rose-600">
-                                {{ registerErrors.first_name }}
-                            </span>
-                        </label>
-
-                        <label class="grid gap-2">
-                            <span class="text-sm font-semibold text-slate-900">Last name</span>
-                            <input
-                                id="checkout-last-name"
-                                name="family-name"
-                                :value="regLastName"
-                                type="text"
-                                autocomplete="family-name"
-                                class="ui-input rounded-2xl"
-                                :class="registerErrors.last_name ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                                @input="emit('update:regLastName', getInputValue($event))"
-                            />
-                            <span v-if="registerErrors.last_name" class="block text-sm leading-6 text-rose-600">
-                                {{ registerErrors.last_name }}
-                            </span>
-                        </label>
-                    </div>
-
-                    <label class="grid gap-2">
-                        <span class="text-sm font-semibold text-slate-900">Email</span>
-                        <input
-                            id="checkout-register-email"
-                            name="email"
-                            :value="regEmail"
-                            type="email"
-                            autocomplete="email"
-                            inputmode="email"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            class="ui-input rounded-2xl"
-                            :class="registerErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                            @input="emit('update:regEmail', getEmailValue($event))"
-                        />
-                        <span v-if="registerErrors.email" class="block text-sm leading-6 text-rose-600">{{
-                            registerErrors.email
-                        }}</span>
-                    </label>
-
-                    <label class="grid gap-2">
-                        <span class="text-sm font-semibold text-slate-900">Password</span>
-                        <input
-                            id="checkout-register-password"
-                            name="new-password"
-                            :value="regPassword"
-                            type="password"
-                            autocomplete="new-password"
-                            class="ui-input rounded-2xl"
-                            :class="registerErrors.password ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                            @input="emit('update:regPassword', getInputValue($event))"
-                        />
-                        <span v-if="registerErrors.password" class="block text-sm leading-6 text-rose-600">
-                            {{ registerErrors.password }}
-                        </span>
-                    </label>
-
-                    <TurnstileChallenge ref="registerChallenge" action="register" />
-
-                    <BaseButton
-                        type="submit"
-                        class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
-                        :disabled="isSubmitting || isAuthLoading"
-                    >
-                        {{ isSubmitting || isAuthLoading ? "Creating account..." : "Create account and continue" }}
-                    </BaseButton>
-                </form>
-
-                <form v-else class="grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
-                    <div class="rounded-3xl border border-amber-200/80 bg-amber-50/80 p-4 text-sm leading-6 text-slate-700">
-                        Guest checkout is faster now, and you can still create an account after the order if you want.
-                    </div>
-
-                    <label class="grid gap-2">
-                        <span class="text-sm font-semibold text-slate-900">Email</span>
-                        <input
-                            id="checkout-guest-email"
-                            name="email"
-                            :value="guestEmail"
-                            type="email"
-                            autocomplete="email"
-                            inputmode="email"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            class="ui-input rounded-2xl"
-                            :class="guestErrors.email ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-100' : ''"
-                            @input="emit('update:guestEmail', getEmailValue($event))"
-                        />
-                        <span v-if="guestErrors.email" class="block text-sm leading-6 text-rose-600">{{
-                            guestErrors.email
-                        }}</span>
-                    </label>
-
-                    <BaseButton
-                        type="submit"
-                        class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-slate-950 px-6 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
-                        :disabled="isSubmitting"
-                    >
-                        {{ isSubmitting ? "Continuing..." : "Continue as guest" }}
-                    </BaseButton>
-                </form>
+            <div>
+                <label for="checkout-register-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                <PasswordInput
+                    id="checkout-register-password"
+                    v-model="regPassword"
+                    name="new-password"
+                    autocomplete="new-password"
+                    :invalid="Boolean(registerErrors.password)"
+                    :aria-describedby="registerErrors.password ? 'checkout-register-password-error' : undefined"
+                />
+                <p v-if="registerErrors.password" id="checkout-register-password-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.password }}</p>
             </div>
-        </div>
-    </section>
+
+            <TurnstileChallenge ref="registerChallenge" action="register" />
+
+            <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
+                {{ isSubmitting || isAuthLoading ? "Creating account..." : "Create account and continue" }}
+            </button>
+        </form>
+    </CheckoutStepPanel>
 </template>

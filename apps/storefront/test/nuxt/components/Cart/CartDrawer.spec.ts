@@ -10,6 +10,8 @@ import { cleanupDocumentBody, cleanupMountedWrappers, trackWrapper } from "~~/te
 
 describe("CartDrawer interactions", () => {
     afterEach(() => {
+        vi.useRealTimers()
+        vi.restoreAllMocks()
         cleanupMountedWrappers()
         cleanupDocumentBody()
         document.body.style.overflow = ""
@@ -42,24 +44,41 @@ describe("CartDrawer interactions", () => {
         expect(cartStore.openCartDrawer).toBe(false)
     })
 
-    it("allows editing a zero-stock item and reports a rejected quantity", async () => {
+    it("exposes the drawer as a labelled modal dialog", async () => {
+        const cartStore = useCartStore()
+        cartStore.cart = { id: "cart_1", currency_code: "eur", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, unit_price: 10 }] } as CartDTO
+        cartStore.openCartDrawer = true
+        trackWrapper(await mountSuspended(CartDrawer))
+        await flushNuxtUpdates()
+
+        const dialog = document.body.querySelector<HTMLElement>('aside[role="dialog"]')!
+        expect(dialog.getAttribute("aria-modal")).toBe("true")
+        expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toContain("Cart (2)")
+        expect(dialog.querySelector('a[href="/checkout"]')?.textContent?.trim()).toBe("Checkout")
+        expect(dialog.querySelector('a[href="/cart"]')?.textContent?.trim()).toBe("View cart")
+    })
+
+    it("saves a zero-stock item's quantity automatically and reports a rejection", async () => {
         const cartStore = useCartStore()
         cartStore.cart = { id: "cart_1", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }] } as CartDTO
         cartStore.openCartDrawer = true
-        const update = vi.spyOn(cartStore, "updateLineItem").mockRejectedValue(new Error("Insufficient inventory"))
+        const update = vi.spyOn(cartStore, "setLineItemQuantity").mockRejectedValue(new Error("Insufficient inventory"))
         vi.spyOn(console, "error").mockImplementation(() => {})
         trackWrapper(await mountSuspended(CartDrawer))
         await flushNuxtUpdates()
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 
         const increase = document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity for Coat"]')!
         expect(increase.disabled).toBe(false)
         increase.click()
         await flushNuxtUpdates()
-        const save = [...document.body.querySelectorAll("button")].find((button) => button.textContent?.includes("Update cart"))!
-        save.click()
+        expect(document.body.querySelector('a[href="/checkout"]')).toBeNull()
+
+        await vi.advanceTimersByTimeAsync(600)
         await flushNuxtUpdates()
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 3, true)
+        expect(update).toHaveBeenCalledWith("item_1", 3)
         expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("Could not update")
+        expect(document.body.querySelector<HTMLInputElement>('input[aria-label="Quantity for Coat"]')!.value).toBe("2")
     })
 
     it("reflects an add to an existing line while preserving unrelated drafts", async () => {
@@ -72,21 +91,18 @@ describe("CartDrawer interactions", () => {
         store.openCartDrawer = true
         trackWrapper(await mountSuspended(CartDrawer))
         await flushNuxtUpdates()
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 
         document.body.querySelector<HTMLButtonElement>('[aria-label="Increase quantity for Hat"]')!.click()
         registerEndpoint("/api/cart/line-items/cart_1/item_1", {
             method: "POST",
             handler: () => ({ success: true, cart: { id: "cart_1", items: [{ ...items[0], quantity: 2 }, items[1]] } })
         })
-        await store.updateLineItem({ id: "variant_1" }, 1)
+        await store.addLineItem({ id: "variant_1" }, 1)
         await flushNuxtUpdates()
 
-        const quantity = (name: string) => document.body.querySelector(`[aria-label="Increase quantity for ${name}"]`)!.previousElementSibling!.textContent!.trim()
+        const quantity = (name: string) => document.body.querySelector<HTMLInputElement>(`input[aria-label="Quantity for ${name}"]`)!.value
         expect(quantity("Coat")).toBe("2")
         expect(quantity("Hat")).toBe("2")
-        expect([...document.body.querySelectorAll("button")].some((button) => button.textContent?.includes("Update cart"))).toBe(true)
-        document.body.querySelector<HTMLButtonElement>('[aria-label="Decrease quantity for Hat"]')!.click()
-        await flushNuxtUpdates()
-        expect([...document.body.querySelectorAll("button")].some((button) => button.textContent?.includes("Update cart"))).toBe(false)
     })
 })

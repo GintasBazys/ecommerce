@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 
+import { clearNuxtState } from '#app'
 import RegionAvailabilityNotice from '~/components/Shared/RegionAvailabilityNotice.vue'
 import { cleanupMountedWrappers, trackWrapper } from '~~/test/utils/dom'
 
@@ -21,6 +22,8 @@ describe('RegionAvailabilityNotice', () => {
     beforeEach(() => {
         status.value = 'error'
         errorMessage.value = 'Regional pricing is temporarily unavailable.'
+        // The retry state is shared app state, so each test starts from a fresh attempt.
+        clearNuxtState(['region-retry:is-retrying', 'region-retry:has-succeeded'])
     })
 
     afterEach(() => {

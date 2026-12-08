@@ -8,6 +8,7 @@ const route = useRoute()
 const router = useRouter()
 const customerStore = useCustomerStore()
 const wishlistStore = useWishlistStore()
+const cartStore = useCartStore()
 const { customerEmail, customerFullName } = storeToRefs(customerStore)
 
 type AccountIcon = "dashboard" | "wishlist" | "profile" | "addresses" | "orders"
@@ -149,6 +150,9 @@ async function handleLogout(): Promise<void> {
         if (response.success) {
             customerStore.clearCustomer()
             wishlistStore.clearWishlist()
+            // Logout swaps the signed-in cart for an anonymous copy; load it so no customer details stay in memory.
+            cartStore.cart = undefined
+            await cartStore.loadCart()
             await router.push("/")
         }
     } catch (error) {

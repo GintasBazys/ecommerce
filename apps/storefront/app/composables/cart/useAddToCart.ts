@@ -24,16 +24,28 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
         errorMessage.value = null
     }
 
+    // Leaving the page (unmounting the caller) cancels a pending add, so it cannot open the drawer or announce
+    // success on whatever page the shopper moved to.
+    let pending: AbortController | null = null
+    onScopeDispose(() => pending?.abort())
+
     async function addToCart(variant: ProductVariantDTO | null | undefined, quantity = 1): Promise<void> {
         if (!variant || adding.value) {
             return
         }
 
+        const controller = new AbortController()
+        pending = controller
         adding.value = true
         clearError()
 
         try {
-            await cartStore.updateLineItem(variant, quantity)
+            await cartStore.addLineItem(variant, quantity, { signal: controller.signal })
+            if (controller.signal.aborted) {
+                return
+            }
+
+            cartStore.openCartDrawer = true
             showSnackbar("Added to cart", "success")
 
             const product = options.product ? toValue(options.product) : null
@@ -48,9 +60,12 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
                 price: variant.calculated_price?.calculated_amount
             })
         } catch (error) {
-            console.error("Product add to cart failed", error)
-            errorMessage.value = DEFAULT_ADD_TO_CART_ERROR
+            if (!controller.signal.aborted) {
+                console.error("Product add to cart failed", error)
+                errorMessage.value = DEFAULT_ADD_TO_CART_ERROR
+            }
         } finally {
+            pending = null
             adding.value = false
         }
     }
