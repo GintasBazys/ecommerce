@@ -3,11 +3,12 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 
 const props = defineProps<{ variantId: string; variantTitle: string; customerEmail?: string | null }>()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
 const email = ref(props.customerEmail || "")
-const pending = ref(false)
+const { pending, submit: submitWithTurnstile } = useTurnstileSubmit(challenge)
 const success = ref(false)
 const error = ref("")
 
@@ -18,27 +19,17 @@ watch(() => props.customerEmail, (current, previous) => {
 })
 
 async function submit(): Promise<void> {
-    if (pending.value) {
-        return
-    }
-    pending.value = true
     error.value = ""
-    const turnstileToken = await challenge.value?.getToken()
-    if (!turnstileToken) {
-        pending.value = false
-        return
-    }
     try {
-        await $fetch("/api/restock-requests", { method: "POST", body: { variant_id: props.variantId, email: email.value.trim(), turnstileToken } })
-        success.value = true
+        await submitWithTurnstile(async (turnstileToken) => {
+            await $fetch("/api/restock-requests", { method: "POST", body: { variant_id: props.variantId, email: email.value.trim(), turnstileToken } })
+            success.value = true
+        })
     } catch (cause: unknown) {
         const status = typeof cause === "object" && cause !== null && "statusCode" in cause ? cause.statusCode : undefined
         error.value = status === 409
             ? "This option may be available now. Refresh the page to check."
             : "We couldn't save your request. Please check your email and try again."
-        challenge.value?.reset()
-    } finally {
-        pending.value = false
     }
 }
 </script>

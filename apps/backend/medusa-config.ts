@@ -10,54 +10,6 @@ const workerMode =
     (process.env.WORKER_MODE as WorkerMode | undefined) || (process.env.MEDUSA_WORKER_MODE as WorkerMode | undefined) || "shared";
 
 const backendBaseUrl = (normalizeEnv(process.env.MEDUSA_BACKEND_URL) || "http://localhost:9000").replace(/\/$/, "");
-const s3FileUrl = normalizeEnv(process.env.S3_FILE_URL);
-const s3Region = normalizeEnv(process.env.S3_REGION);
-const s3Bucket = normalizeEnv(process.env.S3_BUCKET);
-const s3AccessKeyId = normalizeEnv(process.env.S3_ACCESS_KEY_ID) || normalizeEnv(process.env.AWS_ACCESS_KEY_ID);
-const s3SecretAccessKey = normalizeEnv(process.env.S3_SECRET_ACCESS_KEY) || normalizeEnv(process.env.AWS_SECRET_ACCESS_KEY);
-const s3SessionToken = normalizeEnv(process.env.S3_SESSION_TOKEN) || normalizeEnv(process.env.AWS_SESSION_TOKEN);
-const s3AuthenticationMethod = normalizeEnv(process.env.S3_AUTHENTICATION_METHOD) || "access-key";
-const s3Prefix = normalizeEnv(process.env.S3_PREFIX);
-const s3Endpoint = normalizeEnv(process.env.S3_ENDPOINT);
-const usesS3IamRole = s3AuthenticationMethod === "s3-iam-role";
-const hasS3AccessKeys = Boolean(s3AccessKeyId && s3SecretAccessKey);
-const missingS3Vars = [
-    !s3FileUrl ? "S3_FILE_URL" : null,
-    !s3Region ? "S3_REGION" : null,
-    !s3Bucket ? "S3_BUCKET" : null,
-    !usesS3IamRole && !hasS3AccessKeys ? "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY" : null,
-].filter(Boolean);
-const isS3Configured = Boolean(s3FileUrl && s3Region && s3Bucket && (usesS3IamRole || hasS3AccessKeys));
-
-if (!isS3Configured && process.env.NODE_ENV === "production") {
-    console.warn(`S3 file storage is disabled. Falling back to local storage. Missing configuration: ${missingS3Vars.join(", ")}`);
-}
-
-// Production platforms with ephemeral filesystems make local uploads unsafe.
-const fileProviders = isS3Configured
-    ? [
-          {
-              resolve: "@medusajs/medusa/file-s3",
-              id: "s3",
-              options: {
-                  file_url: s3FileUrl!,
-                  access_key_id: s3AccessKeyId,
-                  secret_access_key: s3SecretAccessKey,
-                  session_token: s3SessionToken,
-                  region: s3Region!,
-                  bucket: s3Bucket!,
-              },
-          },
-      ]
-    : [
-          {
-              resolve: "@medusajs/medusa/file-local",
-              id: "local",
-              options: {
-                  backend_url: `${backendBaseUrl}/static`,
-              },
-          },
-      ];
 
 const databaseDriverOptions =
     process.env.DATABASE_SSL === "false"
@@ -95,7 +47,17 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/file",
             options: {
-                providers: fileProviders,
+                // Uploads are written to ./static and served at <backend URL>/static. In production that
+                // directory is persistent storage: the Hetzner Storage Box mount or a Render disk.
+                providers: [
+                    {
+                        resolve: "@medusajs/medusa/file-local",
+                        id: "local",
+                        options: {
+                            backend_url: `${backendBaseUrl}/static`,
+                        },
+                    },
+                ],
             },
         },
         {

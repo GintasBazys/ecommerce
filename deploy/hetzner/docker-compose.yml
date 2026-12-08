@@ -1,0 +1,156 @@
+# Production stack for one Hetzner Cloud server, sized for 4 GB RAM (CX23) with a 2 GB swap file:
+# the memory limits below add up to about 3 GB, leaving the rest for the OS and Docker. On an 8 GB
+# server (CX33) they can roughly double.
+# with uploaded files on a Hetzner Storage Box. See README.md in this folder. Only Caddy is
+# reachable from the internet; everything else talks over the internal Docker network.
+#
+# Configuration:
+#   .env            compose settings: domains, image tag, Postgres credentials (from .env.example)
+#   backend.env     Medusa runtime settings (from backend.env.example)
+#   storefront.env  Nuxt runtime settings (from storefront.env.example)
+
+name: ecommerce
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SHOP_DOMAIN: ${SHOP_DOMAIN:?set SHOP_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      # Uploaded files on the Storage Box, served directly (see Caddyfile).
+      - medusa_static:/srv/static:ro
+    depends_on:
+      - storefront
+      - medusa
+    mem_limit: 128m
+    logging: *logging
+
+  storefront:
+    image: ghcr.io/${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY in .env}-storefront:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    init: true
+    restart: unless-stopped
+    env_file: storefront.env
+    environment:
+      # Server-side calls go straight to Medusa over the internal network.
+      NUXT_MEDUSA_URL: http://medusa:9000
+      NODE_OPTIONS: --max-old-space-size=320
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/robots.txt"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      medusa:
+        condition: service_healthy
+    mem_limit: 512m
+    logging: *logging
+
+  medusa:
+    image: ghcr.io/${IMAGE_REPOSITORY}-backend:${IMAGE_TAG}
+    init: true
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      NODE_ENV: production
+      PORT: 9000
+      WORKER_MODE: shared
+      DATABASE_URL: postgres://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      DATABASE_SSL: "false"
+      CACHE_REDIS_URL: redis://redis:6379
+      EVENTS_REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=1024
+    volumes:
+      - medusa_static:/app/static
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 1400m
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=40
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    shm_size: 256m
+    mem_limit: 768m
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Medusa's event queue (BullMQ) must never have keys evicted, so the cap rejects writes instead.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 192m
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  # Uploaded files live on the Hetzner Storage Box, mounted over SMB 3 with encryption (seal): Medusa
+  # writes them, Caddy serves them, and nothing is kept on the server disk. Use a Storage Box
+  # sub-account with SMB enabled; its share is named after the sub-account. Files are owned by uid
+  # 1000 (the `node` user Medusa runs as). After changing these options, remove the volume
+  # (`docker compose down && docker volume rm ecommerce_medusa_static`) so Docker recreates it.
+  medusa_static:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: //${STORAGE_BOX_UPLOADS_USER:?set STORAGE_BOX_UPLOADS_USER in .env}.your-storagebox.de/${STORAGE_BOX_UPLOADS_USER}
+      o: addr=${STORAGE_BOX_UPLOADS_USER}.your-storagebox.de,username=${STORAGE_BOX_UPLOADS_USER},password=${STORAGE_BOX_UPLOADS_PASSWORD:?set STORAGE_BOX_UPLOADS_PASSWORD in .env},vers=3.0,seal,uid=1000,gid=1000,file_mode=0644,dir_mode=0755
+  postgres_data:
+  redis_data:

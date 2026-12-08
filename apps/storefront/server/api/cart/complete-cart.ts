@@ -2,6 +2,7 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 
 import { assertCartOwnership } from "#server/utils/cart"
 import { assertMedusaResponse, fetchMedusaResponse, forwardSetCookies, getSetCookieHeaders, safeJson } from "#server/utils/medusa-proxy"
+import { grantOrderAccess } from "#server/utils/order-access"
 
 export default defineEventHandler(async (event) => {
     const { cartId } = await readBody(event)
@@ -18,6 +19,11 @@ export default defineEventHandler(async (event) => {
 
     if (!result) {
         throw createError({ statusCode: 502, statusMessage: "Could not complete this cart." })
+    }
+
+    // The browser that placed the order may open its confirmation page without signing in.
+    if (result.order?.id) {
+        await grantOrderAccess(event, result.order.id)
     }
 
     const sessionId = getHeader(event, "x-posthog-session-id")

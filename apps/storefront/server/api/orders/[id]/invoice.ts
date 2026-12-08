@@ -2,13 +2,7 @@ import { assertMedusaResponse, fetchMedusaResponse } from "#server/utils/medusa-
 import { fetchAuthorizedStoreOrder } from "#server/utils/orders"
 
 export default defineEventHandler(async (event) => {
-    const { id } = event.context.params!
-
-    if (!id) {
-        throw createError({ statusCode: 400, statusMessage: "Missing order id" })
-    }
-
-    await fetchAuthorizedStoreOrder(event, id)
+    const { id } = await fetchAuthorizedStoreOrder(event, event.context.params?.id)
 
     const response = await fetchMedusaResponse(event, `/store/orders/${encodeURIComponent(id)}/invoices`, {
         method: "GET",

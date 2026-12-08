@@ -5,14 +5,13 @@ Use this checklist to deploy this Medusa backend to Render with:
 - Supabase for PostgreSQL
 - Render Key Value or Upstash for Redis
 - Render for the app runtime
-- S3-compatible storage for uploads
+- A Render persistent disk for uploads
 
 ## Before You Deploy
 
 - Confirm `pnpm build` passes locally.
 - Confirm Supabase PostgreSQL is reachable from Render.
 - Confirm Redis is provisioned, either in Render Key Value or Upstash.
-- Confirm you have an S3-compatible bucket if this app uploads files.
 
 ## Supabase
 
@@ -54,28 +53,9 @@ Set this Render environment variable:
 CACHE_REDIS_URL=redis://...
 ```
 
-## S3 Storage
+## Uploads
 
-This repo uses file uploads. Render services use ephemeral local storage by default, so production should use S3-compatible storage.
-
-Set these Render environment variables:
-
-```env
-S3_FILE_URL=https://your-public-files-base-url
-S3_REGION=...
-S3_BUCKET=...
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-S3_ENDPOINT=
-S3_PREFIX=
-S3_FORCE_PATH_STYLE=false
-```
-
-If your provider uses IAM role auth instead of access keys:
-
-```env
-S3_AUTHENTICATION_METHOD=s3-iam-role
-```
+Medusa stores uploaded files with its local file provider in `/app/static` and serves them at `<MEDUSA_BACKEND_URL>/static`. Render wipes the filesystem on every deploy, so `render.yaml` mounts a 1 GB persistent disk there (paid instance types only). A service with a disk cannot run more than one instance, and deploys briefly stop the old instance before the new one starts.
 
 ## Render Web Service Settings
 
@@ -110,6 +90,7 @@ DATABASE_SSL=true
 CACHE_REDIS_URL=redis://...
 JWT_SECRET=replace-me
 COOKIE_SECRET=replace-me
+STOREFRONT_PROXY_SECRET=replace-me # same value as the storefront NUXT_STOREFRONT_PROXY_SECRET
 MEDUSA_BACKEND_URL=https://your-service-name.onrender.com
 STORE_CORS=https://your-storefront-domain
 ADMIN_CORS=https://your-admin-domain
@@ -155,12 +136,12 @@ If you use the Blueprint:
 - Test the admin at `https://your-service-name.onrender.com/app`.
 - Test a store API route like `GET /store/products`.
 - Test Redis-backed features that rely on background jobs.
-- Test file upload flows if you configured S3.
+- Upload a product image and check that it still loads after the next deploy.
 
 ## Common Failure Checks
 
 - If boot fails early, verify `DATABASE_URL`, `CACHE_REDIS_URL`, `JWT_SECRET`, and `COOKIE_SECRET` are set.
 - If database connection fails, switch to a Supabase direct connection or session pooler.
-- If uploads fail, verify the S3 bucket, endpoint, credentials, and public file URL.
+- If uploaded images do not load, verify `MEDUSA_BACKEND_URL` and that the disk is mounted at `/app/static`.
 - If auth redirects are wrong, verify `MEDUSA_BACKEND_URL`, `STORE_CORS`, `ADMIN_CORS`, and `AUTH_CORS`.
 - If background work is not processed, verify `WORKER_MODE=shared`.

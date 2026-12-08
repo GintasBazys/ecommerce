@@ -15,6 +15,10 @@ ARG STRIPE_PUBLIC_KEY
 ARG NUXT_PUBLIC_STRIPE_PUBLIC_KEY
 ENV STRIPE_PUBLIC_KEY=$STRIPE_PUBLIC_KEY
 ENV NUXT_PUBLIC_STRIPE_PUBLIC_KEY=$NUXT_PUBLIC_STRIPE_PUBLIC_KEY
+# Extra image hosts for @nuxt/image, comma separated (for example the backend domain serving uploads).
+# Read at build time by nuxt.config.ts.
+ARG IMAGE_DOMAINS
+ENV IMAGE_DOMAINS=$IMAGE_DOMAINS
 COPY apps/storefront apps/storefront
 WORKDIR /repo/apps/storefront
 RUN pnpm build
@@ -24,6 +28,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NITRO_HOST=0.0.0.0
 ENV NITRO_PORT=3000
-COPY --from=build /repo/apps/storefront/.output ./.output
+COPY --from=build --chown=node:node /repo/apps/storefront/.output ./.output
+USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]

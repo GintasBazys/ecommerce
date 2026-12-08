@@ -11,8 +11,8 @@ import ProductReviewModuleService from "../../../modules/product-review/service"
 import { createReviewWorkflow } from "../../../workflows/create-review"
 
 export const PostStoreReviewSchema = z.object({
-  title: z.string().optional(),
-  content: z.string(),
+  title: z.string().trim().max(200).optional(),
+  content: z.string().trim().min(1).max(5000),
   rating: z.preprocess(
     (val) => {
       if (val && typeof val === "string") {
@@ -22,9 +22,9 @@ export const PostStoreReviewSchema = z.object({
     },
     z.number().min(1).max(5)
   ),
-  product_id: z.string(),
-  first_name: z.string(),
-  last_name: z.string(),
+  product_id: z.string().min(1),
+  first_name: z.string().trim().min(1).max(100),
+  last_name: z.string().trim().min(1).max(100),
 })
 
 export const GetStoreReviewsSchema = createFindParams().merge(
@@ -87,7 +87,8 @@ export async function POST(
   const { result } = await createReviewWorkflow(req.scope).run({
     input: {
       ...input,
-      customer_id: req.auth_context?.actor_id,
+      // Set by the authenticate middleware in middlewares.ts: only signed-in customers can post.
+      customer_id: req.auth_context.actor_id,
     },
   })
 

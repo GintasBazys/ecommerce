@@ -1,0 +1,45 @@
+#!/bin/sh
+# Deploys one image tag (a commit SHA built by .github/workflows/deploy.yml):
+# pull the images, run database migrations, restart, and wait until everything is healthy.
+# If the new release does not become healthy, the previous tag is started again.
+#
+# Usage: ./deploy.sh <image-tag>
+# A GitHub token for ghcr.io may be piped in, with GHCR_USER set, for private images:
+#   echo "$TOKEN" | GHCR_USER=<github-user> ./deploy.sh <image-tag>
+set -eu
+cd "$(dirname "$0")"
+
+tag="${1:?usage: deploy.sh <image-tag>}"
+previous_tag="$(sed -n 's/^IMAGE_TAG=//p' .env)"
+
+if [ -n "${GHCR_USER:-}" ]; then
+    docker login ghcr.io -u "$GHCR_USER" --password-stdin
+    trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+fi
+
+# A shell variable overrides .env, so this run uses the new tag; .env is updated only on success.
+export IMAGE_TAG="$tag"
+
+echo "Pulling $tag"
+docker compose pull medusa storefront
+
+echo "Running database migrations"
+docker compose run --rm medusa node_modules/.bin/medusa db:migrate
+
+echo "Starting $tag"
+if ! docker compose up -d --remove-orphans --wait --wait-timeout 300; then
+    echo "Release $tag did not become healthy; recent logs:" >&2
+    docker compose logs --tail 100 medusa storefront >&2 || true
+    if [ -n "$previous_tag" ] && [ "$previous_tag" != "$tag" ]; then
+        echo "Rolling back to $previous_tag" >&2
+        IMAGE_TAG="$previous_tag" docker compose up -d --remove-orphans
+    fi
+    exit 1
+fi
+
+# The Caddyfile is a mounted file, so changes to it need a reload rather than a restart.
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$tag/" .env
+docker image prune -f >/dev/null
+echo "Deployed $tag"

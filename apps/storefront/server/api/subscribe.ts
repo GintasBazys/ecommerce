@@ -1,69 +1,64 @@
-import { sendError } from "h3"
+import { createHash } from "node:crypto"
 
-import type { H3Event } from "h3"
-
-type MailchimpMemberResponse = Record<string, unknown>
+import { requireTurnstile } from "#server/utils/turnstile"
+import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
 type MailchimpErrorResponse = {
     title?: string
 }
 
-export default defineEventHandler(async (event: H3Event) => {
-    try {
-        const body = await readBody(event)
-        const email = body.email
+const SUCCESS_MESSAGE = "Almost done: check your inbox and confirm your subscription."
+const FAILURE_MESSAGE = "Could not complete this subscription."
 
-        if (!email) {
-            return sendError(event, createError({ statusCode: 400, statusMessage: "Email is required." }))
-        }
+// Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
+// and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
+// The upsert leaves existing contacts unchanged and answers the same way, so the response does not
+// reveal whether an address is already on the list.
+export default defineEventHandler(async (event) => {
+    const body = await readBody<{ email?: unknown; turnstileToken?: unknown }>(event)
+    const email = toTrimmedString(body?.email).toLowerCase()
 
-        const config = useRuntimeConfig()
-        const apiKey = config.secret.mailchimpApiKey
-        const audienceId = config.secret.mailchimpAudienceId
+    if (!isValidEmail(email) || email.length > 254) {
+        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to subscribe." })
+    }
 
-        if (!apiKey || !audienceId) {
-            return sendError(event, createError({ statusCode: 500, statusMessage: "Subscription service is not configured." }))
-        }
+    const config = useRuntimeConfig(event)
+    // Unset at build time, these are undefined at runtime despite their `string` type.
+    const apiKey = config.secret.mailchimpApiKey || ""
+    const audienceId = config.secret.mailchimpAudienceId || ""
+    const dc = apiKey.split("-")[1]
 
-        const dc = apiKey.split("-")[1]
+    if (!apiKey || !audienceId || !dc) {
+        throw createError({ statusCode: 500, statusMessage: "Subscription service is not configured." })
+    }
 
-        if (!dc) {
-            return sendError(event, createError({ statusCode: 500, statusMessage: "Subscription service is not configured." }))
-        }
+    await requireTurnstile(event, body?.turnstileToken, "newsletter")
 
-        const url = `https://${dc}.api.mailchimp.com/3.0/lists/${audienceId}/members`
+    const subscriberHash = createHash("md5").update(email).digest("hex")
+    const url = `https://${dc}.api.mailchimp.com/3.0/lists/${encodeURIComponent(audienceId)}/members/${subscriberHash}`
 
-        const payload = {
-            email_address: email,
-            status: "subscribed",
-            merge_fields: {
-                ADDRESS: ""
-            }
-        }
-
-        const response = await $fetch.raw<MailchimpMemberResponse | MailchimpErrorResponse>(url, {
-            method: "POST",
+    const response = await $fetch
+        .raw<MailchimpErrorResponse>(url, {
+            method: "PUT",
             headers: {
-                Authorization: `Basic ${Buffer.from(`string:${apiKey}`).toString("base64")}`,
+                Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString("base64")}`,
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(payload),
+            body: {
+                email_address: email,
+                status_if_new: "pending"
+            },
             ignoreResponseError: true
         })
+        .catch((error: unknown) => {
+            console.error("Subscription failed", error)
+            throw createError({ statusCode: 502, statusMessage: FAILURE_MESSAGE })
+        })
 
-        if (response.status < 200 || response.status >= 300) {
-            const errorDetail = response._data as MailchimpErrorResponse | undefined
-            console.error("Mailchimp subscription failed", { status: response.status, title: errorDetail?.title })
-            return sendError(event, createError({ statusCode: 400, statusMessage: "Could not complete this subscription." }))
-        }
-
-        return {
-            success: true,
-            message: "Subscription successful!",
-            data: response._data
-        }
-    } catch (error) {
-        console.error("Subscription failed", error)
-        return sendError(event, createError({ statusCode: 400, statusMessage: "Could not complete this subscription." }))
+    if (response.status < 200 || response.status >= 300) {
+        console.error("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
+        throw createError({ statusCode: 400, statusMessage: FAILURE_MESSAGE })
     }
+
+    return { success: true, message: SUCCESS_MESSAGE }
 })

@@ -27,7 +27,22 @@ function getRequestRemoteIp(event: H3Event) {
     )
 }
 
-export async function verifyTurnstileToken(event: H3Event, token: string, allowedActions: Set<string>) {
+// Cloudflare's test site keys answer with the action "test", so it is accepted alongside the form's own.
+const TEST_ACTION = "test"
+
+// Rejects the request unless it carries a valid Turnstile token for this form's action. Every
+// Turnstile-protected route calls this with the raw `turnstileToken` from its body.
+export async function requireTurnstile(event: H3Event, token: unknown, action: string): Promise<void> {
+    const trimmedToken = typeof token === "string" ? token.trim() : ""
+
+    if (!trimmedToken) {
+        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
+    }
+
+    await verifyTurnstileToken(event, trimmedToken, action)
+}
+
+async function verifyTurnstileToken(event: H3Event, token: string, action: string) {
     const turnstileSecretKey = getTurnstileSecretKey(event)
 
     if (!turnstileSecretKey) {
@@ -59,7 +74,7 @@ export async function verifyTurnstileToken(event: H3Event, token: string, allowe
         throw createError({ statusCode: 502, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
-    if (!verificationResult.success || (verificationResult.action && !allowedActions.has(verificationResult.action))) {
+    if (!verificationResult.success || (verificationResult.action && verificationResult.action !== action && verificationResult.action !== TEST_ACTION)) {
         throw createError({ statusCode: 400, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 }

@@ -5,7 +5,7 @@ Monorepo for the Medusa Commerce shop: a Nuxt 4 storefront and the Medusa v2 bac
 | App | Path | Package | Docs |
 | --- | --- | --- | --- |
 | Storefront (Nuxt 4, Vue 3, Pinia, Tailwind v4) | `apps/storefront` | `@ecommerce/storefront` | [README](apps/storefront/README.md) |
-| Backend (Medusa v2, Postgres, Redis, Docker) | `apps/backend` | `@ecommerce/backend` | [README](apps/backend/README.md), [deploy](apps/backend/docs/deploy) |
+| Backend (Medusa v2, Postgres, Redis, Docker) | `apps/backend` | `@ecommerce/backend` | [README](apps/backend/README.md) |
 
 ## Requirements
 
@@ -39,6 +39,10 @@ docker compose -f apps/backend/docker-compose.yml exec medusa pnpm medusa db:mig
 ## Environment files
 
 Each app keeps its env files next to its code (`apps/*/.env`, `.env.production`). They are git-ignored, excluded from Docker build contexts, and supplied to containers only at runtime. Only `.env.example` templates are committed.
+
+## Deployment
+
+Production runs on one Hetzner Cloud server with Docker Compose and Caddy; see [deploy/hetzner](deploy/hetzner/README.md). Pushes to `master` run the checks, build both images and deploy them (`.github/workflows/deploy.yml`); pull requests run the checks (`ci.yml`).
 
 ## Releases
 

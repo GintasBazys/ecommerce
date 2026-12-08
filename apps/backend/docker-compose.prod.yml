@@ -48,6 +48,9 @@ services:
       - "9000:9000"
     env_file:
       - .env.production
+    volumes:
+      # Uploaded files (Medusa's local file provider).
+      - medusa_static:/app/static
     networks:
       - medusa_network
 
@@ -58,3 +61,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  medusa_static:

@@ -8,7 +8,7 @@ description: Maps the monorepo layout, storefront source directories, Nuxt serve
 ## Monorepo
 
 - `apps/storefront/`: Nuxt storefront (`@ecommerce/storefront`). `apps/backend/`: Medusa server (`@ecommerce/backend`).
-- Root: `package.json` (workspace scripts), `pnpm-workspace.yaml` (packages, hoisting, build approvals, overrides), one `pnpm-lock.yaml`, `.changeset/`, `.github/workflows/`, `render.yaml`, `.agents/` (skills; `.claude/skills` links to it), and `openspec/`.
+- Root: `package.json` (workspace scripts), `pnpm-workspace.yaml` (packages, hoisting, build approvals, overrides), one `pnpm-lock.yaml`, `.changeset/`, `.github/workflows/` (`ci.yml` checks, `deploy.yml` builds images and deploys to Hetzner), `deploy/hetzner/` (production Compose stack, Caddyfile, deploy and backup scripts), `render.yaml`, `.agents/` (skills; `.claude/skills` links to it), and `openspec/`.
 - The apps share no code packages; their contract is the Medusa HTTP store API. The storefront depends on `@medusajs/types` for response types.
 
 ## Storefront (paths relative to `apps/storefront/`)
@@ -29,7 +29,7 @@ description: Maps the monorepo layout, storefront source directories, Nuxt serve
 
 ## Backend (paths relative to `apps/backend/`)
 
-- `medusa-config.ts` registers modules and providers (file storage local or S3, auth providers, caching, analytics) from environment variables.
+- `medusa-config.ts` registers modules and providers (local file storage, auth providers, caching, analytics) from environment variables.
 - `src/modules/<name>/`: custom modules with data models, services, and migrations (blog, product-review, wishlist, restock, announcement-bar, product-media, invoice-generator, resend, auth-facebook).
 - `src/workflows/` and `src/workflows/steps/`: business logic with compensation. Routes, subscribers, and jobs invoke workflows.
 - `src/api/store/` and `src/api/admin/`: custom HTTP routes; `src/api/middlewares.ts` adds validation and authentication. `src/links/` defines cross-module links.

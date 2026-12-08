@@ -1,36 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { verifyTurnstileToken, fetchMedusaResponse, assertMedusaResponse } = vi.hoisted(() => ({
-    verifyTurnstileToken: vi.fn(),
+import { stubRouteGlobals, turnstileFailure } from "../../../utils/server-route"
+
+const { requireTurnstile, fetchMedusaResponse, assertMedusaResponse } = vi.hoisted(() => ({
+    requireTurnstile: vi.fn(),
     fetchMedusaResponse: vi.fn(),
     assertMedusaResponse: vi.fn()
 }))
 
-vi.mock("../../../../server/utils/turnstile", () => ({ verifyTurnstileToken }))
+vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile }))
 vi.mock("../../../../server/utils/medusa-proxy", () => ({ fetchMedusaResponse, assertMedusaResponse }))
 
-function createError(input: { statusCode: number; statusMessage: string }) {
-    return Object.assign(new Error(input.statusMessage), input)
-}
-
 async function loadHandler(body: unknown) {
-    vi.stubGlobal("createError", createError)
-    vi.stubGlobal("defineEventHandler", <T>(value: T) => value)
-    vi.stubGlobal("readBody", async () => body)
-    vi.stubGlobal("getCookie", () => undefined)
+    stubRouteGlobals(body)
     return (await import("../../../../server/api/restock-requests.post")).default
 }
 
 describe("POST /api/restock-requests", () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        requireTurnstile.mockResolvedValue(undefined)
     })
 
-    it("requires a Turnstile token before contacting Cloudflare or Medusa", async () => {
-        const handler = await loadHandler({ email: "shopper@example.com", variant_id: "variant_1" })
+    it("contacts Medusa only after the Turnstile check passes", async () => {
+        requireTurnstile.mockRejectedValue(turnstileFailure())
+        const handler = await loadHandler({ email: "shopper@example.com", variant_id: "variant_1", turnstileToken: "bad" })
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "Security verification is required" })
-        expect(verifyTurnstileToken).not.toHaveBeenCalled()
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400 })
         expect(fetchMedusaResponse).not.toHaveBeenCalled()
     })
 
@@ -39,10 +35,9 @@ describe("POST /api/restock-requests", () => {
         const event = {} as never
 
         await expect(handler(event)).resolves.toEqual({ success: true })
-        expect(verifyTurnstileToken).toHaveBeenCalledWith(event, "token", new Set(["restock", "test"]))
+        expect(requireTurnstile).toHaveBeenCalledWith(event, "token", "restock")
         expect(fetchMedusaResponse).toHaveBeenCalledWith(event, "/store/restock-requests", {
             method: "POST",
-            headers: undefined,
             body: JSON.stringify({ email: "shopper@example.com", variant_id: "variant_1" })
         })
     })

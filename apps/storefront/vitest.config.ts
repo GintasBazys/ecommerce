@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 import { defineVitestProject } from '@nuxt/test-utils/config'
@@ -36,7 +38,15 @@ const nuxtTestInternalsPlugin = {
     },
 }
 
+// h3 is Nuxt's own dependency, not the storefront's, so unit tests that run real h3 code (the
+// order-access session) resolve it the way Nuxt does.
+const h3Entry = createRequire(realpathSync(fileURLToPath(new URL('./node_modules/nuxt/package.json', import.meta.url)))).resolve('h3')
+
 const nuxtTestAliases = [
+    {
+        find: /^h3$/,
+        replacement: h3Entry,
+    },
     {
         find: /^~~\/(.*)$/,
         replacement: fileURLToPath(new URL('./$1', import.meta.url)),

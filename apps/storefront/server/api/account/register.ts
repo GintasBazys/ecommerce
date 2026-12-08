@@ -12,8 +12,7 @@ import {
     mergeCookieHeader,
     toUpstreamError
 } from "#server/utils/medusa-proxy"
-import { verifyTurnstileToken } from "#server/utils/turnstile"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, MIN_PASSWORD_LENGTH, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
@@ -32,8 +31,6 @@ type CustomerResponse = {
     customer?: CustomerDTO | null
 }
 
-const ALLOWED_TURNSTILE_ACTIONS = new Set(["register", "test"])
-
 export default defineEventHandler(async (event) => {
     const body = await readBody<RegisterBody>(event)
 
@@ -41,7 +38,6 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
     const firstName = toTrimmedString(body?.first_name)
     const lastName = toTrimmedString(body?.last_name)
-    const turnstileToken = toTrimmedString(body?.turnstileToken)
 
     if (!email || !password || !firstName || !lastName) {
         throw createError({ statusCode: 400, statusMessage: "Missing registration fields" })
@@ -55,13 +51,9 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, statusMessage: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
     }
 
-    if (!turnstileToken) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
-    }
+    await requireTurnstile(event, body?.turnstileToken, "register")
 
     try {
-        await verifyTurnstileToken(event, turnstileToken, ALLOWED_TURNSTILE_ACTIONS)
-
         await fetchMedusaJson(event, "/store/customers", {
             method: "POST",
             body: JSON.stringify({

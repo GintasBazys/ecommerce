@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertMedusaResponse, getMedusaUrl, getSetCookieHeaders, toUpstreamError } from '../../../../server/utils/medusa-proxy'
+import {
+    assertMedusaResponse,
+    createMedusaHeaders,
+    getMedusaUrl,
+    getSetCookieHeaders,
+    STOREFRONT_PROXY_SECRET_HEADER,
+    toUpstreamError
+} from '../../../../server/utils/medusa-proxy'
 
 function createError(input: { statusCode: number; statusMessage: string; data?: unknown }) {
     return Object.assign(new Error(input.statusMessage), input)
@@ -80,5 +87,31 @@ describe('medusa proxy utilities', () => {
         })
 
         expect(getSetCookieHeaders(response)).toEqual(['cart_id=cart_123; Path=/'])
+    })
+
+    it('sends the storefront proxy secret to Medusa when it is configured', () => {
+        const event = { node: { req: { headers: {} } } } as never
+        vi.stubGlobal('getHeader', () => undefined)
+        vi.stubGlobal('getRequestURL', () => new URL('http://shop.test/'))
+        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: 'proxy-secret', public: { PUBLISHABLE_KEY: 'pk_test' } }))
+
+        expect(createMedusaHeaders(event).get(STOREFRONT_PROXY_SECRET_HEADER)).toBe('proxy-secret')
+
+        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: '', public: { PUBLISHABLE_KEY: 'pk_test' } }))
+
+        expect(createMedusaHeaders(event).has(STOREFRONT_PROXY_SECRET_HEADER)).toBe(false)
+    })
+
+    it('tells Medusa the shopper connected over HTTPS so it sets its Secure session cookie', () => {
+        const event = { node: { req: { headers: {} } } } as never
+        vi.stubGlobal('useRuntimeConfig', () => ({ public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('getHeader', (_event: unknown, name: string) => (name === 'x-forwarded-proto' ? 'https' : undefined))
+        vi.stubGlobal('getRequestURL', () => new URL('http://storefront:3000/'))
+
+        expect(createMedusaHeaders(event).get('x-forwarded-proto')).toBe('https')
+
+        vi.stubGlobal('getHeader', () => undefined)
+
+        expect(createMedusaHeaders(event).has('x-forwarded-proto')).toBe(false)
     })
 })

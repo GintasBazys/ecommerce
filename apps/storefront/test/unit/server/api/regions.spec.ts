@@ -23,6 +23,7 @@ describe('GET /api/regions', () => {
         }))
         vi.stubGlobal('getRequestURL', () => new URL('https://shop.example/api/regions'))
         vi.stubGlobal('getCookie', () => undefined)
+        vi.stubGlobal('getHeader', () => undefined)
 
         handler = (await import('../../../../server/api/regions')).default as RegionsHandler
     })

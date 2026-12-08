@@ -382,14 +382,8 @@ export function useCheckoutPayment(options: {
         options.hasExplicitGuestIdentity.value = false
         await router.push({
             path: "/order-completed",
-            query: {
-                orderId,
-                ...(payload.order?.shipping_address?.postal_code
-                    ? { postalCode: payload.order.shipping_address.postal_code }
-                    : payload.order?.email
-                      ? { email: payload.order.email }
-                      : {})
-            }
+            // Only the order ID: completing the cart gave this browser access to the order.
+            query: { orderId }
         })
         await createNewCart(options.cartStore)
     }

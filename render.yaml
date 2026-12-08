@@ -12,6 +12,11 @@ services:
     dockerfilePath: ./apps/backend/Dockerfile
     plan: starter
     healthCheckPath: /health
+    # Uploaded files (Medusa's local file provider); the rest of the filesystem is wiped on deploy.
+    disk:
+      name: medusa-static
+      mountPath: /app/static
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -37,6 +42,8 @@ services:
         generateValue: true
       - key: COOKIE_SECRET
         generateValue: true
+      - key: STOREFRONT_PROXY_SECRET
+        sync: false
       - key: MEDUSA_BACKEND_URL
         sync: false
       - key: STORE_CORS
@@ -69,23 +76,3 @@ services:
         sync: false
       - key: POSTHOG_HOST
         sync: false
-      - key: S3_FILE_URL
-        sync: false
-      - key: S3_REGION
-        sync: false
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
-        sync: false
-      - key: S3_SESSION_TOKEN
-        sync: false
-      - key: S3_AUTHENTICATION_METHOD
-        value: access-key
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_PREFIX
-        sync: false
-      - key: S3_FORCE_PATH_STYLE
-        value: false

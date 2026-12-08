@@ -2,6 +2,7 @@ import {
   authenticate,
   defineMiddlewares,
   MedusaRequestHandler,
+  MiddlewareVerb,
   validateAndTransformBody,
   validateAndTransformQuery,
 } from "@medusajs/framework/http"
@@ -34,6 +35,7 @@ import { GetAdminBlogPostsSchema } from "./admin/blog/posts/route"
 import { GetAdminBlogCategoriesSchema } from "./admin/blog/categories/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
+import { requireStorefrontProxy } from "../lib/storefront-proxy"
 
 // Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
 // so the linked category images (src/links/product-category-image.ts) must be allowed explicitly.
@@ -46,8 +48,34 @@ const allowStoreCategoryImages: MedusaRequestHandler = (req, _res, next) => {
   next()
 }
 
+// Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts). Each one has
+// a storefront route in front of it that runs a check Medusa can't:
+// - customer email/password auth: Turnstile, so bots can't skip it by calling Medusa directly;
+// - order details and invoices: Medusa returns the whole order (email, addresses, items) to anyone
+//   holding its id, while the storefront only shows it to the shopper who placed it.
+const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
+  { matcher: "/auth/customer/emailpass", method: "POST" },
+  { matcher: "/auth/customer/emailpass/register", method: "POST" },
+  { matcher: "/auth/customer/emailpass/reset-password", method: "POST" },
+  { matcher: "/auth/customer/emailpass/update", method: "POST" },
+  { matcher: "/store/orders/:id", method: "GET" },
+  { matcher: "/store/orders/:id/invoices", method: "GET" },
+]
+
 export default defineMiddlewares({
   routes: [
+    ...STOREFRONT_ONLY_ROUTES.map(({ matcher, method }) => ({
+      matcher,
+      methods: [method],
+      middlewares: [requireStorefrontProxy],
+    })),
+    // The social sign-in page calls this with the token from the provider callback, before a
+    // customer exists, so registered and unregistered identities are both allowed.
+    {
+      matcher: "/store/identity",
+      methods: ["POST"],
+      middlewares: [authenticate("customer", ["bearer"], { allowUnregistered: true })],
+    },
     // Without these, the blog list routes ignore limit, offset and filters (req.validatedQuery is unset).
     {
       matcher: "/store/blog/posts",
@@ -192,7 +220,7 @@ export default defineMiddlewares({
     {
       matcher: "/store/reviews",
       methods: ["POST"],
-      middlewares: [validateAndTransformBody(PostStoreReviewSchema)],
+      middlewares: [authenticate("customer", ["session", "bearer"]), validateAndTransformBody(PostStoreReviewSchema)],
     },
     {
       matcher: "/store/wishlists",

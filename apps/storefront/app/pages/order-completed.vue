@@ -5,9 +5,10 @@ import type { OrderAddress, OrderSupportFact } from "~/types/orders"
 import { formatPaymentStatus, formatStorefrontOrderStatus } from "@/enumerators/order"
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
+import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { DEFAULT_CURENCY } from "~/utils/consts"
-import { getOrderStatusPath } from "~/utils/orderPaths"
+import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
 definePageMeta({ layout: "checkout" })
 
@@ -18,10 +19,6 @@ useHead({
 
 const route = useRoute()
 const orderId = computed<string>(() => String(route.query.orderId || ""))
-const orderVerificationQuery = computed<Record<string, string>>(() => ({
-    ...(route.query.email ? { email: String(route.query.email) } : {}),
-    ...(route.query.postalCode ? { postal_code: String(route.query.postalCode) } : {})
-}))
 const posthog = usePostHog()
 
 const { customerEmail } = storeToRefs(useCustomerStore())
@@ -30,15 +27,18 @@ if (!orderId.value) {
     throw new Error("Missing orderId")
 }
 
+// The browser that placed the order has access through its order-access cookie; anyone else (another
+// device, or a day later) confirms the checkout email first. Nothing about the order is in the URL.
 const {
     data: orderRes,
     pending,
-    error
+    error,
+    refresh
 } = await useFetch<{ order: OrderDTO }>(() => `/api/orders/${encodeURIComponent(orderId.value)}`, {
     method: "GET",
-    credentials: "include",
-    query: orderVerificationQuery
+    credentials: "include"
 })
+const needsEmailConfirmation = computed<boolean>(() => error.value?.statusCode === 403)
 
 const order = computed<OrderDTO | null>(() => orderRes.value?.order ?? null)
 const currencyCode = computed<string>(() => order.value?.currency_code ?? DEFAULT_CURENCY)
@@ -47,9 +47,7 @@ const invoiceDownloadUrl = computed<string>(() => {
         return ""
     }
 
-    const params = new URLSearchParams(orderVerificationQuery.value)
-    const query = params.toString()
-    return `/api/orders/${order.value.id}/invoice${query ? `?${query}` : ""}`
+    return getOrderInvoicePath(order.value.id)
 })
 const orderDate = computed<string>(() => formatDate(order.value?.created_at))
 const shippingMethod = computed<NonNullable<OrderDTO["shipping_methods"]>[number] | null>(() => order.value?.shipping_methods?.[0] ?? null)
@@ -135,6 +133,15 @@ function formatAddressLines(address: OrderAddress): string[] {
                     <div class="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>
                 </div>
             </div>
+
+            <section v-else-if="needsEmailConfirmation" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="order-access-title">
+                <h1 id="order-access-title" class="text-2xl font-bold tracking-tight text-slate-950">Confirm your email to see this order</h1>
+                <p class="mt-2 text-sm leading-6 text-slate-600">
+                    For your privacy, order details are only shown to the person who placed the order. Enter the email you used at
+                    checkout, or sign in to your account.
+                </p>
+                <OrderAccessForm :order-id="orderId" @verified="refresh()" />
+            </section>
 
             <section v-else-if="error || !order" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="order-error-title">
                 <h1 id="order-error-title" class="text-2xl font-bold tracking-tight text-slate-950">We could not load this order</h1>

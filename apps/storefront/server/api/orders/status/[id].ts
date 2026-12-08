@@ -1,6 +1,6 @@
 import type { OrderDTO } from "@medusajs/types"
 
-import { fetchStoreOrder } from "#server/utils/orders"
+import { fetchStoreOrder, parseOrderIdParam } from "#server/utils/orders"
 
 type StoreOrderWithStatuses = OrderDTO & {
     payment_status?: string | null
@@ -17,14 +17,6 @@ type PublicOrderStatus = {
     shipping_method: string | null
 }
 
-function getOrderIdParam(param: string | string[] | undefined): string {
-    if (typeof param !== "string" || !/^order_[a-zA-Z0-9]+$/.test(param)) {
-        throw createError({ statusCode: 400, statusMessage: "Invalid order ID" })
-    }
-
-    return param
-}
-
 function toPublicOrderStatus(order: StoreOrderWithStatuses): PublicOrderStatus {
     return {
         id: order.id,
@@ -38,7 +30,7 @@ function toPublicOrderStatus(order: StoreOrderWithStatuses): PublicOrderStatus {
 }
 
 export default defineEventHandler(async (event) => {
-    const orderId = getOrderIdParam(event.context.params?.id)
+    const orderId = parseOrderIdParam(event.context.params?.id)
 
     try {
         const order = (await fetchStoreOrder(event, orderId)) as StoreOrderWithStatuses

@@ -240,15 +240,14 @@ async function refreshToken(token: string): Promise<string> {
     return refreshedToken
 }
 
-async function fetchIdentity(token: string, authIdentityId: string): Promise<Record<string, unknown>> {
+// Medusa reads the identity from the bearer token, so only the token is sent.
+async function fetchIdentity(token: string): Promise<Record<string, unknown>> {
     const response = await fetch(getMedusaUrl("/store/identity"), {
         method: "POST",
         headers: {
-            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
             "x-publishable-api-key": config.public.PUBLISHABLE_KEY
-        },
-        body: JSON.stringify({ auth_id: authIdentityId })
+        }
     })
     const payload = await parseResponsePayload(response)
 
@@ -285,15 +284,13 @@ async function validateAndAuthenticate(): Promise<void> {
         loadingMessage.value = "Checking your account…"
         const decodedToken = jwtDecode<CustomJwtPayload>(token)
         const shouldCreateCustomer = !decodedToken.actor_id
-        const authIdentityId = toText(decodedToken.auth_identity_id)
-
-        if (!authIdentityId) {
+        if (!toText(decodedToken.auth_identity_id)) {
             throw new Error("The authentication token is missing identity details.")
         }
 
         if (shouldCreateCustomer) {
             loadingMessage.value = "Creating your account…"
-            const metadata = await fetchIdentity(token, authIdentityId)
+            const metadata = await fetchIdentity(token)
             await createCustomer(token, metadata)
             token = await refreshToken(token)
         }

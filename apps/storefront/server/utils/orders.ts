@@ -2,22 +2,10 @@ import type { CustomerDTO, OrderDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { hasOrderAccess } from "#server/utils/order-access"
 
 type CustomerResponse = {
     customer?: CustomerDTO | null
-}
-
-type VerifiableOrder = OrderDTO & {
-    customer_id?: string | null
-    email?: string | null
-    shipping_address?: {
-        postal_code?: string | null
-    } | null
-}
-
-function normalizeVerificationValue(value: unknown): string | null {
-    const source = Array.isArray(value) ? value[0] : value
-    return typeof source === "string" && source.trim() ? source.trim().toLowerCase() : null
 }
 
 async function fetchCurrentCustomer(event: H3Event): Promise<CustomerDTO | null> {
@@ -32,25 +20,18 @@ async function fetchCurrentCustomer(event: H3Event): Promise<CustomerDTO | null>
     }
 }
 
-function customerOwnsOrder(customer: CustomerDTO | null, order: VerifiableOrder): boolean {
+// True when `email` is the one the order was placed with, ignoring case and surrounding spaces.
+export function emailMatchesOrder(order: OrderDTO, email: string | null | undefined): boolean {
+    const orderEmail = order.email?.trim().toLowerCase()
+    return Boolean(orderEmail && email?.trim().toLowerCase() === orderEmail)
+}
+
+function customerOwnsOrder(customer: CustomerDTO | null, order: OrderDTO): boolean {
     if (!customer) {
         return false
     }
 
-    return Boolean(
-        (order.customer_id && customer.id === order.customer_id) ||
-            (order.email && customer.email && order.email.toLowerCase() === customer.email.toLowerCase())
-    )
-}
-
-function verificationMatchesOrder(event: H3Event, order: VerifiableOrder): boolean {
-    const query = getQuery(event)
-    const email = normalizeVerificationValue(query.email)
-    const postalCode = normalizeVerificationValue(query.postal_code)
-    const orderEmail = normalizeVerificationValue(order.email)
-    const orderPostalCode = normalizeVerificationValue(order.shipping_address?.postal_code)
-
-    return Boolean((email && orderEmail && email === orderEmail) || (postalCode && orderPostalCode && postalCode === orderPostalCode))
+    return Boolean(order.customer_id && customer.id === order.customer_id) || emailMatchesOrder(order, customer.email)
 }
 
 export async function fetchStoreOrder(event: H3Event, id: string): Promise<OrderDTO> {
@@ -61,15 +42,26 @@ export async function fetchStoreOrder(event: H3Event, id: string): Promise<Order
     return response.order
 }
 
-export async function fetchAuthorizedStoreOrder(event: H3Event, id: string): Promise<OrderDTO> {
-    if (!id) {
-        throw createError({ statusCode: 400, statusMessage: "Missing order id" })
+// Medusa order ids from a route param (`order_` followed by letters and digits); anything else is rejected.
+export function parseOrderIdParam(param: unknown): string {
+    if (typeof param !== "string" || !/^order_[a-zA-Z0-9]+$/.test(param)) {
+        throw createError({ statusCode: 400, statusMessage: "Invalid order ID" })
     }
 
-    const order = (await fetchStoreOrder(event, id)) as VerifiableOrder
-    const customer = await fetchCurrentCustomer(event)
+    return param
+}
 
-    if (customerOwnsOrder(customer, order) || verificationMatchesOrder(event, order)) {
+// The order, if this shopper may see it: through the order-access cookie (guests), or as the
+// signed-in customer who placed it.
+export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown): Promise<OrderDTO> {
+    const id = parseOrderIdParam(idParam)
+    const [order, hasAccess, customer] = await Promise.all([
+        fetchStoreOrder(event, id),
+        hasOrderAccess(event, id),
+        fetchCurrentCustomer(event)
+    ])
+
+    if (hasAccess || customerOwnsOrder(customer, order)) {
         return order
     }
 

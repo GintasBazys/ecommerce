@@ -1,0 +1,45 @@
+# Caddy terminates HTTPS (certificates from Let's Encrypt, renewed automatically) and routes:
+#   {$SHOP_DOMAIN} -> Nuxt storefront
+#   {$API_DOMAIN}  -> Medusa (admin dashboard at /app, the OAuth callbacks the browser calls, uploads)
+# Medusa refuses its storefront-only routes (customer sign-in, orders, invoices) unless the storefront's
+# shared secret is present, so they are safe to leave routed here.
+
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+
+{$SHOP_DOMAIN} {
+	import common
+	header X-Frame-Options "SAMEORIGIN"
+	reverse_proxy storefront:3000
+}
+
+{$API_DOMAIN} {
+	import common
+
+	# Uploaded files (Medusa's local file provider, stored on the Storage Box mount) are served
+	# directly. Their names include a unique id, so browsers and CDNs may cache them for good.
+	handle /static/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		reverse_proxy medusa:9000
+	}
+}

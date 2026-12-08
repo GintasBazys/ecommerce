@@ -43,3 +43,8 @@ apps/backend/static
 apps/backend/uploads
 apps/backend/tsconfig.tsbuildinfo
 apps/backend/medusa-db.sql
+
+# Hetzner deployment: server-side settings and local backups (only the *.example templates are committed)
+deploy/hetzner/backend.env
+deploy/hetzner/storefront.env
+deploy/hetzner/backups/

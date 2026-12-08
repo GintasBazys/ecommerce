@@ -12,7 +12,7 @@ import {
     mergeCookieHeader,
     toUpstreamError
 } from "#server/utils/medusa-proxy"
-import { verifyTurnstileToken } from "#server/utils/turnstile"
+import { requireTurnstile } from "#server/utils/turnstile"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
@@ -37,7 +37,6 @@ type HandledError = {
     message?: string
 }
 
-const ALLOWED_TURNSTILE_ACTIONS = new Set(["login", "test"])
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
 
 function isInvalidCredentialsError(error: unknown): boolean {
@@ -57,7 +56,6 @@ export default defineEventHandler(async (event) => {
 
     const email = toTrimmedString(body?.email)
     const password = toPassword(body?.password)
-    const turnstileToken = toTrimmedString(body?.turnstileToken)
 
     if (!email || !password) {
         throw createError({ statusCode: 400, statusMessage: "Email and password are required" })
@@ -67,13 +65,9 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
     }
 
-    if (!turnstileToken) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
-    }
+    await requireTurnstile(event, body?.turnstileToken, "login")
 
     try {
-        await verifyTurnstileToken(event, turnstileToken, ALLOWED_TURNSTILE_ACTIONS)
-
         const tokenData = await fetchMedusaJson<AuthTokenResponse>(event, "/auth/customer/emailpass", {
             method: "POST",
             includePublishableKey: false,

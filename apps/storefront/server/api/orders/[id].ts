@@ -1,7 +1,3 @@
 import { fetchAuthorizedStoreOrder } from "#server/utils/orders"
 
-export default defineEventHandler(async (event) => {
-    const { id } = event.context.params!
-
-    return { order: await fetchAuthorizedStoreOrder(event, id ?? "") }
-})
+export default defineEventHandler(async (event) => ({ order: await fetchAuthorizedStoreOrder(event, event.context.params?.id) }))

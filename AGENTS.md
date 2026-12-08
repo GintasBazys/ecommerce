@@ -8,7 +8,7 @@ This is a pnpm workspace monorepo for an ecommerce shop:
 
 - `apps/storefront/` (`@ecommerce/storefront`): Nuxt 4 storefront using Vue, TypeScript, Pinia, Tailwind CSS, and Nuxt server routes that proxy the Medusa store API.
 - `apps/backend/` (`@ecommerce/backend`): Medusa v2 commerce server (custom modules, workflows, API routes, admin extensions). It runs in Docker for local development and production.
-- Root: workspace configuration (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`), changesets, CI (`.github/`), the Render blueprint (`render.yaml`), and agent configuration (`.agents/`, `.claude/`).
+- Root: workspace configuration (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`), changesets, CI and deploy workflows (`.github/`), the Hetzner production stack (`deploy/hetzner/`: Compose, Caddy, deploy and backup scripts), the Render blueprint (`render.yaml`), and agent configuration (`.agents/`, `.claude/`).
 
 ## Working in this repository
 

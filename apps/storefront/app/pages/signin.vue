@@ -9,6 +9,7 @@ import BaseModal from "~/components/Shared/BaseModal.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { isValidEmail } from "~~/shared/validation"
@@ -29,9 +30,10 @@ const loginEmail = ref<string>("")
 const loginPassword = ref<string>("")
 const loginIsSubmitting = ref<boolean>(false)
 const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChallenge")
+const resetChallenge = useTemplateRef<TurnstileChallengeInstance>("resetChallenge")
+const { pending: resetIsSubmitting, submit: submitReset } = useTurnstileSubmit(resetChallenge)
 
 const resetEmail = ref<string>("")
-const resetIsSubmitting = ref<boolean>(false)
 const sharedLoginError = computed<boolean>(() => Boolean(loginErrors.value.email) && loginErrors.value.email === loginErrors.value.password)
 const accountBenefits = ["Faster checkout with saved addresses", "Order history and tracking", "A wishlist you can come back to"]
 const resetPasswordTitleId = useId()
@@ -124,23 +126,17 @@ async function handleReset(event: Event): Promise<void> {
         return
     }
 
-    if (resetIsSubmitting.value) {
-        return
-    }
-
-    resetIsSubmitting.value = true
-
     try {
-        await $fetch("/api/account/password-reset", { method: "POST", body: { email: resetEmail.value } })
+        await submitReset(async (turnstileToken) => {
+            await $fetch("/api/account/password-reset", { method: "POST", body: { email: resetEmail.value, turnstileToken } })
 
-        // Same message whether or not the account exists, so the form cannot be used to probe for accounts.
-        showSnackbar("If an account exists, password reset instructions will be sent.", "success")
-        showResetDialog.value = false
-        resetEmail.value = ""
+            // Same message whether or not the account exists, so the form cannot be used to probe for accounts.
+            showSnackbar("If an account exists, password reset instructions will be sent.", "success")
+            showResetDialog.value = false
+            resetEmail.value = ""
+        })
     } catch {
         showSnackbar("An unexpected error occurred. Please try again.", "error")
-    } finally {
-        resetIsSubmitting.value = false
     }
 }
 </script>
@@ -271,6 +267,8 @@ async function handleReset(event: Event): Promise<void> {
                     />
                     <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-rose-700">{{ resetEmailError }}</p>
                 </div>
+
+                <TurnstileChallenge ref="resetChallenge" action="password_reset" />
 
                 <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="resetIsSubmitting">
                     {{ resetIsSubmitting ? "Sending…" : "Send reset link" }}

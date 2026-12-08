@@ -1,6 +1,17 @@
 import tailwindcss from "@tailwindcss/vite"
 
-const imageDomains = ["medusa-public-images.s3.eu-west-1.amazonaws.com", "api.medusa-commerce.de", "cdn.visa.com", "localhost"]
+// Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
+// production backend or file storage host.
+const imageDomains = [
+    "medusa-public-images.s3.eu-west-1.amazonaws.com",
+    "api.medusa-commerce.de",
+    "cdn.visa.com",
+    "localhost",
+    ...(process.env.IMAGE_DOMAINS || "")
+        .split(",")
+        .map((domain) => domain.trim())
+        .filter(Boolean)
+]
 const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
 const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
 const privateRobotsPaths = ["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"]
@@ -74,6 +85,12 @@ export default defineNuxtConfig({
     runtimeConfig: {
         medusaUrl: process.env.NUXT_MEDUSA_URL || process.env.MEDUSA_URL,
         turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY,
+        // Server-only secrets, set at runtime only (NUXT_STOREFRONT_PROXY_SECRET, NUXT_ORDER_ACCESS_SECRET)
+        // so a local `nuxt build` never bakes them into .output.
+        // Shared with the backend's STOREFRONT_PROXY_SECRET.
+        storefrontProxySecret: "",
+        // Encrypts the order-access cookie that lets guests see their own orders.
+        orderAccessSecret: "",
         public: {
             posthog: {
                 publicKey: posthogPublicKey,

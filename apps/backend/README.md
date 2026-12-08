@@ -63,6 +63,7 @@ DATABASE_SSL=true
 CACHE_REDIS_URL=redis://...
 JWT_SECRET=...
 COOKIE_SECRET=...
+STOREFRONT_PROXY_SECRET=... # same value as the storefront NUXT_STOREFRONT_PROXY_SECRET
 STORE_CORS=https://your-storefront-domain
 ADMIN_CORS=https://your-admin-domain
 AUTH_CORS=https://your-storefront-domain,https://your-admin-domain
@@ -79,30 +80,11 @@ Notes:
 
 ### File storage
 
-This project uploads files, so local storage is only safe for development. For production, configure an S3-compatible provider by setting:
-
-```env
-S3_FILE_URL=https://your-public-files-base-url
-S3_REGION=...
-S3_BUCKET=...
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-S3_ENDPOINT=
-S3_PREFIX=
-S3_FORCE_PATH_STYLE=false
-```
-
-If you use IAM-based auth instead of access keys, set:
-
-```env
-S3_AUTHENTICATION_METHOD=s3-iam-role
-```
-
-Without S3 configured, Medusa falls back to the local file provider, which is not reliable on Render's ephemeral filesystem.
+Uploads use Medusa's local file provider: files are written to `static/` and served at `<MEDUSA_BACKEND_URL>/static`. In production that directory must be persistent storage: on Hetzner it is the Storage Box mount (`deploy/hetzner/`), on Render a persistent disk (`render.yaml`).
 
 ### Hetzner checklist
 
-For a fresh Hetzner Ubuntu server setup (local Postgres + local Redis in Docker), use [`docs/deploy/hetzner.md`](docs/deploy/hetzner.md).
+For production on Hetzner (storefront, Medusa, Postgres, Redis and Caddy on one server, backups to a Storage Box), use [`deploy/hetzner/`](../../deploy/hetzner/README.md).
 
 ### Render checklist
 

@@ -1,74 +1,45 @@
 <script setup lang="ts">
-import type { FetchError } from "ofetch"
-import type { SubscribeErrorPayload } from "~/types/newsletter"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 const posthog = usePostHog()
+const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
+const { pending, submit } = useTurnstileSubmit(challenge)
 const errorMessage = ref<string | null>(null)
 const successMessage = ref<string | null>(null)
-const loading = ref<boolean>(false)
-
-function mapSubscribeError(message: string | null | undefined): string {
-    if (!message) {
-        return "Something went wrong. Please try again."
-    }
-
-    if (message.includes("Member Exists")) {
-        return "This email is already subscribed to our newsletter."
-    }
-
-    if (message.includes("Invalid Resource") || message.toLowerCase().includes("email")) {
-        return "Enter a valid email address to subscribe."
-    }
-
-    if (message === "Email is required.") {
-        return "Enter your email address to subscribe."
-    }
-
-    return message.replace(/^Mailchimp error:\s*/i, "")
-}
-
-function getSubscribeErrorMessage(error: unknown): string {
-    const err = error as FetchError<SubscribeErrorPayload>
-    const payloadMessage = err.data?.statusMessage || err.data?.message
-    const directMessage = err.statusMessage
-    const fallbackMessage = err.message && !err.message.startsWith("[") ? err.message : null
-
-    return mapSubscribeError(payloadMessage || directMessage || fallbackMessage)
-}
 
 async function handleSubscribe(e: Event): Promise<void> {
     e.preventDefault()
 
     const form = e.target as HTMLFormElement
-    const formData = new FormData(form)
-    const email = formData.get("email")
+    const email = String(new FormData(form).get("email") || "").trim()
 
     errorMessage.value = null
     successMessage.value = null
 
+    if (!email) {
+        errorMessage.value = "Enter your email address to subscribe."
+        return
+    }
+
     try {
-        loading.value = true
+        await submit(async (turnstileToken) => {
+            const response = await $fetch<{ success: boolean; message: string }>("/api/subscribe", {
+                method: "POST",
+                body: { email, turnstileToken }
+            })
 
-        const response = await $fetch<{ success: boolean; message: string }>("/api/subscribe", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ email })
-        })
-
-        if (response.success) {
             successMessage.value = response.message
             posthog?.capture("newsletter_subscribed")
             form.reset()
-        }
+        })
     } catch (error: unknown) {
-        errorMessage.value = getSubscribeErrorMessage(error)
-    } finally {
-        loading.value = false
+        errorMessage.value = getApiErrorMessage(error, "Something went wrong. Please try again.")
     }
 }
 </script>
@@ -110,16 +81,18 @@ async function handleSubscribe(e: Event): Promise<void> {
                         "
                     />
 
-                    <BaseButton type="submit" variant="accent" class="min-h-12 px-6 sm:min-w-36" :disabled="loading">
+                    <BaseButton type="submit" variant="accent" class="min-h-12 px-6 sm:min-w-36" :disabled="pending">
                         <span
-                            v-if="loading"
+                            v-if="pending"
                             class="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-900/35 border-t-slate-900"
                             aria-hidden="true"
                         ></span>
 
-                        {{ loading ? "Joining..." : "Join" }}
+                        {{ pending ? "Joining..." : "Join" }}
                     </BaseButton>
                 </div>
+
+                <TurnstileChallenge ref="challenge" class="mt-3" action="newsletter" />
 
                 <p v-if="errorMessage" id="footer-newsletter-error" class="mt-3 text-sm leading-6 text-rose-200">
                     {{ errorMessage }}

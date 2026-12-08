@@ -1,5 +1,7 @@
 import type { H3Event } from "h3"
 
+import { isSecureRequest } from "#server/utils/request"
+
 type ErrorPayload = {
     message?: string
     error?: string
@@ -25,6 +27,9 @@ type ErrorWithCode = {
 
 // Public Medusa content that is the same for every shopper (blog, homepage content): a CDN may keep it briefly.
 export const PUBLIC_CONTENT_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+
+// Matches STOREFRONT_PROXY_SECRET_HEADER in apps/backend/src/lib/storefront-proxy.ts.
+export const STOREFRONT_PROXY_SECRET_HEADER = "x-storefront-proxy-secret"
 
 const NETWORK_ERROR_CODES = new Set(["EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ENETUNREACH", "ENOTFOUND"])
 const TIMEOUT_ERROR_CODES = new Set(["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT"])
@@ -60,6 +65,18 @@ export function createMedusaHeaders(event: H3Event, options: MedusaRequestOption
 
     if (options.includePublishableKey !== false && !headers.has("x-publishable-api-key")) {
         headers.set("x-publishable-api-key", runtimeConfig.public.PUBLISHABLE_KEY)
+    }
+
+    // Proves to Medusa that the request comes from this server, which has already run its own checks
+    // (Turnstile, order ownership). Medusa refuses its storefront-only routes without it.
+    if (runtimeConfig.storefrontProxySecret) {
+        headers.set(STOREFRONT_PROXY_SECRET_HEADER, runtimeConfig.storefrontProxySecret)
+    }
+
+    // Medusa only sets its Secure session cookie on HTTPS requests, and in production this server
+    // reaches it over the internal network on plain HTTP. Tell it the shopper's connection was HTTPS.
+    if (isSecureRequest(event)) {
+        headers.set("x-forwarded-proto", "https")
     }
 
     const cookieHeader = options.cookie ?? getIncomingCookie(event)

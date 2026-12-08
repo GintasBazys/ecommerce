@@ -3,17 +3,14 @@ import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 export default defineEventHandler(async (event) => {
     const body = await readBody(event)
 
-    const accessToken = getCookie(event, "connect.sid")
-    if (!accessToken) {
+    // Medusa authenticates the review with the session cookie, which fetchMedusaJson forwards.
+    if (!getCookie(event, "connect.sid")) {
         throw createError({ statusCode: 401, statusMessage: "Not authenticated" })
     }
 
     try {
         return await fetchMedusaJson(event, "/store/reviews", {
             method: "POST",
-            headers: {
-                Authorization: `Bearer ${accessToken}`
-            },
             body: JSON.stringify(body)
         })
     } catch (error: unknown) {

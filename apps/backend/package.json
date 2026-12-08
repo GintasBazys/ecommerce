@@ -38,7 +38,6 @@
         "@medusajs/cloud": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/draft-order": "2.23.1",
-        "@medusajs/file-s3": "2.23.1",
         "@medusajs/framework": "2.23.1",
         "@medusajs/icons": "2.23.1",
         "@medusajs/js-sdk": "2.23.1",

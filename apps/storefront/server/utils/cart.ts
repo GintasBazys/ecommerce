@@ -1,6 +1,7 @@
 import type { H3Event } from "h3"
 
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
+import { isSecureRequest } from "#server/utils/request"
 
 type CartAddress = {
     country_code?: string | null
@@ -70,13 +71,10 @@ export function getSessionCartId(event: H3Event) {
 }
 
 export function getCartCookieOptions(event: H3Event) {
-    const forwardedProto = getHeader(event, "x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase()
-    const protocol = forwardedProto || getRequestURL(event).protocol.replace(":", "")
-
     return {
         path: "/",
         sameSite: "lax" as const,
-        secure: protocol === "https",
+        secure: isSecureRequest(event),
         maxAge: CART_COOKIE_MAX_AGE,
     }
 }
