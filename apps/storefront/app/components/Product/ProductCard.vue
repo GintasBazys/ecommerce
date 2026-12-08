@@ -113,7 +113,7 @@ async function addToCart(): Promise<void> {
 
             <BaseButton
                 type="button"
-                class="absolute top-2 right-2 z-10 inline-flex min-h-10 min-w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
+                class="absolute top-2 right-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
                 :class="isWishlistSaved ? 'text-rose-600' : ''"
                 :aria-label="wishlistLabel"
                 :aria-pressed="isWishlistSaved"

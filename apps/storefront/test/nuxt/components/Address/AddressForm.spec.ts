@@ -2,7 +2,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 
-import AddressForm from '~/components/Adress/AddressForm.vue'
+import AddressForm from '~/components/Address/AddressForm.vue'
 import { cleanupDocumentBody, cleanupMountedWrappers, trackWrapper } from '~~/test/utils/dom'
 
 const mocks = vi.hoisted(() => ({
@@ -51,7 +51,7 @@ describe('AddressForm regional state', () => {
         await mountAddressForm()
 
         expect(document.body.textContent).toContain('Delivery countries are temporarily unavailable.')
-        expect(document.body.querySelector<HTMLSelectElement>('#address-country-code')?.disabled).toBe(true)
+        expect(document.body.querySelector<HTMLSelectElement>('#address-country')?.disabled).toBe(true)
         expect(getSaveButton().disabled).toBe(true)
     })
 
@@ -75,7 +75,7 @@ describe('AddressForm regional state', () => {
         await mountAddressForm()
 
         expect(document.body.textContent).toContain('Loading available delivery countries...')
-        expect(document.body.querySelector<HTMLSelectElement>('#address-country-code')?.disabled).toBe(true)
+        expect(document.body.querySelector<HTMLSelectElement>('#address-country')?.disabled).toBe(true)
         expect(getSaveButton().disabled).toBe(true)
     })
 })

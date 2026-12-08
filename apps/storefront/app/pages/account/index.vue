@@ -1,134 +1,165 @@
 <script setup lang="ts">
-import type { AccountHighlight } from "~/types/content-pages"
+import type { OrdersResponse } from "@/types/interfaces"
+import type { CustomerAddressDTO } from "@medusajs/types"
+
+import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { formatDate } from "~/utils/formatDate"
+import { formatPrice } from "~/utils/formatPrice"
+import { getAccountOrderPath } from "~/utils/orderPaths"
 
 definePageMeta({
     layout: "account",
     middleware: ["auth"]
 })
 
-useHead({ title: "Account | Medusa Commerce" })
+const RECENT_ORDER_COUNT = 3
+// Enough to find the default address without paging through the address book.
+const ADDRESS_LOOKUP_LIMIT = 50
 
-const { customer, customerEmail, customerFullName } = storeToRefs(useCustomerStore())
+const { itemCount: wishlistCount } = storeToRefs(useWishlistStore())
 
-const accountLinks = [
-    {
-        title: "Profile",
-        description: "Update your personal and company information.",
-        detail: "Keep contact and account details accurate for future orders.",
-        to: "/account/profile",
-        icon: "profile"
-    },
-    {
-        title: "Wishlist",
-        description: "Return to saved products and move available items into your cart.",
-        detail: "Keep future purchases organized in one persistent list.",
-        to: "/account/wishlist",
-        icon: "wishlist"
-    },
-    {
-        title: "Addresses",
-        description: "Manage saved billing and delivery locations.",
-        detail: "Review saved destinations before your next checkout.",
-        to: "/account/address",
-        icon: "addresses"
-    },
-    {
-        title: "Orders",
-        description: "Browse previous purchases and reopen order details.",
-        detail: "Track history, status changes, and past order context.",
-        to: "/account/orders",
-        icon: "orders"
+const [{ data: ordersData, pending: ordersPending, error: ordersError }, { data: addressData, pending: addressPending, error: addressError }] =
+    await Promise.all([
+        useFetch<OrdersResponse>("/api/orders/orders", {
+            query: { page: 1, limit: RECENT_ORDER_COUNT },
+            credentials: "include"
+        }),
+        useFetch<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
+            query: { limit: ADDRESS_LOOKUP_LIMIT, offset: 0 },
+            credentials: "include"
+        })
+    ])
+
+const recentOrders = computed(() => ordersData.value?.orders ?? [])
+const totalOrders = computed<number>(() => ordersData.value?.total ?? 0)
+const addressCount = computed<number>(() => addressData.value?.count ?? 0)
+const defaultAddress = computed<CustomerAddressDTO | null>(
+    () => addressData.value?.addresses.find((address) => address.is_default_shipping) ?? null
+)
+const defaultAddressLines = computed<string[]>(() => {
+    const address = defaultAddress.value
+
+    if (!address) {
+        return []
     }
+
+    return [
+        [address.first_name, address.last_name].filter(Boolean).join(" "),
+        address.address_1,
+        address.address_2,
+        [address.postal_code, address.city].filter(Boolean).join(" "),
+        [address.province, address.country_code?.toUpperCase()].filter(Boolean).join(", ")
+    ].filter((line): line is string => Boolean(line))
+})
+
+const quickLinks = [
+    { label: "Track an order", to: "/order-status" },
+    { label: "Browse products", to: ALL_PRODUCTS_URL_HANDLE },
+    { label: "Returns", to: "/returns" },
+    { label: "Contact us", to: "/contact" }
 ] as const
-
-const accountHighlights = computed<AccountHighlight[]>(() => [
-    {
-        label: "Signed in as",
-        value: customerEmail.value || "Account member"
-    },
-    {
-        label: "Primary name",
-        value: customerFullName.value
-    }
-])
-
-function iconPaths(icon: (typeof accountLinks)[number]["icon"]): string[] {
-    if (icon === "profile") {
-        return ["M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z", "M4.5 19.5a7.5 7.5 0 0 1 15 0"]
-    }
-
-    if (icon === "wishlist") {
-        return ["M12 20.2S4.5 15.7 4.5 9.4A4.4 4.4 0 0 1 12 6.2a4.4 4.4 0 0 1 7.5 3.2c0 6.3-7.5 10.8-7.5 10.8Z"]
-    }
-
-    if (icon === "addresses") {
-        return ["M12 21s-5.5-5.7-5.5-10a5.5 5.5 0 1 1 11 0c0 4.3-5.5 10-5.5 10Z", "M12 13.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z"]
-    }
-
-    return ["M6 7h12", "M8 4h8v4H8z", "M5 7h14v11H5z", "M9 11h6", "M9 15h4"]
-}
 </script>
 
 <template>
-    <div class="grid gap-5">
-        <section class="rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
-            <span
-                class="bg-brand-100 text-brand-700 text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full px-4 py-2 font-bold uppercase"
-            >
-                Welcome back
-            </span>
-            <h2 class="mt-4 max-w-md text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">
-                {{ customer?.first_name || "Account" }}, here is your quick account overview.
-            </h2>
-            <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600 sm:leading-8">
-                Open the section you need and manage it from the shared account workspace.
-            </p>
-
-            <div class="mt-6 grid gap-3 sm:grid-cols-2">
-                <div
-                    v-for="item in accountHighlights"
-                    :key="item.label"
-                    class="rounded-3xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="recent-orders-heading">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="recent-orders-heading" class="text-lg font-bold text-slate-950">Recent orders</h2>
+                <NuxtLink
+                    v-if="totalOrders > 0"
+                    to="/account/orders"
+                    class="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
                 >
-                    <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">{{ item.label }}</span>
-                    <strong class="mt-1 block text-sm font-semibold text-slate-950 sm:text-base">{{ item.value }}</strong>
-                </div>
+                    All orders ({{ totalOrders }})
+                </NuxtLink>
+            </div>
+
+            <ul v-if="ordersPending" class="mt-3 divide-y divide-slate-200" aria-hidden="true">
+                <li v-for="row in RECENT_ORDER_COUNT" :key="row" class="flex items-center justify-between gap-4 py-4">
+                    <div class="grid gap-2">
+                        <div class="h-4 w-28 animate-pulse rounded bg-slate-200"></div>
+                        <div class="h-4 w-40 animate-pulse rounded bg-slate-200"></div>
+                    </div>
+                    <div class="h-7 w-24 animate-pulse rounded-full bg-slate-200"></div>
+                </li>
+            </ul>
+
+            <AlertMessage v-else-if="ordersError" class="mt-4">Could not load your orders.</AlertMessage>
+
+            <ul v-else-if="recentOrders.length" class="mt-3 divide-y divide-slate-200">
+                <li v-for="order in recentOrders" :key="order.id">
+                    <NuxtLink
+                        :to="getAccountOrderPath(order.id)"
+                        class="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none"
+                    >
+                        <span class="grid gap-0.5">
+                            <span class="text-sm font-semibold text-slate-950">Order #{{ order.display_id }}</span>
+                            <span class="text-sm text-slate-600">
+                                {{ formatDate(order.created_at) }} · {{ formatPrice(Number(order.total || 0), order.currency_code) }}
+                            </span>
+                        </span>
+                        <OrderStatusBadge :order="order" />
+                    </NuxtLink>
+                </li>
+            </ul>
+
+            <div v-else class="mt-3">
+                <p class="text-sm text-slate-600">You have not placed any orders yet.</p>
+                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Start shopping</NuxtLink>
             </div>
         </section>
 
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <NuxtLink
-                v-for="link in accountLinks"
-                :key="link.to"
-                :to="link.to"
-                class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-amber-200 hover:shadow-md focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden motion-reduce:transition-none"
-            >
-                <article class="grid h-full gap-4">
-                    <div
-                        class="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-900"
-                    >
-                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path
-                                v-for="path in iconPaths(link.icon)"
-                                :key="path"
-                                :d="path"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-                    </div>
+        <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="default-address-heading">
+                <h2 id="default-address-heading" class="text-lg font-bold text-slate-950">Default address</h2>
 
-                    <div>
-                        <h3 class="text-lg font-semibold text-slate-950">{{ link.title }}</h3>
-                        <p class="mt-2 text-sm leading-7 text-slate-600">{{ link.description }}</p>
-                    </div>
+                <div v-if="addressPending" class="mt-3 grid gap-2" aria-hidden="true">
+                    <div v-for="row in 3" :key="row" class="h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
+                </div>
+                <p v-else-if="addressError" class="mt-2 text-sm text-rose-700">Could not load your addresses.</p>
+                <address v-else-if="defaultAddress" class="mt-2 text-sm leading-6 text-slate-700 not-italic">
+                    <span v-for="line in defaultAddressLines" :key="line" class="block">{{ line }}</span>
+                </address>
+                <p v-else class="mt-2 text-sm text-slate-600">
+                    {{ addressCount ? `${addressCount} saved, none set as default.` : "No saved addresses yet." }}
+                </p>
 
-                    <div class="mt-auto flex items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm">
-                        <span class="text-slate-500">{{ link.detail }}</span>
-                        <span class="font-semibold text-slate-900 transition group-hover:text-amber-900">Open</span>
-                    </div>
-                </article>
-            </NuxtLink>
-        </section>
+                <NuxtLink
+                    to="/account/address"
+                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                >
+                    Manage addresses
+                </NuxtLink>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="wishlist-summary-heading">
+                <h2 id="wishlist-summary-heading" class="text-lg font-bold text-slate-950">Wishlist</h2>
+                <p class="mt-2 text-sm text-slate-600">
+                    {{ wishlistCount === 1 ? "1 saved product" : `${wishlistCount} saved products` }}
+                </p>
+                <NuxtLink
+                    to="/account/wishlist"
+                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                >
+                    View wishlist
+                </NuxtLink>
+            </section>
+
+            <nav class="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2 sm:p-6 xl:col-span-1" aria-labelledby="quick-links-heading">
+                <h2 id="quick-links-heading" class="text-lg font-bold text-slate-950">Quick links</h2>
+                <ul class="mt-2 grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1">
+                    <li v-for="link in quickLinks" :key="link.to">
+                        <NuxtLink
+                            :to="link.to"
+                            class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:text-slate-950 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                        >
+                            {{ link.label }} <span aria-hidden="true">→</span>
+                        </NuxtLink>
+                    </li>
+                </ul>
+            </nav>
+        </div>
     </div>
 </template>

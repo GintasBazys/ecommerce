@@ -4,200 +4,176 @@ import type { InvoiceOrderDTO } from "~/types/orders"
 import { formatFulfillmentStatus, formatPaymentStatus } from "@/enumerators/order"
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
+import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { routeParamString } from "~/utils/routeParams"
+import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
-const route = useRoute()
-const orderId = routeParamString(route.params.id)
-const runtimeConfig = useRuntimeConfig()
-const skeletonBlocks = Array.from({ length: 3 }, (_, index) => index)
+// One order in the signed-in account. The "Order #N" heading is the account layout's h1.
+const { order, pending = false, failed = false } = defineProps<{
+    order: InvoiceOrderDTO | null
+    pending?: boolean
+    failed?: boolean
+}>()
 
-const {
-    data: orderRes,
-    pending,
-    error
-} = await useFetch<{ order: InvoiceOrderDTO }>(() => `/api/orders/${orderId}`, {
-    credentials: "include",
-    headers: {
-        "Content-Type": "application/json",
-        "x-publishable-api-key": runtimeConfig.public.PUBLISHABLE_KEY
+type SummaryRow = { label: string; amount: number }
+
+function price(amount: number): string {
+    return formatPrice(amount, order?.currency_code ?? "")
+}
+
+const shippingAddressLines = computed<string[]>(() => {
+    const address = order?.shipping_address
+
+    if (!address) {
+        return []
     }
+
+    return [
+        [address.first_name, address.last_name].filter(Boolean).join(" "),
+        address.company,
+        address.address_1,
+        address.address_2,
+        [address.postal_code, address.city].filter(Boolean).join(" "),
+        [address.province, address.country_code?.toUpperCase()].filter(Boolean).join(", "),
+        address.phone
+    ].filter((line): line is string => Boolean(line))
 })
 
-const order = computed<InvoiceOrderDTO | undefined>(() => orderRes.value?.order)
-const invoiceDownloadUrl = computed<string>(() => `/api/orders/${orderId}/invoice`)
+const summaryRows = computed<SummaryRow[]>(() => {
+    if (!order) {
+        return []
+    }
+
+    const rows: SummaryRow[] = [
+        { label: "Subtotal", amount: Number(order.item_subtotal ?? order.subtotal ?? 0) },
+        { label: "Shipping", amount: Number(order.shipping_total || 0) }
+    ]
+    const discount = Number(order.discount_total || 0)
+
+    if (discount > 0) {
+        rows.push({ label: "Discount", amount: -discount })
+    }
+
+    rows.push({ label: "Tax", amount: Number(order.tax_total || 0) })
+    return rows
+})
 </script>
 
 <template>
-    <div>
-        <div v-if="pending" class="grid gap-5 xl:grid-cols-3" aria-hidden="true">
-            <div class="grid gap-5 xl:col-span-2">
-                <div class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-                    <div class="grid animate-pulse gap-4 md:grid-cols-3">
-                        <div
-                            v-for="block in skeletonBlocks"
-                            :key="block"
-                            class="space-y-2 rounded-2xl border border-slate-200 bg-white p-4"
-                        >
-                            <div class="h-3 w-20 rounded-full bg-slate-200"></div>
-                            <div class="h-5 w-28 rounded-full bg-slate-200"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rounded-3xl border border-slate-200 bg-white p-5">
-                    <div class="animate-pulse space-y-4">
-                        <div class="h-6 w-40 rounded-full bg-slate-200"></div>
-                        <div v-for="row in 2" :key="row" class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div class="flex gap-4">
-                                    <div class="h-18 w-18 rounded-2xl bg-slate-200"></div>
-                                    <div class="space-y-2">
-                                        <div class="h-4 w-36 rounded-full bg-slate-200"></div>
-                                        <div class="h-4 w-28 rounded-full bg-slate-200"></div>
-                                        <div class="h-4 w-16 rounded-full bg-slate-200"></div>
-                                    </div>
-                                </div>
-                                <div class="space-y-2 sm:text-right">
-                                    <div class="h-4 w-20 rounded-full bg-slate-200"></div>
-                                    <div class="h-5 w-24 rounded-full bg-slate-200"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    <div v-if="pending" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" role="status">
+        <span class="sr-only">Loading order...</span>
+        <div class="grid gap-6" aria-hidden="true">
+            <div class="flex flex-wrap gap-3">
+                <div class="h-11 w-40 animate-pulse rounded-full bg-slate-200"></div>
+                <div class="h-11 w-32 animate-pulse rounded-full bg-slate-200"></div>
             </div>
-
-            <div class="rounded-3xl border border-slate-200 bg-white p-5">
-                <div class="animate-pulse space-y-4">
-                    <div class="h-6 w-24 rounded-full bg-slate-200"></div>
-                    <div v-for="row in 4" :key="row" class="flex items-center justify-between gap-4">
-                        <div class="h-4 w-24 rounded-full bg-slate-200"></div>
-                        <div class="h-4 w-20 rounded-full bg-slate-200"></div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div v-for="row in 2" :key="row" class="flex gap-4 py-3">
+                    <div class="h-16 w-16 shrink-0 animate-pulse rounded-xl bg-slate-200"></div>
+                    <div class="grid flex-1 content-start gap-2">
+                        <div class="h-4 w-2/3 animate-pulse rounded bg-slate-200"></div>
+                        <div class="h-4 w-1/3 animate-pulse rounded bg-slate-200"></div>
                     </div>
-                    <div class="h-11 w-full rounded-full bg-slate-200"></div>
                 </div>
             </div>
         </div>
+        <div class="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" aria-hidden="true"></div>
+    </div>
 
-        <div
-            v-else-if="error"
-            class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
-            role="alert"
-        >
-            Failed to load order.
+    <div v-else-if="failed || !order" class="grid max-w-xl justify-items-start gap-4">
+        <AlertMessage>We could not load this order. It may not belong to this account.</AlertMessage>
+        <NuxtLink to="/account/orders" class="ui-btn-secondary px-6">Back to orders</NuxtLink>
+    </div>
+
+    <div v-else class="grid gap-6">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p class="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                <span>Placed {{ formatDate(order.created_at) || "date unavailable" }}</span>
+                <OrderStatusBadge :order="order" />
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <a :href="getOrderInvoicePath(order.id)" class="ui-btn-accent px-5">Download invoice</a>
+                <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary bg-white px-5">Track order</NuxtLink>
+                <NuxtLink
+                    to="/account/orders"
+                    class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                >
+                    <span aria-hidden="true">←</span> Back to orders
+                </NuxtLink>
+            </div>
         </div>
 
-        <div v-else-if="order" class="grid gap-5 xl:grid-cols-3">
-            <div class="grid gap-5 xl:col-span-2">
-                <section class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-                    <div class="grid gap-4 md:grid-cols-3">
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Order</span>
-                            <strong class="mt-1 block text-sm font-semibold text-slate-950">#{{ order.display_id || order.id }}</strong>
-                        </div>
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Placed on</span>
-                            <strong class="mt-1 block text-sm font-semibold text-slate-950">
-                                {{ formatDate(order.created_at) || "Unavailable" }}
-                            </strong>
-                        </div>
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Status</span>
-                            <strong class="mt-1 block text-sm font-semibold text-slate-950">
-                                {{ formatFulfillmentStatus(order.fulfillment_status) }}
-                            </strong>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="rounded-3xl border border-slate-200 bg-white p-5">
-                    <h2 class="text-xl font-semibold text-slate-950">Items in this order</h2>
-                    <div class="mt-4 grid gap-3">
-                        <article
-                            v-for="item in order.items"
-                            :key="item.id"
-                            class="rounded-2xl border border-slate-200 bg-slate-50 p-4"
-                        >
-                            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div class="flex gap-4">
-                                    <NuxtImage
-                                        :src="item.thumbnail || '/images/placeholder.png'"
-                                        :alt="item.product_title || 'Order item image'"
-                                        width="72"
-                                        height="72"
-                                        class="h-18 w-18 rounded-2xl object-cover"
-                                    />
-                                    <div class="grid gap-1">
-                                        <strong class="text-sm font-semibold text-slate-950">{{ item.product_title }}</strong>
-                                        <p class="text-sm leading-6 text-slate-600">{{ item.variant_title || "Default variant" }}</p>
-                                        <p class="text-sm leading-6 text-slate-600">Qty {{ item.quantity }}</p>
-                                    </div>
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+            <div class="grid min-w-0 gap-6">
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-items-heading">
+                    <h2 id="order-items-heading" class="text-lg font-bold text-slate-950">Items</h2>
+                    <ul class="mt-2 divide-y divide-slate-200">
+                        <li v-for="item in order.items" :key="item.id" class="flex gap-4 py-4 last:pb-0">
+                            <NuxtImage
+                                :src="item.thumbnail || '/images/placeholder.png'"
+                                alt=""
+                                width="64"
+                                height="64"
+                                class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                            <div class="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4 gap-y-1">
+                                <div class="min-w-0">
+                                    <p class="font-semibold wrap-break-word text-slate-950">{{ item.product_title || item.title }}</p>
+                                    <p v-if="item.variant_title" class="text-sm text-slate-600">{{ item.variant_title }}</p>
+                                    <p class="text-sm text-slate-600">{{ item.quantity }} × {{ price(Number(item.unit_price || 0)) }}</p>
                                 </div>
-
-                                <div class="grid gap-1 text-left text-slate-950 sm:text-right">
-                                    <span class="text-sm text-slate-600">{{
-                                        formatPrice(Number(item.unit_price || 0), order.currency_code)
-                                    }}</span>
-                                    <strong class="text-sm font-semibold">{{
-                                        formatPrice(Number(item.total || 0), order.currency_code)
-                                    }}</strong>
-                                </div>
+                                <p class="font-semibold text-slate-950">{{ price(Number(item.total || 0)) }}</p>
                             </div>
-                        </article>
-                    </div>
+                        </li>
+                    </ul>
                 </section>
 
-                <section class="rounded-3xl border border-slate-200 bg-white p-5">
-                    <h2 class="text-xl font-semibold text-slate-950">Shipping and payment</h2>
-                    <div class="mt-4 grid gap-4 md:grid-cols-3">
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Email</span>
-                            <strong class="mt-1 block text-sm font-semibold wrap-break-word text-slate-950">{{ order.email }}</strong>
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-details-heading">
+                    <h2 id="order-details-heading" class="text-lg font-bold text-slate-950">Shipping and payment</h2>
+                    <dl class="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt class="text-slate-600">Shipping address</dt>
+                            <dd class="mt-1 text-slate-950">
+                                <span v-for="line in shippingAddressLines" :key="line" class="block wrap-break-word">{{ line }}</span>
+                                <span v-if="!shippingAddressLines.length">Not available</span>
+                            </dd>
                         </div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Payment status</span>
-                            <strong class="mt-1 block text-sm font-semibold text-slate-950">
-                                {{ formatPaymentStatus(order.payment_status) }}
-                            </strong>
+                        <div class="grid content-start gap-4">
+                            <div>
+                                <dt class="text-slate-600">Email</dt>
+                                <dd class="mt-1 wrap-break-word text-slate-950">{{ order.email }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-600">Shipping method</dt>
+                                <dd class="mt-1 text-slate-950">{{ order.shipping_methods?.[0]?.name || "Not available" }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-600">Payment</dt>
+                                <dd class="mt-1 text-slate-950">{{ formatPaymentStatus(order.payment_status) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-600">Fulfillment</dt>
+                                <dd class="mt-1 text-slate-950">{{ formatFulfillmentStatus(order.fulfillment_status) }}</dd>
+                            </div>
                         </div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <span class="text-label-xs tracking-label-tight block font-bold text-slate-500 uppercase">Shipping method</span>
-                            <strong class="mt-1 block text-sm font-semibold text-slate-950">{{
-                                order.shipping_methods?.[0]?.name || "Unavailable"
-                            }}</strong>
-                        </div>
-                    </div>
+                    </dl>
                 </section>
             </div>
 
-            <aside>
-                <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-6">
-                    <h2 class="text-xl font-semibold text-slate-950">Totals</h2>
-                    <div class="mt-4 grid gap-3 text-sm text-slate-600">
-                        <div class="flex items-center justify-between gap-4">
-                            <span>Subtotal</span>
-                            <span>{{ formatPrice(Number(order.subtotal || 0), order.currency_code) }}</span>
+            <aside class="lg:sticky lg:top-6">
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-totals-heading">
+                    <h2 id="order-totals-heading" class="text-lg font-bold text-slate-950">Summary</h2>
+                    <dl class="mt-4 grid gap-3 text-sm">
+                        <div v-for="row in summaryRows" :key="row.label" class="flex justify-between gap-4">
+                            <dt class="text-slate-600">{{ row.label }}</dt>
+                            <dd class="text-slate-950" :class="row.amount < 0 ? 'text-emerald-700' : ''">{{ price(row.amount) }}</dd>
                         </div>
-                        <div class="flex items-center justify-between gap-4">
-                            <span>Shipping</span>
-                            <span>{{ formatPrice(Number(order.shipping_total || 0), order.currency_code) }}</span>
+                        <div class="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base">
+                            <dt class="font-bold text-slate-950">Total</dt>
+                            <dd class="font-bold text-slate-950">{{ price(Number(order.total || 0)) }}</dd>
                         </div>
-                        <div class="flex items-center justify-between gap-4">
-                            <span>Tax</span>
-                            <span>{{ formatPrice(Number(order.tax_total || 0), order.currency_code) }}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-4 border-t border-slate-200 pt-3 text-slate-950">
-                            <span class="font-semibold">Total</span>
-                            <strong class="text-base font-semibold">{{
-                                formatPrice(Number(order.total || 0), order.currency_code)
-                            }}</strong>
-                        </div>
-                    </div>
-
-                    <a :href="invoiceDownloadUrl" class="ui-btn-accent mt-5 w-full motion-reduce:transition-none">
-                        Download invoice PDF
-                    </a>
+                    </dl>
                 </section>
             </aside>
         </div>

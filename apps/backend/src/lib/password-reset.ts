@@ -23,3 +23,6 @@ export const createPasswordResetTokenState = (): PasswordResetTokenState => ({
 export const getRemainingPasswordResetTokenTtl = (state: PasswordResetTokenState) => {
   return Math.max(1, Math.ceil((state.expires_at - Date.now()) / 1000))
 }
+
+export const INVALID_PASSWORD_RESET_TOKEN_ERROR =
+  "This reset link is invalid, expired, or has already been used. Please request a new password reset email."

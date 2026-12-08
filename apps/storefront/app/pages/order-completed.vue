@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { DEFAULT_CURENCY } from "~/utils/consts"
+import { getOrderStatusPath } from "~/utils/orderPaths"
 
 definePageMeta({ layout: "checkout" })
 
@@ -161,7 +162,7 @@ function formatAddressLines(address: OrderAddress): string[] {
                     </p>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <NuxtLink to="/" class="ui-btn-accent px-6">Continue shopping</NuxtLink>
-                        <NuxtLink :to="`/order-status/${order.id}`" class="ui-btn-secondary px-6">Track order</NuxtLink>
+                        <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary px-6">Track order</NuxtLink>
                         <a v-if="invoiceDownloadUrl" :href="invoiceDownloadUrl" class="ui-btn-secondary px-6">Download invoice (PDF)</a>
                     </div>
                 </header>

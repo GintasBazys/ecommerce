@@ -125,7 +125,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         subject: this.getTemplateSubject(Templates.BACK_IN_STOCK),
         react: backInStockEmail(data),
       }, { idempotencyKey })
-      if (error || !result?.id) throw new Error("Restock email was not confirmed by Resend")
+      if (error || !result?.id) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Restock email was not confirmed by Resend")
       return result.id
     }
     

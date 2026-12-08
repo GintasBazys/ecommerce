@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { AddressErrors, CountryOption, EditableAddressField } from "~/types/checkout"
-import type { Address } from "~/types/interfaces"
 
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 
@@ -10,9 +9,12 @@ const props = defineProps<{
     hideTitle?: boolean
     prefix: string
     autocompletePrefix: string
-    address: Address
+    // A checkout address or a saved customer address; only the editable fields are read.
+    address: Partial<Record<EditableAddressField, string | null>>
     errors: AddressErrors
     countries: CountryOption[]
+    // Set while the delivery countries are loading or unavailable.
+    countryDisabled?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -89,8 +91,9 @@ function onInput(field: EditableAddressField, event: Event): void {
                 <BaseSelect
                     v-if="input.field === 'country_code'"
                     :id="`${prefix}-${input.id}`"
-                    :model-value="address.country_code"
+                    :model-value="address.country_code ?? ''"
                     :options="countryOptions"
+                    :disabled="countryDisabled"
                     option-label-key="title"
                     :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
                     :aria-invalid="Boolean(fieldError(input.field))"
@@ -100,7 +103,7 @@ function onInput(field: EditableAddressField, event: Event): void {
                 <input
                     v-else
                     :id="`${prefix}-${input.id}`"
-                    :value="address[input.field]"
+                    :value="address[input.field] ?? ''"
                     :type="input.type ?? 'text'"
                     :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
                     class="ui-field"

@@ -1,31 +1,33 @@
 <script setup lang="ts">
 import type { CustomerAddressDTO } from "@medusajs/types"
 
-import AddressCard from "@/components/Adress/AddressCard.vue"
-import AddressForm from "@/components/Adress/AddressForm.vue"
-import BaseButton from "~/components/Shared/BaseButton.vue"
+import AccountPagination from "~/components/Account/AccountPagination.vue"
+import AddressCard from "~/components/Address/AddressCard.vue"
+import AddressForm from "~/components/Address/AddressForm.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
 
 definePageMeta({
     layout: "account",
     middleware: ["auth"]
 })
 
-useHead({ title: "Addresses | Medusa Commerce" })
-
-const LIMIT = 3
+const LIMIT = 12
 const page = ref<number>(1)
 const limit = ref<number>(LIMIT)
 const offset = computed<number>(() => (page.value - 1) * limit.value)
 const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value / limit.value)))
-const skeletonCards = Array.from({ length: LIMIT }, (_, index) => index)
+// Shown while loading: as many cards as the last result had (or three), so the page keeps its height.
+const skeletonCount = computed<number>(() => Math.min(LIMIT, Math.max(addresses.value.length, 3)))
 
-const loading = ref<boolean>(false)
+// Addresses load on mount, so the server and the first client render both show the skeleton.
+const loading = ref<boolean>(true)
 const addresses = ref<CustomerAddressDTO[]>([])
 const totalCount = ref<number>(0)
 const error = ref<string | null>(null)
 const showAdd = ref<boolean>(false)
 const showEdit = ref<boolean>(false)
 const editAddr = ref<Partial<CustomerAddressDTO>>({})
+const deletingId = ref<string | null>(null)
 
 async function fetchPage(): Promise<void> {
     loading.value = true
@@ -79,7 +81,10 @@ async function updateAddress(payload: CustomerAddressDTO): Promise<void> {
 }
 
 async function deleteAddress(id: string): Promise<void> {
+    deletingId.value = id
+
     try {
+        error.value = null
         await $fetch(`/api/account/delete-address/${id}`, { method: "DELETE", credentials: "include" })
 
         if (addresses.value.length === 1 && page.value > 1) {
@@ -90,6 +95,8 @@ async function deleteAddress(id: string): Promise<void> {
         await fetchPage()
     } catch {
         error.value = "Could not delete address."
+    } finally {
+        deletingId.value = null
     }
 }
 
@@ -97,124 +104,43 @@ function onEdit(address: CustomerAddressDTO): void {
     editAddr.value = { ...address }
     showEdit.value = true
 }
-
-function changePage(nextPage: number): void {
-    if (nextPage < 1 || nextPage > totalPages.value || nextPage === page.value) {
-        return
-    }
-
-    page.value = nextPage
-}
 </script>
 
 <template>
     <div class="grid gap-5">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="rounded-3xl border border-slate-200 bg-white px-5 py-5 shadow-lg sm:min-w-52">
-                <span class="text-label-sm tracking-label block font-semibold text-slate-500 uppercase">Saved entries</span>
-                <strong class="mt-2 block text-4xl leading-none font-bold tracking-tight text-slate-950">{{ totalCount }}</strong>
-            </div>
+        <AlertMessage v-if="error" dismissible @dismiss="error = null">{{ error }}</AlertMessage>
 
-            <BaseButton type="button" variant="accent" class="min-h-13 px-7 text-base motion-reduce:transition-none" @click="showAdd = true">
-                Add new address
-            </BaseButton>
-        </div>
-
-        <section class="rounded-3xl border border-slate-200 bg-white p-4 shadow-lg sm:p-6 lg:p-8">
-            <div v-if="loading" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
-                <div v-for="item in skeletonCards" :key="item" class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-                    <div class="animate-pulse space-y-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="space-y-3">
-                                <div class="h-3 w-24 rounded-full bg-slate-200"></div>
-                                <div class="h-5 w-36 rounded-full bg-slate-200"></div>
-                            </div>
-                            <div class="flex gap-2">
-                                <div class="h-9 w-9 rounded-full bg-slate-200"></div>
-                                <div class="h-9 w-9 rounded-full bg-slate-200"></div>
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="h-4 w-full rounded-full bg-slate-200"></div>
-                            <div class="h-4 w-5/6 rounded-full bg-slate-200"></div>
-                            <div class="h-4 w-2/3 rounded-full bg-slate-200"></div>
-                            <div class="h-4 w-1/2 rounded-full bg-slate-200"></div>
-                        </div>
-                    </div>
+        <ul v-if="loading" class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status">
+            <li class="sr-only">Loading addresses...</li>
+            <li v-for="n in skeletonCount" :key="n" class="rounded-2xl border border-slate-200 bg-white p-4" aria-hidden="true">
+                <div class="h-5 w-32 animate-pulse rounded bg-slate-200"></div>
+                <div class="mt-2 grid gap-2">
+                    <div class="h-4 w-4/5 animate-pulse rounded bg-slate-200"></div>
+                    <div class="h-4 w-2/3 animate-pulse rounded bg-slate-200"></div>
                 </div>
-            </div>
+                <div class="mt-4 h-5 w-24 animate-pulse rounded bg-slate-200"></div>
+            </li>
+        </ul>
 
-            <div v-else-if="addresses.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <AddressCard v-for="address in addresses" :key="address.id" :address="address" @edit="onEdit" @delete="deleteAddress" />
-            </div>
-
-            <div v-else class="grid gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
-                <div
-                    class="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-900"
-                >
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path
-                            d="M12 21s-5.5-5.7-5.5-10a5.5 5.5 0 1 1 11 0c0 4.3-5.5 10-5.5 10Z"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        />
-                        <path d="M12 13.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </div>
-                <div>
-                    <h2 class="text-xl font-semibold text-slate-950">No addresses saved yet</h2>
-                    <p class="mt-2 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
-                        Add your first address to make future checkout steps faster.
-                    </p>
-                </div>
-            </div>
-
-            <div v-if="totalCount > limit" class="mt-6 flex flex-wrap items-center justify-center gap-2">
-                <BaseButton
+        <ul v-else class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <li v-for="address in addresses" :key="address.id">
+                <AddressCard :address="address" :deleting="deletingId === address.id" @edit="onEdit" @delete="deleteAddress" />
+            </li>
+            <li>
+                <button
                     type="button"
-                    class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-amber-200 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
-                    :disabled="page <= 1"
-                    aria-label="Go to previous address page"
-                    @click="changePage(page - 1)"
+                    class="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 text-sm font-semibold text-slate-800 transition hover:border-amber-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none"
+                    @click="showAdd = true"
                 >
-                    ‹
-                </BaseButton>
+                    <span class="text-2xl leading-none text-slate-400" aria-hidden="true">+</span>
+                    Add address
+                </button>
+            </li>
+        </ul>
 
-                <BaseButton
-                    v-for="pageNumber in totalPages"
-                    :key="pageNumber"
-                    type="button"
-                    class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm font-semibold transition motion-reduce:transition-none"
-                    :class="
-                        pageNumber === page
-                            ? 'border-amber-300 bg-amber-50 text-slate-950 ring-1 ring-amber-100'
-                            : 'border-slate-300 bg-white text-slate-700 hover:border-amber-200 hover:text-slate-950'
-                    "
-                    :aria-current="pageNumber === page ? 'page' : undefined"
-                    @click="changePage(pageNumber)"
-                >
-                    {{ pageNumber }}
-                </BaseButton>
+        <p v-if="!loading && !addresses.length && !error" class="text-sm text-slate-600">No saved addresses yet.</p>
 
-                <BaseButton
-                    type="button"
-                    class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-amber-200 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
-                    :disabled="page >= totalPages"
-                    aria-label="Go to next address page"
-                    @click="changePage(page + 1)"
-                >
-                    ›
-                </BaseButton>
-            </div>
-
-            <div
-                v-if="error"
-                class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
-                role="alert"
-            >
-                {{ error }}
-            </div>
-        </section>
+        <AccountPagination v-model="page" :total-pages="totalPages" label="Address pages" />
 
         <AddressForm v-model="showAdd" title="Add address" :address="{}" @save="createAddress" />
         <AddressForm v-model="showEdit" title="Edit address" :address="editAddr" @save="updateAddress" />

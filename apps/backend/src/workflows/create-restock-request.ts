@@ -13,7 +13,7 @@ export async function createRestockRequest(container: MedusaContainer, input: Ne
   return await restock.createPendingRequest(input)
 }
 
-const createRestockRequestStep = createStep("create-restock-request-step", async (input: NewRestockRequest, { container }) => {
+const createRestockRequestStep = createStep("create-restock-request", async (input: NewRestockRequest, { container }) => {
   return new StepResponse(await createRestockRequest(container, input))
 })
 

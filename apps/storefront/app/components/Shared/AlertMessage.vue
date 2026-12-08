@@ -1,19 +1,27 @@
 <script setup lang="ts">
 // An inline message box: rose for errors (announced as alerts), amber for
-// notices. `dismissible` adds a close button that emits `dismiss`.
+// notices, emerald for confirmations. `dismissible` adds a close button that emits `dismiss`.
+type AlertTone = "error" | "warning" | "success"
+
 const { tone = "error", dismissible = false, dismissLabel = "Dismiss message" } = defineProps<{
-    tone?: "error" | "warning"
+    tone?: AlertTone
     dismissible?: boolean
     dismissLabel?: string
 }>()
 
 const emit = defineEmits<{ dismiss: [] }>()
+
+const TONE_CLASSES: Record<AlertTone, { box: string; focus: string }> = {
+    error: { box: "border-rose-200 bg-rose-50 text-rose-700", focus: "focus-visible:ring-rose-300" },
+    warning: { box: "border-amber-200 bg-amber-50 text-amber-950", focus: "focus-visible:ring-amber-300" },
+    success: { box: "border-emerald-200 bg-emerald-50 text-emerald-800", focus: "focus-visible:ring-emerald-300" }
+}
 </script>
 
 <template>
     <div
         class="flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm leading-6"
-        :class="tone === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-amber-200 bg-amber-50 text-amber-950'"
+        :class="TONE_CLASSES[tone].box"
         :role="tone === 'error' ? 'alert' : 'status'"
     >
         <div class="min-w-0"><slot /></div>
@@ -21,7 +29,7 @@ const emit = defineEmits<{ dismiss: [] }>()
             v-if="dismissible"
             type="button"
             class="-my-1 -mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-white/70 focus-visible:ring-2 focus-visible:outline-hidden"
-            :class="tone === 'error' ? 'focus-visible:ring-rose-300' : 'focus-visible:ring-amber-300'"
+            :class="TONE_CLASSES[tone].focus"
             :aria-label="dismissLabel"
             @click="emit('dismiss')"
         >

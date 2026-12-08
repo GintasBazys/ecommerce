@@ -1,5 +1,5 @@
 import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
@@ -15,11 +15,11 @@ const IDEMPOTENCY_SAFE_WINDOW_MS = 23 * 60 * 60 * 1000
 function readConfig() {
   const { RESEND_API_KEY, RESEND_FROM_EMAIL, STOREFRONT_URL } = process.env
   if (!RESEND_API_KEY || !RESEND_FROM_EMAIL || !STOREFRONT_URL) {
-    throw new Error("Restock job requires RESEND_API_KEY, RESEND_FROM_EMAIL and STOREFRONT_URL")
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Restock job requires RESEND_API_KEY, RESEND_FROM_EMAIL and STOREFRONT_URL")
   }
   const origin = new URL(STOREFRONT_URL)
   if (!["https:", "http:"].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
-    throw new Error("STOREFRONT_URL must be an HTTP(S) origin")
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "STOREFRONT_URL must be an HTTP(S) origin")
   }
   return { apiKey: RESEND_API_KEY, from: RESEND_FROM_EMAIL, origin }
 }
@@ -92,10 +92,10 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
   return { claimed: claimed.length }
 }
 
-const processStep = createStep("process-restock-requests-step", async (_: Record<string, never>, { container }) => {
+const processRestockRequestsStep = createStep("process-restock-requests", async (_: Record<string, never>, { container }) => {
   return new StepResponse(await processRestockRequestsBatch(container))
 })
 
 export default createWorkflow("process-restock-requests", function (input: Record<string, never>) {
-  return new WorkflowResponse(processStep(input))
+  return new WorkflowResponse(processRestockRequestsStep(input))
 })
