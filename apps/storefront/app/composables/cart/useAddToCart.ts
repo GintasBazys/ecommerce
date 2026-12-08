@@ -40,7 +40,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
         clearError()
 
         try {
-            await cartStore.updateLineItem(variant, quantity, { signal: controller.signal })
+            await cartStore.addLineItem(variant, quantity, { signal: controller.signal })
             if (controller.signal.aborted) {
                 return
             }

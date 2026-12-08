@@ -21,7 +21,7 @@ const couponCode = defineModel<string>("couponCode", { required: true })
 
 const emit = defineEmits<{
     submit: []
-    removePromotion: [code: string | undefined]
+    removePromotion: [code: string]
 }>()
 
 const couponInputId = useId()
@@ -99,11 +99,13 @@ function onPromoToggle(event: Event): void {
             >
                 <span class="font-semibold">{{ promo.code }}</span>
                 <span class="text-emerald-800">({{ promotionValue(promo) }})</span>
+                <!-- Promotions are removed by code; automatic ones without a code stay applied. -->
                 <button
+                    v-if="promo.code"
                     type="button"
                     class="inline-flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-hidden"
-                    :aria-label="`Remove promotion ${promo.code ?? ''}`.trim()"
-                    @click="emit('removePromotion', promo.code || undefined)"
+                    :aria-label="`Remove promotion ${promo.code}`"
+                    @click="emit('removePromotion', promo.code)"
                 >
                     <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
                         <path

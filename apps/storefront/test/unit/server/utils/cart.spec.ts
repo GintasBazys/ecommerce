@@ -60,11 +60,11 @@ describe('server cart utilities', () => {
         ).toBe(true)
     })
 
-    it('creates a cart with all valid items in one request', async () => {
-        fetchMedusaResponse.mockResolvedValue({ json: () => ({ cart: { id: 'cart_new', shipping_address: { country_code: 'de' } } }) })
+    it('creates a cart with all valid items and the country in one request', async () => {
+        fetchMedusaResponse.mockResolvedValue({ json: () => ({ cart: { id: 'cart_new' } }) })
         fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_new', items: [] } })
 
-        const cart = await createCartWithItems({} as never, 'reg_1', 'de', [
+        const cart = await createCartWithItems({} as never, 'reg_1', 'DE', [
             { id: 'item_1', variant_id: 'variant_1', quantity: 2 },
             { id: 'item_2', variant_id: null, quantity: 1 },
             { id: 'item_3', variant_id: 'variant_3', quantity: 0 }
@@ -74,7 +74,11 @@ describe('server cart utilities', () => {
         expect(fetchMedusaResponse).toHaveBeenCalledWith({}, '/store/carts', {
             cookie: '',
             method: 'POST',
-            body: JSON.stringify({ region_id: 'reg_1', items: [{ variant_id: 'variant_1', quantity: 2 }] })
+            body: JSON.stringify({
+                region_id: 'reg_1',
+                items: [{ variant_id: 'variant_1', quantity: 2 }],
+                shipping_address: { country_code: 'de' }
+            })
         })
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
         expect(fetchMedusaJson.mock.calls[0]?.[1]).toMatch(/^\/store\/carts\/cart_new\?fields=/)

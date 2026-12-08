@@ -64,10 +64,37 @@ export const useCartStore = defineStore("cart", () => {
         recoveryMessage.value = null
     }
 
-    // Adds `quantity` to the variant's line (or sets it when `replace` is true). An aborted `signal` drops the
+    const requireCart = (): { id: string, items: NonNullable<MedusaCart["items"]> } => {
+        const currentCart = cart.value
+        if (!currentCart?.items) {
+            throw new Error("Cart is not ready yet. Please try again.")
+        }
+
+        return { id: currentCart.id, items: currentCart.items }
+    }
+
+    const postLineItem = async (url: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> => {
+        const response = await $fetch<CartResponseInterface>(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body,
+            signal
+        })
+
+        if (!response?.success) {
+            throw new Error(response?.error || "Could not update the cart. Please try again.")
+        }
+
+        clearRecoveryMessage()
+        cart.value = response.cart
+    }
+
+    // Adds `quantity` of the variant, on its existing line when there is one. An aborted `signal` drops the
     // request if its turn in the queue has not come yet; once sent, the server may still apply it, so the cart
     // is reloaded to stay truthful.
-    const updateLineItem = (
+    const addLineItem = (
         selectedVariant: {
             inventory_quantity?: number | null
             manage_inventory?: boolean
@@ -75,47 +102,30 @@ export const useCartStore = defineStore("cart", () => {
             id: string | null
         },
         quantity = 1,
-        { replace = false, signal }: { replace?: boolean, signal?: AbortSignal } = {}
+        { signal }: { signal?: AbortSignal } = {}
     ): Promise<void> => queueCartMutation(async () => {
             signal?.throwIfAborted()
-
-            if (!cart.value || !cart.value.items) {
-                throw new Error("Cart is not ready yet. Please try again.")
-            }
+            const currentCart = requireCart()
 
             if (!selectedVariant.id) {
                 throw new Error("This product option is unavailable.")
             }
 
-            if (!replace && selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
+            if (selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
                 typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
                 throw new Error("This product option is currently out of stock.")
             }
 
-            const existingItem = cart.value.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
-            const [url, body] = existingItem
-                ? [
-                    `/api/cart/line-items/${cart.value.id}/${existingItem.id}`,
-                    { variant_id: selectedVariant.id, quantity: (replace ? 0 : Number(existingItem.quantity)) + quantity }
-                ]
-                : ["/api/cart/line-items", { cartId: cart.value.id, variant_id: selectedVariant.id, quantity }]
+            const existingItem = currentCart.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
 
             try {
-                const response = await $fetch<CartResponseInterface>(url, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body,
-                    signal
-                })
-
-                if (!response?.success) {
-                    throw new Error(response?.error || "Could not update the cart. Please try again.")
-                }
-
-                clearRecoveryMessage()
-                cart.value = response.cart
+                await (existingItem
+                    ? postLineItem(
+                        `/api/cart/line-items/${currentCart.id}/${existingItem.id}`,
+                        { variant_id: selectedVariant.id, quantity: Number(existingItem.quantity) + quantity },
+                        signal
+                    )
+                    : postLineItem("/api/cart/line-items", { cartId: currentCart.id, variant_id: selectedVariant.id, quantity }, signal))
             } catch (error) {
                 if (signal?.aborted) {
                     await loadCart()
@@ -126,29 +136,37 @@ export const useCartStore = defineStore("cart", () => {
             }
         })
 
-    const removeLineItem = (lineItemId: string): Promise<void> => {
-        if (!cart.value?.id) {return Promise.resolve()}
+    // Sets a line's quantity. Stock is not checked here: the line is already in the cart and the server decides.
+    // The caller reports failures to the shopper.
+    const setLineItemQuantity = (lineItemId: string, quantity: number): Promise<void> => queueCartMutation(async () => {
+        await postLineItem(`/api/cart/line-items/${requireCart().id}/${lineItemId}`, { quantity })
+    })
 
-        return queueCartMutation(async () => {
-            const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cart.value!.id}/${lineItemId}`, {
-                method: "DELETE",
-                headers: { "Content-Type": "application/json" }
-            })
+    // The caller shows a failure to the shopper, so it is thrown rather than swallowed here.
+    const removeLineItem = (lineItemId: string): Promise<void> => queueCartMutation(async () => {
+        const cartId = cart.value?.id
+        if (!cartId) {
+            return
+        }
 
-            // The caller shows the failure to the shopper, so it is thrown rather than swallowed here.
-            if (!response?.success) {
-                throw new Error(response?.error || "Could not remove this item. Please try again.")
-            }
-
-            recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
-            cart.value = response.cart.parent ?? response.cart
+        const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cartId}/${lineItemId}`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" }
         })
-    }
+
+        if (!response?.success) {
+            throw new Error(response?.error || "Could not remove this item. Please try again.")
+        }
+
+        recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
+        cart.value = response.cart.parent ?? response.cart
+    })
 
     const itemCount = computed<number>(() => cart.value?.items?.reduce((total, item) => total + Number(item.quantity), 0) || 0)
 
     return {
-        updateLineItem,
+        addLineItem,
+        setLineItemQuantity,
         removeLineItem,
         itemCount,
         cart,

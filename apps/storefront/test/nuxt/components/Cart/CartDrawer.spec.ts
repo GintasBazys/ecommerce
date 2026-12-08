@@ -62,7 +62,7 @@ describe("CartDrawer interactions", () => {
         const cartStore = useCartStore()
         cartStore.cart = { id: "cart_1", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }] } as CartDTO
         cartStore.openCartDrawer = true
-        const update = vi.spyOn(cartStore, "updateLineItem").mockRejectedValue(new Error("Insufficient inventory"))
+        const update = vi.spyOn(cartStore, "setLineItemQuantity").mockRejectedValue(new Error("Insufficient inventory"))
         vi.spyOn(console, "error").mockImplementation(() => {})
         trackWrapper(await mountSuspended(CartDrawer))
         await flushNuxtUpdates()
@@ -76,7 +76,7 @@ describe("CartDrawer interactions", () => {
 
         await vi.advanceTimersByTimeAsync(600)
         await flushNuxtUpdates()
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 3, { replace: true })
+        expect(update).toHaveBeenCalledWith("item_1", 3)
         expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("Could not update")
         expect(document.body.querySelector<HTMLInputElement>('input[aria-label="Quantity for Coat"]')!.value).toBe("2")
     })
@@ -98,7 +98,7 @@ describe("CartDrawer interactions", () => {
             method: "POST",
             handler: () => ({ success: true, cart: { id: "cart_1", items: [{ ...items[0], quantity: 2 }, items[1]] } })
         })
-        await store.updateLineItem({ id: "variant_1" }, 1)
+        await store.addLineItem({ id: "variant_1" }, 1)
         await flushNuxtUpdates()
 
         const quantity = (name: string) => document.body.querySelector<HTMLInputElement>(`input[aria-label="Quantity for ${name}"]`)!.value

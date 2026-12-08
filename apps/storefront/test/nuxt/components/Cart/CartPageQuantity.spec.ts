@@ -55,7 +55,7 @@ describe("cart page", () => {
             items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }],
             total: 20
         } as Partial<CartDTO>)
-        const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
+        const update = vi.spyOn(store, "setLineItemQuantity").mockResolvedValue()
 
         await wrapper.get('[aria-label="Decrease quantity for Coat"]').trigger("click")
         expect(quantityValue(wrapper, "Coat")).toBe("1")
@@ -64,7 +64,7 @@ describe("cart page", () => {
 
         await waitForAutoSave()
         expect(update).toHaveBeenCalledTimes(1)
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 1, { replace: true })
+        expect(update).toHaveBeenCalledWith("item_1", 1)
     })
 
     it("combines quick clicks into one save", async () => {
@@ -73,7 +73,7 @@ describe("cart page", () => {
             items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 }],
             total: 10
         } as Partial<CartDTO>)
-        const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
+        const update = vi.spyOn(store, "setLineItemQuantity").mockResolvedValue()
         const increase = wrapper.get('[aria-label="Increase quantity for Coat"]')
 
         await increase.trigger("click")
@@ -82,7 +82,7 @@ describe("cart page", () => {
         await waitForAutoSave()
 
         expect(update).toHaveBeenCalledTimes(1)
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 4, { replace: true })
+        expect(update).toHaveBeenCalledWith("item_1", 4)
     })
 
     it("saves a typed quantity", async () => {
@@ -91,13 +91,13 @@ describe("cart page", () => {
             items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 10 }],
             total: 10
         } as Partial<CartDTO>)
-        const update = vi.spyOn(store, "updateLineItem").mockResolvedValue()
+        const update = vi.spyOn(store, "setLineItemQuantity").mockResolvedValue()
 
         await wrapper.get('input[aria-label="Quantity for Coat"]').setValue("5")
         await wrapper.get('input[aria-label="Quantity for Coat"]').trigger("change")
         await waitForAutoSave()
 
-        expect(update).toHaveBeenCalledWith({ id: "variant_1" }, 5, { replace: true })
+        expect(update).toHaveBeenCalledWith("item_1", 5)
     })
 
     it("rolls back a rejected quantity and keeps a line that saved", async () => {
@@ -107,8 +107,8 @@ describe("cart page", () => {
         ]
         const { store, wrapper } = await mountCart({ id: "cart_1", items, total: 20 } as Partial<CartDTO>)
         vi.spyOn(console, "error").mockImplementation(() => {})
-        vi.spyOn(store, "updateLineItem").mockImplementation(async (variant) => {
-            if (variant.id === "variant_1") {
+        vi.spyOn(store, "setLineItemQuantity").mockImplementation(async (lineItemId) => {
+            if (lineItemId === "item_1") {
                 store.cart = { ...store.cart!, items: [{ ...items[0]!, quantity: 2 }, items[1]!] } as CartDTO
             } else {
                 throw new Error("Insufficient inventory")
@@ -130,9 +130,9 @@ describe("cart page", () => {
         const { store, wrapper } = await mountCart({ id: "cart_1", items: [item], total: 10 } as Partial<CartDTO>)
         let complete!: () => void
         const update = vi
-            .spyOn(store, "updateLineItem")
+            .spyOn(store, "setLineItemQuantity")
             .mockImplementationOnce(
-                (_variant, quantity) =>
+                (_lineItemId, quantity) =>
                     new Promise<void>((resolve) => {
                         complete = () => {
                             store.cart = { ...store.cart!, items: [{ ...item, quantity }] } as CartDTO
@@ -150,7 +150,7 @@ describe("cart page", () => {
 
         expect(quantityValue(wrapper, "Coat")).toBe("1")
         await waitForAutoSave()
-        expect(update).toHaveBeenLastCalledWith({ id: "variant_1" }, 1, { replace: true })
+        expect(update).toHaveBeenLastCalledWith("item_1", 1)
     })
 
     it("shows a compact empty state", async () => {

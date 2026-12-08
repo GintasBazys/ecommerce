@@ -126,13 +126,9 @@ type CartRequestOptions = {
     cookie?: string
 }
 
-type CartLineItemInput = {
-    variant_id: string
-    quantity: number
-}
-
 // A new cart in the region with the same variants and quantities as `items`, and nothing else: no email,
-// addresses, customer, promotions or shipping methods.
+// addresses, customer, promotions or shipping methods. The items and country are set in the create request; the
+// cart is then read back because Medusa's create response lacks the expanded item fields the other cart responses have.
 export async function createCartWithItems(
     event: H3Event,
     regionId: string,
@@ -143,36 +139,27 @@ export async function createCartWithItems(
     const lineItems = items.flatMap((item) =>
         item.variant_id && item.quantity && item.quantity > 0 ? [{ variant_id: item.variant_id, quantity: item.quantity }] : []
     )
-    const cart = await createCartForRegion(event, regionId, countryCode, requestOptions, lineItems)
+    const normalizedCountryCode = countryCode?.toLowerCase().trim()
 
-    // The create response does not carry the expanded item fields the other cart responses have.
-    return retrieveExpandedCart(event, cart.id, requestOptions)
-}
-
-export async function createCartForRegion(
-    event: H3Event,
-    regionId: string,
-    countryCode: string | null,
-    requestOptions: CartRequestOptions = {},
-    items: CartLineItemInput[] = []
-) {
-    // Medusa adds the line items as part of creating the cart, in one request.
     const response = await fetchMedusaResponse(event, "/store/carts", {
         ...requestOptions,
         method: "POST",
-        body: JSON.stringify(items.length ? { region_id: regionId, items } : { region_id: regionId })
+        body: JSON.stringify({
+            region_id: regionId,
+            ...(lineItems.length ? { items: lineItems } : {}),
+            ...(normalizedCountryCode ? { shipping_address: { country_code: normalizedCountryCode } } : {})
+        })
     })
 
     await assertMedusaResponse(response, "Failed to create cart")
 
-    const payload = await safeJson<CartResponse>(response)
-    const cart = payload?.cart
+    const cartId = (await safeJson<CartResponse>(response))?.cart?.id
 
-    if (!cart?.id) {
+    if (!cartId) {
         throw createError({ statusCode: 502, statusMessage: "Invalid Medusa cart response" })
     }
 
-    return syncCartCountry(event, cart, countryCode, requestOptions)
+    return retrieveExpandedCart(event, cartId, requestOptions)
 }
 
 export async function retrieveExpandedCart(event: H3Event, cartId: string, requestOptions: CartRequestOptions = {}) {
@@ -185,7 +172,7 @@ export async function retrieveExpandedCart(event: H3Event, cartId: string, reque
     return ("cart" in data ? data.cart : data) as StoreCartLike
 }
 
-export async function syncCartCountry(event: H3Event, cart: StoreCartLike, countryCode?: string | null, requestOptions: CartRequestOptions = {}) {
+export async function syncCartCountry(event: H3Event, cart: StoreCartLike, countryCode?: string | null) {
     const normalizedCountryCode = countryCode?.toLowerCase().trim()
     const updatePayload: CartUpdatePayload = {}
 
@@ -204,10 +191,9 @@ export async function syncCartCountry(event: H3Event, cart: StoreCartLike, count
     }
 
     await fetchMedusaJson(event, `/store/carts/${cart.id}`, {
-        ...requestOptions,
         method: "POST",
         body: JSON.stringify(updatePayload)
     })
 
-    return retrieveExpandedCart(event, cart.id, requestOptions)
+    return retrieveExpandedCart(event, cart.id)
 }

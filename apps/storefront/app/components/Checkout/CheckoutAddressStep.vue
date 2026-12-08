@@ -14,7 +14,6 @@ const props = defineProps<{
     currentStep: CheckoutStep
     identityCompleted: boolean
     addressCompleted: boolean
-    useSeparateShipping: boolean
     billingAddress: Address
     shippingAddress: Address
     billingErrors: AddressErrors
@@ -28,11 +27,12 @@ const props = defineProps<{
     isSubmitting: boolean
     // Signing in is still attaching the cart and fetching saved addresses: the form waits so it does not
     // appear empty and then fill in.
-    isPreparing?: boolean
+    isPreparing: boolean
 }>()
 
+const useSeparateShipping = defineModel<boolean>("useSeparateShipping", { required: true })
+
 const emit = defineEmits<{
-    "update:useSeparateShipping": [value: boolean]
     "update:selectedBillingSavedAddressId": [value: string]
     "update:selectedShippingSavedAddressId": [value: string]
     "update:billingField": [payload: { field: EditableAddressField; value: string }]
@@ -49,16 +49,12 @@ const state = computed<"current" | "complete" | "upcoming">(() => {
     return props.addressCompleted && props.currentStep !== "address" ? "complete" : "current"
 })
 const deliverySummary = computed<string>(() => {
-    const address = props.useSeparateShipping ? props.shippingAddress : props.billingAddress
+    const address = useSeparateShipping.value ? props.shippingAddress : props.billingAddress
     const name = [address.first_name, address.last_name].filter(Boolean).join(" ")
     const city = [address.postal_code, address.city].filter(Boolean).join(" ")
 
     return [name, address.address_1, city, address.country_code?.toUpperCase()].filter(Boolean).join(", ")
 })
-
-function onSeparateShippingChange(event: Event): void {
-    emit("update:useSeparateShipping", event.target instanceof HTMLInputElement ? event.target.checked : false)
-}
 </script>
 
 <template>
@@ -101,7 +97,7 @@ function onSeparateShippingChange(event: Event): void {
             />
 
             <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-950">
-                <input type="checkbox" class="h-4 w-4 shrink-0 accent-slate-950" :checked="useSeparateShipping" @change="onSeparateShippingChange" />
+                <input v-model="useSeparateShipping" type="checkbox" class="h-4 w-4 shrink-0 accent-slate-950" />
                 Ship to a different address
             </label>
 

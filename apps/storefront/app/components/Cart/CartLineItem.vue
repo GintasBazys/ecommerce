@@ -32,7 +32,7 @@ const variantTitle = computed<string>(() => {
     return /^default( variant)?$/i.test(value) ? "" : value
 })
 const amounts = computed(() => getCartLineAmounts(props.item, props.quantity))
-const unitPrice = computed<string>(() => formatPrice(amounts.value.amountWithTax / Math.max(props.quantity, 1), props.currencyCode))
+const unitPrice = computed<string>(() => formatPrice(getCartLineAmounts(props.item, 1).amountWithTax, props.currencyCode))
 </script>
 
 <template>

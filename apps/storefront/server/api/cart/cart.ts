@@ -1,4 +1,4 @@
-import { createCartForRegion, getCartCookieOptions, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
 import { fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
 
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
 
     try {
         if (!cartId) {
-            const cart = await createCartForRegion(event, regionId, countryCode)
+            const cart = await createCartWithItems(event, regionId, countryCode, [])
             setCookie(event, "cart_id", cart.id, cookieOptions)
 
             return { cart, regionId }
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
         if (!existingCartResponse.ok) {
             setCookie(event, "cart_id", "", { ...cookieOptions, maxAge: 0 })
-            const cart = await createCartForRegion(event, regionId, countryCode)
+            const cart = await createCartWithItems(event, regionId, countryCode, [])
             setCookie(event, "cart_id", cart.id, cookieOptions)
             return { cart, regionId }
         }

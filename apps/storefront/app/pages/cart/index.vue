@@ -86,8 +86,8 @@ async function applyCoupon(): Promise<void> {
     }
 }
 
-async function removePromotion(promoCode: string | undefined): Promise<void> {
-    if (!cart.value?.id || !promoCode) {
+async function removePromotion(promoCode: string): Promise<void> {
+    if (!cart.value?.id) {
         return
     }
 

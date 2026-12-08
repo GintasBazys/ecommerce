@@ -34,7 +34,7 @@ describe("useAddToCart feedback", () => {
 
     it("announces a successful add-to-cart action", async () => {
         clearNuxtState("app-snackbar")
-        vi.spyOn(useCartStore(), "updateLineItem").mockResolvedValue()
+        vi.spyOn(useCartStore(), "addLineItem").mockResolvedValue()
         const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
 
         await wrapper.get("button").trigger("click")
@@ -46,7 +46,7 @@ describe("useAddToCart feedback", () => {
 
     it("keeps failure feedback distinct from success", async () => {
         clearNuxtState("app-snackbar")
-        vi.spyOn(useCartStore(), "updateLineItem").mockRejectedValue(new Error("Network unavailable"))
+        vi.spyOn(useCartStore(), "addLineItem").mockRejectedValue(new Error("Network unavailable"))
         const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
 
         await wrapper.get("button").trigger("click")
@@ -59,7 +59,7 @@ describe("useAddToCart feedback", () => {
     it("opens the cart drawer after a successful add", async () => {
         const cartStore = useCartStore()
         cartStore.openCartDrawer = false
-        vi.spyOn(cartStore, "updateLineItem").mockResolvedValue()
+        vi.spyOn(cartStore, "addLineItem").mockResolvedValue()
         const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
 
         await wrapper.get("button").trigger("click")
@@ -74,7 +74,7 @@ describe("useAddToCart feedback", () => {
         cartStore.openCartDrawer = false
         let signal: AbortSignal | undefined
         let settle!: () => void
-        vi.spyOn(cartStore, "updateLineItem").mockImplementation((_variant, _quantity, options) => {
+        vi.spyOn(cartStore, "addLineItem").mockImplementation((_variant, _quantity, options) => {
             signal = options?.signal
             return new Promise<void>((resolve) => {
                 settle = resolve

@@ -334,10 +334,10 @@ watch(currentStep, async (step) => {
                     />
 
                     <CheckoutAddressStep
+                        v-model:use-separate-shipping="addresses.useSeparateShipping.value"
                         :current-step="currentStep"
                         :identity-completed="identity.shouldShowIdentityReady.value"
                         :address-completed="addressCompleted"
-                        :use-separate-shipping="addresses.useSeparateShipping.value"
                         :billing-address="addresses.billingAddress"
                         :shipping-address="addresses.shippingAddress"
                         :billing-errors="addresses.billingErrors"
@@ -350,7 +350,6 @@ watch(currentStep, async (step) => {
                         :selected-shipping-saved-address-id="addresses.selectedShippingSavedAddressId.value"
                         :is-submitting="isSubmitting"
                         :is-preparing="isSubmitting && currentStep === 'account'"
-                        @update:use-separate-shipping="addresses.useSeparateShipping.value = $event"
                         @update:selected-billing-saved-address-id="addresses.updateSelectedBillingSavedAddress"
                         @update:selected-shipping-saved-address-id="addresses.updateSelectedShippingSavedAddress"
                         @update:billing-field="addresses.updateBillingAddressField"
@@ -360,17 +359,16 @@ watch(currentStep, async (step) => {
                     />
 
                     <CheckoutPaymentStep
+                        v-model:selected-shipping-option-id="payment.selectedShippingOptionId.value"
                         :current-step="currentStep"
                         :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
                         :is-shipping-loading="payment.isShippingLoading.value"
                         :shipping-options="payment.shippingOptions.value"
-                        :selected-shipping-option-id="payment.selectedShippingOptionId.value"
                         :client-secret-value="payment.clientSecretValue.value"
                         :is-payment-initializing="payment.isPaymentInitializing.value"
                         :is-loading="payment.isLoading.value"
                         :is-redirecting-to-order="payment.isRedirectingToOrder.value"
                         :get-shipping-option-label="payment.getShippingOptionLabel"
-                        @update:selected-shipping-option-id="payment.selectedShippingOptionId.value = $event"
                         @submit="payment.handleSubmit"
                     />
                 </div>

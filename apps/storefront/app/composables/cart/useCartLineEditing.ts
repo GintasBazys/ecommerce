@@ -35,24 +35,30 @@ export function useCartLineEditing() {
         return quantities[item.id] ?? Number(item.quantity)
     }
 
-    async function saveQuantity(itemId: string): Promise<void> {
+    // The line's draft quantity when it still has to be saved, otherwise null.
+    function unsavedQuantity(itemId: string): number | null {
         const item = findItem(itemId)
-        const desired = quantities[itemId]
+        const draft = quantities[itemId]
 
-        if (!item || desired === undefined || desired < 1 || desired === Number(item.quantity)) {
+        return item && draft !== undefined && draft >= 1 && draft !== Number(item.quantity) ? draft : null
+    }
+
+    async function saveQuantity(itemId: string): Promise<void> {
+        const desired = unsavedQuantity(itemId)
+        if (desired === null) {
             return
         }
 
         startSaving(itemId, desired)
 
         try {
-            await cartStore.updateLineItem({ id: item.variant_id ?? null }, desired, { replace: true })
+            await cartStore.setLineItemQuantity(itemId, desired)
         } catch (error) {
             console.error("Failed to update count:", error)
-            actionError.value = `Could not update the quantity for ${item.product_title || "an item"}. Please check availability and try again.`
+            const saved = findItem(itemId)
+            actionError.value = `Could not update the quantity for ${saved?.product_title || "an item"}. Please check availability and try again.`
 
             // Roll the draft back unless it was changed again while this save was running.
-            const saved = findItem(itemId)
             if (saved && quantities[itemId] === desired) {
                 quantities[itemId] = Number(saved.quantity)
             }
@@ -61,8 +67,7 @@ export function useCartLineEditing() {
         }
 
         // A change made during the save is saved next.
-        const latest = findItem(itemId)
-        if (latest && quantities[itemId] !== undefined && quantities[itemId] !== Number(latest.quantity)) {
+        if (unsavedQuantity(itemId) !== null) {
             scheduleSave(itemId)
         }
     }
@@ -91,9 +96,9 @@ export function useCartLineEditing() {
         }
     }
 
-    async function removeItem(itemId: string): Promise<boolean> {
+    async function removeItem(itemId: string): Promise<void> {
         if (!cart.value?.id) {
-            return false
+            return
         }
 
         const item = findItem(itemId)
@@ -109,11 +114,9 @@ export function useCartLineEditing() {
                 variant_name: item?.variant_title,
                 quantity: item?.quantity
             })
-            return true
         } catch (error) {
             console.error("Failed to remove item:", error)
             actionError.value = "Could not remove this item. Please try again."
-            return false
         }
     }
 

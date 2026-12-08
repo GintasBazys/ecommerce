@@ -47,6 +47,7 @@ async function mountAddressStep(overrides: Record<string, unknown> = {}) {
             selectedBillingSavedAddressId: '',
             selectedShippingSavedAddressId: '',
             isSubmitting: false,
+            isPreparing: false,
             ...overrides
         }
     }))

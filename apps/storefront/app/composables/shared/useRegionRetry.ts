@@ -1,14 +1,16 @@
 // Retries loading the shopper's region. Regional data feeds prices, carts and delivery countries across the app,
-// so once it loads again the app reloads at the current route and boots with it.
+// so once it loads again the app reloads at the current route and boots with it. The state is shared, so the
+// site-wide notice and the checkout's own retry button show the same attempt.
 export function useRegionRetry() {
     const regionStore = useRegionStore()
     const route = useRoute()
 
-    const isRetrying = shallowRef<boolean>(false)
-    const hasSucceeded = shallowRef<boolean>(false)
+    // Stays true after a successful retry until the reload replaces the page, so the button cannot run twice.
+    const isRetrying = useState<boolean>("region-retry:is-retrying", () => false)
+    const hasSucceeded = useState<boolean>("region-retry:has-succeeded", () => false)
 
     async function retry(): Promise<void> {
-        if (isRetrying.value || hasSucceeded.value) {
+        if (isRetrying.value) {
             return
         }
 

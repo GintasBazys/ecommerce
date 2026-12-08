@@ -10,7 +10,6 @@ const props = defineProps<{
     addressCompleted: boolean
     isShippingLoading: boolean
     shippingOptions: ShippingOption[]
-    selectedShippingOptionId: string | null
     clientSecretValue: string | null
     isPaymentInitializing: boolean
     isLoading: boolean
@@ -18,13 +17,14 @@ const props = defineProps<{
     getShippingOptionLabel: (_option: ShippingOption) => string
 }>()
 
+const selectedShippingOptionId = defineModel<string | null>("selectedShippingOptionId", { required: true })
+
 const emit = defineEmits<{
-    "update:selectedShippingOptionId": [value: string]
     submit: []
 }>()
 
 const isOpen = computed<boolean>(() => props.addressCompleted && props.currentStep === "payment")
-const needsShippingSelection = computed<boolean>(() => isOpen.value && props.shippingOptions.length > 0 && !props.selectedShippingOptionId)
+const needsShippingSelection = computed<boolean>(() => isOpen.value && props.shippingOptions.length > 0 && !selectedShippingOptionId.value)
 const isPlaceOrderDisabled = computed<boolean>(
     () =>
         !props.clientSecretValue ||
@@ -75,12 +75,11 @@ const paymentDisabledReason = computed<string | null>(() => {
                         :class="selectedShippingOptionId === option.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
                     >
                         <input
-                            :checked="selectedShippingOptionId === option.id"
+                            v-model="selectedShippingOptionId"
                             type="radio"
                             name="checkout-shipping-option"
                             :value="option.id"
                             class="h-4 w-4 shrink-0 accent-slate-950"
-                            @change="emit('update:selectedShippingOptionId', option.id)"
                         />
                         <span class="min-w-0 flex-1 font-semibold text-slate-950">{{ getShippingOptionLabel(option) }}</span>
                     </label>
