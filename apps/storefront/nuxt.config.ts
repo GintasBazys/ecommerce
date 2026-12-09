@@ -26,8 +26,15 @@ export default defineNuxtConfig({
         componentIslands: true
     },
 
+    // The stylesheet is served as one cacheable file instead of being inlined into every HTML response
+    // (it was about 88 KB of each page), so repeat visits and client-side navigation skip it.
     features: {
-        inlineStyles: true
+        inlineStyles: false
+    },
+
+    nitro: {
+        // Brotli and gzip copies of the built assets, served when the browser accepts them.
+        compressPublicAssets: { brotli: true, gzip: true }
     },
 
     app: {
@@ -57,11 +64,19 @@ export default defineNuxtConfig({
         screens: { xs: 320 }
     },
 
+    // Archivo is downloaded from Google Fonts at build time and served from this site (/_fonts), with
+    // size-matched fallback faces so text does not shift when it loads. No third-party connection.
+    fonts: {
+        families: [{ name: "Archivo", provider: "google", weights: [400, 500, 600, 700], styles: ["normal", "italic"] }],
+        defaults: { subsets: ["latin", "latin-ext"] }
+    },
+
     modules: [
         "@nuxt/eslint",
         "@nuxt/test-utils/module",
         "@pinia/nuxt",
         "@nuxt/image",
+        "@nuxt/fonts",
         "@nuxtjs/sitemap",
         "@nuxtjs/robots",
         "@sentry/nuxt/module"

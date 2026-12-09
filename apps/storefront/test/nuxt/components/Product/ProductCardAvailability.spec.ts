@@ -71,6 +71,9 @@ describe("ProductCard pricing", () => {
 
         expect(wrapper.text()).toContain("−32%")
         expect(wrapper.find("del").exists()).toBe(true)
+        // Screen readers get both prices as text; aria-label on a plain div would be ignored.
+        expect(wrapper.find(".sr-only").text()).toMatch(/^Sale price .*34.*, original price .*50/)
+        expect(wrapper.find("[aria-label^='Sale price']").exists()).toBe(false)
     })
 
     it("rounds the discount down so a near-total saving never shows as 100%", async () => {
