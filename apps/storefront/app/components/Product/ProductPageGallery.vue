@@ -84,7 +84,7 @@ function step(direction: 1 | -1): void {
                             :alt="imageAlt(index)"
                             width="800"
                             height="800"
-                            sizes="xs:100vw sm:100vw md:100vw"
+                            sizes="xs:100vw sm:100vw md:50vw"
                             :loading="Math.abs(index - activeImageIndex) <= 1 ? 'eager' : 'lazy'"
                             :fetchpriority="index === 0 ? 'high' : 'auto'"
                             class="aspect-square w-full bg-white object-cover"
