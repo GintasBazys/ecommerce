@@ -150,6 +150,18 @@ docker compose up -d
 
 Uploads: restore files from a Storage Box snapshot (Hetzner Console > Storage Box > Snapshots, or copy from the read-only `.zfs/snapshot/` directory over SFTP).
 
+## Sample data
+
+The seed scripts are safe to re-run: they only create what is missing and never change data edited in the admin. Run them one at a time (each starts a second Medusa process):
+
+```bash
+docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-catalog.js       # region, taxes, warehouse, shipping, categories, products, sale
+docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-home-content.js  # homepage banners and SEO text
+docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-blog.js          # blog categories and posts
+```
+
+The publishable API key used by the storefront must be linked to the default sales channel (Settings > Publishable API Keys), or products do not show.
+
 ## Cloudflare
 
 Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is optional. To use it:
