@@ -134,6 +134,12 @@ const shippingOptions: ShippingOptionSeed[] = [
   { name: "Express shipping", label: "Express", description: "Delivered in 1-2 business days.", code: "express", price: 9.99 },
 ];
 
+// Relations from query.graph may hold nulls; this drops them and names the fields used here, which
+// keeps the script typed even where Medusa's generated query types (.medusa/types) are absent, as in CI.
+function present<T>(items: readonly (T | null | undefined)[] | null | undefined): T[] {
+  return (items ?? []).filter((item): item is T => item !== null && item !== undefined);
+}
+
 // Every combination of option values, as variant titles and option maps.
 function variantCombinations(options: ProductSeed["options"]): Record<string, string>[] {
   return options.reduce<Record<string, string>[]>(
@@ -171,8 +177,8 @@ export default async function seedCatalog({ container }: ExecArgs) {
     created.push("sales channel");
   }
 
-  const currencies = (store.supported_currencies ?? []).flatMap((currency) =>
-    currency ? [{ currency_code: currency.currency_code, is_default: currency.is_default }] : []
+  const currencies = present<{ currency_code: string; is_default: boolean }>(store.supported_currencies).map(
+    ({ currency_code, is_default }) => ({ currency_code, is_default })
   );
   const hasEur = currencies.some((currency) => currency.currency_code === CURRENCY);
   if (!hasEur || !store.default_sales_channel_id) {
@@ -195,8 +201,10 @@ export default async function seedCatalog({ container }: ExecArgs) {
   // Region: reuse one that already sells to Lithuania; otherwise create "Europe" with the countries
   // that no other region claims (a country belongs to one region only).
   const { data: regions } = await query.graph({ entity: "region", fields: ["id", "name", "countries.iso_2"] });
-  const claimedCountries = new Set(regions.flatMap((region) => (region.countries ?? []).map((country) => country?.iso_2)));
-  let regionId = regions.find((region) => (region.countries ?? []).some((country) => country?.iso_2 === "lt"))?.id;
+  const regionCountries = (region: { countries?: readonly ({ iso_2: string } | null)[] | null }) =>
+    present(region.countries).map((country) => country.iso_2);
+  const claimedCountries = new Set(regions.flatMap(regionCountries));
+  let regionId = regions.find((region) => regionCountries(region).includes("lt"))?.id;
   if (!regionId) {
     const { result } = await createRegionsWorkflow(container).run({
       input: {
@@ -256,10 +264,10 @@ export default async function seedCatalog({ container }: ExecArgs) {
     created.push("stock location");
   }
 
-  if (!(existingLocation?.sales_channels ?? []).some((channel) => channel?.id === salesChannelId)) {
+  if (!present<{ id: string }>(existingLocation?.sales_channels).some((channel) => channel.id === salesChannelId)) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: stockLocationId, add: [salesChannelId] } });
   }
-  if (!(existingLocation?.fulfillment_providers ?? []).some((provider) => provider?.id === FULFILLMENT_PROVIDER)) {
+  if (!present<{ id: string }>(existingLocation?.fulfillment_providers).some((provider) => provider.id === FULFILLMENT_PROVIDER)) {
     await link.create({
       [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
       [Modules.FULFILLMENT]: { fulfillment_provider_id: FULFILLMENT_PROVIDER },
@@ -377,7 +385,7 @@ export default async function seedCatalog({ container }: ExecArgs) {
       filters: { sku: newSkus },
     });
     const missingLevels = inventoryItems.filter(
-      (item) => !(item.location_levels ?? []).some((level) => level?.location_id === stockLocationId)
+      (item) => !present<{ location_id: string }>(item.location_levels).some((level) => level.location_id === stockLocationId)
     );
     if (missingLevels.length) {
       await createInventoryLevelsWorkflow(container).run({
