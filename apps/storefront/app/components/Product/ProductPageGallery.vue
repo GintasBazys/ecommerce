@@ -53,7 +53,8 @@ function step(direction: 1 | -1): void {
 </script>
 
 <template>
-    <div class="relative min-w-0">
+    <!-- Until the page splits into two columns at md, cap the square image so it doesn't fill a tablet screen. -->
+    <div class="relative min-w-0 sm:mx-auto sm:w-full sm:max-w-md md:mx-0 md:max-w-none">
         <span
             v-if="discountPercent"
             class="absolute top-3 left-3 z-10 inline-flex items-center rounded-lg bg-rose-600 px-2.5 py-1.5 text-sm leading-none font-bold text-white lg:left-[calc(4.5rem+1.5rem)]"
