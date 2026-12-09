@@ -253,7 +253,7 @@ class InvoiceGeneratorService extends MedusaService({
               width: 210,
               stack: [
                 { text: "INVOICE", style: "invoiceTitle", alignment: "right" },
-                { text: "Premium order invoice", style: "muted", alignment: "right", margin: [0, 4, 0, 12] },
+                { text: "Order invoice", style: "muted", alignment: "right", margin: [0, 4, 0, 12] },
                 {
                   table: {
                     widths: [92, "*"],

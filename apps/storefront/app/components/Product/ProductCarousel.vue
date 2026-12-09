@@ -23,6 +23,12 @@ const props = withDefaults(
 
 const PLACEHOLDER_COUNT = 6
 const ITEM_CLASS = "min-w-0 shrink-0 basis-[44%] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
+// On mobile, two cards or fewer have nothing to slide, so each takes half the row (less half the gap).
+// From sm up they keep the usual widths.
+const FEW_ITEMS_CLASS = "min-w-0 shrink-0 basis-[calc(50%-0.375rem)] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
+const FEW_ITEMS_MAX = 2
+
+const itemClass = computed<string>(() => (props.products.length <= FEW_ITEMS_MAX ? FEW_ITEMS_CLASS : ITEM_CLASS))
 
 // Pulling past either end moves the track only this fraction of the distance.
 const EDGE_RESISTANCE = 0.35
@@ -155,7 +161,7 @@ onMounted(measure)
                     :aria-labelledby="headingId"
                     @focusin="onFocusIn"
                 >
-                    <li v-for="product in products" :key="product.id" :class="ITEM_CLASS">
+                    <li v-for="product in products" :key="product.id" :class="itemClass">
                         <ProductCard :product="product" />
                     </li>
                 </ul>

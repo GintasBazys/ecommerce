@@ -9,7 +9,9 @@ const { organizationSchema, websiteSchema } = useSiteIdentity()
 const LazyAppFooter = defineAsyncComponent(() => import("@/components/Footer/AppFooter.vue"))
 const LazyCookieBanner = defineAsyncComponent(() => import("@/components/Shared/CookieBanner.vue"))
 const LazyAppSnackbar = defineAsyncComponent(() => import("@/components/Shared/AppSnackbar.vue"))
-const appShellInlineCss = `html{font-family:Archivo,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scrollbar-color:rgba(120,53,15,.78) rgba(241,245,249,.96);scrollbar-gutter:stable;scrollbar-width:thin}main{padding-top:var(--site-header-offset,64px)}button{cursor:pointer}@media screen and (-webkit-min-device-pixel-ratio:0){input,select,textarea{font-size:16px}}html::-webkit-scrollbar{width:.9rem}html::-webkit-scrollbar-track{background:linear-gradient(180deg,#ffffffeb,#f1f5f9fa);box-shadow:inset 0 0 0 1px #94a3b824}html::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#b48430f2,#78350feb);border:2px solid hsla(0,0%,100%,.92);border-radius:999px;box-shadow:0 4px 12px #78350f2e}html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ca8a04f2,#78350ff5)}`
+// The scrollbar is styled only with the standard scrollbar-color/width. Chrome ignores ::-webkit-scrollbar
+// once scrollbar-color is set, so those rules only ever reached Safari, where they made page scrolling janky.
+const appShellInlineCss =`html{font-family:Archivo,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scrollbar-color:rgba(120,53,15,.78) rgba(241,245,249,.96);scrollbar-gutter:stable;scrollbar-width:thin}main{padding-top:var(--site-header-offset,64px)}button{cursor:pointer}@media screen and (-webkit-min-device-pixel-ratio:0){input,select,textarea{font-size:16px}}`
 
 useHead({
     htmlAttrs: {

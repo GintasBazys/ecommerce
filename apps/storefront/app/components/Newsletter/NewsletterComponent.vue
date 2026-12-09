@@ -50,10 +50,10 @@ async function handleSubscribe(e: Event): Promise<void> {
             <div>
                 <p class="text-label-eyebrow tracking-label font-bold text-amber-100 uppercase">Newsletter</p>
 
-                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-white">Useful updates, not inbox noise.</h3>
+                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-white">Stay up to date</h3>
 
                 <p class="mt-2 max-w-xl text-sm leading-6 text-slate-200/85">
-                    New arrivals, practical journal picks, and occasional offers — sent with a calmer weekly rhythm.
+                    Receive new arrivals, exclusive offers, and store news by email. You can unsubscribe at any time.
                 </p>
             </div>
 
@@ -102,7 +102,7 @@ async function handleSubscribe(e: Event): Promise<void> {
                     {{ successMessage }}
                 </p>
 
-                <p v-else class="mt-3 text-sm leading-6 text-slate-300/80">No spam. Just useful updates and better offers.</p>
+                <p v-else class="mt-3 text-sm leading-6 text-slate-300/80">We respect your privacy and never share your email address.</p>
             </div>
         </div>
     </form>
