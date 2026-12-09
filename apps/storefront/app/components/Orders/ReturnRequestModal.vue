@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SelectOption } from "~/types/forms"
-import type { OrderReturnsResponse, ReturnableItem, ReturnRequestBody, ReturnRequestResponse } from "~~/shared/returns"
+import type { ReturnableItem, ReturnReason, ReturnRequestBody, ReturnRequestResponse } from "~~/shared/returns"
 
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
@@ -14,9 +14,10 @@ import { getApiErrorMessage } from "~~/shared/api-errors"
 import { MAX_RETURN_NOTE_LENGTH, RETURN_SHIP_BY_DAYS, RETURN_WINDOW_DAYS } from "~~/shared/returns"
 
 // The signed-in customer picks delivered items to send back. The request shows in the Medusa admin,
-// where staff review it and email the return label (see /returns).
+// where staff review it and email the return label (see /returns). The order page loads `items` and
+// `reasons` (/api/orders/:id/returns); the server checks the request again.
 const model = defineModel<boolean>({ default: false })
-const { orderId } = defineProps<{ orderId: string }>()
+const { orderId, items, reasons } = defineProps<{ orderId: string; items: ReturnableItem[]; reasons: ReturnReason[] }>()
 const emit = defineEmits<{ requested: [] }>()
 
 type ItemChoice = { selected: boolean; quantity: number; reasonId: string; note: string }
@@ -25,19 +26,16 @@ const titleId = useId()
 const descriptionId = useId()
 const { showSnackbar } = useSnackbar()
 
-const loading = ref<boolean>(false)
-const loadError = ref<string>("")
 const submitting = ref<boolean>(false)
 const submitError = ref<string>("")
 const showErrors = ref<boolean>(false)
-const data = ref<OrderReturnsResponse | null>(null)
 const choices = ref<Record<string, ItemChoice>>({})
 
-const returnableItems = computed<ReturnableItem[]>(() => data.value?.items.filter((item) => item.returnable_quantity > 0) ?? [])
-const otherItems = computed<ReturnableItem[]>(() => data.value?.items.filter((item) => item.returnable_quantity === 0) ?? [])
+const returnableItems = computed<ReturnableItem[]>(() => items.filter((item) => item.returnable_quantity > 0))
+const otherItems = computed<ReturnableItem[]>(() => items.filter((item) => item.returnable_quantity === 0))
 const reasonOptions = computed<SelectOption[]>(() => [
     { value: "", label: "Choose a reason", disabled: true },
-    ...(data.value?.reasons.map((reason) => ({ value: reason.id, label: reason.label })) ?? [])
+    ...reasons.map((reason) => ({ value: reason.id, label: reason.label }))
 ])
 const selectedIds = computed<string[]>(() => returnableItems.value.filter((item) => choices.value[item.id]?.selected).map((item) => item.id))
 
@@ -66,27 +64,16 @@ function reasonMissing(id: string): boolean {
     return showErrors.value && !choices.value[id]?.reasonId
 }
 
-async function load(): Promise<void> {
-    loading.value = true
-    loadError.value = ""
+// Each opening starts from a blank form.
+function reset(): void {
     submitError.value = ""
     showErrors.value = false
-
-    try {
-        const response = await $fetch<OrderReturnsResponse>(`/api/orders/${encodeURIComponent(orderId)}/returns`, { credentials: "include" })
-        data.value = response
-
-        choices.value = Object.fromEntries(response.items.map((item) => [item.id, { selected: false, quantity: 1, reasonId: "", note: "" }]))
-    } catch (error) {
-        loadError.value = getApiErrorMessage(error, "We could not load the items you can return. Please try again.")
-    } finally {
-        loading.value = false
-    }
+    choices.value = Object.fromEntries(items.map((item) => [item.id, { selected: false, quantity: 1, reasonId: "", note: "" }]))
 }
 
 watch(model, (open) => {
     if (open) {
-        void load()
+        reset()
     }
 }, { immediate: true })
 
@@ -151,17 +138,7 @@ async function submit(event: Event): Promise<void> {
             </p>
         </div>
 
-        <div v-if="loading" class="mt-5 grid gap-3" role="status">
-            <span class="sr-only">Loading items...</span>
-            <div v-for="row in 2" :key="row" class="h-20 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true"></div>
-        </div>
-
-        <div v-else-if="loadError" class="mt-5 grid justify-items-start gap-3">
-            <AlertMessage>{{ loadError }}</AlertMessage>
-            <BaseButton variant="secondary" @click="load">Try again</BaseButton>
-        </div>
-
-        <form v-else-if="data" class="mt-5 grid gap-4" novalidate @submit.prevent="submit">
+        <form class="mt-5 grid gap-4" novalidate @submit.prevent="submit">
             <p v-if="!returnableItems.length" class="text-sm leading-6 text-slate-600">
                 No items from this order can be returned right now.
             </p>
@@ -199,11 +176,11 @@ async function submit(event: Event): Promise<void> {
 
                     <div v-if="choices[item.id]?.selected" class="mt-4 grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                         <label class="grid gap-1.5">
-                            <span class="text-sm font-semibold text-slate-950">Quantity</span>
+                            <span class="text-sm font-semibold text-slate-950">Quantity<span class="sr-only"> of {{ item.title }}</span></span>
                             <BaseSelect v-model="choices[item.id]!.quantity" :options="quantityOptions(item)" :disabled="item.returnable_quantity === 1" />
                         </label>
                         <label class="grid gap-1.5">
-                            <span class="text-sm font-semibold text-slate-950">Reason</span>
+                            <span class="text-sm font-semibold text-slate-950">Reason<span class="sr-only"> for returning {{ item.title }}</span></span>
                             <BaseSelect
                                 v-model="choices[item.id]!.reasonId"
                                 :options="reasonOptions"
@@ -216,7 +193,9 @@ async function submit(event: Event): Promise<void> {
                             </span>
                         </label>
                         <label class="grid gap-1.5 sm:col-span-2">
-                            <span class="text-sm font-semibold text-slate-950">Note <span class="font-normal text-slate-500">(optional)</span></span>
+                            <span class="text-sm font-semibold text-slate-950">
+                                Note<span class="sr-only"> about {{ item.title }}</span> <span class="font-normal text-slate-500">(optional)</span>
+                            </span>
                             <textarea v-model="choices[item.id]!.note" rows="2" :maxlength="MAX_RETURN_NOTE_LENGTH" class="ui-field py-2"></textarea>
                         </label>
                     </div>

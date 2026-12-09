@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InvoiceOrderDTO } from "~/types/orders"
-import type { OrderReturnStatus } from "~~/shared/returns"
+import type { OrderReturnsResponse } from "~~/shared/returns"
 
 import { formatFulfillmentStatus, formatPaymentStatus } from "@/enumerators/order"
 import { formatDate } from "@/utils/formatDate"
@@ -12,33 +12,27 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
+import { toQuantity } from "~~/shared/returns"
 
 // One order in the signed-in account. The "Order #N" heading is the account layout's h1.
-// `returnable` offers "Request a return" once something has shipped, and lists the order's `returns`.
-const { order, pending = false, failed = false, returnable = false, returns = [] } = defineProps<{
+// `returns` (from /api/orders/:id/returns) lists the order's return requests and, once something has
+// shipped, offers "Request a return".
+const { order, pending = false, failed = false, returns = null } = defineProps<{
     order: InvoiceOrderDTO | null
     pending?: boolean
     failed?: boolean
-    returnable?: boolean
-    returns?: OrderReturnStatus[]
+    returns?: OrderReturnsResponse | null
 }>()
 
 const emit = defineEmits<{ returnsChanged: [] }>()
 
 const returnModalOpen = ref<boolean>(false)
 
-type ItemDetail = {
-    shipped_quantity?: unknown
-    delivered_quantity?: unknown
-    return_requested_quantity?: unknown
-    return_received_quantity?: unknown
-}
 type OrderItem = NonNullable<InvoiceOrderDTO["items"]>[number]
+type DetailQuantityKey = "return_requested_quantity" | "return_received_quantity"
 
-function detailQuantity(item: OrderItem, key: keyof ItemDetail): number {
-    const value = (item.detail as ItemDetail | undefined)?.[key]
-    const quantity = Number(value)
-    return Number.isFinite(quantity) ? quantity : 0
+function detailQuantity(item: OrderItem, key: DetailQuantityKey): number {
+    return toQuantity(item.detail?.[key])
 }
 
 // Staff refund from the admin, after a return or as an adjustment; Medusa totals it per payment collection.
@@ -46,9 +40,8 @@ const refundedAmount = computed<number>(() =>
     (order?.payment_collections ?? []).reduce((sum, collection) => sum + (Number(collection.refunded_amount) || 0), 0)
 )
 
-const canRequestReturn = computed<boolean>(
-    () => returnable && order?.status !== "canceled" && Boolean(order?.items?.some((item) => Math.max(detailQuantity(item, "delivered_quantity"), detailQuantity(item, "shipped_quantity")) > 0))
-)
+// Items get a return window once they ship; the server lists none for a canceled order.
+const canRequestReturn = computed<boolean>(() => Boolean(returns?.items.some((item) => item.window_ends_at)))
 
 type SummaryRow = { label: string; amount: number }
 
@@ -151,7 +144,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
             <div class="grid min-w-0 gap-6">
-                <OrderReturnsList v-if="returnable" :order-id="order.id" :returns="returns" @changed="emit('returnsChanged')" />
+                <OrderReturnsList v-if="returns" :order-id="order.id" :returns="returns.returns" @changed="emit('returnsChanged')" />
 
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-items-heading">
                     <h2 id="order-items-heading" class="text-lg font-bold text-slate-950">Items</h2>
@@ -235,6 +228,13 @@ const summaryRows = computed<SummaryRow[]>(() => {
             </aside>
         </div>
 
-        <ReturnRequestModal v-if="canRequestReturn" v-model="returnModalOpen" :order-id="order.id" @requested="emit('returnsChanged')" />
+        <ReturnRequestModal
+            v-if="returns && canRequestReturn"
+            v-model="returnModalOpen"
+            :order-id="order.id"
+            :items="returns.items"
+            :reasons="returns.reasons"
+            @requested="emit('returnsChanged')"
+        />
     </div>
 </template>

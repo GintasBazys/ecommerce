@@ -1,6 +1,6 @@
 import { Heading, Section, Text } from "@react-email/components"
-import { RETURN_WINDOW_DAYS, type ReturnEmailProps } from "../../../lib/return-email"
-import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-status"
+import { describeRequestedItem, type ReturnEmailProps } from "../../../lib/return-email"
+import { RETURN_SHIP_BY_DAYS, RETURN_WINDOW_DAYS } from "../../../lib/return-status"
 import { mockReturnEmail, ReturnEmailLayout, ReturnItems } from "../return-email-layout"
 
 // Sent on order.return_requested. Return labels are emailed by staff after review, so this one only
@@ -26,7 +26,7 @@ function ReturnRequestedEmailComponent(props: ReturnEmailProps) {
       <ReturnItems
         title="Items to return"
         items={props.return.items}
-        describe={(item) => [`Qty ${item.quantity}`, item.reason].filter(Boolean).join(" • ")}
+        describe={describeRequestedItem}
       />
 
       <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">

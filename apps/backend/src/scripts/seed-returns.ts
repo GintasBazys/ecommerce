@@ -46,12 +46,11 @@ export default async function seedReturns({ container }: ExecArgs) {
     entity: "shipping_option",
     fields: ["id", "service_zone_id", "shipping_profile_id", "rules.attribute", "rules.value"],
   });
+  const hasReturnOption = shippingOptions.some((option) => isReturnOption(option.rules));
   const outbound = shippingOptions.find((option) => !isReturnOption(option.rules));
-  if (shippingOptions.some((option) => isReturnOption(option.rules))) {
-    // Already set up.
-  } else if (!outbound) {
+  if (!hasReturnOption && !outbound) {
     logger.warn("No shipping options found: run seed-catalog.ts first, then this script again.");
-  } else {
+  } else if (!hasReturnOption && outbound) {
     const { data: regions } = await query.graph({ entity: "region", fields: ["id", "currency_code"] });
     await createShippingOptionsWorkflow(container).run({
       input: [

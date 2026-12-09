@@ -11,13 +11,10 @@ const { orderId, returns } = defineProps<{ orderId: string; returns: OrderReturn
 const emit = defineEmits<{ changed: [] }>()
 
 type ReturnView = { tone: string; title: string; detail: string }
+type ReturnRow = { entry: OrderReturnStatus; view: ReturnView; itemCount: number }
 
 const { showSnackbar } = useSnackbar()
 const cancelingId = ref<string>("")
-
-function itemCount(entry: OrderReturnStatus): number {
-    return entry.items.reduce((sum, item) => sum + item.quantity, 0)
-}
 
 function describe(entry: OrderReturnStatus): ReturnView {
     if (entry.status === "canceled") {
@@ -55,6 +52,10 @@ function describe(entry: OrderReturnStatus): ReturnView {
     }
 }
 
+const rows = computed<ReturnRow[]>(() =>
+    returns.map((entry) => ({ entry, view: describe(entry), itemCount: entry.items.reduce((sum, item) => sum + item.quantity, 0) }))
+)
+
 async function cancel(entry: OrderReturnStatus): Promise<void> {
     if (!window.confirm("Cancel this return request? You can request a new one while the return window is open.")) {
         return
@@ -81,17 +82,17 @@ async function cancel(entry: OrderReturnStatus): Promise<void> {
     <section v-if="returns.length" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-returns-heading">
         <h2 id="order-returns-heading" class="text-lg font-bold text-slate-950">Returns</h2>
         <ul class="mt-2 divide-y divide-slate-200">
-            <li v-for="entry in returns" :key="entry.id" class="grid gap-2 py-4 last:pb-0">
+            <li v-for="{ entry, view, itemCount } in rows" :key="entry.id" class="grid gap-2 py-4 last:pb-0">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="font-semibold text-slate-950">
-                        Return #{{ entry.display_id ?? "" }}
+                        {{ entry.display_id ? `Return #${entry.display_id}` : "Return" }}
                         <span class="font-normal text-slate-600">
-                            · {{ itemCount(entry) }} {{ itemCount(entry) === 1 ? "item" : "items" }} · requested {{ formatDate(entry.requested_at) }}
+                            · {{ itemCount }} {{ itemCount === 1 ? "item" : "items" }} · requested {{ formatDate(entry.requested_at) }}
                         </span>
                     </p>
-                    <span class="rounded-full px-3 py-1 text-sm font-semibold" :class="describe(entry).tone">{{ describe(entry).title }}</span>
+                    <span class="rounded-full px-3 py-1 text-sm font-semibold" :class="view.tone">{{ view.title }}</span>
                 </div>
-                <p class="text-sm leading-6 text-slate-600">{{ describe(entry).detail }}</p>
+                <p class="text-sm leading-6 text-slate-600">{{ view.detail }}</p>
                 <div v-if="entry.status === 'requested'" class="flex flex-wrap gap-3">
                     <a v-if="entry.label_url" :href="entry.label_url" target="_blank" rel="noopener" class="ui-btn-secondary bg-white px-5">
                         Download label

@@ -111,7 +111,7 @@ export function ReturnEmailLayout({ order, preview, label, heading, intro, dateL
 type ReturnItemsProps = {
   title: string
   items: ReturnEmailItem[]
-  // Line under the item title, e.g. "Qty 1 • Wrong size or fit".
+  // Line under the item title (describeRequestedItem or describeReceivedItem).
   describe: (item: ReturnEmailItem) => string
 }
 

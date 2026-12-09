@@ -2,7 +2,8 @@ import { Heading, Section, Text } from "@react-email/components"
 import { describeReceivedItem, type ReturnEmailProps } from "../../../lib/return-email"
 import { formatPrice, mockReturnEmail, ReturnEmailLayout, ReturnItems } from "../return-email-layout"
 
-// Sent on order.return_received, once staff have marked the items as received in the admin.
+// Sent on order.return_received, once staff have marked the items as received in the admin. Staff
+// refund afterwards (or sometimes before the parcel arrives), so it covers both.
 function ReturnReceivedEmailComponent(props: ReturnEmailProps) {
   const refunded = props.refunded_total
 

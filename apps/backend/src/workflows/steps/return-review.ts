@@ -53,10 +53,10 @@ export const cancelReturnFulfillmentsStep = createStep(
   "cancel-return-fulfillments",
   async (fulfillments: ReviewableReturn["fulfillments"], { container }) => {
     const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
-    const open = (fulfillments ?? []).filter((fulfillment) => fulfillment && !fulfillment.canceled_at)
-
-    for (const fulfillment of open) {
-      await fulfillmentModule.cancelFulfillment(fulfillment!.id)
+    for (const fulfillment of fulfillments ?? []) {
+      if (fulfillment && !fulfillment.canceled_at) {
+        await fulfillmentModule.cancelFulfillment(fulfillment.id)
+      }
     }
 
     return new StepResponse(undefined)

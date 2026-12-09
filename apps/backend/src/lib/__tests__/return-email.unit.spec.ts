@@ -1,6 +1,7 @@
 import {
   buildReturnEmail,
   describeReceivedItem,
+  describeRequestedItem,
   getReturnEmailSubject,
   RETURN_DECLINED_TEMPLATE,
   RETURN_LABEL_TEMPLATE,
@@ -111,5 +112,14 @@ describe("describeReceivedItem", () => {
   it("mentions damaged items only when there are some", () => {
     expect(describeReceivedItem({ ...item, received_quantity: 2 })).toBe("Received 2 of 2")
     expect(describeReceivedItem({ ...item, received_quantity: 2, damaged_quantity: 1 })).toBe("Received 2 of 2 • 1 arrived damaged")
+  })
+})
+
+describe("describeRequestedItem", () => {
+  const item = buildReturnEmail(orderReturn())!.data.return.items[0]
+
+  it("shows the quantity and, when given, the reason", () => {
+    expect(describeRequestedItem({ ...item, quantity: 1, reason: "Wrong size or fit" })).toBe("Qty 1 • Wrong size or fit")
+    expect(describeRequestedItem({ ...item, quantity: 2, reason: null })).toBe("Qty 2")
   })
 })

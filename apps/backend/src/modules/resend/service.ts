@@ -176,7 +176,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         return templates[template]
       }
     
-      // `data` lets a subject name the order (return emails).
+      // `data` lets a subject name the order (return and refund emails).
       getTemplateSubject(template: Templates, data?: unknown) {
         if (this.options.html_templates?.[template]?.subject) {
           return this.options.html_templates[template].subject

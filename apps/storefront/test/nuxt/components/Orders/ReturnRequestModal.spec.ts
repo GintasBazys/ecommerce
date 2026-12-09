@@ -7,9 +7,7 @@ import type { OrderReturnsResponse } from "~~/shared/returns"
 import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
 import { cleanupDocumentBody, cleanupMountedWrappers, getBodyElement, trackWrapper } from "~~/test/utils/dom"
 
-const listEndpoint = vi.fn()
 const requestEndpoint = vi.fn()
-registerEndpoint("/api/orders/order_01/returns", { method: "GET", handler: () => listEndpoint() })
 registerEndpoint("/api/orders/order_01/returns", { method: "POST", handler: requestEndpoint })
 
 const inWindow = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString()
@@ -25,7 +23,9 @@ const RETURNS: OrderReturnsResponse = {
 }
 
 async function mountModal() {
-    const wrapper = trackWrapper(await mountSuspended(ReturnRequestModal, { props: { modelValue: true, orderId: "order_01" } }))
+    const wrapper = trackWrapper(
+        await mountSuspended(ReturnRequestModal, { props: { modelValue: true, orderId: "order_01", items: RETURNS.items, reasons: RETURNS.reasons } })
+    )
     await vi.waitFor(() => expect(document.body.querySelector("form")).not.toBeNull())
     return wrapper
 }
@@ -43,12 +43,10 @@ describe("ReturnRequestModal", () => {
     afterEach(() => {
         cleanupMountedWrappers()
         cleanupDocumentBody()
-        listEndpoint.mockReset()
         requestEndpoint.mockReset()
     })
 
     it("lists returnable items and explains the ones that can't be returned", async () => {
-        listEndpoint.mockReturnValue(RETURNS)
         await mountModal()
 
         expect(bodyText()).toContain("Request a return")
@@ -61,7 +59,6 @@ describe("ReturnRequestModal", () => {
     })
 
     it("asks for an item, then a reason, before sending", async () => {
-        listEndpoint.mockReturnValue(RETURNS)
         await mountModal()
 
         await submit()
@@ -77,7 +74,6 @@ describe("ReturnRequestModal", () => {
     })
 
     it("sends the chosen items and closes", async () => {
-        listEndpoint.mockReturnValue(RETURNS)
         let body: unknown
         requestEndpoint.mockImplementation(async (event) => {
             body = await readBody(event)
@@ -103,7 +99,6 @@ describe("ReturnRequestModal", () => {
     })
 
     it("shows the server's message when the request fails", async () => {
-        listEndpoint.mockReturnValue(RETURNS)
         requestEndpoint.mockImplementation(() => {
             throw createError({ statusCode: 503, statusMessage: "Returns are unavailable right now. Please contact us." })
         })

@@ -1,12 +1,8 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { MathBN } from "@medusajs/framework/utils"
-import { readReturnMetadata } from "./return-status"
+import { type Nullable, readReturnMetadata, toIso, toNumber } from "./return-status"
 
 // Data the return emails (src/modules/resend/emails/return-*.tsx) are rendered from, built by
 // src/workflows/send-return-notification.ts from the return and its order.
-
-// Matches RETURN_WINDOW_DAYS in the storefront (apps/storefront/server/utils/returns.ts).
-export const RETURN_WINDOW_DAYS = 30
 
 export const RETURN_REQUESTED_TEMPLATE = "return-requested"
 export const RETURN_RECEIVED_TEMPLATE = "return-received"
@@ -51,8 +47,6 @@ export type ReturnEmailProps = {
   }
 }
 
-export type Nullable<T> = T | null | undefined
-
 // The order fields the email workflows query (with the customer and shipping names for the greeting).
 export type EmailOrderQueryResult = {
   id: string
@@ -89,16 +83,6 @@ export type ReturnQueryResult = {
   order?: Nullable<EmailOrderQueryResult>
 }
 
-export const toNumber = (value: Nullable<BigNumberValue>): number => {
-  if (value === null || value === undefined) {
-    return 0
-  }
-  const parsed = MathBN.convert(value).toNumber()
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-export const toIso = (value: Nullable<Date | string>) => (value ? new Date(value).toISOString() : null)
-
 export const orderNumber = (order: EmailOrder) => order.display_id ?? order.id
 
 export const toEmailOrder = (order: EmailOrderQueryResult): EmailOrder => ({
@@ -113,6 +97,9 @@ export const greetingName = (order: EmailOrderQueryResult, to: string) =>
 export const refundedTotal = (order: EmailOrderQueryResult) =>
   (order.payment_collections ?? []).reduce((sum, collection) => sum + toNumber(collection?.refunded_amount), 0)
 
+// Line under each item in the requested, label and declined emails, e.g. "Qty 1 • Wrong size or fit".
+export const describeRequestedItem = (item: ReturnEmailItem) => [`Qty ${item.quantity}`, item.reason].filter(Boolean).join(" • ")
+
 export function describeReceivedItem(item: ReturnEmailItem): string {
   const received = `Received ${item.received_quantity} of ${item.quantity}`
   return item.damaged_quantity > 0 ? `${received} • ${item.damaged_quantity} arrived damaged` : received
@@ -120,7 +107,7 @@ export function describeReceivedItem(item: ReturnEmailItem): string {
 
 export function getReturnEmailSubject(template: string, data?: unknown): string {
   const order = (data as Partial<ReturnEmailProps> | undefined)?.order
-  const suffix = order ? ` (order #${order.display_id ?? order.id})` : ""
+  const suffix = order ? ` (order #${orderNumber(order)})` : ""
 
   switch (template) {
     case RETURN_REQUESTED_TEMPLATE:

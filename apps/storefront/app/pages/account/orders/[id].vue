@@ -13,7 +13,8 @@ definePageMeta({
 // The layout reads the same request for the "Order #N" title.
 const { data: order, pending, error, refresh } = await useAccountOrder()
 
-// The order's return requests, loaded after the page; the order shows without them if this fails.
+// What can be returned, the reasons to choose from and earlier requests, loaded after the page; the
+// order shows without them if this fails.
 const route = useRoute()
 const orderId = computed<string>(() => routeParamString(route.params.id))
 const { data: returnsData, refresh: refreshReturns } = useLazyFetch<OrderReturnsResponse>(
@@ -31,8 +32,7 @@ async function onReturnsChanged(): Promise<void> {
         :order="order"
         :pending="pending"
         :failed="Boolean(error)"
-        returnable
-        :returns="returnsData?.returns ?? []"
+        :returns="returnsData"
         @returns-changed="onReturnsChanged"
     />
 </template>

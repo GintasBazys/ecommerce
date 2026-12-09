@@ -1,12 +1,15 @@
-import type { BigNumberValue } from "@medusajs/framework/types"
+import type { BigNumberValue, ReturnStatus } from "@medusajs/framework/types"
 import { MathBN } from "@medusajs/framework/utils"
 
-type Nullable<T> = T | null | undefined
+export type Nullable<T> = T | null | undefined
 
-const toNumber = (value: Nullable<BigNumberValue>): number => {
+// Medusa quantities and amounts (numbers, numeric strings or BigNumber) as plain numbers; 0 when missing.
+export const toNumber = (value: Nullable<BigNumberValue>): number => {
   const parsed = value === null || value === undefined ? 0 : MathBN.convert(value).toNumber()
   return Number.isFinite(parsed) ? parsed : 0
 }
+
+export const toIso = (value: Nullable<Date | string>) => (value ? new Date(value).toISOString() : null)
 
 // What this shop records on a return's metadata, on top of Medusa's own status (requested, received,
 // canceled): staff sending the label or declining the request, or the customer canceling it.
@@ -20,6 +23,9 @@ export type ReturnMetadata = {
   canceled_by_customer_at?: string
 }
 
+// Days after delivery an item can be returned. Matches RETURN_WINDOW_DAYS in the storefront
+// (apps/storefront/shared/returns.ts), which enforces it.
+export const RETURN_WINDOW_DAYS = 30
 export const RETURN_SHIP_BY_DAYS = 14
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -39,6 +45,62 @@ export function readReturnMetadata(metadata: Nullable<Record<string, unknown>>):
   }
 }
 
+// One return as the storefront's order page shows it (GET /store/orders/:id/returns). Mirrors
+// OrderReturnStatus in apps/storefront/shared/returns.ts.
+export type StoreOrderReturn = {
+  id: string
+  display_id: number | null
+  status: ReturnStatus
+  requested_at: string | null
+  received_at: string | null
+  canceled_at: string | null
+  label_url: string | null
+  label_sent_at: string | null
+  ship_by: string | null
+  declined_at: string | null
+  decline_reason: string | null
+  canceled_by_customer: boolean
+  items: { item_id: string; quantity: number; received_quantity: number }[]
+}
+
+// The queried return fields (see the store route) toStoreOrderReturns reads.
+export type StoreReturnQueryResult = {
+  id: string
+  display_id?: Nullable<number>
+  status: ReturnStatus
+  requested_at?: Nullable<Date | string>
+  received_at?: Nullable<Date | string>
+  canceled_at?: Nullable<Date | string>
+  metadata?: Nullable<Record<string, unknown>>
+  items?: Nullable<Nullable<{ item_id: string; quantity?: Nullable<BigNumberValue>; received_quantity?: Nullable<BigNumberValue> }>[]>
+}
+
+// The order's returns with what happened to each, newest request first.
+export function toStoreOrderReturns(returns: StoreReturnQueryResult[]): StoreOrderReturn[] {
+  return returns
+    .map((orderReturn) => {
+      const metadata = readReturnMetadata(orderReturn.metadata)
+      return {
+        id: orderReturn.id,
+        display_id: orderReturn.display_id ?? null,
+        status: orderReturn.status,
+        requested_at: toIso(orderReturn.requested_at),
+        received_at: toIso(orderReturn.received_at),
+        canceled_at: toIso(orderReturn.canceled_at),
+        label_url: metadata.label_url ?? null,
+        label_sent_at: metadata.label_sent_at ?? null,
+        ship_by: metadata.ship_by ?? null,
+        declined_at: metadata.declined_at ?? null,
+        decline_reason: metadata.decline_reason ?? null,
+        canceled_by_customer: Boolean(metadata.canceled_by_customer_at),
+        items: (orderReturn.items ?? []).flatMap((item) =>
+          item ? [{ item_id: item.item_id, quantity: toNumber(item.quantity), received_quantity: toNumber(item.received_quantity) }] : []
+        ),
+      }
+    })
+    .sort((a, b) => new Date(b.requested_at ?? 0).getTime() - new Date(a.requested_at ?? 0).getTime())
+}
+
 // Only http(s) links are emailed to customers as their return label.
 export function isLabelUrl(value: unknown): value is string {
   if (typeof value !== "string") {
@@ -50,48 +112,4 @@ export function isLabelUrl(value: unknown): value is string {
   } catch {
     return false
   }
-}
-
-type RefundOrder = {
-  summary?: Nullable<{ pending_difference?: Nullable<BigNumberValue> }>
-  payment_collections?: Nullable<
-    Nullable<{
-      payments?: Nullable<
-        Nullable<{
-          id: string
-          captures?: Nullable<Nullable<{ amount?: Nullable<BigNumberValue> }>[]>
-          refunds?: Nullable<Nullable<{ amount?: Nullable<BigNumberValue> }>[]>
-        }>[]
-      >
-    }>[]
-  >
-}
-
-// Rounds to cents, so float sums don't leave a refund of 0.0000001.
-const cents = (amount: number) => Math.round(amount * 100) / 100
-
-// What the shop owes the customer after a return was received (Medusa's negative pending difference),
-// split over the order's payments by what each can still refund. Empty when nothing is owed, e.g.
-// staff refunded before the parcel arrived.
-export function getReturnRefunds(order: RefundOrder): { payment_id: string; amount: number }[] {
-  let owed = cents(-toNumber(order.summary?.pending_difference))
-  const refunds: { payment_id: string; amount: number }[] = []
-
-  for (const collection of order.payment_collections ?? []) {
-    for (const payment of collection?.payments ?? []) {
-      if (!payment || owed <= 0) {
-        continue
-      }
-      const sum = (entries: Nullable<Nullable<{ amount?: Nullable<BigNumberValue> }>[]>) =>
-        (entries ?? []).reduce((total, entry) => total + toNumber(entry?.amount), 0)
-      const refundable = cents(sum(payment.captures) - sum(payment.refunds))
-      const amount = Math.min(owed, refundable)
-      if (amount > 0) {
-        refunds.push({ payment_id: payment.id, amount })
-        owed = cents(owed - amount)
-      }
-    }
-  }
-
-  return refunds
 }

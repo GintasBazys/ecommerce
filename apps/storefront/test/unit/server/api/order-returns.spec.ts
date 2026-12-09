@@ -2,10 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { createH3Error, stubRouteGlobals } from "../../../utils/server-route"
 
-const { fetchMedusaJson, fetchCurrentCustomer } = vi.hoisted(() => ({
-    fetchMedusaJson: vi.fn(),
-    fetchCurrentCustomer: vi.fn()
-}))
+const { fetchMedusaJson } = vi.hoisted(() => ({ fetchMedusaJson: vi.fn() }))
 
 vi.mock("../../../../server/utils/medusa-proxy", () => ({ fetchMedusaJson }))
 
@@ -69,7 +66,6 @@ const validBody = { items: [{ id: "item_01", quantity: 1, reason_id: "rr_size" }
 describe("order returns routes", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        fetchCurrentCustomer.mockReset()
     })
 
     it("lists returnable items and reasons for the customer's own order", async () => {

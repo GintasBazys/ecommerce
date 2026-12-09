@@ -1,5 +1,5 @@
 import { Heading, Section, Text } from "@react-email/components"
-import { type ReturnEmailProps } from "../../../lib/return-email"
+import { describeRequestedItem, type ReturnEmailProps } from "../../../lib/return-email"
 import { mockReturnEmail, ReturnEmailLayout, ReturnItems, supportEmail } from "../return-email-layout"
 
 // Sent when staff decline a return request in the admin, with their reason.
@@ -17,7 +17,7 @@ function ReturnDeclinedEmailComponent(props: ReturnEmailProps) {
       <ReturnItems
         title="Items in the request"
         items={props.return.items}
-        describe={(item) => [`Qty ${item.quantity}`, item.reason].filter(Boolean).join(" • ")}
+        describe={describeRequestedItem}
       />
 
       <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">

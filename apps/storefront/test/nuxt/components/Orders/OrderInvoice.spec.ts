@@ -2,6 +2,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
 import type { InvoiceOrderDTO } from "~/types/orders"
+import type { OrderReturnsResponse, ReturnableItem } from "~~/shared/returns"
 
 import OrderInvoice from "~/components/Orders/OrderInvoice.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
@@ -68,7 +69,7 @@ describe("OrderInvoice", () => {
         expect(wrapper.get('a[href="/account/orders"]').text()).toContain("Back to orders")
     })
 
-    it("offers a return once something was delivered, only where returns are enabled", async () => {
+    it("offers a return once something has shipped, only with the order's return data", async () => {
         const delivered = order({
             items: [
                 {
@@ -81,8 +82,19 @@ describe("OrderInvoice", () => {
                 }
             ] as unknown as InvoiceOrderDTO["items"]
         })
+        const returnableItem: ReturnableItem = {
+            id: "item_01",
+            title: "Desk lamp",
+            variant_title: null,
+            thumbnail: null,
+            returnable_quantity: 1,
+            requested_quantity: 1,
+            window_ends_at: "2026-12-31T09:00:00.000Z",
+            final_sale: false
+        }
+        const returns = (items: ReturnableItem[]): OrderReturnsResponse => ({ items, reasons: [], returns: [] })
 
-        const account = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: delivered, returnable: true } }))
+        const account = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: delivered, returns: returns([returnableItem]) } }))
         expect(account.findAll("button").map((button) => button.text())).toContain("Request a return")
         expect(account.text()).toContain("Return requested × 1")
         expect(account.text()).not.toContain("Returned ×")
@@ -90,7 +102,8 @@ describe("OrderInvoice", () => {
         const elsewhere = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: delivered } }))
         expect(elsewhere.text()).not.toContain("Request a return")
 
-        const undelivered = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: order(), returnable: true } }))
+        const unshipped = returns([{ ...returnableItem, returnable_quantity: 0, requested_quantity: 0, window_ends_at: null }])
+        const undelivered = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: order(), returns: unshipped } }))
         expect(undelivered.text()).not.toContain("Request a return")
     })
 

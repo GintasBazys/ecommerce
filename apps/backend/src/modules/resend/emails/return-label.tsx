@@ -1,5 +1,5 @@
 import { Button, Heading, Link, Section, Text } from "@react-email/components"
-import { type ReturnEmailProps } from "../../../lib/return-email"
+import { describeRequestedItem, type ReturnEmailProps } from "../../../lib/return-email"
 import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-status"
 import { formatDate, mockReturnEmail, ReturnEmailLayout, ReturnItems } from "../return-email-layout"
 
@@ -38,7 +38,7 @@ function ReturnLabelEmailComponent(props: ReturnEmailProps) {
         <ReturnItems
           title="Items to send back"
           items={props.return.items}
-          describe={(item) => [`Qty ${item.quantity}`, item.reason].filter(Boolean).join(" • ")}
+          describe={describeRequestedItem}
         />
       </Section>
 

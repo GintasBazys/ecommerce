@@ -6,8 +6,8 @@ import { sdk } from "../lib/sdk"
 
 // Customer return requests on this order. Medusa's own order page shows them and receives the items;
 // this widget adds the steps before that: email the return label, or decline with a reason. Both email
-// the customer (src/workflows/review-return.ts). Receiving items later refunds automatically
-// (src/subscribers/return-received.ts).
+// the customer (src/workflows/review-return.ts). Once the parcel arrives, staff receive the items and
+// refund the outstanding amount with Medusa's own order page.
 
 type ReturnRow = {
   id: string
@@ -145,7 +145,7 @@ const OrderReturnRequestsWidget = ({ data: order }: DetailWidgetProps<AdminOrder
         <Heading level="h2">Return requests</Heading>
         <Text size="small" className="text-ui-fg-subtle">
           Email the return label to approve, or decline with a reason. Receive the items in the order summary when the
-          parcel arrives; the refund is issued automatically.
+          parcel arrives, then refund the outstanding amount from the payment.
         </Text>
       </div>
       {rows.map((row) => (

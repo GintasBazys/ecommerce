@@ -1,14 +1,6 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import {
-  type EmailOrder,
-  type EmailOrderQueryResult,
-  greetingName,
-  type Nullable,
-  refundedTotal,
-  toEmailOrder,
-  toIso,
-  toNumber,
-} from "./return-email"
+import { type EmailOrder, type EmailOrderQueryResult, greetingName, orderNumber, refundedTotal, toEmailOrder } from "./return-email"
+import { type Nullable, toIso, toNumber } from "./return-status"
 
 // Data the refund email (src/modules/resend/emails/order-refunded.tsx) is rendered from, built by
 // src/workflows/send-refund-notification.ts from the refunded payment and its order.
@@ -40,7 +32,7 @@ export type RefundQueryResult = {
 
 export function getRefundEmailSubject(data?: unknown): string {
   const order = (data as Partial<RefundEmailProps> | undefined)?.order
-  return order ? `Your refund for order #${order.display_id ?? order.id} is on its way` : "Your refund is on its way"
+  return order ? `Your refund for order #${orderNumber(order)} is on its way` : "Your refund is on its way"
 }
 
 // The email address and template data for the payment's newest refund (the one just made), or null

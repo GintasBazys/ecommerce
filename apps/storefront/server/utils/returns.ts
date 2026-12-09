@@ -4,11 +4,13 @@ import type { H3Event } from "h3"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     MAX_RETURN_NOTE_LENGTH,
+    type MedusaQuantity,
     type OrderReturnStatus,
     RETURN_WINDOW_DAYS,
     type ReturnableItem,
     type ReturnReason,
-    type ReturnRequestItem
+    type ReturnRequestItem,
+    toQuantity
 } from "~~/shared/returns"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -22,13 +24,11 @@ export const RETURN_ORDER_FIELDS =
 // Shipping orders are marked delivered by hand in the admin. Until they are, a shipped item counts as
 // delivered this many days after shipping (the longest delivery time on /shipping), so the window
 // still starts and customers aren't stuck when nobody marks the delivery.
-export const ASSUMED_DELIVERY_DAYS = 7
+const ASSUMED_DELIVERY_DAYS = 7
 
 // Product metadata key that marks final-sale items (final sale, personalized, perishable), which
 // can't be returned. Set it in the admin on the product: final_sale = true.
-export const FINAL_SALE_METADATA_KEY = "final_sale"
-
-type Quantity = number | string | { numeric?: number; value?: string | number } | null | undefined
+const FINAL_SALE_METADATA_KEY = "final_sale"
 
 type ReturnOrderItem = {
     id: string
@@ -38,11 +38,11 @@ type ReturnOrderItem = {
     thumbnail?: string | null
     variant?: { product?: { metadata?: Record<string, unknown> | null } | null } | null
     detail?: {
-        shipped_quantity?: Quantity
-        delivered_quantity?: Quantity
-        return_requested_quantity?: Quantity
-        return_received_quantity?: Quantity
-        written_off_quantity?: Quantity
+        shipped_quantity?: MedusaQuantity
+        delivered_quantity?: MedusaQuantity
+        return_requested_quantity?: MedusaQuantity
+        return_received_quantity?: MedusaQuantity
+        written_off_quantity?: MedusaQuantity
     } | null
 }
 
@@ -58,17 +58,6 @@ export type ReturnOrder = Pick<OrderDTO, "id" | "email" | "customer_id"> & {
     items?: ReturnOrderItem[] | null
     fulfillments?: ReturnOrderFulfillment[] | null
     cart?: { id?: string | null } | null
-}
-
-// Medusa sends quantities as numbers, numeric strings or BigNumber JSON.
-function toQuantity(value: Quantity): number {
-    if (value === null || value === undefined) {
-        return 0
-    }
-
-    const raw = typeof value === "object" ? (value.numeric ?? value.value) : value
-    const parsed = Number(raw)
-    return Number.isFinite(parsed) ? parsed : 0
 }
 
 function isFinalSale(item: ReturnOrderItem): boolean {
