@@ -1,14 +1,18 @@
 {
   // Server-side type-check only. `src/admin` is Vite/ESM code (it uses
   // `import.meta.env`) and is checked separately with `src/admin/tsconfig.json`.
+  //
+  // `.medusa/types` (query types Medusa generates while it runs) is left out on purpose: CI checks a
+  // fresh checkout that never has them, so the local check must not rely on them either. The editor
+  // and `medusa build` use `tsconfig.json`, which still includes them.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true
   },
+  "include": ["**/*"],
   "exclude": [
     "node_modules",
-    ".medusa/server",
-    ".medusa/admin",
+    ".medusa",
     ".cache",
     "eslint.config.*",
     "src/admin"

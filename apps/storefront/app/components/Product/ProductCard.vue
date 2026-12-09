@@ -132,7 +132,8 @@ async function addToCart(): Promise<void> {
         </div>
 
         <div class="flex flex-1 flex-col gap-2 p-3">
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5" :aria-label="priceLabel">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span class="sr-only">{{ priceLabel }}</span>
                 <span class="text-xl leading-tight font-bold" :class="isOnSale ? 'text-rose-600' : 'text-slate-950'" aria-hidden="true">{{ displayPrice }}</span>
                 <del v-if="isOnSale && originalPrice" class="text-sm text-slate-500" aria-hidden="true">{{ originalPrice }}</del>
             </div>
