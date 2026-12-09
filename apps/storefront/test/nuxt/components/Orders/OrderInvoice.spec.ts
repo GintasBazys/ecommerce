@@ -68,6 +68,46 @@ describe("OrderInvoice", () => {
         expect(wrapper.get('a[href="/account/orders"]').text()).toContain("Back to orders")
     })
 
+    it("offers a return once something was delivered, only where returns are enabled", async () => {
+        const delivered = order({
+            items: [
+                {
+                    id: "item_01",
+                    product_title: "Desk lamp",
+                    quantity: 2,
+                    unit_price: 20,
+                    total: 40,
+                    detail: { delivered_quantity: 2, return_requested_quantity: 1, return_received_quantity: 0 }
+                }
+            ] as unknown as InvoiceOrderDTO["items"]
+        })
+
+        const account = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: delivered, returnable: true } }))
+        expect(account.findAll("button").map((button) => button.text())).toContain("Request a return")
+        expect(account.text()).toContain("Return requested × 1")
+        expect(account.text()).not.toContain("Returned ×")
+
+        const elsewhere = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: delivered } }))
+        expect(elsewhere.text()).not.toContain("Request a return")
+
+        const undelivered = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: order(), returnable: true } }))
+        expect(undelivered.text()).not.toContain("Request a return")
+    })
+
+    it("shows refunds next to the status, in the summary and as a notice", async () => {
+        const refunded = order({
+            payment_status: "partially_refunded",
+            payment_collections: [{ refunded_amount: 1.21 }]
+        } as Partial<InvoiceOrderDTO>)
+        const wrapper = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: refunded } }))
+
+        expect(wrapper.text()).toContain("Shipped")
+        expect(wrapper.findAll("span.rounded-full").map((pill) => pill.text())).toContain("Partially refunded")
+        expect(wrapper.get('[role="status"]').text()).toContain("we've refunded €1.21")
+        const refundRow = wrapper.findAll("dt").find((term) => term.text() === "Refunded")
+        expect(refundRow?.element.nextElementSibling?.textContent).toContain("1.21")
+    })
+
     it("shows an error with a way back when the order fails to load", async () => {
         const wrapper = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: null, failed: true } }))
 

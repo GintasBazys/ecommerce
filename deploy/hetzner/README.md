@@ -158,6 +158,7 @@ The seed scripts are safe to re-run: they only create what is missing and never 
 docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-catalog.js       # region, taxes, warehouse, shipping, categories, products, sale
 docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-home-content.js  # homepage banners and SEO text
 docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-blog.js          # blog categories and posts
+docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-returns.js       # return reasons and the free return shipping option
 ```
 
 The publishable API key used by the storefront must be linked to the default sales channel (Settings > Publishable API Keys), or products do not show.

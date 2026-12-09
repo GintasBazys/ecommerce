@@ -52,11 +52,11 @@ export const FAQ_TOPICS: FaqTopic[] = [
     },
     {
         id: "returns-exchanges",
-        title: "Returns & exchanges",
+        title: "Returns & refunds",
         items: [
             {
                 question: "What is your return policy?",
-                answer: "You can return eligible items within 30 days of delivery for a refund or exchange. Items must be unused and returned with their original packaging, tags and accessories."
+                answer: "You can return eligible items within 30 days of delivery for a refund to your original payment method. Items must be unused and returned with their original packaging, tags and accessories. Final sale, personalized and perishable items can't be returned."
             },
             {
                 question: "What should I do if my item arrives damaged?",
@@ -64,7 +64,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
             },
             {
                 question: "Can I exchange an item for something else?",
-                answer: "Usually, yes, depending on stock. Contact us and tell us what you would like instead."
+                answer: "We don't swap items directly. Return the item for a refund and place a new order for the one you want, so you get it without waiting for the return."
             }
         ]
     },

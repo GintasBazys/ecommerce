@@ -13,6 +13,13 @@ import {
 import { orderPlacedEmail } from "./emails/order-placed"
 import { passwordResetEmail } from "./emails/password-reset"
 import { backInStockEmail, BackInStockEmailProps } from "./emails/back-in-stock"
+import { returnRequestedEmail } from "./emails/return-requested"
+import { returnReceivedEmail } from "./emails/return-received"
+import { orderRefundedEmail } from "./emails/order-refunded"
+import { returnLabelEmail } from "./emails/return-label"
+import { returnDeclinedEmail } from "./emails/return-declined"
+import { getReturnEmailSubject, ReturnEmailProps } from "../../lib/return-email"
+import { getRefundEmailSubject, RefundEmailProps } from "../../lib/refund-email"
   
   type ResendOptions = {
     api_key: string
@@ -30,7 +37,14 @@ type InjectedDependencies = {
 enum Templates {
     ORDER_PLACED = "order-placed",
     PASSWORD_RESET = "password-reset",
-    BACK_IN_STOCK = "back-in-stock"
+    BACK_IN_STOCK = "back-in-stock",
+    // Same values as RETURN_*_TEMPLATE in src/lib/return-email.ts.
+    RETURN_REQUESTED = "return-requested",
+    RETURN_RECEIVED = "return-received",
+    RETURN_LABEL = "return-label",
+    RETURN_DECLINED = "return-declined",
+    // Same value as ORDER_REFUNDED_TEMPLATE in src/lib/refund-email.ts.
+    ORDER_REFUNDED = "order-refunded",
   }
   
   const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
@@ -39,6 +53,11 @@ enum Templates {
       [Templates.PASSWORD_RESET]: (props) =>
         passwordResetEmail(props as Parameters<typeof passwordResetEmail>[0]),
       [Templates.BACK_IN_STOCK]: (props) => backInStockEmail(props as BackInStockEmailProps),
+      [Templates.RETURN_REQUESTED]: (props) => returnRequestedEmail(props as ReturnEmailProps),
+      [Templates.RETURN_RECEIVED]: (props) => returnReceivedEmail(props as ReturnEmailProps),
+      [Templates.RETURN_LABEL]: (props) => returnLabelEmail(props as ReturnEmailProps),
+      [Templates.RETURN_DECLINED]: (props) => returnDeclinedEmail(props as ReturnEmailProps),
+      [Templates.ORDER_REFUNDED]: (props) => orderRefundedEmail(props as RefundEmailProps),
   }
   
   
@@ -71,7 +90,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         const commonOptions = {
           from: this.options.from,
           to: [notification.to],
-          subject: this.getTemplateSubject(notification.template as Templates),
+          subject: this.getTemplateSubject(notification.template as Templates, notification.data),
         }
     
         const attachments = (notification as ProviderSendNotificationDTO & {
@@ -157,7 +176,8 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         return templates[template]
       }
     
-      getTemplateSubject(template: Templates) {
+      // `data` lets a subject name the order (return emails).
+      getTemplateSubject(template: Templates, data?: unknown) {
         if (this.options.html_templates?.[template]?.subject) {
           return this.options.html_templates[template].subject
         }
@@ -168,6 +188,13 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
                 return "Reset your Medusa Commerce password"
           case Templates.BACK_IN_STOCK:
                 return "Your item is back in stock"
+          case Templates.RETURN_REQUESTED:
+          case Templates.RETURN_RECEIVED:
+          case Templates.RETURN_LABEL:
+          case Templates.RETURN_DECLINED:
+                return getReturnEmailSubject(template, data)
+          case Templates.ORDER_REFUNDED:
+                return getRefundEmailSubject(data)
           default:
             return "New Email"
         }

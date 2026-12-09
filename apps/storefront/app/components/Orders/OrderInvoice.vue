@@ -1,20 +1,54 @@
 <script setup lang="ts">
 import type { InvoiceOrderDTO } from "~/types/orders"
+import type { OrderReturnStatus } from "~~/shared/returns"
 
 import { formatFulfillmentStatus, formatPaymentStatus } from "@/enumerators/order"
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
+import OrderReturnsList from "~/components/Orders/OrderReturnsList.vue"
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
+import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
 // One order in the signed-in account. The "Order #N" heading is the account layout's h1.
-const { order, pending = false, failed = false } = defineProps<{
+// `returnable` offers "Request a return" once something has shipped, and lists the order's `returns`.
+const { order, pending = false, failed = false, returnable = false, returns = [] } = defineProps<{
     order: InvoiceOrderDTO | null
     pending?: boolean
     failed?: boolean
+    returnable?: boolean
+    returns?: OrderReturnStatus[]
 }>()
+
+const emit = defineEmits<{ returnsChanged: [] }>()
+
+const returnModalOpen = ref<boolean>(false)
+
+type ItemDetail = {
+    shipped_quantity?: unknown
+    delivered_quantity?: unknown
+    return_requested_quantity?: unknown
+    return_received_quantity?: unknown
+}
+type OrderItem = NonNullable<InvoiceOrderDTO["items"]>[number]
+
+function detailQuantity(item: OrderItem, key: keyof ItemDetail): number {
+    const value = (item.detail as ItemDetail | undefined)?.[key]
+    const quantity = Number(value)
+    return Number.isFinite(quantity) ? quantity : 0
+}
+
+// Staff refund from the admin, after a return or as an adjustment; Medusa totals it per payment collection.
+const refundedAmount = computed<number>(() =>
+    (order?.payment_collections ?? []).reduce((sum, collection) => sum + (Number(collection.refunded_amount) || 0), 0)
+)
+
+const canRequestReturn = computed<boolean>(
+    () => returnable && order?.status !== "canceled" && Boolean(order?.items?.some((item) => Math.max(detailQuantity(item, "delivered_quantity"), detailQuantity(item, "shipped_quantity")) > 0))
+)
 
 type SummaryRow = { label: string; amount: number }
 
@@ -94,6 +128,9 @@ const summaryRows = computed<SummaryRow[]>(() => {
             </p>
             <div class="flex flex-wrap gap-3">
                 <a :href="getOrderInvoicePath(order.id)" class="ui-btn-accent px-5">Download invoice</a>
+                <BaseButton v-if="canRequestReturn" variant="secondary" class="bg-white px-5" @click="returnModalOpen = true">
+                    Request a return
+                </BaseButton>
                 <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary bg-white px-5">Track order</NuxtLink>
                 <NuxtLink
                     to="/account/orders"
@@ -104,8 +141,18 @@ const summaryRows = computed<SummaryRow[]>(() => {
             </div>
         </div>
 
+        <div v-if="refundedAmount > 0" class="grid gap-3">
+            <AlertMessage tone="success">
+                <strong>{{ formatPaymentStatus(order.payment_status) }}:</strong>
+                we've refunded {{ price(refundedAmount) }} to your original payment method. Your bank or payment provider may need a
+                few business days to show it.
+            </AlertMessage>
+        </div>
+
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
             <div class="grid min-w-0 gap-6">
+                <OrderReturnsList v-if="returnable" :order-id="order.id" :returns="returns" @changed="emit('returnsChanged')" />
+
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-items-heading">
                     <h2 id="order-items-heading" class="text-lg font-bold text-slate-950">Items</h2>
                     <ul class="mt-2 divide-y divide-slate-200">
@@ -122,6 +169,12 @@ const summaryRows = computed<SummaryRow[]>(() => {
                                     <p class="font-semibold wrap-break-word text-slate-950">{{ item.product_title || item.title }}</p>
                                     <p v-if="item.variant_title" class="text-sm text-slate-600">{{ item.variant_title }}</p>
                                     <p class="text-sm text-slate-600">{{ item.quantity }} × {{ price(Number(item.unit_price || 0)) }}</p>
+                                    <p v-if="detailQuantity(item, 'return_requested_quantity') > 0" class="text-sm font-medium text-amber-800">
+                                        Return requested × {{ detailQuantity(item, "return_requested_quantity") }}
+                                    </p>
+                                    <p v-if="detailQuantity(item, 'return_received_quantity') > 0" class="text-sm font-medium text-emerald-700">
+                                        Returned × {{ detailQuantity(item, "return_received_quantity") }}
+                                    </p>
                                 </div>
                                 <p class="font-semibold text-slate-950">{{ price(Number(item.total || 0)) }}</p>
                             </div>
@@ -173,9 +226,15 @@ const summaryRows = computed<SummaryRow[]>(() => {
                             <dt class="font-bold text-slate-950">Total</dt>
                             <dd class="font-bold text-slate-950">{{ price(Number(order.total || 0)) }}</dd>
                         </div>
+                        <div v-if="refundedAmount > 0" class="flex justify-between gap-4">
+                            <dt class="text-slate-600">Refunded</dt>
+                            <dd class="text-emerald-700">{{ price(-refundedAmount) }}</dd>
+                        </div>
                     </dl>
                 </section>
             </aside>
         </div>
+
+        <ReturnRequestModal v-if="canRequestReturn" v-model="returnModalOpen" :order-id="order.id" @requested="emit('returnsChanged')" />
     </div>
 </template>
