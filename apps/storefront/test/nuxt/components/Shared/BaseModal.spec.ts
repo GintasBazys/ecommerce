@@ -210,12 +210,15 @@ describe('BaseModal', () => {
 
         expect(document.body.style.overflow).toBe('hidden')
         expect(document.body.style.touchAction).toBe('none')
+        expect(document.body.style.position).toBe('fixed')
 
         document.body.querySelector<HTMLButtonElement>('button[aria-label="Close test modal"]')?.click()
         await flushNuxtUpdates()
 
         expect(document.body.style.overflow).toBe('auto')
         expect(document.body.style.touchAction).toBe('pan-y')
+        expect(document.body.style.position).toBe('')
+        expect(document.body.style.top).toBe('')
     })
 
     it('focuses the slotted autofocus element on open', async () => {

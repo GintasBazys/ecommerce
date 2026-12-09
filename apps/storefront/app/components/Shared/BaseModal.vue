@@ -45,11 +45,15 @@ const emit = defineEmits<{
     close: []
 }>()
 
+// Body styles the scroll lock overrides and restores.
+type BodyLockProperty = "overflow" | "touchAction" | "position" | "top" | "left" | "right" | "width"
+const BODY_LOCK_PROPERTIES: BodyLockProperty[] = ["overflow", "touchAction", "position", "top", "left", "right", "width"]
+
 const panelRef = useTemplateRef<HTMLElement>("panel")
 const backdropPointerStarted = ref<boolean>(false)
 const previousFocusedElement = shallowRef<HTMLElement>()
-const previousBodyOverflow = ref<string>("")
-const previousBodyTouchAction = ref<string>("")
+const previousBodyStyle = ref<Partial<Record<BodyLockProperty, string>>>({})
+const lockedScrollY = ref<number>(0)
 
 const sizeClass = computed<string>(() => {
     if (props.size === "sm") {
@@ -79,7 +83,7 @@ const overlayClass = computed<string>(() => {
 
 const panelBaseClass = computed<string>(() => {
     if (props.mobileMode === "drawer") {
-        return "relative flex h-dvh w-full max-w-sm flex-col overflow-hidden bg-white shadow-2xl"
+        return "relative flex h-full w-full max-w-sm flex-col overflow-hidden bg-white shadow-2xl"
     }
 
     const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
@@ -175,16 +179,29 @@ function onKeydown(event: KeyboardEvent): void {
     }
 }
 
+// iOS Safari ignores overflow: hidden on the body while the page is scrolled, so the page could still move and
+// shift the fixed overlay off the top of the screen. Pinning the body at its scroll position stops that everywhere.
 function lockBodyScroll(): void {
-    previousBodyOverflow.value = document.body.style.overflow
-    previousBodyTouchAction.value = document.body.style.touchAction
-    document.body.style.overflow = "hidden"
-    document.body.style.touchAction = "none"
+    const style = document.body.style
+    lockedScrollY.value = window.scrollY
+    previousBodyStyle.value = Object.fromEntries(BODY_LOCK_PROPERTIES.map((property) => [property, style[property]]))
+    style.overflow = "hidden"
+    style.touchAction = "none"
+    style.position = "fixed"
+    style.top = `-${lockedScrollY.value}px`
+    style.left = "0"
+    style.right = "0"
+    style.width = "100%"
 }
 
 function unlockBodyScroll(): void {
-    document.body.style.overflow = previousBodyOverflow.value
-    document.body.style.touchAction = previousBodyTouchAction.value
+    const style = document.body.style
+
+    for (const property of BODY_LOCK_PROPERTIES) {
+        style[property] = previousBodyStyle.value[property] ?? ""
+    }
+
+    window.scrollTo({ top: lockedScrollY.value, behavior: "instant" })
 }
 
 watch(model, async (isOpen) => {
@@ -201,7 +218,7 @@ watch(model, async (isOpen) => {
     }
 
     unlockBodyScroll()
-    previousFocusedElement.value?.focus()
+    previousFocusedElement.value?.focus({ preventScroll: true })
 })
 
 onMounted(async () => {

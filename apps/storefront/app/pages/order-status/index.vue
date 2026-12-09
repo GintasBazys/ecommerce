@@ -54,7 +54,7 @@ const page = INFO_PAGES.orderStatus
                         autocomplete="off"
                         spellcheck="false"
                         placeholder="order_…"
-                        class="ui-input h-12 flex-1"
+                        class="ui-input h-12 min-h-12 w-full appearance-none text-base sm:w-auto sm:flex-1 sm:text-sm"
                         :aria-invalid="Boolean(errorMessage)"
                         :aria-describedby="errorMessage ? 'order-status-help order-status-error' : 'order-status-help'"
                     />

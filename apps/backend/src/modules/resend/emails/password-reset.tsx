@@ -35,8 +35,8 @@ function PasswordResetEmailComponent({ reset_url, email }: PasswordResetEmailPro
                 Reset your password
               </Heading>
               <Text className="m-0 mt-4 text-[16px] leading-[28px] text-[#d4d4d8]">
-                Keep your account secure and get back to shopping with the same calm,
-                polished experience as the storefront.
+                Follow the steps below to choose a new password and regain access to your
+                account.
               </Text>
             </Section>
 

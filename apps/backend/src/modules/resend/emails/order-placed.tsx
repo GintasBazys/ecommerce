@@ -87,8 +87,8 @@ function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProp
                 Thank you, {customerName}.
               </Heading>
               <Text className="m-0 mt-4 text-[16px] leading-[28px] text-[#d4d4d8]">
-                Your order has been received and is now being prepared with the same calm,
-                premium care as the storefront experience.
+                We have received your order and are now preparing it for shipment. We will email you
+                again when it is on its way.
               </Text>
               <Row className="mt-7">
                 <Column>
@@ -125,7 +125,7 @@ function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProp
                   </Text>
                   <Text className="m-0 mt-4">
                     <Link href={email_banner.url} className="text-[14px] font-semibold text-[#171717] underline">
-                      Explore now
+                      Shop now
                     </Link>
                   </Text>
                 </Section>
@@ -234,9 +234,9 @@ function OrderPlacedEmailComponent({ order, email_banner }: OrderPlacedEmailProp
               ) : null}
 
               <Section className="mt-8 border-t border-[#ece7de] pt-6">
-                <Text className="m-0 text-[13px] leading-[22px] text-[#71717a]">Order token: {order.id}</Text>
+                <Text className="m-0 text-[13px] leading-[22px] text-[#71717a]">Order ID: {order.id}</Text>
                 <Text className="m-0 mt-2 text-[13px] leading-[22px] text-[#71717a]">
-                  Medusa Commerce, curated essentials with a calmer premium shopping experience.
+                  Medusa Commerce, quality everyday products delivered to your door.
                 </Text>
                 <Text className="m-0 mt-2 text-[12px] leading-[20px] text-[#a1a1aa]">
                   © {new Date().getFullYear()} Medusa Commerce. All rights reserved.
@@ -294,8 +294,8 @@ const mockOrder: OrderPlacedEmailProps = {
     },
   } as OrderDTO & { customer?: CustomerDTO },
   email_banner: {
-    title: "Fresh arrivals with the same premium tone",
-    body: "Explore new curated picks, selective offers, and a calmer browsing rhythm across the store.",
+    title: "New arrivals are in",
+    body: "Browse the latest additions to our range and this week's special offers.",
     url: `${storeUrl}/category/all-products`,
   },
 }
