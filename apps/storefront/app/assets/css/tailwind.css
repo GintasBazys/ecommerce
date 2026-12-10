@@ -6,6 +6,18 @@
     body {
         font-family: "Archivo", sans-serif;
     }
+
+    /* iOS Safari paints the area behind its floating bottom toolbar (and overscroll) from the page background.
+       Making html and body match the footer keeps that area from showing white below it; the app root
+       carries the white page background instead. */
+    html,
+    body {
+        background-color: var(--color-slate-900);
+    }
+
+    #__nuxt {
+        background-color: var(--color-white);
+    }
 }
 
 @layer components {
