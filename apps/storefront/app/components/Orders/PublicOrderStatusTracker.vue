@@ -4,6 +4,7 @@ import type { TrackingStep } from "~/types/orders"
 
 import { formatFulfillmentStatus, formatPaymentStatus, formatStorefrontOrderStatus } from "@/enumerators/order"
 import { formatDate } from "@/utils/formatDate"
+import { getAccountOrderPath } from "~/utils/orderPaths"
 
 const props = defineProps<{
     order: PublicOrderStatus
@@ -49,6 +50,9 @@ const paymentStatusLabel = computed<string>(() => formatPaymentStatus(props.orde
 const fulfillmentStatusLabel = computed<string>(() => formatFulfillmentStatus(props.order.fulfillment_status))
 const isCanceled = computed<boolean>(() => props.order.status === "canceled" || props.order.fulfillment_status === "canceled")
 const activeStepIndex = computed<number>(() => getActiveStepIndex(props.order))
+// Returns are requested from the account; guests first create one with the email they ordered with.
+const showReturnHint = computed<boolean>(() => !isCanceled.value && activeStepIndex.value >= 3)
+const accountOrderPath = computed<string>(() => getAccountOrderPath(props.order.id))
 const latestStatus = computed<string>(() => (isCanceled.value ? "Order canceled" : fulfillmentStatusLabel.value))
 
 function getActiveStepIndex(order: PublicOrderStatus): number {
@@ -164,5 +168,13 @@ function isStepComplete(index: number): boolean {
                 <dd class="font-semibold text-slate-950">{{ fulfillmentStatusLabel }}</dd>
             </div>
         </dl>
+
+        <p v-if="showReturnHint" class="mt-5 border-t border-slate-200 pt-5 text-sm leading-6 text-slate-600">
+            Want to return something?
+            <NuxtLink :to="accountOrderPath" class="font-semibold text-slate-950 underline underline-offset-2">Sign in to open this order</NuxtLink>
+            and request a return. Checked out as a guest?
+            <NuxtLink to="/register" class="font-semibold text-slate-950 underline underline-offset-2">Create an account</NuxtLink>
+            with the email you ordered with, then come back to this page and use the sign-in link.
+        </p>
     </section>
 </template>

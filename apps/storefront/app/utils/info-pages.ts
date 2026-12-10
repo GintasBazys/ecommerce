@@ -32,7 +32,7 @@ export const INFO_PAGES = {
         path: "/faq",
         title: "Frequently asked questions",
         metaTitle: "FAQ",
-        description: "Answers about order processing, delivery times, payment methods, returns and exchanges at Medusa Commerce.",
+        description: "Answers about order processing, delivery times, payment methods, returns and refunds at Medusa Commerce.",
         breadcrumbLabel: "FAQ",
         intro: "Quick answers about orders, delivery, payment and returns."
     },
@@ -55,7 +55,7 @@ export const INFO_PAGES = {
         title: "Returns & Refunds",
         description: "Return eligible items within 30 days of delivery. See conditions, how to start a return, and refund timing.",
         breadcrumbLabel: "Returns",
-        intro: "Return eligible items within 30 days of delivery for a refund or exchange."
+        intro: "Return eligible items within 30 days of delivery for a refund."
     },
     shipping: {
         path: "/shipping",
