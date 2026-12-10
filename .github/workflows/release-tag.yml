@@ -1,4 +1,4 @@
-name: Tag release
+name: Release
 
 # When the Version Packages pull request is merged: tag the merge commit with the new storefront
 # version, then deploy that commit to Hetzner (deploy.yml). Tags pushed with GITHUB_TOKEN do not

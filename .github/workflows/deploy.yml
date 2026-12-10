@@ -30,7 +30,7 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
     with:
-      ref: ${{ inputs.ref || github.sha }}
+      ref: ${{ inputs.ref }}
 
   build:
     needs: checks
