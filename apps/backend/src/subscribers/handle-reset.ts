@@ -9,10 +9,7 @@
     getPasswordResetTokenCacheKey,
     getRemainingPasswordResetTokenTtl,
   } from "../lib/password-reset"
-
-  const normalizeUrl = (value?: string) => value?.trim().replace(/^['\"]+|['\"]+$/g, "").replace(/\/$/, "") || ""
-
-  const firstOrigin = (value?: string) => normalizeUrl(value?.split(",")[0])
+  import { getStorefrontUrl, normalizeUrl } from "../lib/storefront-url"
   
   export default async function resetPasswordTokenHandler({
     event: { data: {
@@ -32,11 +29,7 @@
     let urlPrefix = ""
   
     if (actor_type === "customer") {
-      urlPrefix =
-        normalizeUrl(process.env.STOREFRONT_URL) ||
-        firstOrigin(process.env.STORE_CORS) ||
-        normalizeUrl(adminConfig.storefrontUrl) ||
-        "http://localhost:3000"
+      urlPrefix = getStorefrontUrl(adminConfig.storefrontUrl)
     } else {
       const backendUrl = normalizeUrl(process.env.MEDUSA_BACKEND_URL) ||
         (adminConfig.backendUrl !== "/" ? normalizeUrl(adminConfig.backendUrl) : "")

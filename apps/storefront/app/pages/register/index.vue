@@ -10,7 +10,7 @@ import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
-import { MIN_PASSWORD_LENGTH, isValidEmail } from "~~/shared/validation"
+import { getPasswordError, isValidEmail, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 useHead({
     title: "Create an account | Medusa Commerce",
@@ -32,6 +32,8 @@ const firstName = ref<string>("")
 const lastName = ref<string>("")
 const email = ref<string>("")
 const password = ref<string>("")
+// Set when the API reports the email is registered, to offer sign-in and password reset links.
+const emailTaken = ref<boolean>(false)
 const formErrors = ref<{ firstName: string; lastName: string; email: string; password: string }>({
     firstName: "",
     lastName: "",
@@ -40,15 +42,12 @@ const formErrors = ref<{ firstName: string; lastName: string; email: string; pas
 })
 
 function validateForm(): boolean {
+    emailTaken.value = false
     formErrors.value = {
         firstName: firstName.value ? "" : "First name is required",
         lastName: lastName.value ? "" : "Last name is required",
         email: !email.value ? "Email is required" : isValidEmail(email.value) ? "" : "Enter a valid email address",
-        password: !password.value
-            ? "Password is required"
-            : password.value.length < MIN_PASSWORD_LENGTH
-              ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
-              : ""
+        password: getPasswordError(password.value)
     }
 
     return Object.values(formErrors.value).every((message) => !message)
@@ -59,8 +58,11 @@ async function handleRegister(event: Event): Promise<void> {
         return
     }
 
+    // Read before any await: currentTarget is cleared once the event has been dispatched.
+    const form = event.currentTarget
+
     if (!validateForm()) {
-        void focusFirstInvalidField(event.currentTarget)
+        void focusFirstInvalidField(form)
         return
     }
 
@@ -86,6 +88,10 @@ async function handleRegister(event: Event): Promise<void> {
 
             if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                 challenge.value?.showError("Security verification failed. Please complete the challenge and try again.")
+            } else if (auth.errorCode.value === API_ERROR_CODES.emailTaken) {
+                formErrors.value.email = "An account with this email already exists."
+                emailTaken.value = true
+                void focusFirstInvalidField(form)
             } else {
                 showSnackbar(auth.error.value ?? "We could not create your account. Check your details and try again.", "error")
             }
@@ -155,7 +161,12 @@ async function handleRegister(event: Event): Promise<void> {
                     :aria-describedby="formErrors.email ? 'register-email-error' : undefined"
                     required
                 />
-                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.email }}</p>
+                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-rose-700">
+                    {{ formErrors.email }}
+                    <template v-if="emailTaken">
+                        <NuxtLink to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLink>.
+                    </template>
+                </p>
             </div>
 
             <div>
@@ -169,7 +180,7 @@ async function handleRegister(event: Event): Promise<void> {
                     :aria-describedby="formErrors.password ? 'register-password-hint register-password-error' : 'register-password-hint'"
                     required
                 />
-                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">At least {{ MIN_PASSWORD_LENGTH }} characters.</p>
+                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
                 <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-rose-700">{{ formErrors.password }}</p>
             </div>
 

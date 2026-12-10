@@ -15,7 +15,8 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { isValidEmail, MIN_PASSWORD_LENGTH, toPassword, toTrimmedString } from "~~/shared/validation"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { getPasswordError, isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
     email?: string
@@ -41,9 +42,29 @@ function loginWithPassword(event: H3Event, email: string, password: string) {
     })
 }
 
+function emailTakenError() {
+    return createError({
+        statusCode: 409,
+        statusMessage: "An account with this email already exists. Sign in or reset your password instead.",
+        data: { code: API_ERROR_CODES.emailTaken }
+    })
+}
+
+// Whether a Medusa auth token already belongs to a customer (its actor_id is set). The token comes
+// straight from Medusa and is only read here to choose the error, never trusted for access.
+function tokenHasCustomer(token: string): boolean {
+    try {
+        const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { actor_id?: unknown }
+        return typeof payload.actor_id === "string" && payload.actor_id.length > 0
+    } catch {
+        return false
+    }
+}
+
 // Returns a token for creating the customer. An email that already has a password identity (an
 // admin user, or a sign-up that stopped before the customer was created) cannot be registered
 // again; as Medusa recommends, logging in with that same password yields the token instead.
+// When that login fails, or the identity already has a customer, the email is taken.
 async function registerAuthIdentity(event: H3Event, email: string, password: string): Promise<string> {
     const response = await fetchMedusaResponse(event, "/auth/customer/emailpass/register", {
         method: "POST",
@@ -65,8 +86,8 @@ async function registerAuthIdentity(event: H3Event, email: string, password: str
     }
 
     const existing = await loginWithPassword(event, email, password).catch(() => null)
-    if (!existing?.token) {
-        throw registerError
+    if (!existing?.token || tokenHasCustomer(existing.token)) {
+        throw emailTakenError()
     }
     return existing.token
 }
@@ -87,8 +108,9 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
     }
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-        throw createError({ statusCode: 400, statusMessage: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
+    const passwordError = getPasswordError(password)
+    if (passwordError) {
+        throw createError({ statusCode: 400, statusMessage: passwordError })
     }
 
     await requireTurnstile(event, body?.turnstileToken, "register")
@@ -98,6 +120,8 @@ export default defineEventHandler(async (event) => {
         // password first, then create the customer with the registration token.
         const registrationToken = await registerAuthIdentity(event, email, password)
 
+        // Medusa answers 422 when a customer with this email already has an account, for example one
+        // created through Google or Facebook sign-in, which has no password identity to collide with.
         await fetchMedusaJson(event, "/store/customers", {
             method: "POST",
             headers: { Authorization: `Bearer ${registrationToken}` },
@@ -106,6 +130,8 @@ export default defineEventHandler(async (event) => {
                 first_name: firstName,
                 last_name: lastName
             })
+        }).catch((error: unknown) => {
+            throw (error as { statusCode?: number }).statusCode === 422 ? emailTakenError() : error
         })
 
         // The registration token is not linked to the new customer, so log in for a session token.

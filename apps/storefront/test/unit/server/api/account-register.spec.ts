@@ -24,7 +24,7 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile: vi.fn() }))
 vi.mock("../../../../server/utils/posthog", () => ({ canTrackServerAnalytics: () => false, useServerPostHog: () => null }))
 
-const body = { email: "new@example.com", password: "long-enough-password", first_name: "Ada", last_name: "Lovelace", turnstileToken: "t" }
+const body = { email: "new@example.com", password: "Long-enough-pass1", first_name: "Ada", last_name: "Lovelace", turnstileToken: "t" }
 
 function json(status: number, payload: unknown): Response {
     return new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } })
@@ -78,11 +78,42 @@ describe("account registration", () => {
         expect(createCall?.[2].headers).toEqual({ Authorization: "Bearer login-token" })
     })
 
-    it("fails without creating a customer when the existing identity has another password", async () => {
+    it("reports the email as taken when the existing identity has another password", async () => {
         fetchMedusaResponse.mockResolvedValue(json(401, { message: "Identity with email already exists" }))
         fetchMedusaJson.mockRejectedValueOnce(Object.assign(new Error("Invalid email or password"), { statusCode: 401 }))
 
-        await expect(register()).rejects.toMatchObject({ statusCode: 401, message: "Registration failed" })
+        await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })
         expect(fetchMedusaJson.mock.calls.some((call) => call[1] === "/store/customers")).toBe(false)
+    })
+
+    it("reports the email as taken when the identity already has a customer", async () => {
+        const payload = Buffer.from(JSON.stringify({ actor_id: "cus_existing", actor_type: "customer" })).toString("base64url")
+        fetchMedusaResponse.mockResolvedValue(json(401, { message: "Identity with email already exists" }))
+        fetchMedusaJson.mockResolvedValueOnce({ token: `header.${payload}.signature` })
+
+        await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })
+        expect(fetchMedusaJson.mock.calls.some((call) => call[1] === "/store/customers")).toBe(false)
+    })
+
+    it("reports the email as taken when a customer with an account already uses it", async () => {
+        fetchMedusaResponse.mockImplementation(async (_event: unknown, path: string) =>
+            path === "/auth/customer/emailpass/register" ? json(200, { token: "registration-token" }) : json(200, {})
+        )
+        fetchMedusaJson.mockImplementation(async (_event: unknown, path: string) => {
+            if (path === "/store/customers") {
+                throw Object.assign(new Error("Medusa request failed"), { statusCode: 422 })
+            }
+            return { token: "login-token" }
+        })
+
+        await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })
+        expect(fetchMedusaResponse.mock.calls.some((call) => call[1] === "/auth/session")).toBe(false)
+    })
+
+    it("rejects a weak password before calling Medusa", async () => {
+        vi.stubGlobal("readBody", async () => ({ ...body, password: "alllowercase1!" }))
+
+        await expect(register()).rejects.toMatchObject({ statusCode: 400, message: "Password must include an uppercase letter" })
+        expect(fetchMedusaResponse).not.toHaveBeenCalled()
     })
 })

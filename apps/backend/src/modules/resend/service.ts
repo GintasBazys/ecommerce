@@ -13,6 +13,7 @@ import {
 import { orderPlacedEmail } from "./emails/order-placed"
 import { passwordResetEmail } from "./emails/password-reset"
 import { backInStockEmail, BackInStockEmailProps } from "./emails/back-in-stock"
+import { customerWelcomeEmail } from "./emails/customer-welcome"
   
   type ResendOptions = {
     api_key: string
@@ -30,7 +31,8 @@ type InjectedDependencies = {
 enum Templates {
     ORDER_PLACED = "order-placed",
     PASSWORD_RESET = "password-reset",
-    BACK_IN_STOCK = "back-in-stock"
+    BACK_IN_STOCK = "back-in-stock",
+    CUSTOMER_WELCOME = "customer-welcome"
   }
   
   const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
@@ -39,6 +41,8 @@ enum Templates {
       [Templates.PASSWORD_RESET]: (props) =>
         passwordResetEmail(props as Parameters<typeof passwordResetEmail>[0]),
       [Templates.BACK_IN_STOCK]: (props) => backInStockEmail(props as BackInStockEmailProps),
+      [Templates.CUSTOMER_WELCOME]: (props) =>
+        customerWelcomeEmail(props as Parameters<typeof customerWelcomeEmail>[0]),
   }
   
   
@@ -168,6 +172,8 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
                 return "Reset your Medusa Commerce password"
           case Templates.BACK_IN_STOCK:
                 return "Your item is back in stock"
+          case Templates.CUSTOMER_WELCOME:
+                return "Welcome to Medusa Commerce"
           default:
             return "New Email"
         }

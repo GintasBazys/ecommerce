@@ -1,5 +1,5 @@
 import { getApiErrorMessage } from "~~/shared/api-errors"
-import { isValidEmail, MIN_PASSWORD_LENGTH } from "~~/shared/validation"
+import { getPasswordError, isValidEmail } from "~~/shared/validation"
 
 export const checkoutEmailRules = [
     (value: string) => !!value || "E-mail is required",
@@ -9,11 +9,8 @@ export const checkoutEmailRules = [
 // Signing in only needs a password; older accounts may predate the length rule.
 export const checkoutPasswordRules = [(value: string) => !!value || "Password is required"]
 
-// Creating an account uses the same minimum as the register page and the register API.
-export const checkoutNewPasswordRules = [
-    ...checkoutPasswordRules,
-    (value: string) => value.length >= MIN_PASSWORD_LENGTH || `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
-]
+// Creating an account uses the same rules as the register page and the register API.
+export const checkoutNewPasswordRules = [(value: string) => getPasswordError(value) || true]
 
 export const checkoutAddressRules = {
     required: (value: unknown): boolean | string => (value !== null && value !== undefined && value !== "") || "This field is required",

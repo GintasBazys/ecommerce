@@ -5,6 +5,7 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
+import { PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 // Step 1: sign in, create an account or continue as a guest. The form values are v-models bound to the
 // checkout identity composable, which validates and submits them.
@@ -217,8 +218,9 @@ defineExpose({ loginChallenge, registerChallenge })
                     name="new-password"
                     autocomplete="new-password"
                     :invalid="Boolean(registerErrors.password)"
-                    :aria-describedby="registerErrors.password ? 'checkout-register-password-error' : undefined"
+                    :aria-describedby="registerErrors.password ? 'checkout-register-password-hint checkout-register-password-error' : 'checkout-register-password-hint'"
                 />
+                <p id="checkout-register-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
                 <p v-if="registerErrors.password" id="checkout-register-password-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.password }}</p>
             </div>
 

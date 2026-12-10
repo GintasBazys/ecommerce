@@ -1,6 +1,7 @@
 // Stable codes the storefront's own API routes attach to errors (createError({ data: { code } })), so pages
 // react to a code rather than to the wording of a message, which can change.
 export const API_ERROR_CODES = {
+    emailTaken: "email_taken",
     invalidCredentials: "invalid_credentials",
     verificationFailed: "verification_failed"
 } as const

@@ -22,12 +22,26 @@ describe("PasswordInput", () => {
         expect(input.attributes("aria-describedby")).toBe("pw-hint")
         expect(input.attributes("aria-invalid")).toBe("true")
         expect(input.attributes("autocomplete")).toBe("new-password")
+        expect(input.attributes("passwordrules")).toContain("required: upper")
         expect(toggle.text()).toBe("Show password")
 
         await toggle.trigger("click")
 
         expect(input.attributes("type")).toBe("text")
         expect(toggle.text()).toBe("Hide password")
+    })
+
+    it("keeps the value when revealing a password the browser filled in", async () => {
+        const wrapper = trackWrapper(await mountSuspended(PasswordInput, { props: { id: "pw", modelValue: "" } }))
+        const input = wrapper.get("input")
+        // Browser autofill sets the value and fires input, like typing.
+        await input.setValue("Gen-erated-Pass1")
+
+        await wrapper.get("button").trigger("click")
+
+        expect(input.attributes("type")).toBe("text")
+        expect((input.element as HTMLInputElement).value).toBe("Gen-erated-Pass1")
+        expect(input.attributes("passwordrules")).toBeUndefined()
     })
 
     it("updates the bound value as the user types", async () => {

@@ -4,7 +4,7 @@ import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { getApiErrorMessage } from "~~/shared/api-errors"
-import { MIN_PASSWORD_LENGTH } from "~~/shared/validation"
+import { getPasswordError, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 const route = useRoute()
 const router = useRouter()
@@ -25,19 +25,8 @@ useHead({
 const RESET_FAILED_MESSAGE = "Could not reset password. Please request a new reset link and try again."
 
 function validatePassword(): boolean {
-    passwordError.value = ""
-
-    if (!password.value) {
-        passwordError.value = "Password is required"
-        return false
-    }
-
-    if (password.value.length < MIN_PASSWORD_LENGTH) {
-        passwordError.value = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
-        return false
-    }
-
-    return true
+    passwordError.value = getPasswordError(password.value)
+    return !passwordError.value
 }
 
 async function handleSubmit(event: Event): Promise<void> {
@@ -109,7 +98,7 @@ onBeforeUnmount(() => {
                     :aria-describedby="passwordError ? 'reset-password-hint reset-password-error' : 'reset-password-hint'"
                     required
                 />
-                <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">At least {{ MIN_PASSWORD_LENGTH }} characters.</p>
+                <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
                 <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-rose-700">{{ passwordError }}</p>
             </div>
 

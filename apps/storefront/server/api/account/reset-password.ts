@@ -1,5 +1,5 @@
 import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { MIN_PASSWORD_LENGTH, toPassword, toTrimmedString } from "~~/shared/validation"
+import { getPasswordError, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type ResetPasswordBody = {
     token?: string
@@ -22,8 +22,9 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, statusMessage: "Token, email, and password are required" })
     }
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-        throw createError({ statusCode: 400, statusMessage: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
+    const passwordError = getPasswordError(password)
+    if (passwordError) {
+        throw createError({ statusCode: 400, statusMessage: passwordError })
     }
 
     try {
