@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { type CustomerWelcomeEmailProps, getEmailLinks, Templates } from "../lib/email"
 import { getStorefrontUrl } from "../lib/storefront-url"
 
 // Welcomes customers who signed up (email/password or social login). customer.created also fires for
@@ -23,18 +24,18 @@ export default async function customerCreatedHandler({
   }
 
   const config = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE)
-  const storefrontUrl = getStorefrontUrl(config.admin?.storefrontUrl)
+  const links = getEmailLinks(getStorefrontUrl(config.admin?.storefrontUrl))
 
   try {
     await container.resolve(Modules.NOTIFICATION).createNotifications({
       to: customer.email,
       channel: "email",
-      template: "customer-welcome",
+      template: Templates.CUSTOMER_WELCOME,
       data: {
         first_name: customer.first_name,
-        shop_url: storefrontUrl,
-        account_url: `${storefrontUrl}/account`,
-      },
+        shop_url: links.shop,
+        account_url: links.account,
+      } satisfies CustomerWelcomeEmailProps,
     })
   } catch (error) {
     // The account exists either way; a missed welcome email must not surface as a failed sign-up.

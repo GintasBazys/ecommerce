@@ -126,6 +126,7 @@ describe("processRestockRequestsBatch", () => {
   it("fails before claiming anything when email delivery is not configured", async () => {
     const { restock, container } = setup()
     delete process.env.STOREFRONT_URL
+    delete process.env.STORE_CORS
     await expect(processRestockRequestsBatch(container)).rejects.toThrow("STOREFRONT_URL")
     expect(restock.listDueTargets).not.toHaveBeenCalled()
   })

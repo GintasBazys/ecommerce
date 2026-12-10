@@ -3,7 +3,8 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { MedusaContainer } from "@medusajs/framework/types"
 import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
-import { BackInStockEmailProps } from "../modules/resend/emails/back-in-stock"
+import type { BackInStockEmailProps } from "../lib/email"
+import { getConfiguredStorefrontUrl } from "../lib/storefront-url"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"
 import RestockModuleService, { RestockTarget } from "../modules/restock/service"
@@ -13,15 +14,16 @@ const BATCH_SIZE = 50
 const IDEMPOTENCY_SAFE_WINDOW_MS = 23 * 60 * 60 * 1000
 
 function readConfig() {
-  const { RESEND_API_KEY, RESEND_FROM_EMAIL, STOREFRONT_URL } = process.env
-  if (!RESEND_API_KEY || !RESEND_FROM_EMAIL || !STOREFRONT_URL) {
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Restock job requires RESEND_API_KEY, RESEND_FROM_EMAIL and STOREFRONT_URL")
+  const { RESEND_API_KEY, RESEND_FROM_EMAIL, SUPPORT_EMAIL } = process.env
+  const storefrontUrl = getConfiguredStorefrontUrl()
+  if (!RESEND_API_KEY || !RESEND_FROM_EMAIL || !storefrontUrl) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Restock job requires RESEND_API_KEY, RESEND_FROM_EMAIL and STOREFRONT_URL (or STORE_CORS)")
   }
-  const origin = new URL(STOREFRONT_URL)
+  const origin = new URL(storefrontUrl)
   if (!["https:", "http:"].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "STOREFRONT_URL must be an HTTP(S) origin")
   }
-  return { apiKey: RESEND_API_KEY, from: RESEND_FROM_EMAIL, origin }
+  return { apiKey: RESEND_API_KEY, from: RESEND_FROM_EMAIL, replyTo: SUPPORT_EMAIL || undefined, origin }
 }
 
 const targetKey = (target: RestockTarget) => `${target.sales_channel_id}\n${target.variant_id}`
@@ -68,7 +70,7 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
   }
   const token = randomUUID()
   const claimed = await restock.claimDueRequests(targets.filter((target) => available.has(targetKey(target))), token, BATCH_SIZE)
-  const provider = new ResendNotificationProviderService({ logger }, { api_key: config.apiKey, from: config.from })
+  const provider = new ResendNotificationProviderService({ logger }, { api_key: config.apiKey, from: config.from, reply_to: config.replyTo })
 
   for (const row of claimed) {
     try {

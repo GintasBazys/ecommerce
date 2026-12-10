@@ -1,0 +1,380 @@
+import type { ReactNode } from "react"
+import {
+  Body,
+  Button,
+  Column,
+  Container,
+  Head,
+  Heading,
+  Hr,
+  Html,
+  Img,
+  Link,
+  pixelBasedPreset,
+  Preview,
+  Row,
+  Section,
+  Tailwind,
+  Text,
+} from "@react-email/components"
+import { BrandWordmark } from "./brand-wordmark"
+import {
+  DELIVERY_TEXT,
+  type EmailLinks,
+  formatPrice,
+  getEmailLinks,
+  getSupportEmail,
+  RETURNS_TEXT,
+  STORE_NAME,
+} from "../../lib/email"
+
+// The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
+// preview doesn't list it as an email.
+//
+// Built for every mail client: one 600px column of tables (React Email's Section/Row/Column), inline
+// styles (Tailwind is inlined at render), no web fonts, SVG or background images, and nothing that
+// breaks when Outlook drops border-radius. Colours follow the storefront (tailwind.config.ts): slate
+// text, brand blue for actions, thin slate dividers; all text meets 4.5:1 contrast on white.
+
+const colors = {
+  ink: "#0f172a",
+  muted: "#475569",
+  subtle: "#64748b",
+  line: "#e2e8f0",
+  page: "#f1f5f9",
+  soft: "#f8fafc",
+  brand: "#1743a3",
+  accent: "#8a6a2f",
+  success: "#047857",
+}
+
+const tailwindConfig = {
+  presets: [pixelBasedPreset],
+  theme: {
+    extend: {
+      colors,
+      fontFamily: { sans: ["Archivo", "Helvetica Neue", "Helvetica", "Arial", "sans-serif"] },
+    },
+  },
+}
+
+export type HeaderFact = { label: string; value: string }
+
+type EmailLayoutProps = {
+  // Inbox preview line.
+  preview: string
+  // Short status above the heading, e.g. "Order shipped".
+  label: string
+  heading: string
+  intro?: ReactNode
+  // Order number, dates and the like, on one line under the intro.
+  facts?: HeaderFact[]
+  children: ReactNode
+  links?: EmailLinks
+  supportEmail?: string | null
+}
+
+export function EmailLayout({
+  preview,
+  label,
+  heading,
+  intro,
+  facts = [],
+  children,
+  links = getEmailLinks(),
+  supportEmail = getSupportEmail(),
+}: EmailLayoutProps) {
+  const footerLinks = [
+    { label: "Shop", href: links.shop },
+    { label: "Account", href: links.account },
+    { label: "Order status", href: links.orderStatusSearch },
+    { label: "Delivery", href: links.shipping },
+    { label: "Returns", href: links.returns },
+    { label: "Privacy", href: links.privacy },
+  ]
+
+  return (
+    <Html lang="en">
+      <Tailwind config={tailwindConfig}>
+        <Head>
+          <meta name="color-scheme" content="light" />
+          <meta name="supported-color-schemes" content="light" />
+        </Head>
+        <Body className="m-0 bg-page px-0 py-4 font-sans">
+          <Preview>{preview}</Preview>
+          <Container className="mx-auto w-full max-w-[600px] bg-white">
+            <Section className="border-0 border-b border-solid border-line px-6 py-4">
+              <Link href={links.shop} className="no-underline">
+                <BrandWordmark />
+              </Link>
+            </Section>
+
+            <Section className="px-6 pt-6">
+              <Text className="m-0 text-[12px] font-bold uppercase leading-[16px] tracking-[1px] text-accent">{label}</Text>
+              <Heading as="h1" className="m-0 mt-2 text-[22px] font-bold leading-[28px] text-ink">
+                {heading}
+              </Heading>
+              {intro ? <Text className="m-0 mt-2 text-[15px] leading-[22px] text-muted">{intro}</Text> : null}
+              {facts.length ? (
+                <Text className="m-0 mt-3 text-[14px] leading-[20px] text-muted">
+                  {facts.map((fact, index) => (
+                    <span key={fact.label}>
+                      {index ? " · " : ""}
+                      {fact.label} <strong className="text-ink">{fact.value}</strong>
+                    </span>
+                  ))}
+                </Text>
+              ) : null}
+            </Section>
+
+            <Section className="px-6 pb-6">{children}</Section>
+
+            <Section className="bg-soft px-6 py-5">
+              <Text className="m-0 text-[14px] leading-[20px] text-ink">
+                <strong>Questions?</strong> Reply to this email
+                {supportEmail ? (
+                  <>
+                    {" or write to "}
+                    <Link href={`mailto:${supportEmail}`} className="text-brand underline">
+                      {supportEmail}
+                    </Link>
+                  </>
+                ) : null}
+                {". "}
+                <Link href={links.contact} className="text-brand underline">
+                  Contact us
+                </Link>
+              </Text>
+              <Text className="m-0 mt-3 text-[13px] leading-[20px] text-muted">
+                {footerLinks.map((link, index) => (
+                  <span key={link.href}>
+                    {index ? " · " : ""}
+                    <Link href={link.href} className="text-muted underline">
+                      {link.label}
+                    </Link>
+                  </span>
+                ))}
+              </Text>
+              <Text className="m-0 mt-3 text-[12px] leading-[18px] text-subtle">
+                You're receiving this service email about your {STORE_NAME} order or account. © {new Date().getFullYear()}{" "}
+                {STORE_NAME}.
+              </Text>
+            </Section>
+          </Container>
+        </Body>
+      </Tailwind>
+    </Html>
+  )
+}
+
+// A block of the email, separated from the one above by space and, with a title, a small heading.
+// `tinted` puts it on a light background for the one thing the reader needs (tracking, a link).
+export function Panel({ title, tinted = false, children }: { title?: string; tinted?: boolean; children: ReactNode }) {
+  return (
+    <Section className={tinted ? "mt-5 rounded-[8px] bg-soft px-4 py-4" : "mt-6"}>
+      {title ? (
+        <Heading as="h2" className="m-0 mb-1 text-[16px] font-bold leading-[22px] text-ink">
+          {title}
+        </Heading>
+      ) : null}
+      {children}
+    </Section>
+  )
+}
+
+export function Paragraph({ children }: { children: ReactNode }) {
+  return <Text className="m-0 mt-2 text-[14px] leading-[22px] text-muted">{children}</Text>
+}
+
+// The email's main action. Button pads the link for Outlook as well; 44px tall like the storefront's.
+export function PrimaryButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Section className="mt-6">
+      <Button href={href} className="rounded-[8px] bg-brand px-5 py-3 text-[15px] font-bold leading-[20px] text-white no-underline">
+        {children}
+      </Button>
+    </Section>
+  )
+}
+
+// A link written out, for when the button doesn't open (password reset, back in stock, return label).
+export function FallbackLink({ href }: { href: string }) {
+  return (
+    <Text className="m-0 mt-3 text-[13px] leading-[20px] text-subtle">
+      Button not working? Paste this link into your browser:{" "}
+      <Link href={href} className="break-all text-brand underline">
+        {href}
+      </Link>
+    </Text>
+  )
+}
+
+export type OrderStep = "placed" | "packed" | "shipped" | "delivered"
+
+const orderSteps: { step: OrderStep; label: string }[] = [
+  { step: "placed", label: "Placed" },
+  { step: "packed", label: "Packed" },
+  { step: "shipped", label: "Shipped" },
+  { step: "delivered", label: "Delivered" },
+]
+
+// Where the order is: placed → packed → shipped → delivered, as a bar under each step.
+export function OrderProgress({ current }: { current: OrderStep }) {
+  const reached = orderSteps.findIndex((entry) => entry.step === current)
+  return (
+    <Section className="mt-5" aria-label={`Order progress: ${orderSteps[reached].label}`}>
+      <Row>
+        {orderSteps.map((entry, index) => (
+          <Column key={entry.step} className="w-1/4 pr-1 align-top">
+            <div
+              style={{
+                height: 4,
+                lineHeight: "4px",
+                fontSize: 1,
+                backgroundColor: index <= reached ? colors.brand : colors.line,
+              }}
+            >
+              &nbsp;
+            </div>
+            <Text
+              className={`m-0 mt-1 text-[12px] leading-[16px] ${index === reached ? "font-bold text-ink" : index < reached ? "text-muted" : "text-subtle"}`}
+            >
+              {entry.label}
+            </Text>
+          </Column>
+        ))}
+      </Row>
+    </Section>
+  )
+}
+
+export type ItemRow = {
+  id: string
+  title: string
+  variant_title?: string | null
+  thumbnail?: string | null
+  // The line under the title, e.g. "Qty 2" or "Qty 1 • Wrong size".
+  detail: string
+  // Formatted price, if the email shows one.
+  price?: string | null
+  note?: string | null
+  // A link under the item, e.g. "Write a review".
+  action?: { label: string; href: string } | null
+}
+
+export function ItemList({ title, items }: { title: string; items: ItemRow[] }) {
+  return (
+    <Panel title={title}>
+      {items.map((item, index) => (
+        <Section key={item.id}>
+          {index ? <Hr className="m-0 border-line" /> : null}
+          <Row className="py-3">
+            <Column className="w-[64px] align-top">
+              {item.thumbnail ? (
+                <Img src={item.thumbnail} alt={item.title} width="56" height="56" className="block rounded-[6px] border border-solid border-line" />
+              ) : (
+                <div style={{ width: 56, height: 56, borderRadius: 6, backgroundColor: colors.soft, border: `1px solid ${colors.line}` }} />
+              )}
+            </Column>
+            <Column className="align-top">
+              <Text className="m-0 text-[14px] font-bold leading-[20px] text-ink">{item.title}</Text>
+              <Text className="m-0 text-[13px] leading-[20px] text-muted">
+                {[item.variant_title, item.detail].filter(Boolean).join(" · ")}
+              </Text>
+              {item.note ? <Text className="m-0 text-[13px] italic leading-[20px] text-muted">“{item.note}”</Text> : null}
+              {item.action ? (
+                <Text className="m-0 text-[13px] leading-[20px]">
+                  <Link href={item.action.href} className="font-bold text-brand underline">
+                    {item.action.label}
+                  </Link>
+                </Text>
+              ) : null}
+            </Column>
+            {item.price ? (
+              <Column className="w-[88px] text-right align-top">
+                <Text className="m-0 text-[14px] font-bold leading-[20px] text-ink">{item.price}</Text>
+              </Column>
+            ) : null}
+          </Row>
+        </Section>
+      ))}
+    </Panel>
+  )
+}
+
+export type TotalRow = { label: string; value: string; strong?: boolean }
+
+export function Totals({ title, rows }: { title?: string; rows: TotalRow[] }) {
+  return (
+    <Panel title={title}>
+      {title ? null : <Hr className="m-0 border-line" />}
+      {rows.map((row) => (
+        <Row key={row.label} className={row.strong ? "mt-1" : ""}>
+          <Column>
+            <Text className={`m-0 text-[14px] leading-[24px] ${row.strong ? "font-bold text-ink" : "text-muted"}`}>{row.label}</Text>
+          </Column>
+          <Column className="text-right">
+            <Text className={`m-0 text-[14px] leading-[24px] text-ink ${row.strong ? "text-[16px] font-bold" : ""}`}>{row.value}</Text>
+          </Column>
+        </Row>
+      ))}
+    </Panel>
+  )
+}
+
+// Subtotal, shipping, discount, tax and total of an order.
+export function orderTotalRows(
+  totals: { subtotal: number; shipping: number; discount: number; tax: number; total: number },
+  currencyCode: string
+): TotalRow[] {
+  const price = (amount: number) => formatPrice(amount, currencyCode)
+  return [
+    { label: "Subtotal", value: price(totals.subtotal) },
+    { label: "Shipping", value: totals.shipping > 0 ? price(totals.shipping) : "Free" },
+    ...(totals.discount > 0 ? [{ label: "Discount", value: `−${price(totals.discount)}` }] : []),
+    ...(totals.tax > 0 ? [{ label: "Tax", value: price(totals.tax) }] : []),
+    { label: "Total", value: price(totals.total), strong: true },
+  ]
+}
+
+export type DetailColumn = { title: string; lines: string[] }
+
+// Up to two short blocks side by side, e.g. shipping address and shipping method. Empty ones are left
+// out; on narrow screens the columns stay side by side, so keep them short.
+export function Details({ columns }: { columns: DetailColumn[] }) {
+  const filled = columns.filter((column) => column.lines.length)
+  if (!filled.length) {
+    return null
+  }
+  return (
+    <Section className="mt-6">
+      <Row>
+        {filled.map((column) => (
+          <Column key={column.title} className={`${filled.length > 1 ? "w-1/2" : ""} pr-3 align-top`}>
+            <Text className="m-0 text-[12px] font-bold uppercase leading-[16px] tracking-[1px] text-subtle">{column.title}</Text>
+            {column.lines.map((line, index) => (
+              <Text key={`${index}-${line}`} className="m-0 mt-1 text-[14px] leading-[20px] text-ink">
+                {line}
+              </Text>
+            ))}
+          </Column>
+        ))}
+      </Row>
+    </Section>
+  )
+}
+
+// Delivery time and returns window, in the storefront's words, with links to the full pages.
+export function ServiceNotes({ links = getEmailLinks() }: { links?: EmailLinks }) {
+  return (
+    <Text className="m-0 mt-5 text-[13px] leading-[20px] text-muted">
+      <Link href={links.shipping} className="text-muted underline">
+        {DELIVERY_TEXT}
+      </Link>
+      {" · "}
+      <Link href={links.returns} className="text-muted underline">
+        {RETURNS_TEXT}
+      </Link>
+    </Text>
+  )
+}

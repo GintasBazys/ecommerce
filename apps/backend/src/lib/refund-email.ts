@@ -1,11 +1,12 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
+import { Templates } from "./email"
 import { type EmailOrder, type EmailOrderQueryResult, greetingName, orderNumber, refundedTotal, toEmailOrder } from "./return-email"
 import { type Nullable, toIso, toNumber } from "./return-status"
 
 // Data the refund email (src/modules/resend/emails/order-refunded.tsx) is rendered from, built by
 // src/workflows/send-refund-notification.ts from the refunded payment and its order.
 
-export const ORDER_REFUNDED_TEMPLATE = "order-refunded"
+export const ORDER_REFUNDED_TEMPLATE = Templates.ORDER_REFUNDED
 
 export type RefundEmailProps = {
   order: EmailOrder & { total: number }

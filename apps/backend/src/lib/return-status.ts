@@ -1,5 +1,6 @@
 import type { BigNumberValue, ReturnStatus } from "@medusajs/framework/types"
 import { MathBN } from "@medusajs/framework/utils"
+import { RETURN_SHIP_BY_DAYS } from "./email"
 
 export type Nullable<T> = T | null | undefined
 
@@ -23,10 +24,7 @@ export type ReturnMetadata = {
   canceled_by_customer_at?: string
 }
 
-// Days after delivery an item can be returned. Matches RETURN_WINDOW_DAYS in the storefront
-// (apps/storefront/shared/returns.ts), which enforces it.
-export const RETURN_WINDOW_DAYS = 30
-export const RETURN_SHIP_BY_DAYS = 14
+export { RETURN_SHIP_BY_DAYS, RETURN_WINDOW_DAYS } from "./email"
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const shipByDate = (from: Date) => new Date(from.getTime() + RETURN_SHIP_BY_DAYS * DAY_MS).toISOString()
