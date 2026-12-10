@@ -21,12 +21,14 @@ async function fetchCurrentCustomer(event: H3Event): Promise<CustomerDTO | null>
 }
 
 // True when `email` is the one the order was placed with, ignoring case and surrounding spaces.
-export function emailMatchesOrder(order: OrderDTO, email: string | null | undefined): boolean {
+export function emailMatchesOrder(order: Pick<OrderDTO, "email">, email: string | null | undefined): boolean {
     const orderEmail = order.email?.trim().toLowerCase()
     return Boolean(orderEmail && email?.trim().toLowerCase() === orderEmail)
 }
 
-function customerOwnsOrder(customer: CustomerDTO | null, order: OrderDTO): boolean {
+type OwnedOrderFields = Pick<OrderDTO, "id" | "email" | "customer_id">
+
+function customerOwnsOrder(customer: CustomerDTO | null, order: OwnedOrderFields): boolean {
     if (!customer) {
         return false
     }
@@ -34,8 +36,10 @@ function customerOwnsOrder(customer: CustomerDTO | null, order: OrderDTO): boole
     return Boolean(order.customer_id && customer.id === order.customer_id) || emailMatchesOrder(order, customer.email)
 }
 
-export async function fetchStoreOrder(event: H3Event, id: string): Promise<OrderDTO> {
-    const response = await fetchMedusaJson<{ order: OrderDTO }>(event, `/store/orders/${encodeURIComponent(id)}`, {
+// `fields` adds to Medusa's default order fields, e.g. "+cart.id".
+export async function fetchStoreOrder<T = OrderDTO>(event: H3Event, id: string, fields?: string): Promise<T> {
+    const query = fields ? `?${new URLSearchParams({ fields }).toString()}` : ""
+    const response = await fetchMedusaJson<{ order: T }>(event, `/store/orders/${encodeURIComponent(id)}${query}`, {
         method: "GET"
     })
 
@@ -66,4 +70,23 @@ export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown
     }
 
     throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+}
+
+// The order, only for the signed-in customer who placed it. Unlike fetchAuthorizedStoreOrder, the guest
+// order-access cookie is not enough: returns are requested from the account (see /returns).
+export async function fetchCustomerOwnedStoreOrder<T extends OwnedOrderFields = OrderDTO>(event: H3Event, idParam: unknown, fields?: string): Promise<T> {
+    const id = parseOrderIdParam(idParam)
+    const customer = await fetchCurrentCustomer(event)
+
+    if (!customer) {
+        throw createError({ statusCode: 401, statusMessage: "Sign in to continue" })
+    }
+
+    const order = await fetchStoreOrder<T>(event, id, fields)
+
+    if (!customerOwnsOrder(customer, order)) {
+        throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+    }
+
+    return order
 }

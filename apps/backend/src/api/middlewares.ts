@@ -36,6 +36,7 @@ import { GetAdminBlogCategoriesSchema } from "./admin/blog/categories/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
+import { PostAdminDeclineReturnSchema, PostAdminReturnLabelSchema } from "./admin/return-requests/validators"
 
 // Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
 // so the linked category images (src/links/product-category-image.ts) must be allowed explicitly.
@@ -48,11 +49,24 @@ const allowStoreCategoryImages: MedusaRequestHandler = (req, _res, next) => {
   next()
 }
 
+// The storefront decides which delivered items can still be returned from when each fulfillment was
+// delivered (server/utils/returns.ts). Medusa's store order route doesn't allow these fields; the
+// route is storefront-only (below), so nothing new reaches the browser through it.
+const STORE_ORDER_RETURN_FIELDS = ["fulfillments.delivered_at", "fulfillments.shipped_at", "fulfillments.items.line_item_id"]
+
+const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
+  req.allowed = [...(req.allowed ?? []), ...STORE_ORDER_RETURN_FIELDS]
+  next()
+}
+
 // Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts). Each one has
 // a storefront route in front of it that runs a check Medusa can't:
 // - customer email/password auth: Turnstile, so bots can't skip it by calling Medusa directly;
 // - order details and invoices: Medusa returns the whole order (email, addresses, items) to anyone
-//   holding its id, while the storefront only shows it to the shopper who placed it.
+//   holding its id, while the storefront only shows it to the shopper who placed it;
+// - return requests: Medusa creates a return for anyone holding the order id, without checking that
+//   the items were delivered or are still in the return window. The storefront checks both, for the
+//   signed-in customer who placed the order. The same goes for listing and canceling an order's returns.
 const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/auth/customer/emailpass", method: "POST" },
   { matcher: "/auth/customer/emailpass/register", method: "POST" },
@@ -60,6 +74,9 @@ const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/auth/customer/emailpass/update", method: "POST" },
   { matcher: "/store/orders/:id", method: "GET" },
   { matcher: "/store/orders/:id/invoices", method: "GET" },
+  { matcher: "/store/returns", method: "POST" },
+  { matcher: "/store/orders/:id/returns", method: "GET" },
+  { matcher: "/store/orders/:id/returns/:return_id/cancel", method: "POST" },
 ]
 
 export default defineMiddlewares({
@@ -101,6 +118,11 @@ export default defineMiddlewares({
       matcher: "/store/product-categories",
       middlewares: [allowStoreCategoryImages],
     },
+    // No method, like the category matcher above, so it runs before Medusa's query validation.
+    {
+      matcher: "/store/orders/:id",
+      middlewares: [allowStoreOrderReturnFields],
+    },
     {
       matcher: "/store/restock-requests",
       methods: ["POST"],
@@ -108,6 +130,16 @@ export default defineMiddlewares({
         authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
         validateAndTransformBody(PostRestockRequestSchema),
       ],
+    },
+    {
+      matcher: "/admin/return-requests/:id/label",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminReturnLabelSchema)],
+    },
+    {
+      matcher: "/admin/return-requests/:id/decline",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminDeclineReturnSchema)],
     },
     {
       matcher: "/admin/invoice-config",

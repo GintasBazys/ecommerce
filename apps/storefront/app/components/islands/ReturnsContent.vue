@@ -15,34 +15,40 @@ const sections: InfoPageSection[] = [
 
 const policy = [
     { label: "Return window", value: "30 days from delivery" },
-    { label: "Options", value: "Refund or exchange" },
+    { label: "Refund", value: "To your original payment method. Want something else? Return it and place a new order" },
     { label: "Condition", value: "Unused, with original packaging, tags and accessories" },
-    { label: "Not returnable", value: "Final sale, personalized and perishable items" }
+    { label: "Not returnable", value: "Final sale, personalized and perishable items (marked on the product page)" },
+    { label: "Return shipping", value: "Free: we email you a prepaid return label" }
 ]
 
 const steps = [
     {
         title: "Request the return",
-        detail: "Sign in to your account, open the order and request a return for the item."
+        detail: "Sign in to your account, open the order and request a return for the item. Checked out as a guest? Create an account with the email you ordered with, then open the order from the order status page. You can cancel a request until we receive the parcel.",
+        link: { to: "/account/orders", label: "Go to your orders" }
     },
     {
         title: "Pack the item",
-        detail: "Use the original packaging where possible and include all tags, accessories and inserts."
+        detail: "We review the request and email you a prepaid return label, or explain why we can't accept it. Use the original packaging where possible and include all tags, accessories and inserts."
     },
     {
         title: "Ship it back",
-        detail: "Attach the return label and drop the parcel off with the carrier. We confirm by email when it arrives."
+        detail: "Attach the return label and drop the parcel off with the carrier within 14 days of receiving the label. We confirm by email when it arrives."
+    },
+    {
+        title: "Get your refund",
+        detail: "Once we've checked the items, we refund your original payment method and email you. The order page in your account shows the return and refund status."
     }
 ]
 
 const questions: InfoQuestion[] = [
     {
         question: "Do I pay for return shipping?",
-        answer: "Domestic returns usually come with a prepaid label. For international returns, the shipping cost may be deducted from your refund, depending on the destination and carrier."
+        answer: "No. Returns are free: once we approve your request, we email you a prepaid return label."
     },
     {
         question: "How long does a refund take?",
-        answer: "We process refunds within a few business days of receiving and approving your return. Your bank or payment provider may need extra time to show the funds in your account."
+        answer: "We refund within a few business days of receiving and checking your return, and email you as soon as the refund is issued. You can also see it on the order in your account. Your bank or payment provider may need extra time to show the funds."
     },
     {
         question: "I am not sure whether my item can be returned. What should I do?",
@@ -75,6 +81,13 @@ const page = INFO_PAGES.returns
                     <div>
                         <h3 class="font-semibold text-slate-950">{{ step.title }}</h3>
                         <p class="mt-0.5 text-base leading-7 text-slate-600">{{ step.detail }}</p>
+                        <NuxtLink
+                            v-if="step.link"
+                            :to="step.link.to"
+                            class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-slate-950 underline underline-offset-2"
+                        >
+                            {{ step.link.label }}
+                        </NuxtLink>
                     </div>
                 </li>
             </ol>

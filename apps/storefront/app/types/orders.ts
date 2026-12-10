@@ -19,6 +19,8 @@ export type ProfileOrdersResponse = {
 export type InvoiceOrderDTO = OrderDTO & {
     payment_status?: string | null
     fulfillment_status?: string | null
+    // Part of Medusa's store order response, though OrderDTO doesn't declare it.
+    payment_collections?: { refunded_amount?: number | string | null }[] | null
 }
 
 export type TrackingStep = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatStorefrontOrderStatus } from "@/enumerators/order"
+import { formatPaymentStatus, formatStorefrontOrderStatus, PAYMENT_STATUS } from "@/enumerators/order"
 
 type OrderStatusSource = {
     status?: string | null
@@ -12,13 +12,27 @@ const { order } = defineProps<{ order: OrderStatusSource }>()
 
 const label = computed<string>(() => formatStorefrontOrderStatus(order))
 const isCanceled = computed<boolean>(() => order.status === "canceled" || order.fulfillment_status === "canceled")
+// A refund is shown next to the delivery status, as in the admin.
+const refundLabel = computed<string>(() =>
+    order.payment_status === PAYMENT_STATUS.refunded || order.payment_status === PAYMENT_STATUS.partially_refunded
+        ? formatPaymentStatus(order.payment_status)
+        : ""
+)
 </script>
 
 <template>
-    <span
-        class="inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap"
-        :class="isCanceled ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-900'"
-    >
-        {{ label }}
+    <span class="inline-flex flex-wrap items-center gap-2">
+        <span
+            class="inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap"
+            :class="isCanceled ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-900'"
+        >
+            {{ label }}
+        </span>
+        <span
+            v-if="refundLabel"
+            class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold whitespace-nowrap text-emerald-800"
+        >
+            {{ refundLabel }}
+        </span>
     </span>
 </template>

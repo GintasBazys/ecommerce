@@ -16,7 +16,7 @@
     "scripts": {
         "build": "medusa build",
         "lint": "medusa lint",
-        "seed": "medusa exec ./src/scripts/seed-catalog.ts && medusa exec ./src/scripts/seed-home-content.ts && medusa exec ./src/scripts/seed-blog.ts",
+        "seed": "medusa exec ./src/scripts/seed-catalog.ts && medusa exec ./src/scripts/seed-home-content.ts && medusa exec ./src/scripts/seed-blog.ts && medusa exec ./src/scripts/seed-returns.ts",
         "start": "medusa start",
         "dev": "medusa develop",
         "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
