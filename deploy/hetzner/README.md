@@ -108,7 +108,7 @@ The workflow logs in to GitHub Container Registry on the server with its own sho
 
 ## 6. First deploy
 
-Run the **Deploy** workflow (Actions > Deploy > Run workflow), or push to `master`. It builds both images, copies the compose files, and runs `deploy.sh <commit SHA>`:
+Run the **Deploy** workflow (Actions > Deploy > Run workflow), or merge the Version Packages pull request. It builds both images, copies the compose files, and runs `deploy.sh <commit SHA>`:
 
 1. Pull the images.
 2. Run `medusa db:migrate`.

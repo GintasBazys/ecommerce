@@ -8,7 +8,7 @@ description: Maps the monorepo layout, storefront source directories, Nuxt serve
 ## Monorepo
 
 - `apps/storefront/`: Nuxt storefront (`@ecommerce/storefront`). `apps/backend/`: Medusa server (`@ecommerce/backend`).
-- Root: `package.json` (workspace scripts), `pnpm-workspace.yaml` (packages, hoisting, build approvals, overrides), one `pnpm-lock.yaml`, `.changeset/`, `.github/workflows/` (`ci.yml` checks, `deploy.yml` builds images and deploys to Hetzner), `deploy/hetzner/` (production Compose stack, Caddyfile, deploy and backup scripts), `render.yaml`, `.agents/` (skills; `.claude/skills` links to it), and `openspec/`.
+- Root: `package.json` (workspace scripts), `pnpm-workspace.yaml` (packages, hoisting, build approvals, overrides), one `pnpm-lock.yaml`, `.changeset/`, `.github/workflows/` (`ci.yml` checks, `release.yml` opens the version pull request, `release-tag.yml` tags it on merge and calls `deploy.yml`, which builds images and deploys to Hetzner), `deploy/hetzner/` (production Compose stack, Caddyfile, deploy and backup scripts), `render.yaml`, `.agents/` (skills; `.claude/skills` links to it), and `openspec/`.
 - The apps share no code packages; their contract is the Medusa HTTP store API. The storefront depends on `@medusajs/types` for response types.
 
 ## Storefront (paths relative to `apps/storefront/`)

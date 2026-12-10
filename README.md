@@ -42,7 +42,7 @@ Each app keeps its env files next to its code (`apps/*/.env`, `.env.production`)
 
 ## Deployment
 
-Production runs on one Hetzner Cloud server with Docker Compose and Caddy; see [deploy/hetzner](deploy/hetzner/README.md). Pushes to `master` run the checks, build both images and deploy them (`.github/workflows/deploy.yml`); pull requests run the checks (`ci.yml`).
+Production runs on one Hetzner Cloud server with Docker Compose and Caddy; see [deploy/hetzner](deploy/hetzner/README.md). Merging the Version Packages pull request tags the release, then runs the checks, builds both images and deploys them (`release-tag.yml` calls `.github/workflows/deploy.yml`; it can also be run by hand); pull requests run the checks (`ci.yml`).
 
 ## Releases
 
