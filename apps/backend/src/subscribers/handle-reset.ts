@@ -1,7 +1,8 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { ICacheService } from "@medusajs/framework/types"
-import { type PasswordResetEmailProps, resetPasswordUrl, Templates } from "../lib/email"
+import { resetPasswordUrl, Templates } from "../lib/email"
+import { toNotifications } from "../lib/email-query"
 import {
   createPasswordResetTokenState,
   getPasswordResetTokenCacheKey,
@@ -37,14 +38,9 @@ export default async function resetPasswordTokenHandler({
 
   await cacheService.set(getPasswordResetTokenCacheKey(token), tokenState, getRemainingPasswordResetTokenTtl(tokenState))
 
-  await notificationModuleService.createNotifications({
-    to: email,
-    channel: "email",
-    template: Templates.PASSWORD_RESET,
-    data: {
-      reset_url: resetPasswordUrl(urlPrefix, token, email),
-    } satisfies PasswordResetEmailProps,
-  })
+  await notificationModuleService.createNotifications(
+    toNotifications({ to: email, template: Templates.PASSWORD_RESET, data: { reset_url: resetPasswordUrl(urlPrefix, token, email) } })
+  )
 }
 
 export const config: SubscriberConfig = {

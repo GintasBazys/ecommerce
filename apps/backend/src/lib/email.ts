@@ -1,12 +1,10 @@
-import type { CreateNotificationDTO } from "@medusajs/framework/types"
-import type { EmailOrder } from "./return-email"
 import { getStorefrontUrl } from "./storefront-url"
 
 // Nothing here may import Medusa packages: the templates import this file, and the React Email preview
 // (`dev:email`) bundles them without Medusa's database drivers.
 //
-// Shared by the Resend provider (src/modules/resend/), the email templates and the workflows that send
-// them: template ids, the message shape, formatting and the storefront links emails point to.
+// Shared by the email templates (src/modules/resend/) and the code that sends them: template ids, the
+// shapes every email shows (order, item), formatting and the storefront links emails point to.
 
 // Every email the Resend provider can render. Senders pass these as the notification's `template`.
 export const Templates = {
@@ -27,17 +25,18 @@ export const Templates = {
 
 export type Template = (typeof Templates)[keyof typeof Templates]
 
-export const isTemplate = (value: string): value is Template => (Object.values(Templates) as string[]).includes(value)
+// The order an email is about.
+export type EmailOrder = { id: string; display_id: number | null; currency_code: string }
 
-// One email to send: who to, which template, and the template's props. The email builders
-// (src/lib/*-email.ts) return one of these, or null when there is nothing to send.
-export type EmailMessage<Props> = { to: string; template: Template; data: Props }
-
-// The notifications to create for a built email: none when the builder returned null.
-export const toNotifications = (
-  message: EmailMessage<Record<string, unknown>> | null,
-  extra: Pick<CreateNotificationDTO, "attachments"> = {}
-): CreateNotificationDTO[] => (message ? [{ ...message, channel: "email", ...extra }] : [])
+// One line of an email's item list.
+export type EmailItem = {
+  id: string
+  title: string
+  variant_title: string | null
+  thumbnail: string | null
+  quantity: number
+  product_handle: string | null
+}
 
 export const STORE_NAME = "Medusa Commerce"
 
@@ -74,15 +73,13 @@ export function getEmailLinks(storefrontUrl = getStorefrontUrl()) {
   }
 }
 
-export type EmailLinks = ReturnType<typeof getEmailLinks>
-
 // The reset page of the storefront (customers) or the admin (users), under `origin`.
 export const resetPasswordUrl = (origin: string, token: string, email: string) =>
   `${origin}/reset-password?token=${segment(token)}&email=${segment(email)}`
 
 // Template data of the account and product emails. The order, return and refund emails have theirs in
 // order-email.ts, return-email.ts and refund-email.ts.
-export type CustomerWelcomeEmailProps = { first_name?: string | null; shop_url: string; account_url: string }
+export type CustomerWelcomeEmailProps = { first_name?: string | null }
 export type PasswordResetEmailProps = { reset_url: string }
 export type BackInStockEmailProps = { product_title: string; variant_title: string; product_url: string }
 

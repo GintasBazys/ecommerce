@@ -1,6 +1,6 @@
 import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { FulfillmentEmailProps } from "../../../lib/order-email"
-import { Details, EmailLayout, ItemList, OrderProgress, Paragraph, PrimaryButton, ServiceNotes } from "../email-layout"
+import { EmailLayout, ItemList, OrderProgress, Paragraph, PrimaryButton, ServiceNotes, ShippingDetails } from "../email-layout"
 import { previewFulfillment } from "../preview-data"
 
 // Sent on order.fulfillment_created when staff create a fulfillment with "Send notification" on
@@ -27,12 +27,7 @@ export default function OrderFulfilledEmail({ order, customer_name, items, remai
           {remaining_quantity === 1 ? "1 more item follows" : `${remaining_quantity} more items follow`} in a separate parcel.
         </Paragraph>
       ) : null}
-      <Details
-        columns={[
-          { title: "Shipping to", lines: shipping_address },
-          { title: "Delivery", lines: shipping_method ? [shipping_method] : [] },
-        ]}
-      />
+      <ShippingDetails address={shipping_address} method={shipping_method} />
       <ServiceNotes />
     </EmailLayout>
   )

@@ -1,6 +1,6 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
-import { toNotifications } from "../lib/email"
+import { toNotifications } from "../lib/email-query"
 import { buildFulfillmentEmail, FULFILLMENT_EMAIL_FIELDS, type FulfillmentEmailStage, FulfillmentQueryResult } from "../lib/order-email"
 import { sendNotificationStep } from "./steps/send-notification"
 

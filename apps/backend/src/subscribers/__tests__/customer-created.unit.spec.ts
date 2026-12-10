@@ -35,12 +35,14 @@ describe("customer created subscriber", () => {
 
     await run()
 
-    expect(createNotifications).toHaveBeenCalledWith({
-      to: "ada@example.com",
-      channel: "email",
-      template: "customer-welcome",
-      data: { first_name: "Ada", shop_url: "https://shop.example.com", account_url: "https://shop.example.com/account" },
-    })
+    expect(createNotifications).toHaveBeenCalledWith([
+      {
+        to: "ada@example.com",
+        channel: "email",
+        template: "customer-welcome",
+        data: { first_name: "Ada" },
+      },
+    ])
   })
 
   it("skips customers without an account", async () => {

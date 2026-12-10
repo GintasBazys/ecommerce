@@ -1,20 +1,21 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { type EmailMessage, Templates } from "./email"
-import { type EmailOrder, type EmailOrderQueryResult, greetingName, toEmailOrder } from "./return-email"
-import { isLabelUrl, type Nullable, toIso, toNumber } from "./return-status"
+import { type EmailItem, type EmailOrder, Templates } from "./email"
+import {
+  EMAIL_ORDER_FIELDS,
+  type EmailItemQueryResult,
+  type EmailMessage,
+  type EmailOrderQueryResult,
+  greetingName,
+  itemDisplay,
+  prefixFields,
+  recipient,
+  toEmailOrder,
+} from "./email-query"
+import { type Nullable, present, toIso, toNumber } from "./query-values"
+import { isLabelUrl } from "./return-status"
 
 // Data the order lifecycle emails (src/modules/resend/emails/order-*.tsx) are rendered from, built by
 // the send-order-* workflows from the queried order or fulfillment.
-
-// One line of an email's item list.
-export type EmailItem = {
-  id: string
-  title: string
-  variant_title: string | null
-  thumbnail: string | null
-  quantity: number
-  product_handle: string | null
-}
 
 // An item with its line subtotal, for the emails that show prices (placed, cancelled).
 export type PricedEmailItem = EmailItem & { total: number }
@@ -60,12 +61,8 @@ export type OrderCanceledEmailProps = {
   date: string | null
 }
 
-type OrderItemQueryResult = {
+type OrderItemQueryResult = EmailItemQueryResult & {
   id: string
-  title?: Nullable<string>
-  product_title?: Nullable<string>
-  variant_title?: Nullable<string>
-  thumbnail?: Nullable<string>
   product_handle?: Nullable<string>
   quantity?: Nullable<BigNumberValue>
   subtotal?: Nullable<BigNumberValue>
@@ -100,10 +97,7 @@ export type OrderEmailQueryResult = Omit<EmailOrderQueryResult, "shipping_addres
 }
 
 export const ORDER_EMAIL_FIELDS = [
-  "id",
-  "display_id",
-  "email",
-  "currency_code",
+  ...EMAIL_ORDER_FIELDS,
   "created_at",
   "canceled_at",
   "no_notification",
@@ -121,7 +115,6 @@ export const ORDER_EMAIL_FIELDS = [
   "items.quantity",
   "items.subtotal",
   "items.detail.fulfilled_quantity",
-  "customer.first_name",
   "shipping_address.*",
   "shipping_methods.name",
 ]
@@ -138,7 +131,7 @@ export const FULFILLMENT_EMAIL_FIELDS = [
   "items.title",
   "items.quantity",
   "shipping_option.name",
-  ...ORDER_EMAIL_FIELDS.map((field) => `order.${field}`),
+  ...prefixFields("order", ORDER_EMAIL_FIELDS),
 ]
 
 export type FulfillmentQueryResult = {
@@ -161,8 +154,6 @@ export const FULFILLMENT_STAGES = {
 
 export type FulfillmentEmailStage = keyof typeof FULFILLMENT_STAGES
 
-const present = <T>(values: Nullable<Nullable<T>[]>): T[] => (values ?? []).filter((value): value is T => Boolean(value))
-
 const toSummary = (order: OrderEmailQueryResult): EmailOrderSummary => ({
   ...toEmailOrder(order),
   created_at: toIso(order.created_at),
@@ -178,9 +169,7 @@ const toTotals = (order: OrderEmailQueryResult): EmailTotals => ({
 
 const toEmailItem = (item: OrderItemQueryResult, quantity = toNumber(item.quantity)): EmailItem => ({
   id: item.id,
-  title: item.product_title || item.title || "Item",
-  variant_title: item.variant_title || null,
-  thumbnail: item.thumbnail || null,
+  ...itemDisplay(item),
   quantity,
   product_handle: item.product_handle || null,
 })
@@ -201,10 +190,7 @@ export function formatAddress(address: Nullable<AddressQueryResult>): string[] {
 
 const firstShippingMethod = (order: OrderEmailQueryResult) => present(order.shipping_methods)[0]?.name || null
 
-// The recipient, or null when the order has no email address.
-const recipient = (order: Nullable<OrderEmailQueryResult>) => order?.email?.trim() || null
-
-export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessage<OrderPlacedEmailProps> | null {
+export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessage<typeof Templates.ORDER_PLACED> | null {
   const to = recipient(order)
   if (!to) {
     return null
@@ -226,7 +212,10 @@ export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessag
 
 // Null when the order opted out of notifications, isn't linked (a return's fulfillment) or has no
 // email address. The admin's "Send notification" toggle is checked by the subscribers.
-export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, stage: FulfillmentEmailStage): EmailMessage<FulfillmentEmailProps> | null {
+export function buildFulfillmentEmail(
+  fulfillment: FulfillmentQueryResult,
+  stage: FulfillmentEmailStage
+): EmailMessage<(typeof FULFILLMENT_STAGES)[FulfillmentEmailStage]["template"]> | null {
   const order = fulfillment.order
   const to = recipient(order)
   if (!order || !to || order.no_notification) {
@@ -266,7 +255,7 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, stage
   }
 }
 
-export function buildOrderCanceledEmail(order: OrderEmailQueryResult): EmailMessage<OrderCanceledEmailProps> | null {
+export function buildOrderCanceledEmail(order: OrderEmailQueryResult): EmailMessage<typeof Templates.ORDER_CANCELED> | null {
   const to = recipient(order)
   if (!to || order.no_notification) {
     return null

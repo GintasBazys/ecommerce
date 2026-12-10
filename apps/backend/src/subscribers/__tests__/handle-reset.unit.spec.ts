@@ -36,12 +36,14 @@ describe("password reset subscriber", () => {
     await run("customer")
 
     expect(cache.set).toHaveBeenCalled()
-    expect(createNotifications).toHaveBeenCalledWith({
-      to: "a+b@example.com",
-      channel: "email",
-      template: "password-reset",
-      data: { reset_url: "https://shop.example.com/reset-password?token=tok&email=a%2Bb%40example.com" },
-    })
+    expect(createNotifications).toHaveBeenCalledWith([
+      {
+        to: "a+b@example.com",
+        channel: "email",
+        template: "password-reset",
+        data: { reset_url: "https://shop.example.com/reset-password?token=tok&email=a%2Bb%40example.com" },
+      },
+    ])
   })
 
   it("sends admin users to the admin's reset page", async () => {
@@ -49,7 +51,7 @@ describe("password reset subscriber", () => {
 
     await run("user")
 
-    expect(createNotifications.mock.calls[0][0].data.reset_url).toBe(
+    expect(createNotifications.mock.calls[0][0][0].data.reset_url).toBe(
       "https://api.example.com/app/reset-password?token=tok&email=a%2Bb%40example.com"
     )
   })

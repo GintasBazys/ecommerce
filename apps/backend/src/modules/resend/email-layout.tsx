@@ -18,8 +18,18 @@ import {
   Text,
 } from "@react-email/components"
 import { BrandWordmark } from "./brand-wordmark"
-import { DELIVERY_TEXT, formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber, RETURNS_TEXT, STORE_NAME } from "../../lib/email"
-import type { EmailOrder } from "../../lib/return-email"
+import {
+  DELIVERY_TEXT,
+  type EmailOrder,
+  formatDate,
+  formatPrice,
+  getEmailLinks,
+  getSupportEmail,
+  orderNumber,
+  RETURNS_TEXT,
+  STORE_NAME,
+} from "../../lib/email"
+import type { EmailTotals, PricedEmailItem } from "../../lib/order-email"
 
 // The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
 // preview doesn't list it as an email.
@@ -313,10 +323,7 @@ export function Totals({ title, rows }: { title?: string; rows: TotalRow[] }) {
 }
 
 // Subtotal, shipping, discount, tax and total of an order.
-export function orderTotalRows(
-  totals: { subtotal: number; shipping: number; discount: number; tax: number; total: number },
-  currencyCode: string
-): TotalRow[] {
+export function orderTotalRows(totals: EmailTotals, currencyCode: string): TotalRow[] {
   const price = (amount: number) => formatPrice(amount, currencyCode)
   return [
     { label: "Subtotal", value: price(totals.subtotal) },
@@ -351,6 +358,28 @@ export function Details({ columns }: { columns: DetailColumn[] }) {
         ))}
       </Row>
     </Section>
+  )
+}
+
+// An order's priced items and its totals (order placed, cancelled).
+export function PricedItems({ title, items, totals, currencyCode }: { title: string; items: PricedEmailItem[]; totals: EmailTotals; currencyCode: string }) {
+  return (
+    <>
+      <ItemList title={title} items={items.map((item) => ({ ...item, price: formatPrice(item.total, currencyCode) }))} />
+      <Totals rows={orderTotalRows(totals, currencyCode)} />
+    </>
+  )
+}
+
+// Where the order goes and how (order placed, packed).
+export function ShippingDetails({ address, method }: { address: string[]; method: string | null }) {
+  return (
+    <Details
+      columns={[
+        { title: "Shipping to", lines: address },
+        { title: "Delivery", lines: method ? [method] : [] },
+      ]}
+    />
   )
 }
 

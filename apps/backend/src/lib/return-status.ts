@@ -1,16 +1,6 @@
 import type { BigNumberValue, ReturnStatus } from "@medusajs/framework/types"
-import { MathBN } from "@medusajs/framework/utils"
+import { type Nullable, toIso, toNumber } from "./query-values"
 import { RETURN_SHIP_BY_DAYS } from "./return-policy"
-
-export type Nullable<T> = T | null | undefined
-
-// Medusa quantities and amounts (numbers, numeric strings or BigNumber) as plain numbers; 0 when missing.
-export const toNumber = (value: Nullable<BigNumberValue>): number => {
-  const parsed = value === null || value === undefined ? 0 : MathBN.convert(value).toNumber()
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-export const toIso = (value: Nullable<Date | string>) => (value ? new Date(value).toISOString() : null)
 
 // What this shop records on a return's metadata, on top of Medusa's own status (requested, received,
 // canceled): staff sending the label or declining the request, or the customer canceling it.

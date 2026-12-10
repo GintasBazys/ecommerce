@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { Templates } from "../email"
 import * as preview from "../../modules/resend/preview-data"
@@ -83,16 +83,27 @@ describe("email templates", () => {
     expect(text).toContain("€133.99")
   })
 
-  // The React Email preview (dev:email) bundles the templates without Medusa's database drivers.
-  it("keeps Medusa packages out of the templates' imports", () => {
-    const dir = path.join(__dirname, "../../modules/resend")
-    const files = [...readdirSync(path.join(dir, "emails")).map((file) => path.join(dir, "emails", file)), path.join(dir, "email-layout.tsx"), path.join(dir, "return-items.ts"), path.join(__dirname, "../email.ts"), path.join(__dirname, "../return-policy.ts")]
-    for (const file of files) {
-      const valueImports = readFileSync(file, "utf8").match(/^import (?!type )[^;]*?from "([^"]+)"/gm) ?? []
-      for (const line of valueImports) {
-        expect(`${path.basename(file)}: ${line}`).not.toMatch(/@medusajs|lib\/(return-email|return-status|refund-email|order-email)"/)
+  // The React Email preview (dev:email) bundles each email without Medusa's database drivers, so
+  // nothing an email imports (following relative imports all the way down) may import Medusa.
+  it("keeps Medusa packages out of everything the emails import", () => {
+    const emailsDir = path.join(__dirname, "../../modules/resend/emails")
+    const seen = new Set<string>()
+    const visit = (file: string) => {
+      if (seen.has(file)) return
+      seen.add(file)
+      const source = readFileSync(file, "utf8")
+      for (const [statement, specifier] of source.matchAll(/^(?:import|export)\s+(?!type\s)[^;]*?from\s+"([^"]+)"/gm)) {
+        expect(`${path.relative(emailsDir, file)}: ${specifier}`).not.toMatch(/: @medusajs\//)
+        if (specifier.startsWith(".")) {
+          const base = path.resolve(path.dirname(file), specifier)
+          const resolved = [".ts", ".tsx", "/index.ts"].map((ext) => base + ext).find((candidate) => existsSync(candidate))
+          expect(resolved ? statement : `${statement} (unresolved)`).toBe(statement)
+          if (resolved) visit(resolved)
+        }
       }
     }
+    for (const file of readdirSync(emailsDir)) visit(path.join(emailsDir, file))
+    expect(seen.size).toBeGreaterThan(readdirSync(emailsDir).length)
   })
 })
 

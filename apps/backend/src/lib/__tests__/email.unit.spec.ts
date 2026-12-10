@@ -1,4 +1,5 @@
-import { formatDate, formatPrice, getEmailLinks, getSupportEmail, isTemplate, resetPasswordUrl } from "../email"
+import { isTemplate } from "../../modules/resend/templates"
+import { formatDate, formatPrice, getEmailLinks, getSupportEmail, resetPasswordUrl } from "../email"
 describe("isTemplate", () => {
   it("accepts only known template ids", () => {
     expect(isTemplate("order-shipped")).toBe(true)

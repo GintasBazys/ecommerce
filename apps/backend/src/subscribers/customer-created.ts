@@ -1,7 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { type CustomerWelcomeEmailProps, getEmailLinks, Templates } from "../lib/email"
-import { getStorefrontUrl } from "../lib/storefront-url"
+import { Templates } from "../lib/email"
+import { toNotifications } from "../lib/email-query"
 
 // Welcomes customers who signed up (email/password or social login). customer.created also fires for
 // customers an admin creates, which have no account, so those get no email.
@@ -23,20 +23,10 @@ export default async function customerCreatedHandler({
     return
   }
 
-  const config = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE)
-  const links = getEmailLinks(getStorefrontUrl(config.admin?.storefrontUrl))
-
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: customer.email,
-      channel: "email",
-      template: Templates.CUSTOMER_WELCOME,
-      data: {
-        first_name: customer.first_name,
-        shop_url: links.shop,
-        account_url: links.account,
-      } satisfies CustomerWelcomeEmailProps,
-    })
+    await container
+      .resolve(Modules.NOTIFICATION)
+      .createNotifications(toNotifications({ to: customer.email, template: Templates.CUSTOMER_WELCOME, data: { first_name: customer.first_name } }))
   } catch (error) {
     // The account exists either way; a missed welcome email must not surface as a failed sign-up.
     logger.error(`Could not send the welcome email for customer ${customer.id}`, error as Error)

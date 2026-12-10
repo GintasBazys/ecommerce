@@ -65,8 +65,6 @@ export const previewOrderCanceled: OrderCanceledEmailProps = {
 
 export const previewCustomerWelcome: CustomerWelcomeEmailProps = {
   first_name: "Ada",
-  shop_url: previewUrl,
-  account_url: `${previewUrl}/account`,
 }
 
 export const previewPasswordReset: PasswordResetEmailProps = {

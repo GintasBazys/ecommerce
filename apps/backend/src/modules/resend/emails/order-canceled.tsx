@@ -1,6 +1,6 @@
-import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { OrderCanceledEmailProps } from "../../../lib/order-email"
-import { EmailLayout, ItemList, orderTotalRows, Panel, Paragraph, PrimaryButton, Totals } from "../email-layout"
+import { EmailLayout, Panel, Paragraph, PricedItems, PrimaryButton } from "../email-layout"
 import { previewOrderCanceled } from "../preview-data"
 
 // Sent on order.canceled (src/subscribers/order-canceled.ts). Medusa's cancel refunds captured
@@ -8,8 +8,6 @@ import { previewOrderCanceled } from "../preview-data"
 export const subject = ({ order }: OrderCanceledEmailProps) => `Your order #${orderNumber(order)} has been cancelled`
 
 export default function OrderCanceledEmail({ order, customer_name, items, totals, date }: OrderCanceledEmailProps) {
-  const price = (amount: number) => formatPrice(amount, order.currency_code)
-
   return (
     <EmailLayout
       preview={`Order #${orderNumber(order)} has been cancelled. Nothing from it will be shipped.`}
@@ -25,8 +23,7 @@ export default function OrderCanceledEmail({ order, customer_name, items, totals
           the amount.
         </Paragraph>
       </Panel>
-      <ItemList title="Cancelled items" items={items.map((item) => ({ ...item, price: price(item.total) }))} />
-      <Totals rows={orderTotalRows(totals, order.currency_code)} />
+      <PricedItems title="Cancelled items" items={items} totals={totals} currencyCode={order.currency_code} />
       <PrimaryButton href={getEmailLinks().shop}>Continue shopping</PrimaryButton>
     </EmailLayout>
   )

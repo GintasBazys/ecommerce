@@ -1,32 +1,33 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import type { EmailMessage, Templates } from "./email"
-import { type Nullable, readReturnMetadata, toIso, toNumber } from "./return-status"
+import type { EmailItem, EmailOrder, Template } from "./email"
+import {
+  EMAIL_ORDER_FIELDS,
+  type EmailItemQueryResult,
+  type EmailMessage,
+  type EmailOrderQueryResult,
+  greetingName,
+  itemDisplay,
+  prefixFields,
+  recipient,
+  refundedTotal,
+  toEmailOrder,
+} from "./email-query"
+import { type Nullable, present, toIso, toNumber } from "./query-values"
+import { readReturnMetadata } from "./return-status"
 
 // Data the return emails (src/modules/resend/emails/return-*.tsx) are rendered from, built by
 // src/workflows/send-return-notification.ts from the return and its order.
 
 // Requested and received are sent from src/subscribers/, label and declined from the admin's return
 // actions (src/workflows/review-return.ts).
-export type ReturnEmailTemplate =
-  | typeof Templates.RETURN_REQUESTED
-  | typeof Templates.RETURN_RECEIVED
-  | typeof Templates.RETURN_LABEL
-  | typeof Templates.RETURN_DECLINED
+export type ReturnEmailTemplate = Extract<Template, `return-${string}`>
 
-export type ReturnEmailItem = {
-  id: string
-  title: string
-  variant_title: string | null
-  thumbnail: string | null
-  quantity: number
+export type ReturnEmailItem = Omit<EmailItem, "product_handle"> & {
   received_quantity: number
   damaged_quantity: number
   reason: string | null
   note: string | null
 }
-
-// The order as the return and refund emails show it.
-export type EmailOrder = { id: string; display_id: number | null; currency_code: string }
 
 export type ReturnEmailProps = {
   order: EmailOrder
@@ -45,18 +46,25 @@ export type ReturnEmailProps = {
   }
 }
 
-// The order fields the email workflows query (with the customer and shipping names for the greeting).
-export type EmailOrderQueryResult = {
-  id: string
-  display_id?: Nullable<number>
-  email?: Nullable<string>
-  currency_code?: Nullable<string>
-  customer?: Nullable<{ first_name?: Nullable<string> }>
-  shipping_address?: Nullable<{ first_name?: Nullable<string> }>
-  payment_collections?: Nullable<Nullable<{ refunded_amount?: Nullable<BigNumberValue> }>[]>
-}
+export const RETURN_EMAIL_FIELDS = [
+  "id",
+  "display_id",
+  "requested_at",
+  "received_at",
+  "metadata",
+  "items.id",
+  "items.quantity",
+  "items.received_quantity",
+  "items.damaged_quantity",
+  "items.note",
+  "items.reason.label",
+  "items.item.title",
+  "items.item.product_title",
+  "items.item.variant_title",
+  "items.item.thumbnail",
+  ...prefixFields("order", EMAIL_ORDER_FIELDS),
+]
 
-// The subset of the queried return (see the workflow's fields) these helpers read.
 export type ReturnQueryResult = {
   display_id?: Nullable<number>
   requested_at?: Nullable<Date | string>
@@ -70,34 +78,16 @@ export type ReturnQueryResult = {
       damaged_quantity?: Nullable<BigNumberValue>
       note?: Nullable<string>
       reason?: Nullable<{ label?: Nullable<string> }>
-      item?: Nullable<{
-        title?: Nullable<string>
-        product_title?: Nullable<string>
-        variant_title?: Nullable<string>
-        thumbnail?: Nullable<string>
-      }>
+      item?: Nullable<EmailItemQueryResult>
     }>[]
   >
   order?: Nullable<EmailOrderQueryResult>
 }
 
-
-export const toEmailOrder = (order: EmailOrderQueryResult): EmailOrder => ({
-  id: order.id,
-  display_id: order.display_id ?? null,
-  currency_code: order.currency_code || "eur",
-})
-
-export const greetingName = (order: EmailOrderQueryResult, to: string) =>
-  order.customer?.first_name || order.shipping_address?.first_name || to.split("@")[0] || "there"
-
-export const refundedTotal = (order: EmailOrderQueryResult) =>
-  (order.payment_collections ?? []).reduce((sum, collection) => sum + toNumber(collection?.refunded_amount), 0)
-
 // The email about a return, or null when the order has no email address to send to.
-export function buildReturnEmail(orderReturn: ReturnQueryResult, template: ReturnEmailTemplate): EmailMessage<ReturnEmailProps> | null {
+export function buildReturnEmail(orderReturn: ReturnQueryResult, template: ReturnEmailTemplate): EmailMessage<ReturnEmailTemplate> | null {
   const order = orderReturn.order
-  const to = order?.email?.trim()
+  const to = recipient(order)
   if (!order || !to) {
     return null
   }
@@ -118,23 +108,15 @@ export function buildReturnEmail(orderReturn: ReturnQueryResult, template: Retur
         label_url: metadata.label_url ?? null,
         ship_by: metadata.ship_by ?? null,
         decline_reason: metadata.decline_reason ?? null,
-        items: (orderReturn.items ?? []).flatMap((item) =>
-          item
-            ? [
-                {
-                  id: item.id,
-                  title: item.item?.product_title || item.item?.title || "Item",
-                  variant_title: item.item?.variant_title || null,
-                  thumbnail: item.item?.thumbnail || null,
-                  quantity: toNumber(item.quantity),
-                  received_quantity: toNumber(item.received_quantity),
-                  damaged_quantity: toNumber(item.damaged_quantity),
-                  reason: item.reason?.label || null,
-                  note: item.note || null,
-                },
-              ]
-            : []
-        ),
+        items: present(orderReturn.items).map((item) => ({
+          id: item.id,
+          ...itemDisplay(item.item),
+          quantity: toNumber(item.quantity),
+          received_quantity: toNumber(item.received_quantity),
+          damaged_quantity: toNumber(item.damaged_quantity),
+          reason: item.reason?.label || null,
+          note: item.note || null,
+        })),
       },
     },
   }

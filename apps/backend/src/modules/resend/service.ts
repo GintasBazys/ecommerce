@@ -1,30 +1,18 @@
 import { AbstractNotificationProviderService, MedusaError } from "@medusajs/framework/utils"
 import { Logger, ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types"
 import { CreateEmailOptions, Resend } from "resend"
-import { type BackInStockEmailProps, isTemplate, Templates } from "../../lib/email"
-import { renderEmail } from "./templates"
+import { type BackInStockEmailProps, Templates } from "../../lib/email"
+import { emails, isTemplate, type RenderedEmail, renderEmail } from "./templates"
 
 type ResendOptions = {
   api_key: string
   from: string
   // Where customer replies go (SUPPORT_EMAIL); replies go to `from` when unset.
   reply_to?: string
-  // Raw HTML overrides of a template, keyed by template id.
-  html_templates?: Record<string, { subject?: string; content: string }>
 }
 
 type InjectedDependencies = {
   logger: Logger
-}
-
-// What an email says: rendered from its template, or an `html_templates` override (HTML only).
-type EmailContent = { subject: string; html: string; text?: string }
-
-type NotificationAttachment = {
-  content?: Buffer | Uint8Array | number[] | string
-  filename?: string
-  content_type?: string
-  disposition?: string
 }
 
 class ResendNotificationProviderService extends AbstractNotificationProviderService {
@@ -51,35 +39,28 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
 
   // Throws for a template id the provider doesn't know, so the notification is recorded as failed
   // instead of sending an empty email.
-  private async buildContent(template: string, data: unknown): Promise<EmailContent> {
+  private async buildContent(template: string, data: unknown): Promise<RenderedEmail> {
     if (!isTemplate(template)) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
-        `Unknown email template "${template}". Valid templates: ${Object.values(Templates).join(", ")}`
+        `Unknown email template "${template}". Valid templates: ${Object.keys(emails).join(", ")}`
       )
     }
-    const rendered = await renderEmail(template, data)
-    const override = this.options.html_templates?.[template]
-    if (override) {
-      return { subject: override.subject || rendered.subject, html: override.content }
-    }
-    return rendered
+    return renderEmail(template, data)
   }
 
-  private emailOptions(to: string, content: EmailContent): CreateEmailOptions {
+  private emailOptions(to: string, content: RenderedEmail): CreateEmailOptions {
     return { from: this.options.from, to: [to], ...(this.options.reply_to ? { replyTo: this.options.reply_to } : {}), ...content }
   }
 
   async send(notification: ProviderSendNotificationDTO): Promise<ProviderSendNotificationResultsDTO> {
     const content = await this.buildContent(notification.template, notification.data)
-    const attachments = (notification as ProviderSendNotificationDTO & { attachments?: NotificationAttachment[] }).attachments?.map(
-      (attachment) => ({
-        filename: attachment.filename,
-        content: Array.isArray(attachment.content) ? Buffer.from(attachment.content) : attachment.content,
-        contentType: attachment.content_type,
-        disposition: attachment.disposition,
-      })
-    )
+    const attachments = notification.attachments?.map((attachment) => ({
+      filename: attachment.filename,
+      content: attachment.content,
+      contentType: attachment.content_type,
+      disposition: attachment.disposition,
+    }))
 
     const { data, error } = await this.resendClient.emails.send({ ...this.emailOptions(notification.to, content), attachments })
 

@@ -1,7 +1,7 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
-import { toNotifications } from "../lib/email"
-import { buildReturnEmail, ReturnEmailTemplate, ReturnQueryResult } from "../lib/return-email"
+import { toNotifications } from "../lib/email-query"
+import { buildReturnEmail, RETURN_EMAIL_FIELDS, ReturnEmailTemplate, ReturnQueryResult } from "../lib/return-email"
 import { sendNotificationStep } from "./steps/send-notification"
 
 type WorkflowInput = {
@@ -16,30 +16,7 @@ export const sendReturnNotificationWorkflow = createWorkflow(
   ({ return_id, template }: WorkflowInput) => {
     const { data: returns } = useQueryGraphStep({
       entity: "return",
-      fields: [
-        "id",
-        "display_id",
-        "requested_at",
-        "received_at",
-        "metadata",
-        "items.id",
-        "items.quantity",
-        "items.received_quantity",
-        "items.damaged_quantity",
-        "items.note",
-        "items.reason.label",
-        "items.item.title",
-        "items.item.product_title",
-        "items.item.variant_title",
-        "items.item.thumbnail",
-        "order.id",
-        "order.display_id",
-        "order.email",
-        "order.currency_code",
-        "order.customer.first_name",
-        "order.shipping_address.first_name",
-        "order.payment_collections.refunded_amount",
-      ],
+      fields: RETURN_EMAIL_FIELDS,
       filters: { id: return_id },
       options: { throwIfKeyNotFound: true },
     })

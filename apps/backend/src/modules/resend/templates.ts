@@ -41,6 +41,11 @@ export const emails = {
   [Templates.ORDER_REFUNDED]: email(orderRefunded),
 } satisfies Record<Template, unknown>
 
+// The props of a template's email, which its sender builds (see src/lib/email-query.ts EmailMessage).
+export type TemplateProps<T extends Template> = (typeof emails)[T]["default"]["PreviewProps"]
+
+export const isTemplate = (value: string): value is Template => Object.prototype.hasOwnProperty.call(emails, value)
+
 // Keep headings in their own case in the plain-text version (html-to-text upper-cases them).
 const htmlToTextOptions = {
   selectors: ["h1", "h2", "h3"].map((selector) => ({ selector, options: { uppercase: false } })),
