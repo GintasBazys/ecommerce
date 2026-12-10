@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
-import { Templates } from "../email"
+import { type Template, Templates } from "../email"
 import * as preview from "../../modules/resend/preview-data"
 import ResendNotificationProviderService from "../../modules/resend/service"
-import { emails, renderEmail } from "../../modules/resend/templates"
+import { emails, renderEmail, type TemplateProps } from "../../modules/resend/templates"
 
 // Renders every Resend template (src/modules/resend/emails) with its PreviewProps, and checks the
 // provider sends what they render.
@@ -40,7 +40,7 @@ describe("email templates", () => {
   })
 
   it("names the order number in the order emails' subjects", async () => {
-    const subject = async (template: keyof typeof emails, data: unknown) => (await renderEmail(template, data)).subject
+    const subject = async <T extends Template>(template: T, data: TemplateProps<T>) => (await renderEmail(template, data)).subject
     expect(await subject(Templates.ORDER_PLACED, preview.previewOrderPlaced)).toBe("Order #1042 confirmed")
     expect(await subject(Templates.ORDER_FULFILLED, preview.previewFulfillment)).toBe("Your order #1042 is being prepared")
     expect(await subject(Templates.ORDER_SHIPPED, preview.previewFulfillment)).toBe("Your order #1042 has shipped")
@@ -56,6 +56,16 @@ describe("email templates", () => {
     expect(await subject(Templates.BACK_IN_STOCK, { ...preview.previewBackInStock, product_title: "Linen Pants" })).toBe(
       "Linen Pants is back in stock"
     )
+  })
+
+  it("describes each returned item: what was asked for, then what arrived", async () => {
+    const item = preview.previewReturn.return.items[0]
+    const requested = { ...preview.previewReturn, return: { ...preview.previewReturn.return, items: [{ ...item, quantity: 2, reason: null }] } }
+    const received = { ...preview.previewReturn, return: { ...preview.previewReturn.return, items: [{ ...item, quantity: 2, received_quantity: 2, damaged_quantity: 1 }] } }
+
+    expect((await renderEmail(Templates.RETURN_LABEL, preview.previewReturn)).text).toContain(`Qty ${item.quantity} • Wrong size or fit`)
+    expect((await renderEmail(Templates.RETURN_REQUESTED, requested)).text).toMatch(/Qty 2(?! •)/)
+    expect((await renderEmail(Templates.RETURN_RECEIVED, received)).text).toContain("Received 2 of 2 • 1 arrived damaged")
   })
 
   it("shows tracking, the shipment's items and a link to the order tracker in the shipped email", async () => {

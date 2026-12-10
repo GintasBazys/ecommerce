@@ -1,10 +1,9 @@
 import { Text } from "@react-email/components"
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { ReturnEmailProps } from "../../../lib/return-email"
+import type { ReturnEmailProps } from "../../../lib/email-props"
 import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
-import { EmailLayout, ItemList, Panel, PrimaryButton } from "../email-layout"
+import { EmailLayout, ReturnItemList, Panel, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
-import { describeRequestedItem } from "../return-items"
 
 // Sent on order.return_requested. Return labels are emailed by staff after review, so this one only
 // explains the next steps (they match the storefront's /returns page).
@@ -27,7 +26,7 @@ export default function ReturnRequestedEmail(props: ReturnEmailProps) {
       order={props.order}
       date={{ label: "Requested", iso: props.return.requested_at }}
     >
-      <ItemList title="Items to return" items={props.return.items.map((item) => ({ ...item, detail: describeRequestedItem(item) }))} />
+      <ReturnItemList title="Items to return" items={props.return.items} />
       <Panel title="What happens next">
         {nextSteps.map((step, index) => (
           <Text key={step} className="m-0 mt-1 text-[14px] leading-[22px] text-muted">

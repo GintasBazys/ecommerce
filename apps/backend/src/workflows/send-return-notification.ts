@@ -21,11 +21,10 @@ export const sendReturnNotificationWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true },
     })
 
+    // Nothing is sent for an order without an email address.
     const notifications = transform({ returns, template }, ({ returns, template }) =>
       toNotifications(buildReturnEmail(returns[0] as ReturnQueryResult, template))
     )
-
-    // An order without an email gives an empty list, and nothing is sent.
     return new WorkflowResponse(sendNotificationStep(notifications))
   }
 )

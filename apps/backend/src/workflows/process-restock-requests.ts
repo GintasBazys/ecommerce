@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { MedusaContainer } from "@medusajs/framework/types"
 import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
-import type { BackInStockEmailProps } from "../lib/email"
+import type { BackInStockEmailProps } from "../lib/email-props"
 import { getConfiguredStorefrontUrl } from "../lib/storefront-url"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"

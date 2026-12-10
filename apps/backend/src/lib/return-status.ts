@@ -87,16 +87,3 @@ export function toStoreOrderReturns(returns: StoreReturnQueryResult[]): StoreOrd
     })
     .sort((a, b) => new Date(b.requested_at ?? 0).getTime() - new Date(a.requested_at ?? 0).getTime())
 }
-
-// Only http(s) links are emailed to customers as their return label.
-export function isLabelUrl(value: unknown): value is string {
-  if (typeof value !== "string") {
-    return false
-  }
-  try {
-    const url = new URL(value)
-    return url.protocol === "https:" || url.protocol === "http:"
-  } catch {
-    return false
-  }
-}

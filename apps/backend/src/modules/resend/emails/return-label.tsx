@@ -1,9 +1,8 @@
 import { formatDate, orderNumber } from "../../../lib/email"
-import type { ReturnEmailProps } from "../../../lib/return-email"
+import type { ReturnEmailProps } from "../../../lib/email-props"
 import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
-import { EmailLayout, FallbackLink, ItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import { EmailLayout, FallbackLink, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
-import { describeRequestedItem } from "../return-items"
 
 // Sent when staff approve a return request by uploading its label in the admin
 // (src/api/admin/return-requests/[id]/label → src/workflows/review-return.ts).
@@ -28,7 +27,7 @@ export default function ReturnLabelEmail(props: ReturnEmailProps) {
           <FallbackLink href={labelUrl} />
         </>
       ) : null}
-      <ItemList title="Items to send back" items={props.return.items.map((item) => ({ ...item, detail: describeRequestedItem(item) }))} />
+      <ReturnItemList title="Items to send back" items={props.return.items} />
       <Panel title="Before you send it">
         <Paragraph>
           Pack the items unused, with all tags and accessories. Hand the parcel to the carrier{" "}

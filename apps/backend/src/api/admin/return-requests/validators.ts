@@ -1,8 +1,8 @@
 import { z } from "@medusajs/framework/zod"
-import { isLabelUrl } from "../../../lib/return-status"
+import { isHttpUrl } from "../../../lib/http-url"
 
 export const PostAdminReturnLabelSchema = z.object({
-  label_url: z.string().refine(isLabelUrl, "Upload the label as a file first"),
+  label_url: z.string().refine(isHttpUrl, "Upload the label as a file first"),
 })
 
 export const PostAdminDeclineReturnSchema = z.object({

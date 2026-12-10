@@ -1,8 +1,7 @@
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { ReturnEmailProps } from "../../../lib/return-email"
-import { EmailLayout, ItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import type { ReturnEmailProps } from "../../../lib/email-props"
+import { EmailLayout, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
-import { describeRequestedItem } from "../return-items"
 
 // Sent when staff decline a return request in the admin, with their reason
 // (src/api/admin/return-requests/[id]/decline → src/workflows/review-return.ts).
@@ -22,7 +21,7 @@ export default function ReturnDeclinedEmail(props: ReturnEmailProps) {
         <Paragraph>{props.return.decline_reason || "The items don't meet our return conditions."}</Paragraph>
         <Paragraph>Think this is a mistake? Reply to this email and we'll take another look.</Paragraph>
       </Panel>
-      <ItemList title="Items in the request" items={props.return.items.map((item) => ({ ...item, detail: describeRequestedItem(item) }))} />
+      <ReturnItemList title="Items in the request" items={props.return.items} />
       <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
     </EmailLayout>
   )

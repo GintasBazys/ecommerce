@@ -1,9 +1,12 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { type EmailOrder, Templates } from "./email"
+import { Templates } from "./email"
+import type { RefundEmailProps } from "./email-props"
 import {
   EMAIL_ORDER_FIELDS,
+  REFUNDED_FIELDS,
   type EmailMessage,
   type EmailOrderQueryResult,
+  type RefundedQueryResult,
   greetingName,
   prefixFields,
   recipient,
@@ -12,16 +15,8 @@ import {
 } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 
-// Data the refund email (src/modules/resend/emails/order-refunded.tsx) is rendered from, built by
-// src/workflows/send-refund-notification.ts from the refunded payment and its order.
-
-export type RefundEmailProps = {
-  order: EmailOrder & { total: number }
-  customer_name: string
-  refund: { amount: number; created_at: string | null; reason: string | null }
-  // All refunds on the order so far, this one included.
-  refunded_total: number
-}
+// Builds the refund email (src/modules/resend/emails/order-refunded.tsx, props in email-props.ts) from
+// the refunded payment and order src/workflows/send-refund-notification.ts queries.
 
 export const REFUND_EMAIL_FIELDS = [
   "id",
@@ -30,7 +25,7 @@ export const REFUND_EMAIL_FIELDS = [
   "refunds.created_at",
   "refunds.refund_reason.label",
   "payment_collection.order.total",
-  ...prefixFields("payment_collection.order", EMAIL_ORDER_FIELDS),
+  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
 ]
 
 export type RefundQueryResult = {
@@ -43,7 +38,7 @@ export type RefundQueryResult = {
     }>[]
   >
   payment_collection?: Nullable<{
-    order?: Nullable<EmailOrderQueryResult & { total?: Nullable<BigNumberValue> }>
+    order?: Nullable<EmailOrderQueryResult & RefundedQueryResult & { total?: Nullable<BigNumberValue> }>
   }>
 }
 

@@ -53,13 +53,11 @@ const htmlToTextOptions = {
 
 export type RenderedEmail = { subject: string; html: string; text: string }
 
-// The subject, HTML and plain-text version of an email. `data` is the notification's data, which the
-// sender built with the template's props type (see the src/lib/*-email.ts builders); notifications
-// don't carry that type, so it is trusted here.
-export async function renderEmail(template: Template, data: unknown): Promise<RenderedEmail> {
-  const { default: Component, subject } = emails[template] as unknown as EmailModule<object>
-  const props = data as object
-  const element = createElement(Component, props)
+// The subject, HTML and plain-text version of an email.
+export async function renderEmail<T extends Template>(template: T, data: TemplateProps<T>): Promise<RenderedEmail> {
+  // TypeScript can't relate emails[T] to TemplateProps<T> for a generic T; the signature above does.
+  const { default: Component, subject } = emails[template] as unknown as EmailModule<TemplateProps<T>>
+  const element = createElement(Component, data)
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true, htmlToTextOptions })])
-  return { subject: subject(props), html, text }
+  return { subject: subject(data), html, text }
 }

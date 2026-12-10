@@ -1,7 +1,13 @@
-import type { BackInStockEmailProps, CustomerWelcomeEmailProps, PasswordResetEmailProps } from "../../lib/email"
-import type { FulfillmentEmailProps, OrderCanceledEmailProps, OrderPlacedEmailProps } from "../../lib/order-email"
-import type { RefundEmailProps } from "../../lib/refund-email"
-import type { ReturnEmailProps } from "../../lib/return-email"
+import type {
+  BackInStockEmailProps,
+  CustomerWelcomeEmailProps,
+  FulfillmentEmailProps,
+  OrderCanceledEmailProps,
+  OrderPlacedEmailProps,
+  PasswordResetEmailProps,
+  RefundEmailProps,
+  ReturnEmailProps,
+} from "../../lib/email-props"
 
 // Sample data for the React Email preview (`pnpm --filter @ecommerce/backend dev:email`) and the
 // template render tests. Kept outside emails/ so the preview doesn't list it as an email.

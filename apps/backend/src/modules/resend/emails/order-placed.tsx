@@ -1,5 +1,5 @@
 import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
-import type { OrderPlacedEmailProps } from "../../../lib/order-email"
+import type { OrderPlacedEmailProps } from "../../../lib/email-props"
 import { EmailLayout, OrderProgress, Paragraph, PricedItems, PrimaryButton, ServiceNotes, ShippingDetails } from "../email-layout"
 import { previewOrderPlaced } from "../preview-data"
 

@@ -1,4 +1,5 @@
-import { isLabelUrl, readReturnMetadata, shipByDate, toStoreOrderReturns } from "../return-status"
+import { isHttpUrl } from "../http-url"
+import { readReturnMetadata, shipByDate, toStoreOrderReturns } from "../return-status"
 
 describe("return metadata", () => {
   it("reads only the known string keys", () => {
@@ -14,10 +15,10 @@ describe("return metadata", () => {
   })
 
   it("accepts only http(s) label links", () => {
-    expect(isLabelUrl("https://shop.example/static/label.pdf")).toBe(true)
-    expect(isLabelUrl("javascript:alert(1)")).toBe(false)
-    expect(isLabelUrl("not a url")).toBe(false)
-    expect(isLabelUrl(42)).toBe(false)
+    expect(isHttpUrl("https://shop.example/static/label.pdf")).toBe(true)
+    expect(isHttpUrl("javascript:alert(1)")).toBe(false)
+    expect(isHttpUrl("not a url")).toBe(false)
+    expect(isHttpUrl(42)).toBe(false)
   })
 
   it("gives customers 14 days to ship", () => {

@@ -1,5 +1,14 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { type EmailItem, type EmailOrder, Templates } from "./email"
+import { type Template, Templates } from "./email"
+import type {
+  EmailItem,
+  EmailOrderSummary,
+  EmailTotals,
+  FulfillmentEmailProps,
+  OrderCanceledEmailProps,
+  OrderPlacedEmailProps,
+  PricedEmailItem,
+} from "./email-props"
 import {
   EMAIL_ORDER_FIELDS,
   type EmailItemQueryResult,
@@ -12,54 +21,10 @@ import {
   toEmailOrder,
 } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
-import { isLabelUrl } from "./return-status"
+import { isHttpUrl } from "./http-url"
 
-// Data the order lifecycle emails (src/modules/resend/emails/order-*.tsx) are rendered from, built by
-// the send-order-* workflows from the queried order or fulfillment.
-
-// An item with its line subtotal, for the emails that show prices (placed, cancelled).
-export type PricedEmailItem = EmailItem & { total: number }
-
-export type EmailOrderSummary = EmailOrder & { created_at: string | null }
-
-export type EmailTotals = {
-  subtotal: number
-  shipping: number
-  discount: number
-  tax: number
-  total: number
-}
-
-export type OrderPlacedEmailProps = {
-  order: EmailOrderSummary
-  customer_name: string
-  items: PricedEmailItem[]
-  totals: EmailTotals
-  shipping_address: string[]
-  shipping_method: string | null
-}
-
-// Fulfilled (packed), shipped and delivered: one fulfillment of the order.
-export type FulfillmentEmailProps = {
-  order: EmailOrderSummary
-  customer_name: string
-  items: EmailItem[]
-  // Units of the order not in any fulfillment yet; they follow separately.
-  remaining_quantity: number
-  shipping_address: string[]
-  shipping_method: string | null
-  tracking: { number: string; url: string | null }[]
-  // When the fulfillment was created, shipped or delivered, matching the email.
-  date: string | null
-}
-
-export type OrderCanceledEmailProps = {
-  order: EmailOrderSummary
-  customer_name: string
-  items: PricedEmailItem[]
-  totals: EmailTotals
-  date: string | null
-}
+// Builds the order lifecycle emails (src/modules/resend/emails/order-*.tsx, props in email-props.ts)
+// from the order or fulfillment the send-order-* and send-fulfillment workflows query.
 
 type OrderItemQueryResult = EmailItemQueryResult & {
   id: string
@@ -145,14 +110,15 @@ export type FulfillmentQueryResult = {
   order?: Nullable<OrderEmailQueryResult>
 }
 
-// Each fulfillment email: its template and the fulfillment timestamp it is dated by.
-export const FULFILLMENT_STAGES = {
-  fulfilled: { template: Templates.ORDER_FULFILLED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.created_at },
-  shipped: { template: Templates.ORDER_SHIPPED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.shipped_at },
-  delivered: { template: Templates.ORDER_DELIVERED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.delivered_at },
-} as const
+// The fulfillment emails: packed, shipped and delivered.
+export type FulfillmentEmailTemplate = Extract<Template, "order-fulfilled" | "order-shipped" | "order-delivered">
 
-export type FulfillmentEmailStage = keyof typeof FULFILLMENT_STAGES
+// The fulfillment timestamp each email is dated by.
+const FULFILLMENT_DATE = {
+  [Templates.ORDER_FULFILLED]: "created_at",
+  [Templates.ORDER_SHIPPED]: "shipped_at",
+  [Templates.ORDER_DELIVERED]: "delivered_at",
+} as const satisfies Record<FulfillmentEmailTemplate, keyof FulfillmentQueryResult>
 
 const toSummary = (order: OrderEmailQueryResult): EmailOrderSummary => ({
   ...toEmailOrder(order),
@@ -212,10 +178,7 @@ export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessag
 
 // Null when the order opted out of notifications, isn't linked (a return's fulfillment) or has no
 // email address. The admin's "Send notification" toggle is checked by the subscribers.
-export function buildFulfillmentEmail(
-  fulfillment: FulfillmentQueryResult,
-  stage: FulfillmentEmailStage
-): EmailMessage<(typeof FULFILLMENT_STAGES)[FulfillmentEmailStage]["template"]> | null {
+export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, template: FulfillmentEmailTemplate): EmailMessage<FulfillmentEmailTemplate> | null {
   const order = fulfillment.order
   const to = recipient(order)
   if (!order || !to || order.no_notification) {
@@ -238,7 +201,7 @@ export function buildFulfillmentEmail(
 
   return {
     to,
-    template: FULFILLMENT_STAGES[stage].template,
+    template,
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
@@ -248,9 +211,9 @@ export function buildFulfillmentEmail(
       shipping_method: fulfillment.shipping_option?.name || firstShippingMethod(order),
       tracking: present(fulfillment.labels).flatMap((label) => {
         const number = label.tracking_number?.trim()
-        return number ? [{ number, url: isLabelUrl(label.tracking_url) ? label.tracking_url : null }] : []
+        return number ? [{ number, url: isHttpUrl(label.tracking_url) ? label.tracking_url : null }] : []
       }),
-      date: toIso(FULFILLMENT_STAGES[stage].date(fulfillment)),
+      date: toIso(fulfillment[FULFILLMENT_DATE[template]]),
     },
   }
 }

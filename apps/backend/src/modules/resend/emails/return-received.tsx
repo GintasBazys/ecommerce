@@ -1,8 +1,7 @@
 import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
-import type { ReturnEmailProps } from "../../../lib/return-email"
-import { EmailLayout, ItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import type { ReturnEmailProps } from "../../../lib/email-props"
+import { EmailLayout, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
-import { describeReceivedItem } from "../return-items"
 
 // Sent on order.return_received, once staff have marked the items as received in the admin. Staff
 // refund afterwards (or sometimes before the parcel arrives), so it covers both.
@@ -27,7 +26,7 @@ export default function ReturnReceivedEmail(props: ReturnEmailProps) {
             : "We'll refund your original payment method and email you when it's on its way."}
         </Paragraph>
       </Panel>
-      <ItemList title="Items received" items={props.return.items.map((item) => ({ ...item, detail: describeReceivedItem(item) }))} />
+      <ReturnItemList title="Items received" items={props.return.items} received />
       <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
     </EmailLayout>
   )

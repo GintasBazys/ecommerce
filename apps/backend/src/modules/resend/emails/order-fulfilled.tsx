@@ -1,5 +1,5 @@
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { FulfillmentEmailProps } from "../../../lib/order-email"
+import type { FulfillmentEmailProps } from "../../../lib/email-props"
 import { EmailLayout, ItemList, OrderProgress, Paragraph, PrimaryButton, ServiceNotes, ShippingDetails } from "../email-layout"
 import { previewFulfillment } from "../preview-data"
 

@@ -19,9 +19,8 @@ export const sendRefundNotificationWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true },
     })
 
+    // Nothing is sent without a refund, an order or an email address.
     const notifications = transform({ payments }, ({ payments }) => toNotifications(buildRefundEmail(payments[0] as RefundQueryResult)))
-
-    // A payment that isn't linked to an order, or an order without an email, gives an empty list.
     return new WorkflowResponse(sendNotificationStep(notifications))
   }
 )

@@ -20,7 +20,6 @@ import {
 import { BrandWordmark } from "./brand-wordmark"
 import {
   DELIVERY_TEXT,
-  type EmailOrder,
   formatDate,
   formatPrice,
   getEmailLinks,
@@ -29,7 +28,7 @@ import {
   RETURNS_TEXT,
   STORE_NAME,
 } from "../../lib/email"
-import type { EmailTotals, PricedEmailItem } from "../../lib/order-email"
+import type { EmailOrder, EmailTotals, PricedEmailItem, ReturnEmailItem } from "../../lib/email-props"
 
 // The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
 // preview doesn't list it as an email.
@@ -369,6 +368,16 @@ export function PricedItems({ title, items, totals, currencyCode }: { title: str
       <Totals rows={orderTotalRows(totals, currencyCode)} />
     </>
   )
+}
+
+// The items of a return, each with its quantity and reason ("Qty 1 • Wrong size or fit"), or, once
+// received, what arrived ("Received 2 of 2 • 1 arrived damaged").
+export function ReturnItemList({ title, items, received = false }: { title: string; items: ReturnEmailItem[]; received?: boolean }) {
+  const detail = (item: ReturnEmailItem) =>
+    received
+      ? [`Received ${item.received_quantity} of ${item.quantity}`, item.damaged_quantity > 0 ? `${item.damaged_quantity} arrived damaged` : null]
+      : [`Qty ${item.quantity}`, item.reason]
+  return <ItemList title={title} items={items.map((item) => ({ ...item, detail: detail(item).filter(Boolean).join(" • ") }))} />
 }
 
 // Where the order goes and how (order placed, packed).

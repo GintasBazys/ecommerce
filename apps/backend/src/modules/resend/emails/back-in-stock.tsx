@@ -1,4 +1,4 @@
-import type { BackInStockEmailProps } from "../../../lib/email"
+import type { BackInStockEmailProps } from "../../../lib/email-props"
 import { EmailLayout, FallbackLink, Paragraph, PrimaryButton } from "../email-layout"
 import { previewBackInStock } from "../preview-data"
 

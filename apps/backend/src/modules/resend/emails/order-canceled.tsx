@@ -1,5 +1,5 @@
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { OrderCanceledEmailProps } from "../../../lib/order-email"
+import type { OrderCanceledEmailProps } from "../../../lib/email-props"
 import { EmailLayout, Panel, Paragraph, PricedItems, PrimaryButton } from "../email-layout"
 import { previewOrderCanceled } from "../preview-data"
 

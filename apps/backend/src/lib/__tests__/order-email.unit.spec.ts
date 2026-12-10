@@ -80,7 +80,8 @@ describe("buildOrderPlacedEmail", () => {
 
 describe("buildFulfillmentEmail", () => {
   it("lists this fulfillment's items, valid tracking links and what is still to come", () => {
-    const email = buildFulfillmentEmail(fulfillment(), "shipped")
+    const email = buildFulfillmentEmail(fulfillment(), "order-shipped")
+    expect(email?.template).toBe("order-shipped")
 
     expect(email?.data.items).toEqual([
       expect.objectContaining({ id: "item_1", title: "T-Shirt", quantity: 2, product_handle: "t-shirt" }),
@@ -94,21 +95,21 @@ describe("buildFulfillmentEmail", () => {
     expect(email?.data.date).toBe("2026-12-03T10:00:00.000Z")
   })
 
-  it("dates each stage by its own timestamp", () => {
-    expect(buildFulfillmentEmail(fulfillment(), "fulfilled")?.data.date).toBe("2026-12-02T10:00:00.000Z")
-    expect(buildFulfillmentEmail(fulfillment({ delivered_at: "2026-12-05T10:00:00.000Z" }), "delivered")?.data.date).toBe(
+  it("dates each email by its own fulfillment timestamp", () => {
+    expect(buildFulfillmentEmail(fulfillment(), "order-fulfilled")?.data.date).toBe("2026-12-02T10:00:00.000Z")
+    expect(buildFulfillmentEmail(fulfillment({ delivered_at: "2026-12-05T10:00:00.000Z" }), "order-delivered")?.data.date).toBe(
       "2026-12-05T10:00:00.000Z"
     )
   })
 
   it("falls back to the fulfillment item title for items not on the order", () => {
-    const email = buildFulfillmentEmail(fulfillment({ items: [{ line_item_id: null, title: "Gift card", quantity: 1 }] }), "fulfilled")
+    const email = buildFulfillmentEmail(fulfillment({ items: [{ line_item_id: null, title: "Gift card", quantity: 1 }] }), "order-fulfilled")
     expect(email?.data.items[0]).toMatchObject({ title: "Gift card", quantity: 1, thumbnail: null })
   })
 
-  it("sends nothing when notifications are off, the order opted out or there is no order", () => {
-    expect(buildFulfillmentEmail(fulfillment({ order: order({ no_notification: true }) }), "shipped")).toBeNull()
-    expect(buildFulfillmentEmail(fulfillment({ order: null }), "delivered")).toBeNull()
+  it("sends nothing when the order opted out of notifications or there is no order", () => {
+    expect(buildFulfillmentEmail(fulfillment({ order: order({ no_notification: true }) }), "order-shipped")).toBeNull()
+    expect(buildFulfillmentEmail(fulfillment({ order: null }), "order-delivered")).toBeNull()
   })
 })
 

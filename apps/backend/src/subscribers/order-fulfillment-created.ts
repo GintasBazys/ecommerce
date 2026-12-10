@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { OrderWorkflowEvents } from "@medusajs/framework/utils"
+import { Templates } from "../lib/email"
 import { sendFulfillmentNotificationWorkflow } from "../workflows/send-fulfillment-notification"
 
 // Staff created a fulfillment in the admin. "Send notification" off sends no_notification: true.
@@ -11,7 +12,7 @@ export default async function orderFulfillmentCreatedHandler({
     return
   }
   await sendFulfillmentNotificationWorkflow(container).run({
-    input: { fulfillment_id: data.fulfillment_id, stage: "fulfilled" },
+    input: { fulfillment_id: data.fulfillment_id, template: Templates.ORDER_FULFILLED },
   })
 }
 

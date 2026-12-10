@@ -26,7 +26,7 @@ export default async function resetPasswordTokenHandler({
   let urlPrefix = ""
 
   if (actor_type === "customer") {
-    urlPrefix = getStorefrontUrl(adminConfig.storefrontUrl)
+    urlPrefix = getStorefrontUrl()
   } else {
     const backendUrl =
       normalizeUrl(process.env.MEDUSA_BACKEND_URL) || (adminConfig.backendUrl !== "/" ? normalizeUrl(adminConfig.backendUrl) : "")

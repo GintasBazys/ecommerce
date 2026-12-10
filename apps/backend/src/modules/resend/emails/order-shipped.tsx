@@ -1,6 +1,6 @@
 import { Link, Text } from "@react-email/components"
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { FulfillmentEmailProps } from "../../../lib/order-email"
+import type { FulfillmentEmailProps } from "../../../lib/email-props"
 import { Details, EmailLayout, ItemList, OrderProgress, Panel, Paragraph, PrimaryButton, ServiceNotes } from "../email-layout"
 import { previewFulfillment } from "../preview-data"
 

@@ -1,7 +1,8 @@
 import { AbstractNotificationProviderService, MedusaError } from "@medusajs/framework/utils"
 import { Logger, ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types"
 import { CreateEmailOptions, Resend } from "resend"
-import { type BackInStockEmailProps, Templates } from "../../lib/email"
+import { Templates } from "../../lib/email"
+import type { BackInStockEmailProps } from "../../lib/email-props"
 import { emails, isTemplate, type RenderedEmail, renderEmail } from "./templates"
 
 type ResendOptions = {
@@ -37,24 +38,20 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
     }
   }
 
-  // Throws for a template id the provider doesn't know, so the notification is recorded as failed
-  // instead of sending an empty email.
-  private async buildContent(template: string, data: unknown): Promise<RenderedEmail> {
-    if (!isTemplate(template)) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        `Unknown email template "${template}". Valid templates: ${Object.keys(emails).join(", ")}`
-      )
-    }
-    return renderEmail(template, data)
-  }
-
   private emailOptions(to: string, content: RenderedEmail): CreateEmailOptions {
     return { from: this.options.from, to: [to], ...(this.options.reply_to ? { replyTo: this.options.reply_to } : {}), ...content }
   }
 
   async send(notification: ProviderSendNotificationDTO): Promise<ProviderSendNotificationResultsDTO> {
-    const content = await this.buildContent(notification.template, notification.data)
+    // An unknown template fails the notification instead of sending an empty email.
+    if (!isTemplate(notification.template)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `Unknown email template "${notification.template}". Valid templates: ${Object.keys(emails).join(", ")}`
+      )
+    }
+    // Notification data is untyped; the sender built it with the template's props (src/lib/email-query.ts).
+    const content = await renderEmail(notification.template, notification.data as never)
     const attachments = notification.attachments?.map((attachment) => ({
       filename: attachment.filename,
       content: attachment.content,
@@ -74,7 +71,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
 
   // This path returns only verified provider acceptance and uses a stable Resend key.
   async sendRestock(to: string, data: BackInStockEmailProps, idempotencyKey: string): Promise<string> {
-    const content = await this.buildContent(Templates.BACK_IN_STOCK, data)
+    const content = await renderEmail(Templates.BACK_IN_STOCK, data)
     const { data: result, error } = await this.resendClient.emails.send(this.emailOptions(to, content), { idempotencyKey })
     if (error || !result?.id) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Restock email was not confirmed by Resend")
     return result.id

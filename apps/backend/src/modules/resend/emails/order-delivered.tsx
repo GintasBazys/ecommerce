@@ -1,6 +1,6 @@
 import { Link } from "@react-email/components"
 import { getEmailLinks, orderNumber } from "../../../lib/email"
-import type { FulfillmentEmailProps } from "../../../lib/order-email"
+import type { FulfillmentEmailProps } from "../../../lib/email-props"
 import { RETURN_WINDOW_DAYS } from "../../../lib/return-policy"
 import { EmailLayout, ItemList, OrderProgress, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewFulfillment } from "../preview-data"

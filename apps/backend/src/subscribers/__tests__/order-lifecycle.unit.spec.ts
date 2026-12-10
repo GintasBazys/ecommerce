@@ -28,14 +28,14 @@ describe("order lifecycle email subscribers", () => {
   })
 
   it.each([
-    [orderFulfillmentCreatedHandler, { order_id: "order_1", fulfillment_id: "ful_1", no_notification: false }, "fulfilled"],
-    [shipmentCreatedHandler, { id: "ful_1", no_notification: false }, "shipped"],
-    [deliveryCreatedHandler, { id: "ful_1" }, "delivered"],
-  ] as const)("emails the customer about the fulfillment (%#)", async (handler, data, stage) => {
+    [orderFulfillmentCreatedHandler, { order_id: "order_1", fulfillment_id: "ful_1", no_notification: false }, "order-fulfilled"],
+    [shipmentCreatedHandler, { id: "ful_1", no_notification: false }, "order-shipped"],
+    [deliveryCreatedHandler, { id: "ful_1" }, "order-delivered"],
+  ] as const)("emails the customer about the fulfillment (%#)", async (handler, data, template) => {
     await call(handler, data)
 
     expect(sendFulfillmentNotificationWorkflow).toHaveBeenCalledWith(container)
-    expect(run).toHaveBeenCalledWith({ input: expect.objectContaining({ fulfillment_id: "ful_1", stage }) })
+    expect(run).toHaveBeenCalledWith({ input: expect.objectContaining({ fulfillment_id: "ful_1", template }) })
   })
 
   it.each([

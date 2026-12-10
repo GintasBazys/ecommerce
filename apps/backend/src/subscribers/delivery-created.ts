@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { FulfillmentWorkflowEvents } from "@medusajs/framework/utils"
+import { Templates } from "../lib/email"
 import { sendFulfillmentNotificationWorkflow } from "../workflows/send-fulfillment-notification"
 
 // Staff marked a fulfillment as delivered in the admin. `id` is the fulfillment's. Medusa's documented
@@ -13,7 +14,7 @@ export default async function deliveryCreatedHandler({
     return
   }
   await sendFulfillmentNotificationWorkflow(container).run({
-    input: { fulfillment_id: data.id, stage: "delivered" },
+    input: { fulfillment_id: data.id, template: Templates.ORDER_DELIVERED },
   })
 }
 

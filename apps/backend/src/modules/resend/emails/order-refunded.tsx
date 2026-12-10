@@ -1,5 +1,5 @@
 import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
-import type { RefundEmailProps } from "../../../lib/refund-email"
+import type { RefundEmailProps } from "../../../lib/email-props"
 import { EmailLayout, PrimaryButton, Totals } from "../email-layout"
 import { previewRefund } from "../preview-data"
 
