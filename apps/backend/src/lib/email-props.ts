@@ -43,7 +43,7 @@ export type FulfillmentEmailProps = {
   order: EmailOrderSummary
   customer_name: string
   items: EmailItem[]
-  // Units of the order not in any fulfillment yet; they follow separately.
+  // Units of the order not yet packed (packed email) or shipped (shipped email); they follow separately.
   remaining_quantity: number
   shipping_address: string[]
   shipping_method: string | null

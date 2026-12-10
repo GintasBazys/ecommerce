@@ -31,7 +31,11 @@ type OrderItemQueryResult = EmailItemQueryResult & {
   product_handle?: Nullable<string>
   quantity?: Nullable<BigNumberValue>
   subtotal?: Nullable<BigNumberValue>
-  detail?: Nullable<{ fulfilled_quantity?: Nullable<BigNumberValue> }>
+  detail?: Nullable<{
+    fulfilled_quantity?: Nullable<BigNumberValue>
+    shipped_quantity?: Nullable<BigNumberValue>
+    delivered_quantity?: Nullable<BigNumberValue>
+  }>
 }
 
 type AddressQueryResult = {
@@ -80,6 +84,8 @@ export const ORDER_EMAIL_FIELDS = [
   "items.quantity",
   "items.subtotal",
   "items.detail.fulfilled_quantity",
+  "items.detail.shipped_quantity",
+  "items.detail.delivered_quantity",
   "shipping_address.*",
   "shipping_methods.name",
 ]
@@ -113,12 +119,17 @@ export type FulfillmentQueryResult = {
 // The fulfillment emails: packed, shipped and delivered.
 export type FulfillmentEmailTemplate = Extract<Template, "order-fulfilled" | "order-shipped" | "order-delivered">
 
-// The fulfillment timestamp each email is dated by.
-const FULFILLMENT_DATE = {
-  [Templates.ORDER_FULFILLED]: "created_at",
-  [Templates.ORDER_SHIPPED]: "shipped_at",
-  [Templates.ORDER_DELIVERED]: "delivered_at",
-} as const satisfies Record<FulfillmentEmailTemplate, keyof FulfillmentQueryResult>
+// For each email, the fulfillment timestamp it is dated by and the order item quantity that has
+// reached its stage. Medusa updates those quantities before it emits the event, so they include this
+// fulfillment.
+const FULFILLMENT_STAGE = {
+  [Templates.ORDER_FULFILLED]: { date: "created_at", done: "fulfilled_quantity" },
+  [Templates.ORDER_SHIPPED]: { date: "shipped_at", done: "shipped_quantity" },
+  [Templates.ORDER_DELIVERED]: { date: "delivered_at", done: "delivered_quantity" },
+} as const satisfies Record<
+  FulfillmentEmailTemplate,
+  { date: keyof FulfillmentQueryResult; done: keyof NonNullable<OrderItemQueryResult["detail"]> }
+>
 
 const toSummary = (order: OrderEmailQueryResult): EmailOrderSummary => ({
   ...toEmailOrder(order),
@@ -194,8 +205,9 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, templ
       : { id: `${fulfillment.id}-${index}`, title: entry.title || "Item", variant_title: null, thumbnail: null, quantity, product_handle: null }
   })
 
+  const stage = FULFILLMENT_STAGE[template]
   const remaining = present(order.items).reduce(
-    (sum, item) => sum + Math.max(0, toNumber(item.quantity) - toNumber(item.detail?.fulfilled_quantity)),
+    (sum, item) => sum + Math.max(0, toNumber(item.quantity) - toNumber(item.detail?.[stage.done])),
     0
   )
 
@@ -213,7 +225,7 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, templ
         const number = label.tracking_number?.trim()
         return number ? [{ number, url: isHttpUrl(label.tracking_url) ? label.tracking_url : null }] : []
       }),
-      date: toIso(fulfillment[FULFILLMENT_DATE[template]]),
+      date: toIso(fulfillment[stage.date]),
     },
   }
 }

@@ -22,8 +22,8 @@ const order = (overrides: Partial<OrderEmailQueryResult> = {}): OrderEmailQueryR
   shipping_address: { first_name: "Ada", last_name: "Lovelace", address_1: "Gedimino pr. 1", postal_code: "01103", city: "Vilnius", country_code: "lt" },
   shipping_methods: [{ name: "Standard delivery" }],
   items: [
-    { id: "item_1", title: "M / Black", product_title: "T-Shirt", variant_title: "M / Black", thumbnail: "https://cdn.example.com/t.jpg", product_handle: "t-shirt", quantity: 2, subtotal: 50, detail: { fulfilled_quantity: 2 } },
-    { id: "item_2", title: "Linen Pants", variant_title: null, quantity: 1, subtotal: 89, detail: { fulfilled_quantity: 0 } },
+    { id: "item_1", title: "M / Black", product_title: "T-Shirt", variant_title: "M / Black", thumbnail: "https://cdn.example.com/t.jpg", product_handle: "t-shirt", quantity: 2, subtotal: 50, detail: { fulfilled_quantity: 2, shipped_quantity: 2 } },
+    { id: "item_2", title: "Linen Pants", variant_title: null, quantity: 1, subtotal: 89, detail: { fulfilled_quantity: 0, shipped_quantity: 0 } },
   ],
   ...overrides,
 })
@@ -93,6 +93,17 @@ describe("buildFulfillmentEmail", () => {
     expect(email?.data.remaining_quantity).toBe(1)
     expect(email?.data.shipping_method).toBe("DHL Standard")
     expect(email?.data.date).toBe("2026-12-03T10:00:00.000Z")
+  })
+
+  it("counts what is still to come by the email's stage, including items packed but not shipped", () => {
+    const packedNotShipped = order({
+      items: [
+        { id: "item_1", title: "T-Shirt", quantity: 2, subtotal: 50, detail: { fulfilled_quantity: 2, shipped_quantity: 1 } },
+        { id: "item_2", title: "Linen Pants", quantity: 1, subtotal: 89, detail: { fulfilled_quantity: 1, shipped_quantity: 0 } },
+      ],
+    })
+    expect(buildFulfillmentEmail(fulfillment({ order: packedNotShipped }), "order-fulfilled")?.data.remaining_quantity).toBe(0)
+    expect(buildFulfillmentEmail(fulfillment({ order: packedNotShipped }), "order-shipped")?.data.remaining_quantity).toBe(2)
   })
 
   it("dates each email by its own fulfillment timestamp", () => {
