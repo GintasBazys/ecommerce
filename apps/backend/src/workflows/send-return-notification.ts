@@ -1,6 +1,6 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { CreateNotificationDTO } from "@medusajs/framework/types"
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
+import { toNotifications } from "../lib/email"
 import { buildReturnEmail, ReturnEmailTemplate, ReturnQueryResult } from "../lib/return-email"
 import { sendNotificationStep } from "./steps/send-notification"
 
@@ -44,10 +44,9 @@ export const sendReturnNotificationWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true },
     })
 
-    const notifications = transform({ returns, template }, ({ returns, template }): CreateNotificationDTO[] => {
-      const email = buildReturnEmail(returns[0] as ReturnQueryResult)
-      return email ? [{ to: email.to, channel: "email", template, data: email.data }] : []
-    })
+    const notifications = transform({ returns, template }, ({ returns, template }) =>
+      toNotifications(buildReturnEmail(returns[0] as ReturnQueryResult, template))
+    )
 
     // An order without an email gives an empty list, and nothing is sent.
     return new WorkflowResponse(sendNotificationStep(notifications))

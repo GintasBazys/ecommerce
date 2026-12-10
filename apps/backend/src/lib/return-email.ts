@@ -1,22 +1,17 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { describeReceivedItem, describeRequestedItem, orderNumber, Templates } from "./email"
-
-export { describeReceivedItem, describeRequestedItem, orderNumber }
+import type { EmailMessage, Templates } from "./email"
 import { type Nullable, readReturnMetadata, toIso, toNumber } from "./return-status"
 
 // Data the return emails (src/modules/resend/emails/return-*.tsx) are rendered from, built by
 // src/workflows/send-return-notification.ts from the return and its order.
 
-export const RETURN_REQUESTED_TEMPLATE = Templates.RETURN_REQUESTED
-export const RETURN_RECEIVED_TEMPLATE = Templates.RETURN_RECEIVED
-// Sent from the admin's return actions (src/workflows/review-return.ts).
-export const RETURN_LABEL_TEMPLATE = Templates.RETURN_LABEL
-export const RETURN_DECLINED_TEMPLATE = Templates.RETURN_DECLINED
+// Requested and received are sent from src/subscribers/, label and declined from the admin's return
+// actions (src/workflows/review-return.ts).
 export type ReturnEmailTemplate =
-  | typeof RETURN_REQUESTED_TEMPLATE
-  | typeof RETURN_RECEIVED_TEMPLATE
-  | typeof RETURN_LABEL_TEMPLATE
-  | typeof RETURN_DECLINED_TEMPLATE
+  | typeof Templates.RETURN_REQUESTED
+  | typeof Templates.RETURN_RECEIVED
+  | typeof Templates.RETURN_LABEL
+  | typeof Templates.RETURN_DECLINED
 
 export type ReturnEmailItem = {
   id: string
@@ -99,24 +94,8 @@ export const greetingName = (order: EmailOrderQueryResult, to: string) =>
 export const refundedTotal = (order: EmailOrderQueryResult) =>
   (order.payment_collections ?? []).reduce((sum, collection) => sum + toNumber(collection?.refunded_amount), 0)
 
-export function getReturnEmailSubject(template: string, data?: unknown): string {
-  const order = (data as Partial<ReturnEmailProps> | undefined)?.order
-  const suffix = order ? ` (order #${orderNumber(order)})` : ""
-
-  switch (template) {
-    case RETURN_REQUESTED_TEMPLATE:
-      return `We've received your return request${suffix}`
-    case RETURN_LABEL_TEMPLATE:
-      return `Your return label is ready${suffix}`
-    case RETURN_DECLINED_TEMPLATE:
-      return `About your return request${suffix}`
-    default:
-      return `Your return has arrived${suffix}`
-  }
-}
-
-// The email address and template data for a return, or null when the order has no email to send to.
-export function buildReturnEmail(orderReturn: ReturnQueryResult): { to: string; data: ReturnEmailProps } | null {
+// The email about a return, or null when the order has no email address to send to.
+export function buildReturnEmail(orderReturn: ReturnQueryResult, template: ReturnEmailTemplate): EmailMessage<ReturnEmailProps> | null {
   const order = orderReturn.order
   const to = order?.email?.trim()
   if (!order || !to) {
@@ -127,6 +106,7 @@ export function buildReturnEmail(orderReturn: ReturnQueryResult): { to: string; 
 
   return {
     to,
+    template,
     data: {
       order: toEmailOrder(order),
       customer_name: greetingName(order, to),

@@ -83,7 +83,7 @@ describe("buildFulfillmentEmail", () => {
     const email = buildFulfillmentEmail(fulfillment(), "shipped")
 
     expect(email?.data.items).toEqual([
-      expect.objectContaining({ id: "item_1", title: "T-Shirt", quantity: 2, total: null, product_handle: "t-shirt" }),
+      expect.objectContaining({ id: "item_1", title: "T-Shirt", quantity: 2, product_handle: "t-shirt" }),
     ])
     expect(email?.data.tracking).toEqual([
       { number: "JJD123", url: "https://track.example.com/JJD123" },
@@ -107,7 +107,6 @@ describe("buildFulfillmentEmail", () => {
   })
 
   it("sends nothing when notifications are off, the order opted out or there is no order", () => {
-    expect(buildFulfillmentEmail(fulfillment(), "shipped", true)).toBeNull()
     expect(buildFulfillmentEmail(fulfillment({ order: order({ no_notification: true }) }), "shipped")).toBeNull()
     expect(buildFulfillmentEmail(fulfillment({ order: null }), "delivered")).toBeNull()
   })

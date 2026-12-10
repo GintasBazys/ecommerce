@@ -1,14 +1,16 @@
 import { Link } from "@react-email/components"
-import { formatDate, getEmailLinks, orderNumber, RETURN_WINDOW_DAYS } from "../../../lib/email"
+import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { FulfillmentEmailProps } from "../../../lib/order-email"
+import { RETURN_WINDOW_DAYS } from "../../../lib/return-policy"
 import { EmailLayout, ItemList, OrderProgress, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewFulfillment } from "../preview-data"
 
 // Sent on delivery.created when staff mark a fulfillment as delivered with "Send notification" on
 // (src/subscribers/delivery-created.ts).
-function OrderDeliveredEmailComponent({ order, customer_name, items, date }: FulfillmentEmailProps) {
+export const subject = ({ order }: FulfillmentEmailProps) => `Your order #${orderNumber(order)} has been delivered`
+
+export default function OrderDeliveredEmail({ order, customer_name, items, date }: FulfillmentEmailProps) {
   const links = getEmailLinks()
-  const deliveredOn = formatDate(date)
   const firstReviewable = items.find((item) => item.product_handle)?.product_handle
 
   return (
@@ -17,8 +19,8 @@ function OrderDeliveredEmailComponent({ order, customer_name, items, date }: Ful
       label="Delivered"
       heading={`Your order has arrived, ${customer_name}`}
       intro="We hope you like it. A quick review helps other shoppers."
-      facts={[{ label: "Order", value: `#${orderNumber(order)}` }, ...(deliveredOn ? [{ label: "Delivered", value: deliveredOn }] : [])]}
-      links={links}
+      order={order}
+      date={{ label: "Delivered", iso: date }}
     >
       <OrderProgress current="delivered" />
       {firstReviewable ? <PrimaryButton href={links.productReviews(firstReviewable)}>Write a review</PrimaryButton> : null}
@@ -26,7 +28,6 @@ function OrderDeliveredEmailComponent({ order, customer_name, items, date }: Ful
         title="Delivered"
         items={items.map((item) => ({
           ...item,
-          detail: `Qty ${item.quantity}`,
           action: item.product_handle ? { label: "Review", href: links.productReviews(item.product_handle) } : null,
         }))}
       />
@@ -47,6 +48,4 @@ function OrderDeliveredEmailComponent({ order, customer_name, items, date }: Ful
   )
 }
 
-export const orderDeliveredEmail = (props: FulfillmentEmailProps) => <OrderDeliveredEmailComponent {...props} />
-
-export default () => <OrderDeliveredEmailComponent {...previewFulfillment} />
+OrderDeliveredEmail.PreviewProps = previewFulfillment

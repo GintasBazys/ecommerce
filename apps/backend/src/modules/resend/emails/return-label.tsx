@@ -1,12 +1,15 @@
-import { describeRequestedItem, formatDate, getEmailLinks, orderNumber, RETURN_SHIP_BY_DAYS } from "../../../lib/email"
+import { formatDate, orderNumber } from "../../../lib/email"
 import type { ReturnEmailProps } from "../../../lib/return-email"
+import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
 import { EmailLayout, FallbackLink, ItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
+import { describeRequestedItem } from "../return-items"
 
 // Sent when staff approve a return request by uploading its label in the admin
 // (src/api/admin/return-requests/[id]/label → src/workflows/review-return.ts).
-function ReturnLabelEmailComponent(props: ReturnEmailProps) {
-  const links = getEmailLinks()
+export const subject = ({ order }: ReturnEmailProps) => `Your return label is ready (order #${orderNumber(order)})`
+
+export default function ReturnLabelEmail(props: ReturnEmailProps) {
   const shipBy = formatDate(props.return.ship_by)
   const labelUrl = props.return.label_url
 
@@ -16,8 +19,8 @@ function ReturnLabelEmailComponent(props: ReturnEmailProps) {
       label="Return approved"
       heading={`Your return label is ready, ${props.customer_name}`}
       intro="Print the label, attach it to the parcel and hand it to the carrier."
-      facts={[{ label: "Order", value: `#${orderNumber(props.order)}` }, ...(shipBy ? [{ label: "Send by", value: shipBy }] : [])]}
-      links={links}
+      order={props.order}
+      date={{ label: "Send by", iso: props.return.ship_by }}
     >
       {labelUrl ? (
         <>
@@ -37,6 +40,4 @@ function ReturnLabelEmailComponent(props: ReturnEmailProps) {
   )
 }
 
-export const returnLabelEmail = (props: ReturnEmailProps) => <ReturnLabelEmailComponent {...props} />
-
-export default () => <ReturnLabelEmailComponent {...previewReturn} />
+ReturnLabelEmail.PreviewProps = previewReturn

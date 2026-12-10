@@ -1,13 +1,14 @@
-import { formatDate, formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
 import type { OrderPlacedEmailProps } from "../../../lib/order-email"
 import { Details, EmailLayout, ItemList, OrderProgress, orderTotalRows, Paragraph, PrimaryButton, ServiceNotes, Totals } from "../email-layout"
 import { previewOrderPlaced } from "../preview-data"
 
 // Sent on order.placed (src/workflows/send-order-confirmation.ts), with the invoice attached.
-function OrderPlacedEmailComponent({ order, customer_name, items, totals, shipping_address, shipping_method }: OrderPlacedEmailProps) {
+export const subject = ({ order }: OrderPlacedEmailProps) => `Order #${orderNumber(order)} confirmed`
+
+export default function OrderPlacedEmail({ order, customer_name, items, totals, shipping_address, shipping_method }: OrderPlacedEmailProps) {
   const links = getEmailLinks()
   const price = (amount: number) => formatPrice(amount, order.currency_code)
-  const placedOn = formatDate(order.created_at)
 
   return (
     <EmailLayout
@@ -15,15 +16,12 @@ function OrderPlacedEmailComponent({ order, customer_name, items, totals, shippi
       label="Order confirmed"
       heading={`Thanks for your order, ${customer_name}`}
       intro="We're getting it ready and will email you when it ships."
-      facts={[{ label: "Order", value: `#${orderNumber(order)}` }, ...(placedOn ? [{ label: "Placed", value: placedOn }] : [])]}
-      links={links}
+      order={order}
+      date={{ label: "Placed", iso: order.created_at }}
     >
       <OrderProgress current="placed" />
       <PrimaryButton href={links.orderStatus(order.id)}>View order status</PrimaryButton>
-      <ItemList
-        title="Order summary"
-        items={items.map((item) => ({ ...item, detail: `Qty ${item.quantity}`, price: item.total === null ? null : price(item.total) }))}
-      />
+      <ItemList title="Order summary" items={items.map((item) => ({ ...item, price: price(item.total) }))} />
       <Totals rows={orderTotalRows(totals, order.currency_code)} />
       <Details
         columns={[
@@ -32,11 +30,9 @@ function OrderPlacedEmailComponent({ order, customer_name, items, totals, shippi
         ]}
       />
       <Paragraph>Your invoice is attached as a PDF.</Paragraph>
-      <ServiceNotes links={links} />
+      <ServiceNotes />
     </EmailLayout>
   )
 }
 
-export const orderPlacedEmail = (props: OrderPlacedEmailProps) => <OrderPlacedEmailComponent {...props} />
-
-export default () => <OrderPlacedEmailComponent {...previewOrderPlaced} />
+OrderPlacedEmail.PreviewProps = previewOrderPlaced

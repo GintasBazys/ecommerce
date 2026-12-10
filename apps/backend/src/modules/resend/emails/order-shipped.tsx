@@ -1,14 +1,15 @@
 import { Link, Text } from "@react-email/components"
-import { formatDate, getEmailLinks, orderNumber } from "../../../lib/email"
+import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { FulfillmentEmailProps } from "../../../lib/order-email"
 import { Details, EmailLayout, ItemList, OrderProgress, Panel, Paragraph, PrimaryButton, ServiceNotes } from "../email-layout"
 import { previewFulfillment } from "../preview-data"
 
 // Sent on shipment.created when staff mark a fulfillment as shipped with "Send notification" on
 // (src/subscribers/shipment-created.ts). Tracking comes from the fulfillment's labels.
-function OrderShippedEmailComponent({ order, customer_name, items, remaining_quantity, shipping_address, shipping_method, tracking, date }: FulfillmentEmailProps) {
+export const subject = ({ order }: FulfillmentEmailProps) => `Your order #${orderNumber(order)} has shipped`
+
+export default function OrderShippedEmail({ order, customer_name, items, remaining_quantity, shipping_address, shipping_method, tracking, date }: FulfillmentEmailProps) {
   const links = getEmailLinks()
-  const shippedOn = formatDate(date)
   const carrierUrl = tracking.find((entry) => entry.url)?.url
 
   return (
@@ -16,8 +17,8 @@ function OrderShippedEmailComponent({ order, customer_name, items, remaining_qua
       preview={`Order #${orderNumber(order)} has shipped${tracking[0] ? `. Tracking number ${tracking[0].number}` : ""}.`}
       label="Shipped"
       heading={`Your order is on its way, ${customer_name}`}
-      facts={[{ label: "Order", value: `#${orderNumber(order)}` }, ...(shippedOn ? [{ label: "Shipped", value: shippedOn }] : [])]}
-      links={links}
+      order={order}
+      date={{ label: "Shipped", iso: date }}
     >
       <OrderProgress current="shipped" />
       <Panel tinted>
@@ -41,11 +42,9 @@ function OrderShippedEmailComponent({ order, customer_name, items, remaining_qua
         )}
       </Panel>
       <PrimaryButton href={carrierUrl ?? links.orderStatus(order.id)}>Track order</PrimaryButton>
-      <ItemList title="In this shipment" items={items.map((item) => ({ ...item, detail: `Qty ${item.quantity}` }))} />
+      <ItemList title="In this shipment" items={items} />
       {remaining_quantity > 0 ? (
-        <Paragraph>
-          {remaining_quantity === 1 ? "1 more item ships" : `${remaining_quantity} more items ship`} separately.
-        </Paragraph>
+        <Paragraph>{remaining_quantity === 1 ? "1 more item ships" : `${remaining_quantity} more items ship`} separately.</Paragraph>
       ) : null}
       <Details columns={[{ title: "Shipping to", lines: shipping_address }]} />
       <Paragraph>
@@ -53,11 +52,9 @@ function OrderShippedEmailComponent({ order, customer_name, items, remaining_qua
           View your order status
         </Link>
       </Paragraph>
-      <ServiceNotes links={links} />
+      <ServiceNotes />
     </EmailLayout>
   )
 }
 
-export const orderShippedEmail = (props: FulfillmentEmailProps) => <OrderShippedEmailComponent {...props} />
-
-export default () => <OrderShippedEmailComponent {...previewFulfillment} />
+OrderShippedEmail.PreviewProps = previewFulfillment

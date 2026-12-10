@@ -18,7 +18,6 @@ const shirt = {
   variant_title: "M / Black",
   thumbnail: null,
   quantity: 2,
-  total: 50,
   product_handle: "t-shirt",
 }
 
@@ -28,14 +27,18 @@ const pants = {
   variant_title: "L",
   thumbnail: null,
   quantity: 1,
-  total: 89,
   product_handle: "linen-pants",
 }
+
+const pricedItems = [
+  { ...shirt, total: 50 },
+  { ...pants, total: 89 },
+]
 
 export const previewOrderPlaced: OrderPlacedEmailProps = {
   order,
   customer_name: "Alex",
-  items: [shirt, pants],
+  items: pricedItems,
   totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, total: 133.99 },
   shipping_address: shippingAddress,
   shipping_method: "Standard delivery",
@@ -44,7 +47,7 @@ export const previewOrderPlaced: OrderPlacedEmailProps = {
 export const previewFulfillment: FulfillmentEmailProps = {
   order,
   customer_name: "Alex",
-  items: [{ ...shirt, total: null }],
+  items: [shirt],
   remaining_quantity: 1,
   shipping_address: shippingAddress,
   shipping_method: "Standard delivery",
@@ -55,7 +58,7 @@ export const previewFulfillment: FulfillmentEmailProps = {
 export const previewOrderCanceled: OrderCanceledEmailProps = {
   order,
   customer_name: "Alex",
-  items: [shirt, pants],
+  items: pricedItems,
   totals: previewOrderPlaced.totals,
   date: "2026-12-02T08:30:00.000Z",
 }

@@ -1,20 +1,23 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
+import { type EmailMessage, Templates } from "./email"
 import { type EmailOrder, type EmailOrderQueryResult, greetingName, toEmailOrder } from "./return-email"
 import { isLabelUrl, type Nullable, toIso, toNumber } from "./return-status"
 
 // Data the order lifecycle emails (src/modules/resend/emails/order-*.tsx) are rendered from, built by
 // the send-order-* workflows from the queried order or fulfillment.
 
-// One line of an email's item list. `total` is left out (null) where the email shows no prices.
+// One line of an email's item list.
 export type EmailItem = {
   id: string
   title: string
   variant_title: string | null
   thumbnail: string | null
   quantity: number
-  total: number | null
   product_handle: string | null
 }
+
+// An item with its line subtotal, for the emails that show prices (placed, cancelled).
+export type PricedEmailItem = EmailItem & { total: number }
 
 export type EmailOrderSummary = EmailOrder & { created_at: string | null }
 
@@ -29,7 +32,7 @@ export type EmailTotals = {
 export type OrderPlacedEmailProps = {
   order: EmailOrderSummary
   customer_name: string
-  items: EmailItem[]
+  items: PricedEmailItem[]
   totals: EmailTotals
   shipping_address: string[]
   shipping_method: string | null
@@ -52,7 +55,7 @@ export type FulfillmentEmailProps = {
 export type OrderCanceledEmailProps = {
   order: EmailOrderSummary
   customer_name: string
-  items: EmailItem[]
+  items: PricedEmailItem[]
   totals: EmailTotals
   date: string | null
 }
@@ -149,7 +152,14 @@ export type FulfillmentQueryResult = {
   order?: Nullable<OrderEmailQueryResult>
 }
 
-export type FulfillmentEmailStage = "fulfilled" | "shipped" | "delivered"
+// Each fulfillment email: its template and the fulfillment timestamp it is dated by.
+export const FULFILLMENT_STAGES = {
+  fulfilled: { template: Templates.ORDER_FULFILLED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.created_at },
+  shipped: { template: Templates.ORDER_SHIPPED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.shipped_at },
+  delivered: { template: Templates.ORDER_DELIVERED, date: (fulfillment: FulfillmentQueryResult) => fulfillment.delivered_at },
+} as const
+
+export type FulfillmentEmailStage = keyof typeof FULFILLMENT_STAGES
 
 const present = <T>(values: Nullable<Nullable<T>[]>): T[] => (values ?? []).filter((value): value is T => Boolean(value))
 
@@ -166,15 +176,16 @@ const toTotals = (order: OrderEmailQueryResult): EmailTotals => ({
   total: toNumber(order.total),
 })
 
-const toEmailItem = (item: OrderItemQueryResult, quantity = toNumber(item.quantity), withPrice = true): EmailItem => ({
+const toEmailItem = (item: OrderItemQueryResult, quantity = toNumber(item.quantity)): EmailItem => ({
   id: item.id,
   title: item.product_title || item.title || "Item",
   variant_title: item.variant_title || null,
   thumbnail: item.thumbnail || null,
   quantity,
-  total: withPrice ? toNumber(item.subtotal) : null,
   product_handle: item.product_handle || null,
 })
+
+const toPricedEmailItem = (item: OrderItemQueryResult): PricedEmailItem => ({ ...toEmailItem(item), total: toNumber(item.subtotal) })
 
 // The shipping address as lines: name, company, street, postcode and city, region, country.
 export function formatAddress(address: Nullable<AddressQueryResult>): string[] {
@@ -193,7 +204,7 @@ const firstShippingMethod = (order: OrderEmailQueryResult) => present(order.ship
 // The recipient, or null when the order has no email address.
 const recipient = (order: Nullable<OrderEmailQueryResult>) => order?.email?.trim() || null
 
-export function buildOrderPlacedEmail(order: OrderEmailQueryResult): { to: string; data: OrderPlacedEmailProps } | null {
+export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessage<OrderPlacedEmailProps> | null {
   const to = recipient(order)
   if (!to) {
     return null
@@ -201,10 +212,11 @@ export function buildOrderPlacedEmail(order: OrderEmailQueryResult): { to: strin
 
   return {
     to,
+    template: Templates.ORDER_PLACED,
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
-      items: present(order.items).map((item) => toEmailItem(item)),
+      items: present(order.items).map(toPricedEmailItem),
       totals: toTotals(order),
       shipping_address: formatAddress(order.shipping_address),
       shipping_method: firstShippingMethod(order),
@@ -212,16 +224,12 @@ export function buildOrderPlacedEmail(order: OrderEmailQueryResult): { to: strin
   }
 }
 
-// Null when the customer should not be emailed: the admin turned "Send notification" off, the order
-// opted out of notifications, or there is no address to send to.
-export function buildFulfillmentEmail(
-  fulfillment: FulfillmentQueryResult,
-  stage: FulfillmentEmailStage,
-  noNotification?: Nullable<boolean>
-): { to: string; data: FulfillmentEmailProps } | null {
+// Null when the order opted out of notifications, isn't linked (a return's fulfillment) or has no
+// email address. The admin's "Send notification" toggle is checked by the subscribers.
+export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, stage: FulfillmentEmailStage): EmailMessage<FulfillmentEmailProps> | null {
   const order = fulfillment.order
   const to = recipient(order)
-  if (!order || !to || noNotification || order.no_notification) {
+  if (!order || !to || order.no_notification) {
     return null
   }
 
@@ -230,8 +238,8 @@ export function buildFulfillmentEmail(
     const orderItem = entry.line_item_id ? orderItems.get(entry.line_item_id) : undefined
     const quantity = toNumber(entry.quantity)
     return orderItem
-      ? toEmailItem(orderItem, quantity, false)
-      : { id: `${fulfillment.id}-${index}`, title: entry.title || "Item", variant_title: null, thumbnail: null, quantity, total: null, product_handle: null }
+      ? toEmailItem(orderItem, quantity)
+      : { id: `${fulfillment.id}-${index}`, title: entry.title || "Item", variant_title: null, thumbnail: null, quantity, product_handle: null }
   })
 
   const remaining = present(order.items).reduce(
@@ -239,10 +247,9 @@ export function buildFulfillmentEmail(
     0
   )
 
-  const date = { fulfilled: fulfillment.created_at, shipped: fulfillment.shipped_at, delivered: fulfillment.delivered_at }[stage]
-
   return {
     to,
+    template: FULFILLMENT_STAGES[stage].template,
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
@@ -254,12 +261,12 @@ export function buildFulfillmentEmail(
         const number = label.tracking_number?.trim()
         return number ? [{ number, url: isLabelUrl(label.tracking_url) ? label.tracking_url : null }] : []
       }),
-      date: toIso(date),
+      date: toIso(FULFILLMENT_STAGES[stage].date(fulfillment)),
     },
   }
 }
 
-export function buildOrderCanceledEmail(order: OrderEmailQueryResult): { to: string; data: OrderCanceledEmailProps } | null {
+export function buildOrderCanceledEmail(order: OrderEmailQueryResult): EmailMessage<OrderCanceledEmailProps> | null {
   const to = recipient(order)
   if (!to || order.no_notification) {
     return null
@@ -267,10 +274,11 @@ export function buildOrderCanceledEmail(order: OrderEmailQueryResult): { to: str
 
   return {
     to,
+    template: Templates.ORDER_CANCELED,
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
-      items: present(order.items).map((item) => toEmailItem(item)),
+      items: present(order.items).map(toPricedEmailItem),
       totals: toTotals(order),
       date: toIso(order.canceled_at),
     },

@@ -1,14 +1,14 @@
-import { formatDate, formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
 import type { OrderCanceledEmailProps } from "../../../lib/order-email"
 import { EmailLayout, ItemList, orderTotalRows, Panel, Paragraph, PrimaryButton, Totals } from "../email-layout"
 import { previewOrderCanceled } from "../preview-data"
 
 // Sent on order.canceled (src/subscribers/order-canceled.ts). Medusa's cancel refunds captured
 // payments and releases uncaptured ones; a refund also sends its own email (order-refunded).
-function OrderCanceledEmailComponent({ order, customer_name, items, totals, date }: OrderCanceledEmailProps) {
-  const links = getEmailLinks()
+export const subject = ({ order }: OrderCanceledEmailProps) => `Your order #${orderNumber(order)} has been cancelled`
+
+export default function OrderCanceledEmail({ order, customer_name, items, totals, date }: OrderCanceledEmailProps) {
   const price = (amount: number) => formatPrice(amount, order.currency_code)
-  const canceledOn = formatDate(date)
 
   return (
     <EmailLayout
@@ -16,8 +16,8 @@ function OrderCanceledEmailComponent({ order, customer_name, items, totals, date
       label="Order cancelled"
       heading={`Your order has been cancelled, ${customer_name}`}
       intro="Nothing from this order will be shipped."
-      facts={[{ label: "Order", value: `#${orderNumber(order)}` }, ...(canceledOn ? [{ label: "Cancelled", value: canceledOn }] : [])]}
-      links={links}
+      order={order}
+      date={{ label: "Cancelled", iso: date }}
     >
       <Panel title="Your payment" tinted>
         <Paragraph>
@@ -25,16 +25,11 @@ function OrderCanceledEmailComponent({ order, customer_name, items, totals, date
           the amount.
         </Paragraph>
       </Panel>
-      <ItemList
-        title="Cancelled items"
-        items={items.map((item) => ({ ...item, detail: `Qty ${item.quantity}`, price: item.total === null ? null : price(item.total) }))}
-      />
+      <ItemList title="Cancelled items" items={items.map((item) => ({ ...item, price: price(item.total) }))} />
       <Totals rows={orderTotalRows(totals, order.currency_code)} />
-      <PrimaryButton href={links.shop}>Continue shopping</PrimaryButton>
+      <PrimaryButton href={getEmailLinks().shop}>Continue shopping</PrimaryButton>
     </EmailLayout>
   )
 }
 
-export const orderCanceledEmail = (props: OrderCanceledEmailProps) => <OrderCanceledEmailComponent {...props} />
-
-export default () => <OrderCanceledEmailComponent {...previewOrderCanceled} />
+OrderCanceledEmail.PreviewProps = previewOrderCanceled

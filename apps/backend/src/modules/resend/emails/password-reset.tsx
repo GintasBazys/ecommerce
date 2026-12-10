@@ -1,10 +1,12 @@
-import type { PasswordResetEmailProps } from "../../../lib/email"
+import { type PasswordResetEmailProps, STORE_NAME } from "../../../lib/email"
 import { EmailLayout, FallbackLink, Paragraph, PrimaryButton } from "../email-layout"
 import { previewPasswordReset } from "../preview-data"
 
 // Sent on auth.password_reset (src/subscribers/handle-reset.ts). The link works once, for 15 minutes
 // (PASSWORD_RESET_TOKEN_TTL_SECONDS).
-function PasswordResetEmailComponent({ reset_url }: PasswordResetEmailProps) {
+export const subject = () => `Reset your ${STORE_NAME} password`
+
+export default function PasswordResetEmail({ reset_url }: PasswordResetEmailProps) {
   return (
     <EmailLayout
       preview="Use this link within 15 minutes to choose a new password."
@@ -19,6 +21,4 @@ function PasswordResetEmailComponent({ reset_url }: PasswordResetEmailProps) {
   )
 }
 
-export const passwordResetEmail = (props: PasswordResetEmailProps) => <PasswordResetEmailComponent {...props} />
-
-export default () => <PasswordResetEmailComponent {...previewPasswordReset} />
+PasswordResetEmail.PreviewProps = previewPasswordReset

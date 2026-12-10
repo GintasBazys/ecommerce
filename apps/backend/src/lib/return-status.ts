@@ -1,6 +1,6 @@
 import type { BigNumberValue, ReturnStatus } from "@medusajs/framework/types"
 import { MathBN } from "@medusajs/framework/utils"
-import { RETURN_SHIP_BY_DAYS } from "./email"
+import { RETURN_SHIP_BY_DAYS } from "./return-policy"
 
 export type Nullable<T> = T | null | undefined
 
@@ -24,7 +24,6 @@ export type ReturnMetadata = {
   canceled_by_customer_at?: string
 }
 
-export { RETURN_SHIP_BY_DAYS, RETURN_WINDOW_DAYS } from "./email"
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const shipByDate = (from: Date) => new Date(from.getTime() + RETURN_SHIP_BY_DAYS * DAY_MS).toISOString()

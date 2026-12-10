@@ -1,7 +1,7 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { CreateNotificationDTO } from "@medusajs/framework/types"
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
-import { buildRefundEmail, ORDER_REFUNDED_TEMPLATE, RefundQueryResult } from "../lib/refund-email"
+import { toNotifications } from "../lib/email"
+import { buildRefundEmail, RefundQueryResult } from "../lib/refund-email"
 import { sendNotificationStep } from "./steps/send-notification"
 
 type WorkflowInput = {
@@ -33,10 +33,7 @@ export const sendRefundNotificationWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true },
     })
 
-    const notifications = transform({ payments }, ({ payments }): CreateNotificationDTO[] => {
-      const email = buildRefundEmail(payments[0] as RefundQueryResult)
-      return email ? [{ to: email.to, channel: "email", template: ORDER_REFUNDED_TEMPLATE, data: email.data }] : []
-    })
+    const notifications = transform({ payments }, ({ payments }) => toNotifications(buildRefundEmail(payments[0] as RefundQueryResult)))
 
     // A payment that isn't linked to an order, or an order without an email, gives an empty list.
     return new WorkflowResponse(sendNotificationStep(notifications))

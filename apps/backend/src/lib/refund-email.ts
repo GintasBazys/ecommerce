@@ -1,12 +1,10 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { Templates } from "./email"
-import { type EmailOrder, type EmailOrderQueryResult, greetingName, orderNumber, refundedTotal, toEmailOrder } from "./return-email"
+import { type EmailMessage, Templates } from "./email"
+import { type EmailOrder, type EmailOrderQueryResult, greetingName, refundedTotal, toEmailOrder } from "./return-email"
 import { type Nullable, toIso, toNumber } from "./return-status"
 
 // Data the refund email (src/modules/resend/emails/order-refunded.tsx) is rendered from, built by
 // src/workflows/send-refund-notification.ts from the refunded payment and its order.
-
-export const ORDER_REFUNDED_TEMPLATE = Templates.ORDER_REFUNDED
 
 export type RefundEmailProps = {
   order: EmailOrder & { total: number }
@@ -31,14 +29,9 @@ export type RefundQueryResult = {
   }>
 }
 
-export function getRefundEmailSubject(data?: unknown): string {
-  const order = (data as Partial<RefundEmailProps> | undefined)?.order
-  return order ? `Your refund for order #${orderNumber(order)} is on its way` : "Your refund is on its way"
-}
-
-// The email address and template data for the payment's newest refund (the one just made), or null
-// when there is no refund or no email to send to.
-export function buildRefundEmail(payment: RefundQueryResult): { to: string; data: RefundEmailProps } | null {
+// The email about the payment's newest refund (the one just made), or null when there is no refund or
+// no email address to send to.
+export function buildRefundEmail(payment: RefundQueryResult): EmailMessage<RefundEmailProps> | null {
   const order = payment.payment_collection?.order
   const to = order?.email?.trim()
   const refund = [...(payment.refunds ?? [])]
@@ -51,6 +44,7 @@ export function buildRefundEmail(payment: RefundQueryResult): { to: string; data
 
   return {
     to,
+    template: Templates.ORDER_REFUNDED,
     data: {
       order: { ...toEmailOrder(order), total: toNumber(order.total) },
       customer_name: greetingName(order, to),

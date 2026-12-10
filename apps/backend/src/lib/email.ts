@@ -1,11 +1,12 @@
-import type { EmailOrder, ReturnEmailItem } from "./return-email"
+import type { CreateNotificationDTO } from "@medusajs/framework/types"
+import type { EmailOrder } from "./return-email"
 import { getStorefrontUrl } from "./storefront-url"
 
 // Nothing here may import Medusa packages: the templates import this file, and the React Email preview
 // (`dev:email`) bundles them without Medusa's database drivers.
 //
-// Shared by the Resend provider (src/modules/resend/), the email templates and the subscribers and
-// workflows that send them: template ids, formatting and the storefront links emails point to.
+// Shared by the Resend provider (src/modules/resend/), the email templates and the workflows that send
+// them: template ids, the message shape, formatting and the storefront links emails point to.
 
 // Every email the Resend provider can render. Senders pass these as the notification's `template`.
 export const Templates = {
@@ -27,6 +28,16 @@ export const Templates = {
 export type Template = (typeof Templates)[keyof typeof Templates]
 
 export const isTemplate = (value: string): value is Template => (Object.values(Templates) as string[]).includes(value)
+
+// One email to send: who to, which template, and the template's props. The email builders
+// (src/lib/*-email.ts) return one of these, or null when there is nothing to send.
+export type EmailMessage<Props> = { to: string; template: Template; data: Props }
+
+// The notifications to create for a built email: none when the builder returned null.
+export const toNotifications = (
+  message: EmailMessage<Record<string, unknown>> | null,
+  extra: Pick<CreateNotificationDTO, "attachments"> = {}
+): CreateNotificationDTO[] => (message ? [{ ...message, channel: "email", ...extra }] : [])
 
 export const STORE_NAME = "Medusa Commerce"
 
@@ -60,12 +71,14 @@ export function getEmailLinks(storefrontUrl = getStorefrontUrl()) {
     shipping: `${storefrontUrl}/shipping`,
     contact: `${storefrontUrl}/contact`,
     privacy: `${storefrontUrl}/privacy`,
-    resetPassword: (prefix: string, token: string, email: string) =>
-      `${prefix}/reset-password?token=${segment(token)}&email=${segment(email)}`,
   }
 }
 
 export type EmailLinks = ReturnType<typeof getEmailLinks>
+
+// The reset page of the storefront (customers) or the admin (users), under `origin`.
+export const resetPasswordUrl = (origin: string, token: string, email: string) =>
+  `${origin}/reset-password?token=${segment(token)}&email=${segment(email)}`
 
 // Template data of the account and product emails. The order, return and refund emails have theirs in
 // order-email.ts, return-email.ts and refund-email.ts.
@@ -73,18 +86,5 @@ export type CustomerWelcomeEmailProps = { first_name?: string | null; shop_url: 
 export type PasswordResetEmailProps = { reset_url: string }
 export type BackInStockEmailProps = { product_title: string; variant_title: string; product_url: string }
 
-// Days after delivery an item can be returned. Matches RETURN_WINDOW_DAYS in the storefront
-// (apps/storefront/shared/returns.ts), which enforces it.
-export const RETURN_WINDOW_DAYS = 30
-// Days the customer has to hand a return to the carrier after we send the label.
-export const RETURN_SHIP_BY_DAYS = 14
-
 export const orderNumber = (order: EmailOrder) => order.display_id ?? order.id
 
-// Line under each item in the requested, label and declined emails, e.g. "Qty 1 • Wrong size or fit".
-export const describeRequestedItem = (item: ReturnEmailItem) => [`Qty ${item.quantity}`, item.reason].filter(Boolean).join(" • ")
-
-export function describeReceivedItem(item: ReturnEmailItem): string {
-  const received = `Received ${item.received_quantity} of ${item.quantity}`
-  return item.damaged_quantity > 0 ? `${received} • ${item.damaged_quantity} arrived damaged` : received
-}

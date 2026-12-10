@@ -1,7 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { ICacheService } from "@medusajs/framework/types"
-import { getEmailLinks, type PasswordResetEmailProps, Templates } from "../lib/email"
+import { type PasswordResetEmailProps, resetPasswordUrl, Templates } from "../lib/email"
 import {
   createPasswordResetTokenState,
   getPasswordResetTokenCacheKey,
@@ -42,7 +42,7 @@ export default async function resetPasswordTokenHandler({
     channel: "email",
     template: Templates.PASSWORD_RESET,
     data: {
-      reset_url: getEmailLinks().resetPassword(urlPrefix, token, email),
+      reset_url: resetPasswordUrl(urlPrefix, token, email),
     } satisfies PasswordResetEmailProps,
   })
 }

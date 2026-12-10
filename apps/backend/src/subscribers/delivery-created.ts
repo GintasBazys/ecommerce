@@ -13,7 +13,7 @@ export default async function deliveryCreatedHandler({
     return
   }
   await sendFulfillmentNotificationWorkflow(container).run({
-    input: { fulfillment_id: data.id, stage: "delivered", no_notification: data.no_notification },
+    input: { fulfillment_id: data.id, stage: "delivered" },
   })
 }
 

@@ -1,14 +1,15 @@
-import { describeReceivedItem, formatDate, formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
 import type { ReturnEmailProps } from "../../../lib/return-email"
 import { EmailLayout, ItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
+import { describeReceivedItem } from "../return-items"
 
 // Sent on order.return_received, once staff have marked the items as received in the admin. Staff
 // refund afterwards (or sometimes before the parcel arrives), so it covers both.
-function ReturnReceivedEmailComponent(props: ReturnEmailProps) {
-  const links = getEmailLinks()
+export const subject = ({ order }: ReturnEmailProps) => `Your return has arrived (order #${orderNumber(order)})`
+
+export default function ReturnReceivedEmail(props: ReturnEmailProps) {
   const refunded = props.refunded_total
-  const receivedOn = formatDate(props.return.received_at)
 
   return (
     <EmailLayout
@@ -16,8 +17,8 @@ function ReturnReceivedEmailComponent(props: ReturnEmailProps) {
       label="Return received"
       heading={`Your return has arrived, ${props.customer_name}`}
       intro="We've received and checked in the items below."
-      facts={[{ label: "Order", value: `#${orderNumber(props.order)}` }, ...(receivedOn ? [{ label: "Received", value: receivedOn }] : [])]}
-      links={links}
+      order={props.order}
+      date={{ label: "Received", iso: props.return.received_at }}
     >
       <Panel title="Your refund" tinted>
         <Paragraph>
@@ -27,11 +28,9 @@ function ReturnReceivedEmailComponent(props: ReturnEmailProps) {
         </Paragraph>
       </Panel>
       <ItemList title="Items received" items={props.return.items.map((item) => ({ ...item, detail: describeReceivedItem(item) }))} />
-      <PrimaryButton href={links.accountOrder(props.order.id)}>View your order</PrimaryButton>
+      <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
     </EmailLayout>
   )
 }
 
-export const returnReceivedEmail = (props: ReturnEmailProps) => <ReturnReceivedEmailComponent {...props} />
-
-export default () => <ReturnReceivedEmailComponent {...previewReturn} />
+ReturnReceivedEmail.PreviewProps = previewReturn

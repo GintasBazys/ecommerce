@@ -18,15 +18,8 @@ import {
   Text,
 } from "@react-email/components"
 import { BrandWordmark } from "./brand-wordmark"
-import {
-  DELIVERY_TEXT,
-  type EmailLinks,
-  formatPrice,
-  getEmailLinks,
-  getSupportEmail,
-  RETURNS_TEXT,
-  STORE_NAME,
-} from "../../lib/email"
+import { DELIVERY_TEXT, formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber, RETURNS_TEXT, STORE_NAME } from "../../lib/email"
+import type { EmailOrder } from "../../lib/return-email"
 
 // The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
 // preview doesn't list it as an email.
@@ -58,8 +51,6 @@ const tailwindConfig = {
   },
 }
 
-export type HeaderFact = { label: string; value: string }
-
 type EmailLayoutProps = {
   // Inbox preview line.
   preview: string
@@ -67,23 +58,21 @@ type EmailLayoutProps = {
   label: string
   heading: string
   intro?: ReactNode
-  // Order number, dates and the like, on one line under the intro.
-  facts?: HeaderFact[]
+  // The order the email is about, and its key date ("Shipped 3 December 2026"), on one line under the
+  // intro. The date is left out when unknown.
+  order?: EmailOrder
+  date?: { label: string; iso: string | null }
   children: ReactNode
-  links?: EmailLinks
-  supportEmail?: string | null
 }
 
-export function EmailLayout({
-  preview,
-  label,
-  heading,
-  intro,
-  facts = [],
-  children,
-  links = getEmailLinks(),
-  supportEmail = getSupportEmail(),
-}: EmailLayoutProps) {
+export function EmailLayout({ preview, label, heading, intro, order, date, children }: EmailLayoutProps) {
+  const links = getEmailLinks()
+  const supportEmail = getSupportEmail()
+  const dateValue = formatDate(date?.iso)
+  const facts = [
+    ...(order ? [{ label: "Order", value: `#${orderNumber(order)}` }] : []),
+    ...(date && dateValue ? [{ label: date.label, value: dateValue }] : []),
+  ]
   const footerLinks = [
     { label: "Shop", href: links.shop },
     { label: "Account", href: links.account },
@@ -253,8 +242,9 @@ export type ItemRow = {
   title: string
   variant_title?: string | null
   thumbnail?: string | null
-  // The line under the title, e.g. "Qty 2" or "Qty 1 • Wrong size".
-  detail: string
+  quantity: number
+  // The line under the title; "Qty 2" unless given (e.g. "Qty 1 • Wrong size").
+  detail?: string
   // Formatted price, if the email shows one.
   price?: string | null
   note?: string | null
@@ -279,7 +269,7 @@ export function ItemList({ title, items }: { title: string; items: ItemRow[] }) 
             <Column className="align-top">
               <Text className="m-0 text-[14px] font-bold leading-[20px] text-ink">{item.title}</Text>
               <Text className="m-0 text-[13px] leading-[20px] text-muted">
-                {[item.variant_title, item.detail].filter(Boolean).join(" · ")}
+                {[item.variant_title, item.detail ?? `Qty ${item.quantity}`].filter(Boolean).join(" · ")}
               </Text>
               {item.note ? <Text className="m-0 text-[13px] italic leading-[20px] text-muted">“{item.note}”</Text> : null}
               {item.action ? (
@@ -365,7 +355,8 @@ export function Details({ columns }: { columns: DetailColumn[] }) {
 }
 
 // Delivery time and returns window, in the storefront's words, with links to the full pages.
-export function ServiceNotes({ links = getEmailLinks() }: { links?: EmailLinks }) {
+export function ServiceNotes() {
+  const links = getEmailLinks()
   return (
     <Text className="m-0 mt-5 text-[13px] leading-[20px] text-muted">
       <Link href={links.shipping} className="text-muted underline">

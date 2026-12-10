@@ -1,31 +1,15 @@
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
-import { Templates, type Template } from "../email"
+import { Templates } from "../email"
 import * as preview from "../../modules/resend/preview-data"
 import ResendNotificationProviderService from "../../modules/resend/service"
-import { renderEmail } from "../../modules/resend/templates"
+import { emails, renderEmail } from "../../modules/resend/templates"
 
-// Renders every Resend template (src/modules/resend/emails) with its preview data, and checks the
+// Renders every Resend template (src/modules/resend/emails) with its PreviewProps, and checks the
 // provider sends what they render.
 
 const mockSend = jest.fn()
 jest.mock("resend", () => ({ Resend: jest.fn().mockImplementation(() => ({ emails: { send: mockSend } })) }))
-
-const previewData: Record<Template, unknown> = {
-  [Templates.ORDER_PLACED]: preview.previewOrderPlaced,
-  [Templates.ORDER_FULFILLED]: preview.previewFulfillment,
-  [Templates.ORDER_SHIPPED]: preview.previewFulfillment,
-  [Templates.ORDER_DELIVERED]: preview.previewFulfillment,
-  [Templates.ORDER_CANCELED]: preview.previewOrderCanceled,
-  [Templates.PASSWORD_RESET]: preview.previewPasswordReset,
-  [Templates.BACK_IN_STOCK]: preview.previewBackInStock,
-  [Templates.CUSTOMER_WELCOME]: preview.previewCustomerWelcome,
-  [Templates.RETURN_REQUESTED]: preview.previewReturn,
-  [Templates.RETURN_RECEIVED]: preview.previewReturn,
-  [Templates.RETURN_LABEL]: preview.previewReturn,
-  [Templates.RETURN_DECLINED]: preview.previewReturn,
-  [Templates.ORDER_REFUNDED]: preview.previewRefund,
-}
 
 const originalEnv = process.env
 
@@ -40,7 +24,7 @@ afterAll(() => {
 
 describe("email templates", () => {
   it.each(Object.values(Templates))("renders %s with a subject, HTML and plain text", async (template) => {
-    const email = await renderEmail(template, previewData[template])
+    const email = await renderEmail(template, emails[template].default.PreviewProps)
 
     expect(email.subject).toBeTruthy()
     expect(email.html).toContain("<!DOCTYPE html")
@@ -53,6 +37,25 @@ describe("email templates", () => {
     expect(email.html).not.toMatch(/<img(?![^>]*\balt="[^"]+")[^>]*>/)
     expect(email.text).toContain("Questions?")
     expect(email.text).not.toContain("<")
+  })
+
+  it("names the order number in the order emails' subjects", async () => {
+    const subject = async (template: keyof typeof emails, data: unknown) => (await renderEmail(template, data)).subject
+    expect(await subject(Templates.ORDER_PLACED, preview.previewOrderPlaced)).toBe("Order #1042 confirmed")
+    expect(await subject(Templates.ORDER_FULFILLED, preview.previewFulfillment)).toBe("Your order #1042 is being prepared")
+    expect(await subject(Templates.ORDER_SHIPPED, preview.previewFulfillment)).toBe("Your order #1042 has shipped")
+    expect(await subject(Templates.ORDER_DELIVERED, preview.previewFulfillment)).toBe("Your order #1042 has been delivered")
+    expect(await subject(Templates.ORDER_CANCELED, preview.previewOrderCanceled)).toBe("Your order #1042 has been cancelled")
+    expect(await subject(Templates.RETURN_REQUESTED, preview.previewReturn)).toBe("We've received your return request (order #1042)")
+    expect(await subject(Templates.RETURN_RECEIVED, preview.previewReturn)).toBe("Your return has arrived (order #1042)")
+    expect(await subject(Templates.RETURN_LABEL, preview.previewReturn)).toBe("Your return label is ready (order #1042)")
+    expect(await subject(Templates.RETURN_DECLINED, preview.previewReturn)).toBe("About your return request (order #1042)")
+    expect(await subject(Templates.ORDER_REFUNDED, preview.previewRefund)).toBe("Your refund for order #1042 is on its way")
+    expect(await subject(Templates.PASSWORD_RESET, preview.previewPasswordReset)).toBe("Reset your Medusa Commerce password")
+    expect(await subject(Templates.CUSTOMER_WELCOME, preview.previewCustomerWelcome)).toBe("Welcome to Medusa Commerce")
+    expect(await subject(Templates.BACK_IN_STOCK, { ...preview.previewBackInStock, product_title: "Linen Pants" })).toBe(
+      "Linen Pants is back in stock"
+    )
   })
 
   it("shows tracking, the shipment's items and a link to the order tracker in the shipped email", async () => {
@@ -83,11 +86,11 @@ describe("email templates", () => {
   // The React Email preview (dev:email) bundles the templates without Medusa's database drivers.
   it("keeps Medusa packages out of the templates' imports", () => {
     const dir = path.join(__dirname, "../../modules/resend")
-    const files = [...readdirSync(path.join(dir, "emails")).map((file) => path.join(dir, "emails", file)), path.join(dir, "email-layout.tsx"), path.join(__dirname, "../email.ts")]
+    const files = [...readdirSync(path.join(dir, "emails")).map((file) => path.join(dir, "emails", file)), path.join(dir, "email-layout.tsx"), path.join(dir, "return-items.ts"), path.join(__dirname, "../email.ts"), path.join(__dirname, "../return-policy.ts")]
     for (const file of files) {
       const valueImports = readFileSync(file, "utf8").match(/^import (?!type )[^;]*?from "([^"]+)"/gm) ?? []
       for (const line of valueImports) {
-        expect(`${path.basename(file)}: ${line}`).not.toMatch(/@medusajs|lib\/return-|lib\/refund-|lib\/order-email/)
+        expect(`${path.basename(file)}: ${line}`).not.toMatch(/@medusajs|lib\/(return-email|return-status|refund-email|order-email)"/)
       }
     }
   })

@@ -1,38 +1,45 @@
-import type { ReactElement } from "react"
+import { createElement, type ReactElement } from "react"
 import { render } from "@react-email/render"
 import { type Template, Templates } from "../../lib/email"
-import { getEmailSubject } from "../../lib/email-subjects"
-import { backInStockEmail } from "./emails/back-in-stock"
-import { customerWelcomeEmail } from "./emails/customer-welcome"
-import { orderCanceledEmail } from "./emails/order-canceled"
-import { orderDeliveredEmail } from "./emails/order-delivered"
-import { orderFulfilledEmail } from "./emails/order-fulfilled"
-import { orderPlacedEmail } from "./emails/order-placed"
-import { orderRefundedEmail } from "./emails/order-refunded"
-import { orderShippedEmail } from "./emails/order-shipped"
-import { passwordResetEmail } from "./emails/password-reset"
-import { returnDeclinedEmail } from "./emails/return-declined"
-import { returnLabelEmail } from "./emails/return-label"
-import { returnReceivedEmail } from "./emails/return-received"
-import { returnRequestedEmail } from "./emails/return-requested"
+import * as backInStock from "./emails/back-in-stock"
+import * as customerWelcome from "./emails/customer-welcome"
+import * as orderCanceled from "./emails/order-canceled"
+import * as orderDelivered from "./emails/order-delivered"
+import * as orderFulfilled from "./emails/order-fulfilled"
+import * as orderPlaced from "./emails/order-placed"
+import * as orderRefunded from "./emails/order-refunded"
+import * as orderShipped from "./emails/order-shipped"
+import * as passwordReset from "./emails/password-reset"
+import * as returnDeclined from "./emails/return-declined"
+import * as returnLabel from "./emails/return-label"
+import * as returnReceived from "./emails/return-received"
+import * as returnRequested from "./emails/return-requested"
 
-// Every template id maps to its React Email component. The notification's `data` is the component's
-// props, built by the sender (see the types each email takes).
-const templates: { [key in Template]: (data: never) => ReactElement } = {
-  [Templates.ORDER_PLACED]: orderPlacedEmail,
-  [Templates.ORDER_FULFILLED]: orderFulfilledEmail,
-  [Templates.ORDER_SHIPPED]: orderShippedEmail,
-  [Templates.ORDER_DELIVERED]: orderDeliveredEmail,
-  [Templates.ORDER_CANCELED]: orderCanceledEmail,
-  [Templates.PASSWORD_RESET]: passwordResetEmail,
-  [Templates.BACK_IN_STOCK]: backInStockEmail,
-  [Templates.CUSTOMER_WELCOME]: customerWelcomeEmail,
-  [Templates.RETURN_REQUESTED]: returnRequestedEmail,
-  [Templates.RETURN_RECEIVED]: returnReceivedEmail,
-  [Templates.RETURN_LABEL]: returnLabelEmail,
-  [Templates.RETURN_DECLINED]: returnDeclinedEmail,
-  [Templates.ORDER_REFUNDED]: orderRefundedEmail,
+// An email module in emails/: the component as its default export (with React Email's PreviewProps,
+// the sample data the preview and tests render) and its subject line, all for the same props.
+export type EmailModule<Props> = {
+  default: ((props: Props) => ReactElement) & { PreviewProps: Props }
+  subject: (props: Props) => string
 }
+
+// Checks that a module's component, preview props and subject agree on one props type.
+const email = <Props>(module: EmailModule<Props>) => module
+
+export const emails = {
+  [Templates.ORDER_PLACED]: email(orderPlaced),
+  [Templates.ORDER_FULFILLED]: email(orderFulfilled),
+  [Templates.ORDER_SHIPPED]: email(orderShipped),
+  [Templates.ORDER_DELIVERED]: email(orderDelivered),
+  [Templates.ORDER_CANCELED]: email(orderCanceled),
+  [Templates.PASSWORD_RESET]: email(passwordReset),
+  [Templates.BACK_IN_STOCK]: email(backInStock),
+  [Templates.CUSTOMER_WELCOME]: email(customerWelcome),
+  [Templates.RETURN_REQUESTED]: email(returnRequested),
+  [Templates.RETURN_RECEIVED]: email(returnReceived),
+  [Templates.RETURN_LABEL]: email(returnLabel),
+  [Templates.RETURN_DECLINED]: email(returnDeclined),
+  [Templates.ORDER_REFUNDED]: email(orderRefunded),
+} satisfies Record<Template, unknown>
 
 // Keep headings in their own case in the plain-text version (html-to-text upper-cases them).
 const htmlToTextOptions = {
@@ -41,9 +48,13 @@ const htmlToTextOptions = {
 
 export type RenderedEmail = { subject: string; html: string; text: string }
 
-// The subject, HTML and plain-text version of an email.
+// The subject, HTML and plain-text version of an email. `data` is the notification's data, which the
+// sender built with the template's props type (see the src/lib/*-email.ts builders); notifications
+// don't carry that type, so it is trusted here.
 export async function renderEmail(template: Template, data: unknown): Promise<RenderedEmail> {
-  const element = templates[template](data as never)
+  const { default: Component, subject } = emails[template] as unknown as EmailModule<object>
+  const props = data as object
+  const element = createElement(Component, props)
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true, htmlToTextOptions })])
-  return { subject: getEmailSubject(template, data), html, text }
+  return { subject: subject(props), html, text }
 }

@@ -11,7 +11,7 @@ export default async function orderFulfillmentCreatedHandler({
     return
   }
   await sendFulfillmentNotificationWorkflow(container).run({
-    input: { fulfillment_id: data.fulfillment_id, stage: "fulfilled", no_notification: data.no_notification },
+    input: { fulfillment_id: data.fulfillment_id, stage: "fulfilled" },
   })
 }
 
