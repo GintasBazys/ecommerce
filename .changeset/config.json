@@ -11,5 +11,6 @@
     "tag": false
   },
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": [],
+  "prettier": false
 }

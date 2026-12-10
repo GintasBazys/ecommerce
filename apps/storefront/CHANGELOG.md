@@ -1,4 +1,20 @@
-# nuxt-app
+# @ecommerce/storefront
+
+## 1.1.0
+
+### Minor Changes
+
+- c0fbc77: Redesign the sign-in, register and reset-password pages and the special offers listing, which gains sorting and an "up to X% off" headline from the on-sale store route.
+- 2d4182f: Redesign the blog: per-locale posts and categories, crawlable category pages, a compact listing layout, an article page with table of contents, a "From the blog" homepage section, and bilingual seed data. Fix blog list pagination being ignored by the store API.
+- 131c6dc: Redesign category pages with a compact layout, a full-width category banner and new filter panels, keep listing state in the URL, share one Turnstile check across protected forms, and scope special offers to the storefront's sales channels.
+- 2bcf15b: Add back-in-stock email notifications, with Turnstile-protected sign-up on product pages
+- 2ee6af9: Redesign the homepage with admin-managed banners and SEO text, a two-level header with inline search and a shipping country dialog, swipeable banner and product rails, simpler product cards and footer, and a more compact search page
+- f4ef2c8: Redesign the shipping, returns, FAQ, contact, about, privacy, order status, 404 and error pages with a compact shared layout, clearer copy, and canonical, hreflang and breadcrumb metadata.
+- b991051: Remove the custom translation and localized-route system. The storefront is English-only with plain Nuxt routes: the Lithuanian route slugs, locale cookie and middleware, language switcher, hreflang links and message files are gone, and old `/lt/**` URLs redirect home. The backend drops the locale field from blog posts, blog categories, homepage banners and the homepage SEO block (now a single block), along with the admin locale pickers and Lithuanian seed data.
+
+### Patch Changes
+
+- 5b11b77: Speed up page loads (cached stylesheet, self-hosted Archivo font, Sentry loaded after the page is ready, Brotli assets), show the homepage benefits strip without truncation on phones, and give product card prices a screen-reader label.
 
 ## 1.0.1
 
