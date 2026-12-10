@@ -2,6 +2,7 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 
 import type { CustomerDTO } from "@medusajs/types"
 
+import { tokenHasCustomer } from "#server/utils/auth-token"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -38,6 +39,8 @@ type HandledError = {
 }
 
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
+const PASSWORD_SETUP_REQUIRED_MESSAGE =
+    "Password sign-in isn't set up for this email yet. Reset your password to add it to your account, or create an account to finish signing up."
 
 function isInvalidCredentialsError(error: unknown): boolean {
     if (!error || typeof error !== "object") {
@@ -76,6 +79,13 @@ export default defineEventHandler(async (event) => {
 
         if (!tokenData.token) {
             throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE, data: { code: API_ERROR_CODES.invalidCredentials } })
+        }
+
+        // The password is right but the login has no customer: a sign-up that stopped before the
+        // customer was created, or a password added to an email whose account came from Google or
+        // Facebook sign-in. A password reset links the latter (backend: linkEmailpassIdentityToCustomer).
+        if (!tokenHasCustomer(tokenData.token)) {
+            throw createError({ statusCode: 403, statusMessage: PASSWORD_SETUP_REQUIRED_MESSAGE, data: { code: API_ERROR_CODES.passwordSetupRequired } })
         }
 
         const incomingCookie = getIncomingCookie(event)

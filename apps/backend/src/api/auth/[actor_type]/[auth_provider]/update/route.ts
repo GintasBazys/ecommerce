@@ -7,6 +7,7 @@ import { z } from "@medusajs/framework/zod"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { INVALID_PASSWORD_RESET_TOKEN_ERROR as INVALID_TOKEN_ERROR } from "../../../../../lib/password-reset"
 import { resetPasswordWorkflow } from "../../../../../workflows/reset-password"
+import { linkEmailpassIdentityToCustomer } from "../../../../../lib/link-customer-identity"
 
 export const PostAuthUpdateSchema = z.object({
   password: z.string().min(1),
@@ -75,6 +76,14 @@ export const POST = async (
   })
 
   if (!errors.length && result?.success) {
+    // The used reset link proves the email is theirs, so a login left unlinked (see
+    // linkEmailpassIdentityToCustomer) can now be joined to their account.
+    if (actor_type === "customer" && auth_provider === "emailpass") {
+      await linkEmailpassIdentityToCustomer(req.scope, providerIdentity.entity_id).catch((error: unknown) => {
+        req.scope.resolve(ContainerRegistrationKeys.LOGGER).error("Could not link the email login to its customer after a password reset", error as Error)
+      })
+    }
+
     return res.status(200).json({ success: true })
   }
 

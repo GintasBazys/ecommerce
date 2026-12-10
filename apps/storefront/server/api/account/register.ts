@@ -3,6 +3,7 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 import type { CustomerDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
+import { tokenHasCustomer } from "#server/utils/auth-token"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -48,17 +49,6 @@ function emailTakenError() {
         statusMessage: "An account with this email already exists. Sign in or reset your password instead.",
         data: { code: API_ERROR_CODES.emailTaken }
     })
-}
-
-// Whether a Medusa auth token already belongs to a customer (its actor_id is set). The token comes
-// straight from Medusa and is only read here to choose the error, never trusted for access.
-function tokenHasCustomer(token: string): boolean {
-    try {
-        const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { actor_id?: unknown }
-        return typeof payload.actor_id === "string" && payload.actor_id.length > 0
-    } catch {
-        return false
-    }
 }
 
 // Returns a token for creating the customer. An email that already has a password identity (an

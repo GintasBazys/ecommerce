@@ -3,6 +3,7 @@
 export const API_ERROR_CODES = {
     emailTaken: "email_taken",
     invalidCredentials: "invalid_credentials",
+    passwordSetupRequired: "password_setup_required",
     verificationFailed: "verification_failed"
 } as const
 
