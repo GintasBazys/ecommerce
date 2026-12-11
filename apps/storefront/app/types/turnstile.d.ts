@@ -5,9 +5,13 @@ type TurnstileRenderOptions = {
     size?: "normal" | "flexible" | "compact"
     appearance?: "always" | "execute" | "interaction-only"
     execution?: "render" | "execute"
+    ["refresh-expired"]?: "auto" | "manual" | "never"
+    ["response-field"]?: boolean
     callback?: (token: string) => void
-    ["error-callback"]?: (errorCode?: string) => void
+    ["error-callback"]?: (errorCode?: string) => boolean | undefined
     ["expired-callback"]?: () => void
+    ["timeout-callback"]?: () => void
+    ["unsupported-callback"]?: () => void
 }
 
 type TurnstileApi = {

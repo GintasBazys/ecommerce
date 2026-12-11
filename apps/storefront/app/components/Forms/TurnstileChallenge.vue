@@ -1,98 +1,164 @@
 <script setup lang="ts">
-import type { TurnstileChallengeInstance, TurnstileWidgetInstance } from "~/types/forms"
+import { until, useIntersectionObserver } from "@vueuse/core"
 
-import TurnstileWidget from "~/components/Forms/TurnstileWidget.vue"
+import type { TurnstileChallengeInstance } from "~/types/forms"
 
-// The Cloudflare Turnstile check every protected form runs before submitting (sign-in, register, checkout,
-// restock requests). It renders nothing until the first submit, then shows the challenge if Cloudflare asks
-// for one, and its own error message under it. Forms only call getToken(), and reset() after a failed request.
+// The visible Cloudflare Turnstile check every anonymous form runs before submitting (sign-in, register,
+// password reset, checkout account, newsletter, restock requests, order access). The managed widget renders
+// as the form nears the viewport, so it usually passes on its own while the visitor types, and shows a
+// checkbox when Cloudflare asks for one. Forms call getToken() before a request and reset() after it,
+// because tokens are single use.
 const { action } = defineProps<{
     action: string
 }>()
 
+const SCRIPT_ID = "turnstile-api-script"
+const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
 const UNAVAILABLE_MESSAGE = "Security verification is currently unavailable. Please try again later."
+const LOAD_FAILED_MESSAGE = "Security verification failed to load. Please refresh the page and try again."
 const FAILED_MESSAGE = "Security verification failed. Please complete the challenge and try again."
+const DOMAIN_NOT_ALLOWED_MESSAGE = "Security verification is not configured for this domain. Please try again later."
+const UNSUPPORTED_MESSAGE = "Your browser does not support security verification. Please try another browser."
 
 const config = useRuntimeConfig()
-const siteKey = computed<string>(() => String(config.public.TURNSTILE_SITE_KEY || ""))
-const widget = useTemplateRef<TurnstileWidgetInstance>("widget")
+const siteKey = String(config.public.TURNSTILE_SITE_KEY || "")
+const container = useTemplateRef<HTMLElement>("container")
 
 const token = ref<string>("")
-const resetKey = ref<number>(0)
-const started = ref<boolean>(false)
 const error = ref<string>("")
+let widgetId: string | null = null
+let rendering: Promise<void> | null = null
 
-// A token for the next request: the current one if still unused, otherwise a fresh challenge.
+function loadScript(): Promise<void> {
+    if (window.turnstile) {
+        return Promise.resolve()
+    }
+
+    let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null
+
+    if (!script) {
+        script = document.createElement("script")
+        script.id = SCRIPT_ID
+        script.src = SCRIPT_URL
+        script.async = true
+        document.head.appendChild(script)
+    }
+
+    const loading = script
+
+    return new Promise((resolve, reject) => {
+        loading.addEventListener("load", () => resolve(), { once: true })
+        loading.addEventListener("error", () => reject(new Error(LOAD_FAILED_MESSAGE)), { once: true })
+    })
+}
+
+function fail(message: string): void {
+    token.value = ""
+    error.value = message
+}
+
+async function renderWidget(): Promise<void> {
+    await loadScript()
+
+    if (!container.value || !window.turnstile) {
+        throw new Error(LOAD_FAILED_MESSAGE)
+    }
+
+    widgetId = window.turnstile.render(container.value, {
+        sitekey: siteKey,
+        action,
+        theme: "light",
+        size: "flexible",
+        appearance: "always",
+        execution: "render",
+        "refresh-expired": "auto",
+        // The token goes in each request's JSON body, so the widget adds no hidden input to the form.
+        "response-field": false,
+        callback: (value) => {
+            token.value = value
+            error.value = ""
+        },
+        "error-callback": (errorCode) => {
+            fail(errorCode === "110200" ? DOMAIN_NOT_ALLOWED_MESSAGE : FAILED_MESSAGE)
+            // Tells Turnstile the error was handled, so it does not log it again.
+            return true
+        },
+        "expired-callback": () => {
+            token.value = ""
+        },
+        "timeout-callback": () => fail(FAILED_MESSAGE),
+        "unsupported-callback": () => fail(UNSUPPORTED_MESSAGE)
+    })
+}
+
+// Renders once, however many callers ask. A failed attempt shows why, and the next caller tries again.
+function ensureRendered(): Promise<void> {
+    rendering ??= renderWidget().catch(() => {
+        rendering = null
+        fail(LOAD_FAILED_MESSAGE)
+    })
+
+    return rendering
+}
+
+// The token for the next request, waiting for the widget if its check is still running.
 // Returns null, with the reason shown, when verification is unavailable or fails.
 async function getToken(): Promise<string | null> {
-    error.value = ""
-
-    if (!siteKey.value) {
+    if (!siteKey) {
         error.value = UNAVAILABLE_MESSAGE
         return null
     }
 
-    if (token.value) {
-        return token.value
+    // After a failure the widget may never call back on its own, so the retry starts a fresh check.
+    if (error.value) {
+        reset()
     }
 
-    started.value = true
-    await nextTick()
+    error.value = ""
+    await ensureRendered()
+    await until(() => token.value || error.value).toBeTruthy()
 
-    try {
-        token.value = (await widget.value?.execute()) || ""
-    } catch (cause: unknown) {
-        error.value = cause instanceof Error ? cause.message : FAILED_MESSAGE
-        return null
-    }
-
-    if (!token.value) {
-        error.value = FAILED_MESSAGE
-        return null
-    }
-
-    return token.value
+    return token.value || null
 }
 
-// Tokens are single use, so any request that was sent with one needs a fresh challenge before a retry.
+// Tokens are single use, so any request that was sent with one needs a fresh check before a retry.
 function reset(): void {
     token.value = ""
-    resetKey.value += 1
+
+    if (widgetId) {
+        window.turnstile?.reset(widgetId)
+    }
 }
 
-// For a verification failure the server reported, shown where the challenge is.
-function showError(message: string): void {
-    error.value = message
+// For a token the server rejected.
+function showVerificationFailed(): void {
+    error.value = FAILED_MESSAGE
 }
 
-function handleToken(value: string): void {
-    token.value = value
-    error.value = ""
-}
+const { stop: stopObserving } = useIntersectionObserver(
+    container,
+    ([entry]) => {
+        if (entry?.isIntersecting) {
+            stopObserving()
+            void ensureRendered()
+        }
+    },
+    { rootMargin: "200px" }
+)
 
-function handleWidgetError(message: string): void {
-    token.value = ""
-    error.value = message
-}
+onBeforeUnmount(() => {
+    if (widgetId) {
+        window.turnstile?.remove(widgetId)
+    }
+})
 
-defineExpose<TurnstileChallengeInstance>({ getToken, reset, showError })
+defineExpose<TurnstileChallengeInstance>({ getToken, reset, showVerificationFailed })
 </script>
 
 <template>
-    <div v-if="started || error">
-        <TurnstileWidget
-            v-if="started && siteKey"
-            ref="widget"
-            :site-key="siteKey"
-            :action="action"
-            appearance="execute"
-            execution="execute"
-            :reset-key="resetKey"
-            :model-value="token"
-            @update:model-value="handleToken"
-            @error="handleWidgetError"
-            @expired="handleWidgetError"
-        />
+    <div v-if="siteKey || error">
+        <!-- Reserves the widget's 65px height so the form does not jump when Cloudflare's iframe appears. -->
+        <div v-if="siteKey" ref="container" class="min-h-[65px] w-full"></div>
         <p v-if="error" class="mt-1.5 text-sm text-rose-700" role="alert">{{ error }}</p>
     </div>
 </template>

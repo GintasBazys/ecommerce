@@ -100,6 +100,9 @@ export default defineNuxtConfig({
     runtimeConfig: {
         medusaUrl: process.env.NUXT_MEDUSA_URL || process.env.MEDUSA_URL,
         turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY,
+        // Comma-separated storefront hostnames Turnstile tokens must be issued on (NUXT_TURNSTILE_HOSTNAMES).
+        // Empty means the host of the site URL. Never list localhost in production.
+        turnstileHostnames: "",
         // Server-only secrets, set at runtime only (NUXT_STOREFRONT_PROXY_SECRET, NUXT_ORDER_ACCESS_SECRET)
         // so a local `nuxt build` never bakes them into .output.
         // Shared with the backend's STOREFRONT_PROXY_SECRET.

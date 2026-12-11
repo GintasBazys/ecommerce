@@ -127,7 +127,7 @@ export function useCheckoutIdentity(options: {
 
     function handleLoginFailure(challenge: TurnstileChallengeInstance | null | undefined): void {
         if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
-            challenge?.showError("Security verification failed. Please complete the challenge and try again.")
+            challenge?.showVerificationFailed()
             return
         }
 
@@ -175,7 +175,7 @@ export function useCheckoutIdentity(options: {
                 challenge?.reset()
 
                 if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
-                    challenge?.showError("Security verification failed. Please complete the challenge and try again.")
+                    challenge?.showVerificationFailed()
                 } else {
                     options.errorMessage.value = options.auth.error.value ?? "Registration failed"
                 }

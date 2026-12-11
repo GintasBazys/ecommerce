@@ -1,7 +1,6 @@
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createError, readBody } from "h3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { defineComponent } from "vue"
 
 import ProductRestockForm from "~/components/Product/ProductRestockForm.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
@@ -9,20 +8,24 @@ import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 const restockEndpoint = vi.fn()
 registerEndpoint("/api/restock-requests", { method: "POST", handler: restockEndpoint })
 
-const TurnstileWidgetStub = defineComponent({
-    setup(_, { expose }) {
-        expose({ execute: () => Promise.resolve("turnstile-token") })
-        return () => null
-    }
-})
-const global = { stubs: { TurnstileWidget: TurnstileWidgetStub } }
+// Cloudflare's script, passing every check at once.
+const turnstile = {
+    render: (_container: HTMLElement, options: { callback?: (token: string) => void }) => {
+        options.callback?.("turnstile-token")
+        return "widget-1"
+    },
+    reset: () => {},
+    remove: () => {}
+}
 
 describe("ProductRestockForm", () => {
     beforeEach(() => {
         useRuntimeConfig().public.TURNSTILE_SITE_KEY = "site-key"
+        vi.stubGlobal("turnstile", turnstile)
     })
 
     afterEach(() => {
+        vi.unstubAllGlobals()
         cleanupMountedWrappers()
         restockEndpoint.mockReset()
     })
@@ -34,8 +37,7 @@ describe("ProductRestockForm", () => {
             return { success: true }
         })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_1", variantTitle: "Large", customerEmail: "account@example.com" },
-            global
+            props: { variantId: "variant_1", variantTitle: "Large", customerEmail: "account@example.com" }
         }))
         expect((wrapper.get("input").element as HTMLInputElement).value).toBe("account@example.com")
         await wrapper.get("input").setValue(" other@example.com ")
@@ -53,8 +55,7 @@ describe("ProductRestockForm", () => {
             throw createError({ statusCode })
         })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_2", variantTitle: "Small" },
-            global
+            props: { variantId: "variant_2", variantTitle: "Small" }
         }))
         await wrapper.get("input").setValue("guest@example.com")
         await wrapper.get("form").trigger("submit")
@@ -64,11 +65,24 @@ describe("ProductRestockForm", () => {
         expect(wrapper.get("input").attributes("aria-describedby")).toBe(alert.attributes("id"))
     })
 
+    it("shows a token the server rejected at the security check, not as a form error", async () => {
+        restockEndpoint.mockImplementation(() => {
+            throw createError({ statusCode: 400, statusMessage: "Security verification failed", data: { code: "verification_failed" } })
+        })
+        const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
+            props: { variantId: "variant_1", variantTitle: "Large" }
+        }))
+        await wrapper.get("input").setValue("guest@example.com")
+        await wrapper.get("form").trigger("submit")
+        await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+        expect(wrapper.get('[role="alert"]').text()).toContain("Security verification failed")
+        expect(wrapper.get("input").attributes("aria-invalid")).toBeUndefined()
+    })
+
     it("does not submit when security verification is not configured", async () => {
         useRuntimeConfig().public.TURNSTILE_SITE_KEY = ""
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_1", variantTitle: "Large" },
-            global
+            props: { variantId: "variant_1", variantTitle: "Large" }
         }))
         await wrapper.get("input").setValue("guest@example.com")
         await wrapper.get("form").trigger("submit")
@@ -79,8 +93,7 @@ describe("ProductRestockForm", () => {
 
     it("updates a late customer prefill without overwriting edits and clears it on sign-out", async () => {
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
-            props: { variantId: "variant_1", variantTitle: "Large" },
-            global
+            props: { variantId: "variant_1", variantTitle: "Large" }
         }))
         const input = wrapper.get("input")
         await wrapper.setProps({ customerEmail: "account@example.com" })

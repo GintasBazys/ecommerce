@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { requireTurnstile } from "../../../../server/utils/turnstile"
 
@@ -8,15 +8,24 @@ function createError(input: { statusCode: number; statusMessage: string }) {
 
 const siteverify = vi.fn()
 const event = {} as never
+let runtimeConfig: { turnstileSecretKey: string; turnstileHostnames: string; public: { SITE_URL: string } }
 
 describe("requireTurnstile", () => {
     beforeEach(() => {
         siteverify.mockReset()
+        runtimeConfig = { turnstileSecretKey: "secret", turnstileHostnames: "", public: { SITE_URL: "https://shop.example.com" } }
         vi.stubGlobal("createError", createError)
-        vi.stubGlobal("useRuntimeConfig", () => ({ turnstileSecretKey: "secret" }))
+        vi.stubGlobal("useRuntimeConfig", () => runtimeConfig)
         vi.stubGlobal("getHeader", () => undefined)
         vi.stubGlobal("getRequestIP", () => undefined)
         vi.stubGlobal("$fetch", siteverify)
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        vi.spyOn(console, "error").mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+        vi.unstubAllEnvs()
+        vi.restoreAllMocks()
     })
 
     it.each([undefined, "", "   ", 42])("rejects a missing token (%s) without calling Cloudflare", async (token) => {
@@ -27,22 +36,65 @@ describe("requireTurnstile", () => {
         expect(siteverify).not.toHaveBeenCalled()
     })
 
-    it.each(["newsletter", "test", undefined])("accepts a valid token for the form's action or the test action (%s)", async (action) => {
-        siteverify.mockResolvedValue({ success: true, action })
+    it("rejects an oversized token without calling Cloudflare", async () => {
+        await expect(requireTurnstile(event, "x".repeat(2049), "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+        expect(siteverify).not.toHaveBeenCalled()
+    })
+
+    it("accepts a token for the form's action issued on the site's hostname", async () => {
+        siteverify.mockResolvedValue({ success: true, action: "newsletter", hostname: "shop.example.com" })
 
         await expect(requireTurnstile(event, " token ", "newsletter")).resolves.toBeUndefined()
         expect(siteverify.mock.calls[0]?.[1]?.body.get("response")).toBe("token")
+        expect(siteverify.mock.calls[0]?.[1]?.timeout).toBeGreaterThan(0)
     })
 
-    it("rejects a token issued for another form", async () => {
-        siteverify.mockResolvedValue({ success: true, action: "login" })
+    it("uses NUXT_TURNSTILE_HOSTNAMES in place of the site URL when set", async () => {
+        runtimeConfig.turnstileHostnames = "www.example.com, Shop.Example.org"
+        siteverify.mockResolvedValue({ success: true, action: "newsletter", hostname: "shop.example.org" })
+        await expect(requireTurnstile(event, "token", "newsletter")).resolves.toBeUndefined()
+
+        siteverify.mockResolvedValue({ success: true, action: "newsletter", hostname: "shop.example.com" })
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+    })
+
+    it("rejects a token issued on another hostname", async () => {
+        siteverify.mockResolvedValue({ success: true, action: "newsletter", hostname: "evil.example.net" })
+
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+    })
+
+    it.each(["login", undefined])("rejects a token issued for another action (%s)", async (action) => {
+        siteverify.mockResolvedValue({ success: true, action, hostname: "shop.example.com" })
 
         await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
     })
 
     it("rejects a token Cloudflare does not accept", async () => {
-        siteverify.mockResolvedValue({ success: false })
+        siteverify.mockResolvedValue({ success: false, "error-codes": ["timeout-or-duplicate"] })
 
         await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+    })
+
+    it("fails closed when Cloudflare cannot be reached", async () => {
+        siteverify.mockRejectedValue(new Error("timeout"))
+
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 502 })
+    })
+
+    it("accepts test-key tokens outside production only", async () => {
+        siteverify.mockResolvedValue({ success: true, action: "test", hostname: "example.com" })
+        await expect(requireTurnstile(event, "token", "newsletter")).resolves.toBeUndefined()
+
+        vi.stubEnv("NODE_ENV", "production")
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+    })
+
+    it("refuses requests in production when no hostname is configured", async () => {
+        vi.stubEnv("NODE_ENV", "production")
+        runtimeConfig.public.SITE_URL = ""
+
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 500 })
+        expect(siteverify).not.toHaveBeenCalled()
     })
 })

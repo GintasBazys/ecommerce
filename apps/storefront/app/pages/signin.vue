@@ -85,7 +85,7 @@ async function handleLogin(event: Event): Promise<void> {
             // Errors with an inline alert are announced there (and credential errors move focus to the email
             // field); only the rest go to the snackbar, so nothing is announced twice.
             if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
-                loginChallenge.value?.showError("Security verification failed. Please complete the challenge and try again.")
+                loginChallenge.value?.showVerificationFailed()
             } else if (auth.errorCode.value === API_ERROR_CODES.invalidCredentials) {
                 loginErrors.value.email = INVALID_CREDENTIALS_MESSAGE
                 loginErrors.value.password = INVALID_CREDENTIALS_MESSAGE

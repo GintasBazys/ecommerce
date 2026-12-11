@@ -87,7 +87,7 @@ async function handleRegister(event: Event): Promise<void> {
             challenge.value?.reset()
 
             if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
-                challenge.value?.showError("Security verification failed. Please complete the challenge and try again.")
+                challenge.value?.showVerificationFailed()
             } else if (auth.errorCode.value === API_ERROR_CODES.emailTaken) {
                 formErrors.value.email = "An account with this email already exists."
                 emailTaken.value = true

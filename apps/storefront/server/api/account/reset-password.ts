@@ -1,10 +1,12 @@
 import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { requireTurnstile } from "#server/utils/turnstile"
 import { getPasswordError, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type ResetPasswordBody = {
     token?: string
     email?: string
     password?: string
+    turnstileToken?: unknown
 }
 
 type ResetPasswordResponse = {
@@ -26,6 +28,8 @@ export default defineEventHandler(async (event) => {
     if (passwordError) {
         throw createError({ statusCode: 400, statusMessage: passwordError })
     }
+
+    await requireTurnstile(event, body?.turnstileToken, "password_update")
 
     try {
         const response = await fetchMedusaResponse(event, "/auth/customer/emailpass/update", {

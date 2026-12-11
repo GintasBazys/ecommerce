@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import type { TurnstileChallengeInstance } from "~/types/forms"
+
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
+import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { getApiErrorMessage } from "~~/shared/api-errors"
 import { getPasswordError, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
@@ -14,7 +18,8 @@ const password = ref<string>("")
 const passwordError = ref<string>("")
 const errorMessage = ref<string>("")
 const successMessage = ref<string>("")
-const isLoading = ref<boolean>(false)
+const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
+const { pending: isLoading, submit } = useTurnstileSubmit(challenge)
 const redirectTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 useHead({
@@ -43,30 +48,28 @@ async function handleSubmit(event: Event): Promise<void> {
         return
     }
 
-    isLoading.value = true
-
     try {
-        const payload = await $fetch<{ success?: boolean; message?: string }>("/api/account/reset-password", {
-            method: "POST",
-            body: { token: token.value, email: email.value, password: password.value }
+        await submit(async (turnstileToken) => {
+            const payload = await $fetch<{ success?: boolean; message?: string }>("/api/account/reset-password", {
+                method: "POST",
+                body: { token: token.value, email: email.value, password: password.value, turnstileToken }
+            })
+
+            if (!payload.success) {
+                errorMessage.value = payload.message || RESET_FAILED_MESSAGE
+                return
+            }
+
+            successMessage.value = "Your password has been changed. Taking you to sign in…"
+            await router.replace({ path: route.path, query: {} })
+
+            redirectTimer.value = setTimeout(() => {
+                void router.push("/signin")
+            }, 1500)
         })
-
-        if (!payload.success) {
-            errorMessage.value = payload.message || RESET_FAILED_MESSAGE
-            return
-        }
-
-        successMessage.value = "Your password has been changed. Taking you to sign in…"
-        await router.replace({ path: route.path, query: {} })
-
-        redirectTimer.value = setTimeout(() => {
-            void router.push("/signin")
-        }, 1500)
     } catch (error: unknown) {
         // The API's own message (e.g. an expired link) when it sent one; a generic one for network or server errors.
         errorMessage.value = getApiErrorMessage(error, RESET_FAILED_MESSAGE)
-    } finally {
-        isLoading.value = false
     }
 }
 
@@ -101,6 +104,8 @@ onBeforeUnmount(() => {
                 <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
                 <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-rose-700">{{ passwordError }}</p>
             </div>
+
+            <TurnstileChallenge ref="challenge" action="password_update" />
 
             <p v-if="errorMessage" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
                 {{ errorMessage }}
