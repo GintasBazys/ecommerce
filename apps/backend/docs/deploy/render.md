@@ -102,6 +102,7 @@ Add any app-specific optional variables you use in this repo, such as:
 - `STRIPE_API_KEY`
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL`
+- `SUPPORT_EMAIL`
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `GOOGLE_CALLBACK_URL`

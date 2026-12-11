@@ -1,59 +1,42 @@
-import { Button, Heading, Link, Section, Text } from "@react-email/components"
-import { describeRequestedItem, type ReturnEmailProps } from "../../../lib/return-email"
-import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-status"
-import { formatDate, mockReturnEmail, ReturnEmailLayout, ReturnItems } from "../return-email-layout"
+import { formatDate, orderNumber } from "../../../lib/email"
+import type { ReturnEmailProps } from "../../../lib/email-props"
+import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
+import { EmailLayout, FallbackLink, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import { previewReturn } from "../preview-data"
 
-// Sent when staff approve a return request by uploading its label in the admin.
-function ReturnLabelEmailComponent(props: ReturnEmailProps) {
+// Sent when staff approve a return request by uploading its label in the admin
+// (src/api/admin/return-requests/[id]/label → src/workflows/review-return.ts).
+export const subject = ({ order }: ReturnEmailProps) => `Your return label is ready (order #${orderNumber(order)})`
+
+export default function ReturnLabelEmail(props: ReturnEmailProps) {
   const shipBy = formatDate(props.return.ship_by)
+  const labelUrl = props.return.label_url
 
   return (
-    <ReturnEmailLayout
-      order={props.order}
-      preview="Your return label is ready"
+    <EmailLayout
+      preview={`Return approved for order #${orderNumber(props.order)}. Print your label${shipBy ? ` and send it by ${shipBy}` : ""}.`}
       label="Return approved"
-      heading={`Your return is approved, ${props.customer_name}.`}
-      intro="Print the label, attach it to the parcel and drop it off with the carrier."
-      dateLabel="Send by"
-      date={props.return.ship_by}
+      heading={`Your return label is ready, ${props.customer_name}`}
+      intro="Print the label, attach it to the parcel and hand it to the carrier."
+      order={props.order}
+      date={{ label: "Send by", iso: props.return.ship_by }}
     >
-      {props.return.label_url ? (
-        <Section className="rounded-[22px] bg-[#faf8f4] px-6 py-6 text-center">
-          <Button
-            className="rounded-[999px] bg-[#171717] px-6 py-4 text-[14px] font-semibold text-white no-underline"
-            href={props.return.label_url}
-          >
-            Download return label
-          </Button>
-          <Text className="m-0 mt-4 text-[13px] leading-[22px] text-[#71717a]">
-            If the button doesn't work, open this link:{" "}
-            <Link href={props.return.label_url} className="break-all text-[#171717] underline">
-              {props.return.label_url}
-            </Link>
-          </Text>
-        </Section>
+      {labelUrl ? (
+        <>
+          <PrimaryButton href={labelUrl}>Download return label</PrimaryButton>
+          <FallbackLink href={labelUrl} />
+        </>
       ) : null}
-
-      <Section className="mt-8">
-        <ReturnItems
-          title="Items to send back"
-          items={props.return.items}
-          describe={describeRequestedItem}
-        />
-      </Section>
-
-      <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
-        <Heading className="m-0 text-[22px] font-semibold text-[#171717]">Before you send it</Heading>
-        <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
-          Pack the items unused, in their original packaging with all tags and accessories. Please hand the parcel to the
-          carrier {shipBy ? `by ${shipBy}` : `within ${RETURN_SHIP_BY_DAYS} days`}. Once it arrives and we've checked it, we
-          refund your original payment method and email you.
-        </Text>
-      </Section>
-    </ReturnEmailLayout>
+      <ReturnItemList title="Items to send back" items={props.return.items} />
+      <Panel title="Before you send it">
+        <Paragraph>
+          Pack the items unused, with all tags and accessories. Hand the parcel to the carrier{" "}
+          {shipBy ? `by ${shipBy}` : `within ${RETURN_SHIP_BY_DAYS} days`}. We refund your original payment method once
+          we've checked it, and email you.
+        </Paragraph>
+      </Panel>
+    </EmailLayout>
   )
 }
 
-export const returnLabelEmail = (props: ReturnEmailProps) => <ReturnLabelEmailComponent {...props} />
-
-export default () => <ReturnLabelEmailComponent {...mockReturnEmail} />
+ReturnLabelEmail.PreviewProps = previewReturn

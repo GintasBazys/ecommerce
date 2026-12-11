@@ -1,15 +1,6 @@
 import type { BigNumberValue, ReturnStatus } from "@medusajs/framework/types"
-import { MathBN } from "@medusajs/framework/utils"
-
-export type Nullable<T> = T | null | undefined
-
-// Medusa quantities and amounts (numbers, numeric strings or BigNumber) as plain numbers; 0 when missing.
-export const toNumber = (value: Nullable<BigNumberValue>): number => {
-  const parsed = value === null || value === undefined ? 0 : MathBN.convert(value).toNumber()
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-export const toIso = (value: Nullable<Date | string>) => (value ? new Date(value).toISOString() : null)
+import { type Nullable, toIso, toNumber } from "./query-values"
+import { RETURN_SHIP_BY_DAYS } from "./return-policy"
 
 // What this shop records on a return's metadata, on top of Medusa's own status (requested, received,
 // canceled): staff sending the label or declining the request, or the customer canceling it.
@@ -23,10 +14,6 @@ export type ReturnMetadata = {
   canceled_by_customer_at?: string
 }
 
-// Days after delivery an item can be returned. Matches RETURN_WINDOW_DAYS in the storefront
-// (apps/storefront/shared/returns.ts), which enforces it.
-export const RETURN_WINDOW_DAYS = 30
-export const RETURN_SHIP_BY_DAYS = 14
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const shipByDate = (from: Date) => new Date(from.getTime() + RETURN_SHIP_BY_DAYS * DAY_MS).toISOString()
@@ -99,17 +86,4 @@ export function toStoreOrderReturns(returns: StoreReturnQueryResult[]): StoreOrd
       }
     })
     .sort((a, b) => new Date(b.requested_at ?? 0).getTime() - new Date(a.requested_at ?? 0).getTime())
-}
-
-// Only http(s) links are emailed to customers as their return label.
-export function isLabelUrl(value: unknown): value is string {
-  if (typeof value !== "string") {
-    return false
-  }
-  try {
-    const url = new URL(value)
-    return url.protocol === "https:" || url.protocol === "http:"
-  } catch {
-    return false
-  }
 }

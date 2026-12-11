@@ -1,38 +1,30 @@
-import { Heading, Section, Text } from "@react-email/components"
-import { describeRequestedItem, type ReturnEmailProps } from "../../../lib/return-email"
-import { mockReturnEmail, ReturnEmailLayout, ReturnItems, supportEmail } from "../return-email-layout"
+import { getEmailLinks, orderNumber } from "../../../lib/email"
+import type { ReturnEmailProps } from "../../../lib/email-props"
+import { EmailLayout, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import { previewReturn } from "../preview-data"
 
-// Sent when staff decline a return request in the admin, with their reason.
-function ReturnDeclinedEmailComponent(props: ReturnEmailProps) {
+// Sent when staff decline a return request in the admin, with their reason
+// (src/api/admin/return-requests/[id]/decline → src/workflows/review-return.ts).
+export const subject = ({ order }: ReturnEmailProps) => `About your return request (order #${orderNumber(order)})`
+
+export default function ReturnDeclinedEmail(props: ReturnEmailProps) {
   return (
-    <ReturnEmailLayout
-      order={props.order}
-      preview="We couldn't accept your return request"
+    <EmailLayout
+      preview={`We couldn't accept your return request for order #${orderNumber(props.order)}.`}
       label="Return declined"
-      heading={`Sorry, ${props.customer_name}.`}
-      intro="We couldn't accept your return request. Please don't send these items back."
-      dateLabel="Requested on"
-      date={props.return.requested_at}
+      heading={`We couldn't accept your return, ${props.customer_name}`}
+      intro="Please don't send these items back."
+      order={props.order}
+      date={{ label: "Requested", iso: props.return.requested_at }}
     >
-      <ReturnItems
-        title="Items in the request"
-        items={props.return.items}
-        describe={describeRequestedItem}
-      />
-
-      <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
-        <Heading className="m-0 text-[22px] font-semibold text-[#171717]">Why</Heading>
-        <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
-          {props.return.decline_reason || "The items don't meet our return policy."}
-        </Text>
-        <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
-          If you think this is a mistake, reply to this email or write to {supportEmail}.
-        </Text>
-      </Section>
-    </ReturnEmailLayout>
+      <Panel title="Reason" tinted>
+        <Paragraph>{props.return.decline_reason || "The items don't meet our return conditions."}</Paragraph>
+        <Paragraph>Think this is a mistake? Reply to this email and we'll take another look.</Paragraph>
+      </Panel>
+      <ReturnItemList title="Items in the request" items={props.return.items} />
+      <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
+    </EmailLayout>
   )
 }
 
-export const returnDeclinedEmail = (props: ReturnEmailProps) => <ReturnDeclinedEmailComponent {...props} />
-
-export default () => <ReturnDeclinedEmailComponent {...mockReturnEmail} />
+ReturnDeclinedEmail.PreviewProps = previewReturn

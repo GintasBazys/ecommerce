@@ -1,21 +1,33 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import { type EmailOrder, type EmailOrderQueryResult, greetingName, orderNumber, refundedTotal, toEmailOrder } from "./return-email"
-import { type Nullable, toIso, toNumber } from "./return-status"
+import { Templates } from "./email"
+import type { RefundEmailProps } from "./email-props"
+import {
+  EMAIL_ORDER_FIELDS,
+  REFUNDED_FIELDS,
+  type EmailMessage,
+  type EmailOrderQueryResult,
+  type RefundedQueryResult,
+  greetingName,
+  prefixFields,
+  recipient,
+  refundedTotal,
+  toEmailOrder,
+} from "./email-query"
+import { type Nullable, present, toIso, toNumber } from "./query-values"
 
-// Data the refund email (src/modules/resend/emails/order-refunded.tsx) is rendered from, built by
-// src/workflows/send-refund-notification.ts from the refunded payment and its order.
+// Builds the refund email (src/modules/resend/emails/order-refunded.tsx, props in email-props.ts) from
+// the refunded payment and order src/workflows/send-refund-notification.ts queries.
 
-export const ORDER_REFUNDED_TEMPLATE = "order-refunded"
+export const REFUND_EMAIL_FIELDS = [
+  "id",
+  "refunds.id",
+  "refunds.amount",
+  "refunds.created_at",
+  "refunds.refund_reason.label",
+  "payment_collection.order.total",
+  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
+]
 
-export type RefundEmailProps = {
-  order: EmailOrder & { total: number }
-  customer_name: string
-  refund: { amount: number; created_at: string | null; reason: string | null }
-  // All refunds on the order so far, this one included.
-  refunded_total: number
-}
-
-// The subset of the queried payment (see the workflow's fields) these helpers read.
 export type RefundQueryResult = {
   refunds?: Nullable<
     Nullable<{
@@ -26,23 +38,16 @@ export type RefundQueryResult = {
     }>[]
   >
   payment_collection?: Nullable<{
-    order?: Nullable<EmailOrderQueryResult & { total?: Nullable<BigNumberValue> }>
+    order?: Nullable<EmailOrderQueryResult & RefundedQueryResult & { total?: Nullable<BigNumberValue> }>
   }>
 }
 
-export function getRefundEmailSubject(data?: unknown): string {
-  const order = (data as Partial<RefundEmailProps> | undefined)?.order
-  return order ? `Your refund for order #${orderNumber(order)} is on its way` : "Your refund is on its way"
-}
-
-// The email address and template data for the payment's newest refund (the one just made), or null
-// when there is no refund or no email to send to.
-export function buildRefundEmail(payment: RefundQueryResult): { to: string; data: RefundEmailProps } | null {
+// The email about the payment's newest refund (the one just made), or null when there is no refund or
+// no email address to send to.
+export function buildRefundEmail(payment: RefundQueryResult): EmailMessage<typeof Templates.ORDER_REFUNDED> | null {
   const order = payment.payment_collection?.order
-  const to = order?.email?.trim()
-  const refund = [...(payment.refunds ?? [])]
-    .filter((entry) => entry !== null && entry !== undefined)
-    .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())[0]
+  const to = recipient(order)
+  const refund = present(payment.refunds).sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())[0]
 
   if (!order || !to || !refund) {
     return null
@@ -50,6 +55,7 @@ export function buildRefundEmail(payment: RefundQueryResult): { to: string; data
 
   return {
     to,
+    template: Templates.ORDER_REFUNDED,
     data: {
       order: { ...toEmailOrder(order), total: toNumber(order.total) },
       customer_name: greetingName(order, to),

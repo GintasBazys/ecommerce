@@ -1,0 +1,36 @@
+import { getEmailLinks, orderNumber } from "../../../lib/email"
+import type { FulfillmentEmailProps } from "../../../lib/email-props"
+import { EmailLayout, ItemList, OrderProgress, Paragraph, PrimaryButton, ServiceNotes, ShippingDetails } from "../email-layout"
+import { previewFulfillment } from "../preview-data"
+
+// Sent on order.fulfillment_created when staff create a fulfillment with "Send notification" on
+// (src/subscribers/order-fulfillment-created.ts): these items are packed and wait for the carrier.
+export const subject = ({ order }: FulfillmentEmailProps) => `Your order #${orderNumber(order)} is being prepared`
+
+export default function OrderFulfilledEmail({ order, customer_name, items, remaining_quantity, shipping_address, shipping_method, date }: FulfillmentEmailProps) {
+  const links = getEmailLinks()
+
+  return (
+    <EmailLayout
+      preview={`Order #${orderNumber(order)} is packed. We'll send tracking details when it ships.`}
+      label="Being prepared"
+      heading={`Your order is packed, ${customer_name}`}
+      intro="It's waiting for the carrier. We'll send tracking details when it ships."
+      order={order}
+      date={{ label: "Packed", iso: date }}
+    >
+      <OrderProgress current="packed" />
+      <PrimaryButton href={links.orderStatus(order.id)}>Track order</PrimaryButton>
+      <ItemList title="In this parcel" items={items} />
+      {remaining_quantity > 0 ? (
+        <Paragraph>
+          {remaining_quantity === 1 ? "1 more item follows" : `${remaining_quantity} more items follow`} in a separate parcel.
+        </Paragraph>
+      ) : null}
+      <ShippingDetails address={shipping_address} method={shipping_method} />
+      <ServiceNotes />
+    </EmailLayout>
+  )
+}
+
+OrderFulfilledEmail.PreviewProps = previewFulfillment

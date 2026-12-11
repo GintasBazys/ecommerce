@@ -1,6 +1,6 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { cancelReturnWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows"
-import { RETURN_DECLINED_TEMPLATE, RETURN_LABEL_TEMPLATE } from "../lib/return-email"
+import { Templates } from "../lib/email"
 import { shipByDate } from "../lib/return-status"
 import { sendReturnNotificationWorkflow } from "./send-return-notification"
 import {
@@ -41,7 +41,7 @@ export const sendReturnLabelWorkflow = createWorkflow(
     })
     updateReturnMetadataStep({ return_id, metadata })
 
-    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: RETURN_LABEL_TEMPLATE } })
+    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: Templates.RETURN_LABEL } })
     return new WorkflowResponse({ return_id })
   }
 )
@@ -57,7 +57,7 @@ export const declineReturnWorkflow = createWorkflow(
     cancelReturnFulfillmentsStep(transform({ orderReturn }, ({ orderReturn }) => orderReturn.fulfillments))
     cancelReturnWorkflow.runAsStep({ input: { return_id } })
 
-    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: RETURN_DECLINED_TEMPLATE } })
+    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: Templates.RETURN_DECLINED } })
     return new WorkflowResponse({ return_id })
   }
 )

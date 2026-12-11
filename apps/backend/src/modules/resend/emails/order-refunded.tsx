@@ -1,62 +1,34 @@
-import { Column, Heading, Row, Section, Text } from "@react-email/components"
-import type { RefundEmailProps } from "../../../lib/refund-email"
-import { formatPrice, ReturnEmailLayout } from "../return-email-layout"
+import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import type { RefundEmailProps } from "../../../lib/email-props"
+import { EmailLayout, PrimaryButton, Totals } from "../email-layout"
+import { previewRefund } from "../preview-data"
 
-// Sent on payment.refunded, whenever staff refund an order in the admin: after a return, or as an
-// adjustment without one.
-function OrderRefundedEmailComponent(props: RefundEmailProps) {
+// Sent on payment.refunded, whenever staff refund an order in the admin: after a return, a
+// cancellation, or as an adjustment.
+export const subject = ({ order }: RefundEmailProps) => `Your refund for order #${orderNumber(order)} is on its way`
+
+export default function OrderRefundedEmail(props: RefundEmailProps) {
   const price = (amount: number) => formatPrice(amount, props.order.currency_code)
   const rows = [
+    ...(props.refund.reason ? [{ label: "Reason", value: props.refund.reason }] : []),
+    { label: "Order total", value: price(props.order.total) },
+    ...(props.refunded_total > props.refund.amount ? [{ label: "Refunded on this order", value: price(props.refunded_total) }] : []),
     { label: "This refund", value: price(props.refund.amount), strong: true },
-    ...(props.refund.reason ? [{ label: "Reason", value: props.refund.reason, strong: false }] : []),
-    ...(props.refunded_total > props.refund.amount
-      ? [{ label: "Refunded on this order", value: price(props.refunded_total), strong: false }]
-      : []),
-    { label: "Order total", value: price(props.order.total), strong: false },
   ]
 
   return (
-    <ReturnEmailLayout
-      order={props.order}
-      preview={`Your refund of ${price(props.refund.amount)} is on its way`}
+    <EmailLayout
+      preview={`${price(props.refund.amount)} is on its way back to you for order #${orderNumber(props.order)}.`}
       label="Refund issued"
-      heading={`Your refund is on its way, ${props.customer_name}.`}
-      intro={`We've refunded ${price(props.refund.amount)} to your original payment method.`}
-      dateLabel="Refunded on"
-      date={props.refund.created_at}
+      heading={`We've refunded ${price(props.refund.amount)}, ${props.customer_name}`}
+      intro="It goes back to the card or account you paid with. Your bank usually shows it within a few business days."
+      order={props.order}
+      date={{ label: "Refunded", iso: props.refund.created_at }}
     >
-      <Section className="rounded-[22px] border border-[#ece7de] bg-[#faf8f4] px-6 py-6">
-        <Heading className="m-0 text-[24px] font-semibold text-[#171717]">Refund details</Heading>
-        {rows.map((row) => (
-          <Row key={row.label} className="mt-4">
-            <Column className="w-1/2">
-              <Text className="m-0 text-[15px] text-[#52525b]">{row.label}</Text>
-            </Column>
-            <Column className="w-1/2 text-right">
-              <Text className={`m-0 text-[15px] text-[#171717] ${row.strong ? "font-semibold" : ""}`}>{row.value}</Text>
-            </Column>
-          </Row>
-        ))}
-      </Section>
-
-      <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
-        <Heading className="m-0 text-[22px] font-semibold text-[#171717]">When will I see it?</Heading>
-        <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
-          Refunds go back to the card or account you paid with. Your bank or payment provider usually shows them
-          within a few business days.
-        </Text>
-      </Section>
-    </ReturnEmailLayout>
+      <Totals title="Refund details" rows={rows} />
+      <PrimaryButton href={getEmailLinks().orderStatus(props.order.id)}>View your order</PrimaryButton>
+    </EmailLayout>
   )
 }
 
-export const orderRefundedEmail = (props: RefundEmailProps) => <OrderRefundedEmailComponent {...props} />
-
-const mockRefund: RefundEmailProps = {
-  order: { id: "order_01JTEST", display_id: 70, currency_code: "eur", total: 2.42 },
-  customer_name: "Ada",
-  refund: { amount: 1.21, created_at: "2026-12-09T17:35:27.000Z", reason: "Customer Care Adjustment" },
-  refunded_total: 1.21,
-}
-
-export default () => <OrderRefundedEmailComponent {...mockRefund} />
+OrderRefundedEmail.PreviewProps = previewRefund

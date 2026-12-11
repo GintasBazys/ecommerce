@@ -1,0 +1,98 @@
+// The props of every email template (src/modules/resend/emails/), and the shapes they share. The
+// builders in order-email.ts, return-email.ts and refund-email.ts fill them from Medusa data; the
+// subscribers fill the account and product ones. Types only, no Medusa imports: the templates and the
+// React Email preview use them.
+
+// The order an email is about.
+export type EmailOrder = { id: string; display_id: number | null; currency_code: string }
+
+export type EmailOrderSummary = EmailOrder & { created_at: string | null }
+
+// One line of an email's item list.
+export type EmailItem = {
+  id: string
+  title: string
+  variant_title: string | null
+  thumbnail: string | null
+  quantity: number
+  product_handle: string | null
+}
+
+// An item with its line subtotal, for the emails that show prices (placed, cancelled).
+export type PricedEmailItem = EmailItem & { total: number }
+
+export type EmailTotals = {
+  subtotal: number
+  shipping: number
+  discount: number
+  tax: number
+  total: number
+}
+
+export type OrderPlacedEmailProps = {
+  order: EmailOrderSummary
+  customer_name: string
+  items: PricedEmailItem[]
+  totals: EmailTotals
+  shipping_address: string[]
+  shipping_method: string | null
+}
+
+// Fulfilled (packed), shipped and delivered: one fulfillment of the order.
+export type FulfillmentEmailProps = {
+  order: EmailOrderSummary
+  customer_name: string
+  items: EmailItem[]
+  // Units of the order not yet packed (packed email) or shipped (shipped email); they follow separately.
+  remaining_quantity: number
+  shipping_address: string[]
+  shipping_method: string | null
+  tracking: { number: string; url: string | null }[]
+  // When the fulfillment was created, shipped or delivered, matching the email.
+  date: string | null
+}
+
+export type OrderCanceledEmailProps = {
+  order: EmailOrderSummary
+  customer_name: string
+  items: PricedEmailItem[]
+  totals: EmailTotals
+  date: string | null
+}
+
+export type ReturnEmailItem = Omit<EmailItem, "product_handle"> & {
+  received_quantity: number
+  damaged_quantity: number
+  reason: string | null
+  note: string | null
+}
+
+// Requested, received, label and declined.
+export type ReturnEmailProps = {
+  order: EmailOrder
+  customer_name: string
+  // Refunded on the order so far, in its currency. Staff refund separately from receiving a return,
+  // sometimes before the parcel arrives.
+  refunded_total: number
+  return: {
+    display_id: number | null
+    requested_at: string | null
+    received_at: string | null
+    label_url: string | null
+    ship_by: string | null
+    decline_reason: string | null
+    items: ReturnEmailItem[]
+  }
+}
+
+export type RefundEmailProps = {
+  order: EmailOrder & { total: number }
+  customer_name: string
+  refund: { amount: number; created_at: string | null; reason: string | null }
+  // All refunds on the order so far, this one included.
+  refunded_total: number
+}
+
+export type CustomerWelcomeEmailProps = { first_name?: string | null }
+export type PasswordResetEmailProps = { reset_url: string }
+export type BackInStockEmailProps = { product_title: string; variant_title: string; product_url: string }

@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { RETURN_REQUESTED_TEMPLATE } from "../lib/return-email"
+import { Templates } from "../lib/email"
 import { assignReturnLocationWorkflow } from "../workflows/review-return"
 import { sendReturnNotificationWorkflow } from "../workflows/send-return-notification"
 
@@ -18,7 +18,7 @@ export default async function returnRequestedHandler({
   }
 
   await sendReturnNotificationWorkflow(container).run({
-    input: { return_id: data.return_id, template: RETURN_REQUESTED_TEMPLATE },
+    input: { return_id: data.return_id, template: Templates.RETURN_REQUESTED },
   })
 }
 

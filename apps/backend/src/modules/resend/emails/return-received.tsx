@@ -1,36 +1,35 @@
-import { Heading, Section, Text } from "@react-email/components"
-import { describeReceivedItem, type ReturnEmailProps } from "../../../lib/return-email"
-import { formatPrice, mockReturnEmail, ReturnEmailLayout, ReturnItems } from "../return-email-layout"
+import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
+import type { ReturnEmailProps } from "../../../lib/email-props"
+import { EmailLayout, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import { previewReturn } from "../preview-data"
 
 // Sent on order.return_received, once staff have marked the items as received in the admin. Staff
 // refund afterwards (or sometimes before the parcel arrives), so it covers both.
-function ReturnReceivedEmailComponent(props: ReturnEmailProps) {
+export const subject = ({ order }: ReturnEmailProps) => `Your return has arrived (order #${orderNumber(order)})`
+
+export default function ReturnReceivedEmail(props: ReturnEmailProps) {
   const refunded = props.refunded_total
 
   return (
-    <ReturnEmailLayout
-      order={props.order}
-      preview="Your return has arrived"
+    <EmailLayout
+      preview={`Your return for order #${orderNumber(props.order)} has arrived and been checked in.`}
       label="Return received"
-      heading={`Good news, ${props.customer_name}.`}
-      intro="Your return has arrived at our warehouse and has been checked in."
-      dateLabel="Received on"
-      date={props.return.received_at}
+      heading={`Your return has arrived, ${props.customer_name}`}
+      intro="We've received and checked in the items below."
+      order={props.order}
+      date={{ label: "Received", iso: props.return.received_at }}
     >
-      <ReturnItems title="Items received" items={props.return.items} describe={describeReceivedItem} />
-
-      <Section className="mt-8 rounded-[22px] border border-[#ece7de] px-6 py-6">
-        <Heading className="m-0 text-[24px] font-semibold text-[#171717]">Your refund</Heading>
-        <Text className="m-0 mt-3 text-[15px] leading-[26px] text-[#52525b]">
+      <Panel title="Your refund" tinted>
+        <Paragraph>
           {refunded > 0
-            ? `We've already refunded ${formatPrice(refunded, props.order.currency_code)} to your original payment method. Your bank or payment provider may need a few business days to show it.`
-            : "We'll refund the items to your original payment method within a few business days and email you as soon as the refund is on its way."}
-        </Text>
-      </Section>
-    </ReturnEmailLayout>
+            ? `We've refunded ${formatPrice(refunded, props.order.currency_code)} to your original payment method. Your bank may take a few business days to show it.`
+            : "We'll refund your original payment method and email you when it's on its way."}
+        </Paragraph>
+      </Panel>
+      <ReturnItemList title="Items received" items={props.return.items} received />
+      <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
+    </EmailLayout>
   )
 }
 
-export const returnReceivedEmail = (props: ReturnEmailProps) => <ReturnReceivedEmailComponent {...props} />
-
-export default () => <ReturnReceivedEmailComponent {...mockReturnEmail} />
+ReturnReceivedEmail.PreviewProps = previewReturn
