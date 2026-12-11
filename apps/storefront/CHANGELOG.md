@@ -1,5 +1,14 @@
 # @ecommerce/storefront
 
+## 1.2.0
+### Minor Changes
+
+- cab8f14: Customers can request, track and cancel returns from their order page; staff approve with a return label or decline in the admin. Staff receive the items and refund the outstanding amount from the order in the admin. Customers are emailed when a return is requested, approved with a label, declined, received and refunded.
+
+### Patch Changes
+
+- 64da4a3: Fix Safari scroll jank, the iOS order ID input height and the iOS filters drawer position, use half-width slider cards on mobile when there are two products or fewer, show the product page image beside the buy box on tablets, and rewrite leftover newsletter, invoice and email copy in a professional tone.
+
 ## 1.1.0
 
 ### Minor Changes
