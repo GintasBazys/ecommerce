@@ -1,28 +1,36 @@
 name: Deploy
 
-# On every push to master (and on demand): run the checks, build both images for the Hetzner server
+# Runs when a Version Packages pull request is merged (release-tag.yml calls it with the merge commit
+# after tagging the release) and on demand: run the checks, build both images for the Hetzner server
 # (linux/amd64), push them to GitHub Container Registry tagged with the commit SHA, then deploy over
-# SSH with deploy/hetzner/deploy.sh. See deploy/hetzner/README.md for the server setup.
+# SSH with deploy/hetzner/deploy.sh. Ordinary pushes to master do not deploy. See
+# deploy/hetzner/README.md for the server setup.
 #
 # Repository settings used:
 #   Environment "production" (add required reviewers there to approve each deploy)
 #   Secrets:   HETZNER_HOST, HETZNER_SSH_USER, HETZNER_SSH_KEY, HETZNER_KNOWN_HOSTS
 #   Variables: HETZNER_DEPLOY_PATH (default /opt/ecommerce), IMAGE_DOMAINS (for example the API domain)
 on:
-  push:
-    branches: [master]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit SHA to build and deploy
+        required: true
+        type: string
+  # Manual runs deploy the commit of the branch or tag picked in "Use workflow from".
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+env:
+  RELEASE_SHA: ${{ inputs.ref || github.sha }}
 
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   build:
     needs: checks
@@ -37,6 +45,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_SHA }}
 
       - name: Image name
         id: image
@@ -62,7 +72,7 @@ jobs:
           build-args: |
             IMAGE_DOMAINS=${{ vars.IMAGE_DOMAINS }}
           tags: |
-            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:${{ env.RELEASE_SHA }}
             ${{ steps.image.outputs.name }}:latest
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
@@ -72,6 +82,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: read
@@ -81,6 +94,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_SHA }}
 
       - name: Configure SSH
         env:
@@ -101,7 +116,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
-          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_TAG: ${{ env.RELEASE_SHA }}
         # Values come in through env rather than `${{ }}` expansion inside the script (GitHub's script-injection advice).
         run: |
           printf '%s' "$GHCR_TOKEN" | ssh "$TARGET" \

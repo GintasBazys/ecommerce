@@ -1,4 +1,8 @@
-name: Tag release
+name: Release
+
+# When the Version Packages pull request is merged: tag the merge commit with the new storefront
+# version, then deploy that commit to Hetzner (deploy.yml). Tags pushed with GITHUB_TOKEN do not
+# start other workflows, so the deploy is called from here rather than triggered by the tag.
 
 on:
   pull_request:
@@ -51,3 +55,13 @@ jobs:
           fi
           git tag "$tag"
           git push origin "refs/tags/$tag"
+
+  deploy:
+    needs: tag
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.event.pull_request.merge_commit_sha }}
+    secrets: inherit
