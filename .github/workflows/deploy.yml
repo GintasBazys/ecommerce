@@ -75,7 +75,10 @@ jobs:
             ${{ steps.image.outputs.name }}:${{ env.RELEASE_SHA }}
             ${{ steps.image.outputs.name }}:latest
           cache-from: type=gha,scope=${{ matrix.app }}
-          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          # Releases run from a merged pull request's "closed" event, where GitHub's cache token is
+          # read-only, so saving the cache fails there. That must not fail the build: the image is
+          # already pushed by then. Manual runs from master still refresh the cache.
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max,ignore-error=true
 
   deploy:
     needs: build
