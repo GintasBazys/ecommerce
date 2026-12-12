@@ -16,7 +16,7 @@ import {
   Section,
   Tailwind,
   Text,
-} from "@react-email/components"
+} from "react-email"
 import { BrandWordmark } from "./brand-wordmark"
 import {
   DELIVERY_TEXT,

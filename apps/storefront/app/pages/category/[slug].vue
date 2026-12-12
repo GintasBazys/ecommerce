@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { createReusableTemplate, useMediaQuery } from "@vueuse/core"
+import { createReusableTemplate } from "@vueuse/core"
 
 import CategoryFilterChips from "~/components/Category/CategoryFilterChips.vue"
 import CategoryFiltersButton from "~/components/Category/CategoryFiltersButton.vue"
+import CategoryFiltersDrawer from "~/components/Category/CategoryFiltersDrawer.vue"
 import CategoryFiltersPanel from "~/components/Category/CategoryFiltersPanel.vue"
 import CategoryPageHeader from "~/components/Category/CategoryPageHeader.vue"
 import CategoryResultsGrid from "~/components/Category/CategoryResultsGrid.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
-import BaseModal from "~/components/Shared/BaseModal.vue"
 import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { useCategoryListing } from "~/composables/category/useCategoryListing"
@@ -20,7 +20,6 @@ definePageMeta({ layout: "default" })
 const route = useRoute()
 
 const productsStartRef = useTemplateRef<HTMLElement>("productsStartRef")
-const mobileFilterTitleId = "mobile-filter-title"
 const isFilterDrawerOpen = ref<boolean>(false)
 // The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
 const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
@@ -79,14 +78,6 @@ useCategoryPageSeo({
 })
 
 useScrollToListStart(productsStartRef, [currentPage])
-
-// The drawer is hidden from the lg breakpoint up, so close it if the window grows past it while open.
-const isDesktop = useMediaQuery("(min-width: 1024px)")
-watch(isDesktop, (desktop) => {
-    if (desktop) {
-        isFilterDrawerOpen.value = false
-    }
-})
 </script>
 
 <template>
@@ -147,37 +138,8 @@ watch(isDesktop, (desktop) => {
             </div>
         </div>
 
-        <BaseModal
-            v-model="isFilterDrawerOpen"
-            :title-id="mobileFilterTitleId"
-            :show-close-button="false"
-            mobile-mode="drawer"
-        >
-            <template #default="{ close }">
-                <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-                    <h2 :id="mobileFilterTitleId" class="text-base font-bold text-slate-950">Filters</h2>
-                    <button
-                        type="button"
-                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
-                        aria-label="Close filters"
-                        @click="close"
-                    >
-                        <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path d="M5 5L15 15" stroke-linecap="round" />
-                            <path d="M15 5L5 15" stroke-linecap="round" />
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="px-4">
-                    <FiltersPanel />
-                </div>
-
-                <div class="sticky bottom-0 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                    <button type="button" class="ui-btn-secondary" :disabled="!activeFilterCount" @click="clearAllFilters">Clear all</button>
-                    <button type="button" class="ui-btn-primary" @click="close">Show {{ countLabel }}</button>
-                </div>
-            </template>
-        </BaseModal>
+        <CategoryFiltersDrawer v-model="isFilterDrawerOpen" :active-filter-count="activeFilterCount" :count-label="countLabel" @clear-all="clearAllFilters">
+            <FiltersPanel />
+        </CategoryFiltersDrawer>
     </div>
 </template>

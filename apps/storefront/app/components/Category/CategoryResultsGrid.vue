@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CategoryProduct } from "~/types/category-listing"
+import type { ProductDTO } from "@medusajs/types"
 
 import ProductGrid from "~/components/Shared/ProductGrid.vue"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
@@ -7,7 +7,7 @@ import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 defineProps<{
     loading: boolean
     errorMessage: string | null
-    products: CategoryProduct[]
+    products: ProductDTO[]
     hasActiveFilters: boolean
     retryable: boolean
 }>()

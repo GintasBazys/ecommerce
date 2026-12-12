@@ -8,10 +8,6 @@ publicHoistPattern:
   - react-i18next
   - react-router-dom
 
-peerDependencyRules:
-  allowedVersions:
-    cva>typescript: "6"
-
 allowBuilds:
   '@medusajs/telemetry': false
   '@swc/core': true
@@ -55,3 +51,14 @@ minimumReleaseAgeExclude:
   - posthog-js@1.391.2
   - posthog-node@5.38.2
   - prettier@3.9.1
+permissions:
+  '@nuxtjs/robots':
+    skills: true
+  '@nuxtjs/sitemap':
+    skills: true
+  posthog-js:
+    skills: true
+skills:
+  dirs:
+    - .agents/skills
+    - .claude/skills

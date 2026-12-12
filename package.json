@@ -1,7 +1,7 @@
 {
     "name": "ecommerce",
     "private": true,
-    "packageManager": "pnpm@12.25.1",
+    "packageManager": "pnpm@12.29.0",
     "engines": {
         "node": ">=26.0.0 <27"
     },
@@ -17,6 +17,6 @@
         "version-packages": "changeset version && pnpm install --lockfile-only --ignore-scripts"
     },
     "devDependencies": {
-        "@changesets/cli": "^2.31.1"
+        "@changesets/cli": "^3.1.0"
     }
 }

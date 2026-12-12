@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
+import { getQuery } from "h3"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import BaseHeaderSearchBar from "~/components/Header/BaseHeaderSearchBar.vue"
@@ -14,10 +15,14 @@ const defaultSearchResponse = {
     ]
 }
 let searchHandler: () => unknown = () => defaultSearchResponse
+let lastSearchQuery: Record<string, unknown> = {}
 
 registerEndpoint("/api/search", {
     method: "POST",
-    handler: () => searchHandler()
+    handler: (event) => {
+        lastSearchQuery = getQuery(event)
+        return searchHandler()
+    }
 })
 
 async function mountSearchBar(regionReady = true) {
@@ -57,6 +62,7 @@ describe("BaseHeaderSearchBar", () => {
         await flushPromises()
 
         expect(input.attributes("aria-expanded")).toBe("true")
+        expect(lastSearchQuery).toMatchObject({ suggest: "true", limit: "8", region_id: "reg_eu" })
         const options = wrapper.findAll('[role="option"]')
         expect(options.map((option) => option.text())).toEqual([expect.stringContaining("Wool coat"), expect.stringContaining("Wool scarf")])
 

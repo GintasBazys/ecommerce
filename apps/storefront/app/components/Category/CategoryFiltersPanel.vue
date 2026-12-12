@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { CategoryPriceSelection } from "~/composables/category/useCategoryListing"
-import type { CategoryPriceBounds, CategoryProductsFacets, FacetItem } from "~/types/category-listing"
+import type { CategoryPriceBounds, CategoryPriceSelection, ListingFacets, FacetItem } from "~/types/category-listing"
 
 import CategoryFacetList from "~/components/Category/CategoryFacetList.vue"
 import CategoryFilterSection from "~/components/Category/CategoryFilterSection.vue"
@@ -9,7 +8,7 @@ import CategoryPriceFilter from "~/components/Category/CategoryPriceFilter.vue"
 // The filter groups, shared by the desktop sidebar and the mobile filter drawer.
 defineProps<{
     childCategoryFacets: FacetItem[]
-    facets: CategoryProductsFacets
+    facets: ListingFacets
     priceBounds: CategoryPriceBounds | null
 }>()
 

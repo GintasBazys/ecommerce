@@ -1,5 +1,5 @@
 import { createElement, type ReactElement } from "react"
-import { render } from "@react-email/render"
+import { render } from "react-email"
 import { type Template, Templates } from "../../lib/email"
 import * as backInStock from "./emails/back-in-stock"
 import * as customerWelcome from "./emails/customer-welcome"

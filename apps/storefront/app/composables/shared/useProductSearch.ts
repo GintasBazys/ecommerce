@@ -48,9 +48,12 @@ export function useProductSearch() {
                 Accept: "application/json",
                 "Content-Type": "application/json"
             },
+            // Suggestions match the last word as a prefix ("coff" finds coffee) and skip the facets.
             query: {
                 region_id: regionStoreId.value,
-                country_code: selectedCountryCode.value
+                country_code: selectedCountryCode.value,
+                limit: MAX_SUGGESTIONS,
+                suggest: true
             },
             body: {
                 q: value
@@ -65,7 +68,7 @@ export function useProductSearch() {
             return
         }
 
-        results.value = products ? products.slice(0, MAX_SUGGESTIONS) : []
+        results.value = products ?? []
         error.value = products ? null : ERROR_MESSAGES.fatal.generic
         hasSearched.value = true
         loading.value = false

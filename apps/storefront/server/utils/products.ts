@@ -204,11 +204,3 @@ export function getAggregatedProductPrice(product: ProductWithUnknownVariants, m
 
     return mode === "max" ? Math.max(...prices) : Math.min(...prices)
 }
-
-export function getProductCurrencyCode(product: ProductWithUnknownVariants) {
-    const variantWithCurrency = product.variants?.find(
-        (variant) => (variant as ProductVariantPricing).calculated_price?.currency_code
-    ) as ProductVariantPricing | undefined
-
-    return variantWithCurrency?.calculated_price?.currency_code ?? null
-}

@@ -14,7 +14,3 @@ export function isVariantAvailable(variant: VariantAvailability | null | undefin
 export function canRequestRestock(variant: VariantAvailability | null | undefined): boolean {
     return Boolean(variant?.id) && typeof variant?.inventory_quantity === "number" && !isVariantAvailable(variant)
 }
-
-export function isProductInStock(product: { variants?: VariantAvailability[] | null }): boolean {
-    return (product.variants ?? []).some(isVariantAvailable)
-}

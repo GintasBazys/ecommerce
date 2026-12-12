@@ -1,5 +1,7 @@
 import type { LocationQuery, LocationQueryRaw, LocationQueryValue } from "vue-router"
-import type { CategorySortOption } from "~/types/category-listing"
+import type { ActiveCategoryFilterChip, CategorySortOption, ListingFacets } from "~/types/category-listing"
+
+import { formatPrice } from "~/utils/formatPrice"
 
 // The category listing's filters and sort live in the URL, which is their only source of truth:
 // the page reads them with parseCategoryListingQuery and changes them by replacing the query.
@@ -29,8 +31,8 @@ export type CategoryListingState = CategoryListingFilters & {
     sort: string
 }
 
-// The id-list filters, each with the query key it is stored under.
-export const CATEGORY_LIST_FILTERS = {
+// The id-list filters, each with the query key the category page stores it under.
+const CATEGORY_LIST_FILTERS = {
     childCategoryIds: "subcategories",
     collectionIds: "collections",
     typeIds: "types",
@@ -38,6 +40,15 @@ export const CATEGORY_LIST_FILTERS = {
 } as const satisfies Record<string, string>
 
 export type CategoryListFilterKey = keyof typeof CATEGORY_LIST_FILTERS
+
+// How a listing page keeps its state in the URL: its sort options (the first is the default) and the
+// query key each id-list filter is stored under; the search page names its categories differently.
+export type ListingQueryCodec = {
+    sortOptions: CategorySortOption[]
+    listKeys: Record<CategoryListFilterKey, string>
+}
+
+const CATEGORY_LISTING_CODEC: ListingQueryCodec = { sortOptions: categorySortOptions, listKeys: CATEGORY_LIST_FILTERS }
 
 export const EMPTY_CATEGORY_FILTERS: CategoryListingFilters = {
     childCategoryIds: [],
@@ -67,37 +78,35 @@ function parseAmount(value: QueryValue): number | null {
     return Number.isFinite(amount) && amount >= 0 ? amount : null
 }
 
-function parseSort(value: QueryValue): string {
-    const sort = Array.isArray(value) ? value[0] : value
-    return categorySortOptions.find((option) => option.value === sort)?.value ?? DEFAULT_CATEGORY_SORT
-}
+// The sort and filters in a listing URL, shared by the category and search pages.
+export function parseListingQuery(query: LocationQuery, { sortOptions, listKeys }: ListingQueryCodec): CategoryListingState {
+    const sort = Array.isArray(query.sort) ? query.sort[0] : query.sort
 
-export function parseCategoryListingQuery(query: LocationQuery): CategoryListingState {
     return {
-        sort: parseSort(query.sort),
-        childCategoryIds: parseList(query[CATEGORY_LIST_FILTERS.childCategoryIds]),
-        collectionIds: parseList(query[CATEGORY_LIST_FILTERS.collectionIds]),
-        typeIds: parseList(query[CATEGORY_LIST_FILTERS.typeIds]),
-        tagIds: parseList(query[CATEGORY_LIST_FILTERS.tagIds]),
+        sort: sortOptions.find((option) => option.value === sort)?.value ?? sortOptions[0]!.value,
+        childCategoryIds: parseList(query[listKeys.childCategoryIds]),
+        collectionIds: parseList(query[listKeys.collectionIds]),
+        typeIds: parseList(query[listKeys.typeIds]),
+        tagIds: parseList(query[listKeys.tagIds]),
         minPrice: parseAmount(query.min_price),
         maxPrice: parseAmount(query.max_price),
         inStockOnly: query.stock === "1"
     }
 }
 
-// The query for a state and page, leaving defaults out so the plain listing keeps a clean URL.
-export function toCategoryListingQuery(state: CategoryListingState, page = 1): LocationQueryRaw {
+// The URL query for a state and page, leaving defaults out so the plain listing keeps a clean URL.
+export function toListingQuery(state: CategoryListingState, page: number, { sortOptions, listKeys }: ListingQueryCodec): LocationQueryRaw {
     const query: LocationQueryRaw = {}
 
     if (page > 1) {
         query.page = String(page)
     }
 
-    if (state.sort !== DEFAULT_CATEGORY_SORT) {
+    if (state.sort !== sortOptions[0]!.value) {
         query.sort = state.sort
     }
 
-    for (const [key, queryKey] of Object.entries(CATEGORY_LIST_FILTERS) as [CategoryListFilterKey, string][]) {
+    for (const [key, queryKey] of Object.entries(listKeys) as [CategoryListFilterKey, string][]) {
         if (state[key].length) {
             query[queryKey] = state[key].join(",")
         }
@@ -116,6 +125,78 @@ export function toCategoryListingQuery(state: CategoryListingState, page = 1): L
     }
 
     return query
+}
+
+export function parseCategoryListingQuery(query: LocationQuery): CategoryListingState {
+    return parseListingQuery(query, CATEGORY_LISTING_CODEC)
+}
+
+export function toCategoryListingQuery(state: CategoryListingState, page = 1): LocationQueryRaw {
+    return toListingQuery(state, page, CATEGORY_LISTING_CODEC)
+}
+
+// The filters as the listing API routes' query parameters; the routes name the category filter differently.
+export function toListingFilterParams(filters: CategoryListingFilters, categoryIdsParam: "child_category_ids" | "category_ids") {
+    return {
+        [categoryIdsParam]: filters.childCategoryIds.join(",") || undefined,
+        collection_ids: filters.collectionIds.join(",") || undefined,
+        type_ids: filters.typeIds.join(",") || undefined,
+        tag_ids: filters.tagIds.join(",") || undefined,
+        in_stock_only: filters.inStockOnly ? "true" : undefined,
+        min_price: filters.minPrice ?? undefined,
+        max_price: filters.maxPrice ?? undefined
+    }
+}
+
+// Chip labels for the id-list filters, in the order the chips are shown.
+const LIST_CHIPS: { filter: CategoryListFilterKey; facet: keyof ListingFacets; fallbackLabel: string }[] = [
+    { filter: "childCategoryIds", facet: "categories", fallbackLabel: "Selected category" },
+    { filter: "typeIds", facet: "types", fallbackLabel: "Selected type" },
+    { filter: "collectionIds", facet: "collections", fallbackLabel: "Selected collection" },
+    { filter: "tagIds", facet: "tags", fallbackLabel: "Selected tag" }
+]
+
+function priceChipLabel(min: number | null, max: number | null, currencyCode: string): string | null {
+    if (min !== null && max !== null) {
+        return `Price: ${formatPrice(min, currencyCode)} - ${formatPrice(max, currencyCode)}`
+    }
+
+    if (min !== null) {
+        return `Price: from ${formatPrice(min, currencyCode)}`
+    }
+
+    return max !== null ? `Price: up to ${formatPrice(max, currencyCode)}` : null
+}
+
+// One removable chip per applied filter, labelled from the facets.
+export function buildFilterChips(filters: CategoryListingFilters, facets: ListingFacets, currencyCode: string): ActiveCategoryFilterChip[] {
+    const chips: ActiveCategoryFilterChip[] = LIST_CHIPS.flatMap(({ filter, facet, fallbackLabel }) => {
+        const labels = new Map(facets[facet].map((item) => [item.id, item.label]))
+        return filters[filter].map(
+            (value): ActiveCategoryFilterChip => ({ id: `${filter}-${value}`, label: labels.get(value) || fallbackLabel, kind: "list", filter, value })
+        )
+    })
+
+    if (filters.inStockOnly) {
+        chips.push({ id: "stock", label: "In stock", kind: "stock" })
+    }
+
+    const priceLabel = priceChipLabel(filters.minPrice, filters.maxPrice, currencyCode)
+
+    if (priceLabel) {
+        chips.push({ id: "price", label: priceLabel, kind: "price" })
+    }
+
+    return chips
+}
+
+// The state with a chip's filter removed.
+export function withoutFilterChip<State extends CategoryListingFilters>(state: State, chip: ActiveCategoryFilterChip): State {
+    if (chip.kind === "list") {
+        return { ...state, [chip.filter]: state[chip.filter].filter((id) => id !== chip.value) }
+    }
+
+    return chip.kind === "price" ? { ...state, minPrice: null, maxPrice: null } : { ...state, inStockOnly: false }
 }
 
 // A listing page's own URL: the path, plus ?page= after the first page.

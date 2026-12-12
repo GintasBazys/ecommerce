@@ -106,6 +106,15 @@ module.exports = defineConfig({
                             reply_to: process.env.SUPPORT_EMAIL || undefined,
                         },
                     },
+                    // Admin notification feed. Core workflows such as product import and export post their
+                    // results to the "feed" channel and fail when no provider handles it.
+                    {
+                        resolve: "@medusajs/medusa/notification-local",
+                        id: "local",
+                        options: {
+                            channels: ["feed"],
+                        },
+                    },
                 ],
             },
         },

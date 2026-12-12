@@ -1,4 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
+import type { ProductListingResponse } from "~~/shared/product-listing"
+
+export type { FacetItem, ListingFacets } from "~~/shared/product-listing"
 
 export type CategoryImage = {
     type?: string
@@ -11,12 +14,6 @@ export type CategoryLink = {
     to: string
 }
 
-export type FacetItem = {
-    id: string
-    label: string
-    count: number
-}
-
 export type CategoryProduct = ProductDTO & {
     collection?: { id: string; title?: string } | null
     type?: { id: string; value?: string } | null
@@ -24,17 +21,10 @@ export type CategoryProduct = ProductDTO & {
     categories?: { id: string; name?: string; parent_category_id?: string | null }[]
 }
 
-export type CategoryProductsFacets = {
-    categories: FacetItem[]
-    collections: FacetItem[]
-    types: FacetItem[]
-    tags: FacetItem[]
-}
-
-export type CategoryPriceRange = {
+// The price filter's chosen ends; either may be open.
+export type CategoryPriceSelection = {
     min: number | null
     max: number | null
-    currencyCode: string | null
 }
 
 // A price range known to have both ends, as the price filter needs it.
@@ -44,12 +34,7 @@ export type CategoryPriceBounds = {
     currencyCode: string
 }
 
-export type CategoryProductsResponse = {
-    products: CategoryProduct[]
-    count: number
-    facets: CategoryProductsFacets
-    priceRange: CategoryPriceRange
-}
+export type CategoryProductsResponse = ProductListingResponse<CategoryProduct>
 
 export type CategorySortOption = {
     text: string
