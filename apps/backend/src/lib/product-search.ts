@@ -18,10 +18,6 @@ export function searchPriceField(currency: SearchPriceCurrency): SearchPriceFiel
   return `price_${currency}`
 }
 
-export function isSearchPriceCurrency(value: unknown): value is SearchPriceCurrency {
-  return SEARCH_PRICE_CURRENCIES.includes(value as SearchPriceCurrency)
-}
-
 /** The product fields `query.graph` reads for each indexed product. */
 export const PRODUCT_SEARCH_GRAPH_FIELDS = [
   "id",
@@ -124,24 +120,33 @@ export function lowestCalculatedPrice(variants: ({ calculated_price?: { calculat
   return lowest
 }
 
+type ProductSearchVariant = NonNullable<NonNullable<ProductSearchRow["variants"]>[number]>
+
+/** Whether buying the variant depends on its stock: inventory-managed and not backorderable. */
+export function needsStock(variant: ProductSearchVariant): boolean {
+  return variant.manage_inventory !== false && variant.allow_backorder !== true
+}
+
 /**
- * Whether any variant can be bought: not inventory-managed, backorderable, or
- * with stock available. Mirrors the storefront's `isProductInStock`.
+ * Whether any variant can be bought: one that does not need stock, or has
+ * stock available. Mirrors the storefront's `isVariantAvailable`
+ * (`apps/storefront/shared/variant-availability.ts`).
  */
 export function isRowInStock(row: ProductSearchRow, availableVariantIds: ReadonlySet<string>): boolean {
   return (row.variants ?? []).some((variant) =>
-    Boolean(variant?.id) &&
-    (variant?.manage_inventory === false || variant?.allow_backorder === true || availableVariantIds.has(variant!.id!))
+    variant?.id ? !needsStock(variant) || availableVariantIds.has(variant.id) : false
   )
 }
 
 export function toProductSearchDocument(row: ProductSearchRow, prices: ProductPrices, availableVariantIds: ReadonlySet<string>): ProductSearchDocument {
   const variants = (row.variants ?? []).filter((variant): variant is NonNullable<typeof variant> => Boolean(variant))
+  const title = present(row.title) ?? ""
+  const categoryIds = ids(row.categories)
   const document: ProductSearchDocument = {
     id: row.id,
-    title: present(row.title) ?? "",
+    title,
     // Case-insensitive A–Z order for listings.
-    title_sort: (present(row.title) ?? "").toLocaleLowerCase("en"),
+    title_sort: title.toLocaleLowerCase("en"),
     subtitle: present(row.subtitle),
     description: present(row.description),
     handle: present(row.handle),
@@ -149,8 +154,8 @@ export function toProductSearchDocument(row: ProductSearchRow, prices: ProductPr
     skus: strings(variants.map((variant) => variant.sku)),
     status: row.status ?? "draft",
     sales_channel_ids: ids(row.sales_channels),
-    category_ids: ids(row.categories),
-    scope_category_ids: ids(row.categories),
+    category_ids: categoryIds,
+    scope_category_ids: categoryIds,
     collection_id: present(row.collection_id),
     type_id: present(row.type_id),
     tag_ids: ids(row.tags),
@@ -158,8 +163,10 @@ export function toProductSearchDocument(row: ProductSearchRow, prices: ProductPr
     created_at: row.created_at ? new Date(row.created_at) : undefined,
   }
 
-  for (const [currency, amount] of Object.entries(prices.get(row.id) ?? {})) {
-    if (isSearchPriceCurrency(currency) && amount !== undefined) {
+  const productPrices = prices.get(row.id)
+  for (const currency of SEARCH_PRICE_CURRENCIES) {
+    const amount = productPrices?.[currency]
+    if (amount !== undefined) {
       document[searchPriceField(currency)] = amount
     }
   }

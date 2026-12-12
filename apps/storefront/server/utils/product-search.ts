@@ -21,27 +21,33 @@ export type ProductSearchFilters = {
     maxPrice: number | null
 }
 
-export type ProductSearchInput = ProductSearchFilters & {
+// What a listing asks of the index; the listing adds the region, and the search request the currency.
+export type ProductSearchQuery = ProductSearchFilters & {
     q: string
     // A category page's own category: products must be in it, whatever the subcategory filter says.
     scopeCategoryId: string | null
     sort: ProductSearchSort
     offset: number
     limit: number
-    currencyCode: string | null
     // Typeahead: the last word matches as a prefix, and no facets are computed.
     suggest: boolean
-    // "all" words must match; "any" is the fallback when that finds nothing.
-    matchStrategy: "all" | "any" | "last"
+}
+
+export type ProductSearchInput = ProductSearchQuery & {
+    currencyCode: string | null
+    // "all" words must match; "any" is the fallback when that finds nothing. Suggestions always match "last".
+    matchStrategy: "all" | "any"
 }
 
 type SearchFilterValue = string | number | boolean | string[] | Record<string, unknown>
+
+type SortOrder = Record<string, "ASC" | "DESC">
 
 export type StoreSearchRequest = {
     entity: "product"
     fields: string[]
     filters: Record<string, SearchFilterValue>
-    pagination: { skip: number; take: number; order?: Record<string, "ASC" | "DESC"> }
+    pagination: { skip: number; take: number; order?: SortOrder }
     search_options: Record<string, unknown>
 }
 
@@ -80,6 +86,28 @@ export function priceFieldFor(currencyCode: string | null): string | null {
     return currency && INDEXED_PRICE_CURRENCIES.has(currency) ? `price_${currency}` : null
 }
 
+// Index sort per listing sort; "price" stands for the currency's price field. Relevance keeps the engine's ranking.
+const SORT_ORDERS: Record<Exclude<ProductSearchSort, "relevance">, [field: "created_at" | "title_sort" | "price", direction: "ASC" | "DESC"]> = {
+    newest: ["created_at", "DESC"],
+    oldest: ["created_at", "ASC"],
+    title_asc: ["title_sort", "ASC"],
+    title_desc: ["title_sort", "DESC"],
+    price_asc: ["price", "ASC"],
+    price_desc: ["price", "DESC"]
+}
+
+// A price sort without an indexed currency falls back to relevance.
+function sortOrder(sort: ProductSearchSort, priceField: string | null): SortOrder | undefined {
+    if (sort === "relevance") {
+        return undefined
+    }
+    const [field, direction] = SORT_ORDERS[sort]
+    if (field !== "price") {
+        return { [field]: direction }
+    }
+    return priceField ? { [priceField]: direction } : undefined
+}
+
 export function buildStoreSearchRequest(input: ProductSearchInput): StoreSearchRequest {
     const priceField = priceFieldFor(input.currencyCode)
     const filters: StoreSearchRequest["filters"] = { q: input.q }
@@ -111,14 +139,7 @@ export function buildStoreSearchRequest(input: ProductSearchInput): StoreSearchR
         }
     }
 
-    let order: Record<string, "ASC" | "DESC"> | undefined
-    if (input.sort === "newest" || input.sort === "oldest") {
-        order = { created_at: input.sort === "newest" ? "DESC" : "ASC" }
-    } else if (input.sort === "title_asc" || input.sort === "title_desc") {
-        order = { title_sort: input.sort === "title_asc" ? "ASC" : "DESC" }
-    } else if (priceField && (input.sort === "price_asc" || input.sort === "price_desc")) {
-        order = { [priceField]: input.sort === "price_asc" ? "ASC" : "DESC" }
-    }
+    const order = sortOrder(input.sort, priceField)
 
     const facets = input.suggest
         ? undefined

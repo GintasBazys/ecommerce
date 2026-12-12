@@ -1,6 +1,6 @@
-import type { AddressDTO, CustomerDTO, OrderDTO, ProductDTO } from "@medusajs/types"
+import type { AddressDTO, CustomerDTO, OrderDTO } from "@medusajs/types"
 import type { JwtPayload } from "jwt-decode"
-import type { CategoryPriceRange, CategoryProductsFacets } from "~/types/category-listing"
+import type { ProductListingPage } from "~~/shared/product-listing"
 
 export interface CustomerResponseInterface {
     customer: CustomerDTO
@@ -31,14 +31,7 @@ export interface ShippingOption {
 
 // /api/search: one page of ranked products, with facets and the price span of the matches.
 // The typeahead ignores facets and priceRange, which the server leaves empty for suggestions.
-export interface SearchResponse {
-    products: ProductDTO[]
-    count: number
-    offset?: number
-    limit?: number
-    facets?: CategoryProductsFacets
-    priceRange?: CategoryPriceRange
-}
+export type SearchResponse = ProductListingPage
 
 export type Review = {
     id: string

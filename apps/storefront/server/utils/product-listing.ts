@@ -1,14 +1,16 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
+import type { FacetItem, ProductListingPage } from "~~/shared/product-listing"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     buildStoreSearchRequest,
     type FacetCount,
     orderByHits,
+    priceFieldFor,
     type ProductSearchFilters,
     type ProductSearchInput,
-    type ProductSearchSort,
+    type ProductSearchQuery,
     readFacetCounts,
     readPriceStats,
     readTaxFactor,
@@ -17,45 +19,67 @@ import {
     toShownPriceStats
 } from "#server/utils/product-search"
 import { fetchStoreProducts, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
+import { getRequiredRegionId } from "#server/utils/region"
 
 // Product listings (search results and category pages) served from the product search index:
 // the index ranks, filters, facets and pages; /store/products then loads the page's products so
 // cards show live region prices and stock.
 
-export type FacetItem = { id: string; label: string; count: number }
-
-export type ProductListingOptions = ProductSearchFilters & {
-    q: string
+export type ProductListingOptions = ProductSearchQuery & {
     regionId: string
     countryCode: string | null
-    scopeCategoryId: string | null
-    sort: ProductSearchSort
-    offset: number
-    limit: number
-    suggest: boolean
     // /store/products fields for the cards, beyond prices and stock.
     extraFields?: string
 }
 
-export type ProductListing<Product> = {
-    products: Product[]
-    count: number
-    offset: number
-    limit: number
-    facets: { categories: FacetItem[]; collections: FacetItem[]; types: FacetItem[]; tags: FacetItem[] }
-    priceRange: { min: number | null; max: number | null; currencyCode: string | null }
+const MAX_LISTING_LIMIT = 48
+
+// The region, paging and filters a listing route reads from its query string; `categoryIdsParam`
+// names the category filter's parameter. A missing or invalid region is rejected with a 400.
+export function parseListingParams(
+    query: Record<string, unknown>,
+    { categoryIdsParam, defaultLimit }: { categoryIdsParam: string; defaultLimit: number }
+): Pick<ProductListingOptions, "regionId" | "countryCode" | "offset" | "limit"> & ProductSearchFilters {
+    return {
+        regionId: getRequiredRegionId(query.region_id),
+        countryCode: query.country_code ? String(query.country_code) : null,
+        offset: parsePositiveInteger(query.offset, 0),
+        limit: Math.min(Math.max(parsePositiveInteger(query.limit, defaultLimit), 1), MAX_LISTING_LIMIT),
+        categoryIds: parseIds(query[categoryIdsParam]),
+        collectionIds: parseIds(query.collection_ids),
+        typeIds: parseIds(query.type_ids),
+        tagIds: parseIds(query.tag_ids),
+        inStockOnly: String(query.in_stock_only ?? "false") === "true",
+        minPrice: parsePriceFilter(query.min_price),
+        maxPrice: parsePriceFilter(query.max_price)
+    }
 }
 
 // A region's currency picks the index's price field, and a region and country's tax factor converts
 // between shown and indexed prices (see readTaxFactor). Both rarely change, so they are kept for a few minutes.
 const CACHE_TTL_MS = 5 * 60 * 1000
-const regionCurrencies = new Map<string, { currencyCode: string | null; expiresAt: number }>()
-const taxFactors = new Map<string, { factor: number; expiresAt: number }>()
+
+function createTtlCache<Value>() {
+    const entries = new Map<string, { value: Value; expiresAt: number }>()
+    return {
+        get(key: string): Value | undefined {
+            const entry = entries.get(key)
+            return entry && entry.expiresAt > Date.now() ? entry.value : undefined
+        },
+        set(key: string, value: Value): void {
+            entries.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS })
+        }
+    }
+}
+
+const regionCurrencies = createTtlCache<string | null>()
+const taxFactors = createTtlCache<number>()
 
 async function fetchRegionCurrency(event: H3Event, regionId: string): Promise<string | null> {
     const cached = regionCurrencies.get(regionId)
-    if (cached && cached.expiresAt > Date.now()) {
-        return cached.currencyCode
+    if (cached !== undefined) {
+        return cached
     }
 
     const { region } = await fetchMedusaJson<{ region?: { currency_code?: string | null } }>(
@@ -63,7 +87,7 @@ async function fetchRegionCurrency(event: H3Event, regionId: string): Promise<st
         `/store/regions/${encodeURIComponent(regionId)}?fields=id,currency_code`
     )
     const currencyCode = region?.currency_code ?? null
-    regionCurrencies.set(regionId, { currencyCode, expiresAt: Date.now() + CACHE_TTL_MS })
+    regionCurrencies.set(regionId, currencyCode)
     return currencyCode
 }
 
@@ -71,19 +95,11 @@ function taxFactorKey(regionId: string, countryCode: string | null) {
     return `${regionId}:${countryCode ?? ""}`
 }
 
-function rememberTaxFactor(regionId: string, countryCode: string | null, factor: number) {
-    taxFactors.set(taxFactorKey(regionId, countryCode), { factor, expiresAt: Date.now() + CACHE_TTL_MS })
-}
-
-function cachedTaxFactor(regionId: string, countryCode: string | null): number | null {
-    const cached = taxFactors.get(taxFactorKey(regionId, countryCode))
-    return cached && cached.expiresAt > Date.now() ? cached.factor : null
-}
-
 // Learned from the products each listing loads; a price filter on a cold cache reads it from one priced product first.
 async function fetchTaxFactor(event: H3Event, regionId: string, countryCode: string | null): Promise<number> {
-    const cached = cachedTaxFactor(regionId, countryCode)
-    if (cached !== null) {
+    const key = taxFactorKey(regionId, countryCode)
+    const cached = taxFactors.get(key)
+    if (cached !== undefined) {
         return cached
     }
 
@@ -93,7 +109,7 @@ async function fetchTaxFactor(event: H3Event, regionId: string, countryCode: str
     }
     const { products } = await fetchStoreProducts<ProductDTO>(event, searchParams)
     const factor = readTaxFactor(products ?? []) ?? 1
-    rememberTaxFactor(regionId, countryCode, factor)
+    taxFactors.set(key, factor)
     return factor
 }
 
@@ -109,11 +125,11 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     return result
 }
 
-async function fetchProducts<Product extends { id?: string | null }>(
+async function fetchProducts(
     event: H3Event,
     ids: string[],
     options: Pick<ProductListingOptions, "regionId" | "countryCode" | "extraFields">
-): Promise<Product[]> {
+): Promise<ProductDTO[]> {
     if (!ids.length) {
         return []
     }
@@ -127,7 +143,7 @@ async function fetchProducts<Product extends { id?: string | null }>(
         searchParams.set("country_code", options.countryCode)
     }
 
-    const { products } = await fetchStoreProducts<Product>(event, searchParams)
+    const { products } = await fetchStoreProducts<ProductDTO>(event, searchParams)
     return orderByHits(products ?? [], ids)
 }
 
@@ -163,39 +179,28 @@ async function labelFacet<T extends { id: string }>(
     }
 }
 
-export async function fetchProductListing<Product extends { id?: string | null; variants?: unknown[] | null } = ProductDTO>(
-    event: H3Event,
-    options: ProductListingOptions
-): Promise<ProductListing<Product>> {
-    const { regionId, countryCode, suggest, sort } = options
+export async function fetchProductListing(event: H3Event, options: ProductListingOptions): Promise<ProductListingPage> {
+    const { regionId, countryCode, extraFields, minPrice, maxPrice, ...query } = options
+    const taxKey = taxFactorKey(regionId, countryCode)
 
     // Suggestions have no price facet or filter; only a price sort needs the currency.
-    const needsCurrency = !suggest || sort === "price_asc" || sort === "price_desc"
+    const needsCurrency = !query.suggest || query.sort === "price_asc" || query.sort === "price_desc"
     const currencyCode = needsCurrency ? await fetchRegionCurrency(event, regionId) : null
-    const filterTaxFactor =
-        currencyCode && (options.minPrice !== null || options.maxPrice !== null) ? await fetchTaxFactor(event, regionId, countryCode) : 1
+    // A price filter applies only where the index holds the currency's prices.
+    const filtersPrice = priceFieldFor(currencyCode) !== null && (minPrice !== null || maxPrice !== null)
+    const filterTaxFactor = filtersPrice ? await fetchTaxFactor(event, regionId, countryCode) : 1
 
     const input: ProductSearchInput = {
-        q: options.q,
-        scopeCategoryId: options.scopeCategoryId,
-        sort,
-        offset: options.offset,
-        limit: options.limit,
+        ...query,
         currencyCode,
-        suggest,
         matchStrategy: "all",
-        categoryIds: options.categoryIds,
-        collectionIds: options.collectionIds,
-        typeIds: options.typeIds,
-        tagIds: options.tagIds,
-        inStockOnly: options.inStockOnly,
-        ...toIndexPriceBounds(options.minPrice, options.maxPrice, filterTaxFactor)
+        ...toIndexPriceBounds(minPrice, maxPrice, filterTaxFactor)
     }
 
     let result = await runSearch(event, input)
 
     // Nothing matches every word: show what matches any of them instead.
-    if (!suggest && !result.metadata.count && options.q.split(/\s+/).length > 1) {
+    if (!query.suggest && !result.metadata.count && query.q.split(/\s+/).length > 1) {
         result = await runSearch(event, { ...input, matchStrategy: "any" })
     }
 
@@ -203,7 +208,7 @@ export async function fetchProductListing<Product extends { id?: string | null; 
     const counts = readFacetCounts(result)
 
     const [products, categories, collections, types, tags] = await Promise.all([
-        fetchProducts<Product>(event, hitIds, options),
+        fetchProducts(event, hitIds, { regionId, countryCode, extraFields }),
         labelFacet<{ id: string; name?: string }>(event, counts.categories, "/store/product-categories", "product_categories", "name"),
         labelFacet<{ id: string; title?: string }>(event, counts.collections, "/store/collections", "collections", "title"),
         labelFacet<{ id: string; value?: string }>(event, counts.types, "/store/product-types", "product_types", "value"),
@@ -212,15 +217,15 @@ export async function fetchProductListing<Product extends { id?: string | null; 
 
     const hydratedTaxFactor = readTaxFactor(products)
     if (hydratedTaxFactor !== null) {
-        rememberTaxFactor(regionId, countryCode, hydratedTaxFactor)
+        taxFactors.set(taxKey, hydratedTaxFactor)
     }
-    const taxFactor = hydratedTaxFactor ?? cachedTaxFactor(regionId, countryCode) ?? 1
+    const taxFactor = hydratedTaxFactor ?? taxFactors.get(taxKey) ?? 1
 
     return {
         products,
         count: result.metadata.count ?? products.length,
-        offset: options.offset,
-        limit: options.limit,
+        offset: query.offset,
+        limit: query.limit,
         facets: { categories, collections, types, tags },
         priceRange: { ...toShownPriceStats(readPriceStats(result, currencyCode), taxFactor), currencyCode }
     }

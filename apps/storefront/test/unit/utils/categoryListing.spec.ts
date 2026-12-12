@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import {
+    buildFilterChips,
     DEFAULT_CATEGORY_SORT,
     EMPTY_CATEGORY_FILTERS,
     listingPagePath,
     parseCategoryListingQuery,
-    toCategoryListingQuery
+    toCategoryListingQuery,
+    toListingFilterParams,
+    withoutFilterChip
 } from "~/utils/categoryListing"
 
 describe("category listing query", () => {
@@ -54,5 +57,50 @@ describe("category listing query", () => {
     it("builds page URLs without ?page=1", () => {
         expect(listingPagePath("/category/shirts", 1)).toBe("/category/shirts")
         expect(listingPagePath("/category/shirts", 2)).toBe("/category/shirts?page=2")
+    })
+})
+
+describe("category listing filters", () => {
+    const filters = { ...EMPTY_CATEGORY_FILTERS, childCategoryIds: ["pcat_1", "pcat_gone"], tagIds: ["ptag_1"], minPrice: 10, inStockOnly: true }
+    const facets = {
+        categories: [{ id: "pcat_1", label: "Coats", count: 3 }],
+        collections: [],
+        types: [],
+        tags: [{ id: "ptag_1", label: "Wool", count: 2 }]
+    }
+
+    it("shows one chip per applied filter, labelled from the facets", () => {
+        expect(buildFilterChips(filters, facets, "EUR")).toEqual([
+            { id: "childCategoryIds-pcat_1", label: "Coats", kind: "list", filter: "childCategoryIds", value: "pcat_1" },
+            { id: "childCategoryIds-pcat_gone", label: "Selected category", kind: "list", filter: "childCategoryIds", value: "pcat_gone" },
+            { id: "tagIds-ptag_1", label: "Wool", kind: "list", filter: "tagIds", value: "ptag_1" },
+            { id: "stock", label: "In stock", kind: "stock" },
+            { id: "price", label: "Price: from €10.00", kind: "price" }
+        ])
+        expect(buildFilterChips(EMPTY_CATEGORY_FILTERS, facets, "EUR")).toEqual([])
+    })
+
+    it("removes the filter a chip stands for and keeps the rest of the state", () => {
+        const state = { ...filters, sort: "title", maxPrice: 50 }
+
+        expect(withoutFilterChip(state, { id: "x", label: "Coats", kind: "list", filter: "childCategoryIds", value: "pcat_1" })).toEqual({
+            ...state,
+            childCategoryIds: ["pcat_gone"]
+        })
+        expect(withoutFilterChip(state, { id: "price", label: "", kind: "price" })).toEqual({ ...state, minPrice: null, maxPrice: null })
+        expect(withoutFilterChip(state, { id: "stock", label: "", kind: "stock" })).toEqual({ ...state, inStockOnly: false })
+    })
+
+    it("sends the filters as the listing routes' query parameters", () => {
+        expect(toListingFilterParams(filters, "category_ids")).toEqual({
+            category_ids: "pcat_1,pcat_gone",
+            collection_ids: undefined,
+            type_ids: undefined,
+            tag_ids: "ptag_1",
+            in_stock_only: "true",
+            min_price: 10,
+            max_price: undefined
+        })
+        expect(toListingFilterParams(EMPTY_CATEGORY_FILTERS, "child_category_ids")).toHaveProperty("child_category_ids", undefined)
     })
 })

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { StoreSearchRequest } from "../../../../server/utils/product-search"
+
 const { fetchMedusaJson } = vi.hoisted(() => ({ fetchMedusaJson: vi.fn() }))
 
 vi.mock("../../../../server/utils/medusa-proxy", () => ({
@@ -9,11 +11,6 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
 
 function createError(input: { statusCode: number; statusMessage: string }) {
     return Object.assign(new Error(input.statusMessage), input)
-}
-
-type SearchBody = {
-    filters: Record<string, unknown>
-    pagination: { skip: number; take: number; order?: Record<string, string> }
 }
 
 function mockMedusa() {
@@ -45,9 +42,9 @@ function mockMedusa() {
     })
 }
 
-function searchBody(): SearchBody {
+function searchBody(): StoreSearchRequest {
     const call = fetchMedusaJson.mock.calls.find(([, path]) => path === "/store/search")!
-    return JSON.parse((call[2] as { body: string }).body) as SearchBody
+    return JSON.parse((call[2] as { body: string }).body) as StoreSearchRequest
 }
 
 describe("GET /api/products/category-products", () => {

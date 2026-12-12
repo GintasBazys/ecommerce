@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { createReusableTemplate, useMediaQuery } from "@vueuse/core"
+import { createReusableTemplate } from "@vueuse/core"
 
 import CategoryFilterChips from "~/components/Category/CategoryFilterChips.vue"
 import CategoryFiltersButton from "~/components/Category/CategoryFiltersButton.vue"
+import CategoryFiltersDrawer from "~/components/Category/CategoryFiltersDrawer.vue"
 import CategoryFiltersPanel from "~/components/Category/CategoryFiltersPanel.vue"
 import CategoryResultsGrid from "~/components/Category/CategoryResultsGrid.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import BaseModal from "~/components/Shared/BaseModal.vue"
 import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
@@ -20,7 +20,6 @@ definePageMeta({ layout: "default" })
 const route = useRoute()
 
 const productsStartRef = useTemplateRef<HTMLElement>("productsStartRef")
-const mobileFilterTitleId = "mobile-search-filter-title"
 const isFilterDrawerOpen = ref<boolean>(false)
 // The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
 const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
@@ -29,7 +28,6 @@ const {
     queryText,
     hasValidQuery,
     products,
-    totalCount,
     loading,
     errorMessage,
     regionUnavailable,
@@ -48,6 +46,7 @@ const {
     isPageOutOfRange,
     activeFilterCount,
     activeFilterChips,
+    countLabel,
     statusText,
     paginationLabel,
     pageHref,
@@ -62,10 +61,10 @@ watch(queryText, (value) => {
     searchInput.value = value
 })
 
-const showResults = computed<boolean>(() => hasValidQuery.value)
 const hasResults = computed<boolean>(() => products.value.length > 0)
 // Without matches and filters there is nothing to filter, so the sidebar and toolbar are left out.
-const showRefinement = computed<boolean>(() => showResults.value && !errorMessage.value && (loading.value || hasResults.value || activeFilterCount.value > 0))
+const showRefinement = computed<boolean>(() => hasValidQuery.value && !errorMessage.value && (loading.value || hasResults.value || activeFilterCount.value > 0))
+const noMatches = computed<boolean>(() => hasValidQuery.value && !showRefinement.value && !errorMessage.value)
 
 useHead(() => ({
     title: queryText.value ? `Search results for ${queryText.value} | Medusa Commerce` : "Search products | Medusa Commerce",
@@ -79,14 +78,6 @@ useHead(() => ({
 }))
 
 useScrollToListStart(productsStartRef, [currentPage])
-
-// The drawer is hidden from the lg breakpoint up, so close it if the window grows past it while open.
-const isDesktop = useMediaQuery("(min-width: 1024px)")
-watch(isDesktop, (desktop) => {
-    if (desktop) {
-        isFilterDrawerOpen.value = false
-    }
-})
 </script>
 
 <template>
@@ -114,7 +105,10 @@ watch(isDesktop, (desktop) => {
                 </h1>
             </header>
 
-            <div v-if="!showResults" class="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
+            <!-- Always rendered, so screen readers announce the empty result; the toolbar announces counts when it shows. -->
+            <p class="sr-only" aria-live="polite">{{ noMatches ? "No products found." : "" }}</p>
+
+            <div v-if="!hasValidQuery" class="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                 <h2 class="text-lg font-semibold text-slate-950">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
                 <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
                 <form class="mt-5 flex gap-2" role="search" @submit.prevent="submitQuery(searchInput)">
@@ -133,7 +127,7 @@ watch(isDesktop, (desktop) => {
                 </form>
             </div>
 
-            <div v-else-if="!showRefinement && !errorMessage" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center" role="status">
+            <div v-else-if="noMatches" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                 <h2 class="text-lg font-semibold text-slate-950">No products found.</h2>
                 <p class="max-w-xl text-sm leading-6 text-slate-600">Check the spelling, or try a different product name, category, or SKU.</p>
                 <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
@@ -171,32 +165,8 @@ watch(isDesktop, (desktop) => {
             </div>
         </div>
 
-        <BaseModal v-model="isFilterDrawerOpen" :title-id="mobileFilterTitleId" :show-close-button="false" mobile-mode="drawer">
-            <template #default="{ close }">
-                <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-                    <h2 :id="mobileFilterTitleId" class="text-base font-bold text-slate-950">Filters</h2>
-                    <button
-                        type="button"
-                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
-                        aria-label="Close filters"
-                        @click="close"
-                    >
-                        <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path d="M5 5L15 15" stroke-linecap="round" />
-                            <path d="M15 5L5 15" stroke-linecap="round" />
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="px-4">
-                    <FiltersPanel />
-                </div>
-
-                <div class="sticky bottom-0 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                    <button type="button" class="ui-btn-secondary" :disabled="!activeFilterCount" @click="clearAllFilters">Clear all</button>
-                    <button type="button" class="ui-btn-primary" @click="close">Show {{ totalCount }} {{ totalCount === 1 ? "product" : "products" }}</button>
-                </div>
-            </template>
-        </BaseModal>
+        <CategoryFiltersDrawer v-model="isFilterDrawerOpen" :active-filter-count="activeFilterCount" :count-label="countLabel" @clear-all="clearAllFilters">
+            <FiltersPanel />
+        </CategoryFiltersDrawer>
     </div>
 </template>

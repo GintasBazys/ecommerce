@@ -12,6 +12,7 @@ import {
   eventIds,
   isProductDeleteEvent,
   lowestCalculatedPrice,
+  needsStock,
   PRODUCT_SEARCH_EVENTS,
   PRODUCT_SEARCH_GRAPH_FIELDS,
   ProductPrices,
@@ -100,7 +101,7 @@ async function loadAvailableVariantIds(container: SearchContainer, rows: Product
   const variantsByChannel = new Map<string, string[]>()
   for (const row of rows) {
     const managed = (row.variants ?? []).flatMap((variant) =>
-      variant?.id && variant.manage_inventory !== false && variant.allow_backorder !== true ? [variant.id] : []
+      variant?.id && needsStock(variant) ? [variant.id] : []
     )
     for (const channel of row.sales_channels ?? []) {
       if (channel?.id && managed.length) {
@@ -129,6 +130,23 @@ async function toDocuments(rows: ProductSearchRow[], context: SearchTypes.Search
   return rows.map((row) => toProductSearchDocument(row, prices, availableVariantIds))
 }
 
+// The inventory items an inventory event touches. Inventory-level events usually carry the item id;
+// when one does not, it is looked up from the level.
+async function resolveInventoryItemIds(event: Event, query: SearchContainer["query"]): Promise<string[]> {
+  if (event.name.startsWith("inventory-item.")) {
+    return eventIds(event)
+  }
+
+  const itemIds = eventIds(event, "inventory_item_id")
+  const levelIds = eventIds(event)
+  if (itemIds.length || !levelIds.length) {
+    return itemIds
+  }
+
+  const { data } = await query.graph({ entity: "inventory_level", fields: ["inventory_item_id"], filters: { id: levelIds }, withDeleted: true })
+  return (data as { inventory_item_id?: string | null }[]).flatMap((level) => (level.inventory_item_id ? [level.inventory_item_id] : []))
+}
+
 // Maps variant and inventory events to the products whose documents they change.
 async function resolveProductIds(event: Event, context: SearchTypes.SearchIngestionContext): Promise<string[]> {
   const { query } = context.container
@@ -146,14 +164,7 @@ async function resolveProductIds(event: Event, context: SearchTypes.SearchIngest
     return (data as { product_id?: string | null }[]).flatMap((variant) => (variant.product_id ? [variant.product_id] : []))
   }
 
-  let inventoryItemIds = event.name.startsWith("inventory-item.") ? eventIds(event) : eventIds(event, "inventory_item_id")
-  if (!inventoryItemIds.length && event.name.startsWith("inventory-level.")) {
-    const ids = eventIds(event)
-    if (ids.length) {
-      const { data } = await query.graph({ entity: "inventory_level", fields: ["inventory_item_id"], filters: { id: ids }, withDeleted: true })
-      inventoryItemIds = (data as { inventory_item_id?: string | null }[]).flatMap((level) => (level.inventory_item_id ? [level.inventory_item_id] : []))
-    }
-  }
+  const inventoryItemIds = await resolveInventoryItemIds(event, query)
   if (!inventoryItemIds.length) {
     return []
   }

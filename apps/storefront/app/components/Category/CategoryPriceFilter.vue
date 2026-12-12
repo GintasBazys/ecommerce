@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { CategoryPriceSelection } from "~/composables/category/useCategoryListing"
-import type { CategoryPriceBounds } from "~/types/category-listing"
+import type { CategoryPriceBounds, CategoryPriceSelection } from "~/types/category-listing"
 
 import { formatPrice } from "~/utils/formatPrice"
 
