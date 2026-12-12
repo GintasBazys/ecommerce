@@ -1,5 +1,6 @@
 import {
   authenticate,
+  configureStoreSearch,
   defineMiddlewares,
   MedusaRequestHandler,
   MiddlewareVerb,
@@ -117,6 +118,13 @@ export default defineMiddlewares({
     {
       matcher: "/store/product-categories",
       middlewares: [allowStoreCategoryImages],
+    },
+    // Medusa's POST /store/search answers only for the indexes opted in here. The product index
+    // (src/search/product.ts) is narrowed to published products in the key's sales channels.
+    {
+      matcher: "/store/search",
+      methods: ["POST"],
+      middlewares: [configureStoreSearch({ allowed_indexes: { product: true } })],
     },
     // No method, like the category matcher above, so it runs before Medusa's query validation.
     {

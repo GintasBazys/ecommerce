@@ -1,69 +1,71 @@
 <script setup lang="ts">
-import type { ProductDTO } from "@medusajs/types"
-import type { SearchResponse } from "~/types/interfaces"
+import { createReusableTemplate, useMediaQuery } from "@vueuse/core"
 
+import CategoryFilterChips from "~/components/Category/CategoryFilterChips.vue"
+import CategoryFiltersButton from "~/components/Category/CategoryFiltersButton.vue"
+import CategoryFiltersPanel from "~/components/Category/CategoryFiltersPanel.vue"
+import CategoryResultsGrid from "~/components/Category/CategoryResultsGrid.vue"
+import AppPagination from "~/components/Shared/AppPagination.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import BaseModal from "~/components/Shared/BaseModal.vue"
+import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
+import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
+import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
+import { useSearchListing } from "~/composables/shared/useSearchListing"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 definePageMeta({ layout: "default" })
 
 const route = useRoute()
-const router = useRouter()
-const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-const regionMessages = ERROR_MESSAGES.region
 
-const searchInput = ref<string>(String(route.query.q || ""))
-const queryText = computed<string>(() => String(route.query.q || "").trim())
-const sortOption = computed<string>(() => String(route.query.sort || "relevance"))
-const inStockOnly = computed<boolean>(() => String(route.query.in_stock_only || "false") === "true")
-const resultLimit = computed<number>(() => {
-    const limit = Number(route.query.limit || 24)
-    return Number.isInteger(limit) && limit > 0 ? Math.min(limit, 96) : 24
+const productsStartRef = useTemplateRef<HTMLElement>("productsStartRef")
+const mobileFilterTitleId = "mobile-search-filter-title"
+const isFilterDrawerOpen = ref<boolean>(false)
+// The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
+const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
+
+const {
+    queryText,
+    hasValidQuery,
+    products,
+    totalCount,
+    loading,
+    errorMessage,
+    regionUnavailable,
+    facets,
+    priceBounds,
+    sortOptions,
+    sortOption,
+    selectedCategoryIds,
+    selectedCollectionIds,
+    selectedTypeIds,
+    selectedTagIds,
+    selectedPrice,
+    inStockOnly,
+    currentPage,
+    totalPages,
+    isPageOutOfRange,
+    activeFilterCount,
+    activeFilterChips,
+    statusText,
+    paginationLabel,
+    pageHref,
+    retry,
+    submitQuery,
+    clearAllFilters,
+    removeFilterChip
+} = await useSearchListing()
+
+const searchInput = ref<string>(queryText.value)
+watch(queryText, (value) => {
+    searchInput.value = value
 })
-const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
-const canSearch = computed<boolean>(
-    () => regionStatus.value === "ready" && queryText.value.length >= MIN_SEARCH_LENGTH && Boolean(regionStoreId.value && selectedCountryCode.value)
-)
-const searchKey = computed(() => JSON.stringify([
-    "search-results",
-    canSearch.value,
-    queryText.value,
-    regionStoreId.value,
-    selectedCountryCode.value,
-    sortOption.value,
-    inStockOnly.value,
-    resultLimit.value
-]))
 
-const { data, pending, error, refresh } = await useAsyncData<SearchResponse>(
-    searchKey,
-    async (_nuxtApp, { signal }) => {
-        if (!canSearch.value) {
-            return { products: [], count: 0 }
-        }
-
-        return $fetch<SearchResponse>("/api/search", {
-            method: "POST",
-            signal,
-            query: {
-                region_id: regionStoreId.value,
-                country_code: selectedCountryCode.value,
-                sort: sortOption.value,
-                in_stock_only: inStockOnly.value,
-                limit: resultLimit.value
-            },
-            body: {
-                q: queryText.value
-            }
-        })
-    }
-)
-
-const products = computed<ProductDTO[]>(() => data.value?.products ?? [])
-const resultCount = computed<number>(() => Number(data.value?.count ?? products.value.length))
-const canLoadMore = computed<boolean>(() => products.value.length < resultCount.value)
+const showResults = computed<boolean>(() => hasValidQuery.value)
+const hasResults = computed<boolean>(() => products.value.length > 0)
+// Without matches and filters there is nothing to filter, so the sidebar and toolbar are left out.
+const showRefinement = computed<boolean>(() => showResults.value && !errorMessage.value && (loading.value || hasResults.value || activeFilterCount.value > 0))
 
 useHead(() => ({
     title: queryText.value ? `Search results for ${queryText.value} | Medusa Commerce` : "Search products | Medusa Commerce",
@@ -76,130 +78,125 @@ useHead(() => ({
     ]
 }))
 
-async function submitSearch(): Promise<void> {
-    const nextQuery = searchInput.value.trim()
+useScrollToListStart(productsStartRef, [currentPage])
 
-    if (nextQuery.length < MIN_SEARCH_LENGTH) {
-        return
+// The drawer is hidden from the lg breakpoint up, so close it if the window grows past it while open.
+const isDesktop = useMediaQuery("(min-width: 1024px)")
+watch(isDesktop, (desktop) => {
+    if (desktop) {
+        isFilterDrawerOpen.value = false
     }
-
-    await router.push({ path: "/search", query: { q: nextQuery, sort: sortOption.value, in_stock_only: inStockOnly.value ? "true" : undefined } })
-}
-
-async function updateSearchRefinement(nextQuery: Record<string, string | undefined>): Promise<void> {
-    await router.push({
-        path: "/search",
-        query: {
-            q: queryText.value,
-            sort: nextQuery.sort ?? sortOption.value,
-            in_stock_only: nextQuery.in_stock_only ?? (inStockOnly.value ? "true" : undefined),
-            limit: nextQuery.limit
-        }
-    })
-}
-
-async function loadMoreResults(): Promise<void> {
-    await updateSearchRefinement({ limit: String(Math.min(resultLimit.value + 24, 96)) })
-}
+})
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-12">
-        <div class="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 lg:pt-6">
-            <header class="flex flex-col gap-3 border-b border-slate-200 pb-4 md:flex-row md:items-end md:justify-between">
-                <div class="min-w-0">
-                    <h1 class="truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-                        <template v-if="queryText">Results for “{{ queryText }}”</template>
-                        <template v-else>Search products</template>
-                    </h1>
-                    <p v-if="canSearch && !pending && !error" class="mt-1 text-sm text-slate-600" aria-live="polite">
-                        {{ resultCount }} product{{ resultCount === 1 ? "" : "s" }} found
-                    </p>
-                </div>
+    <NotFoundPageContent v-if="isPageOutOfRange" :requested-path="route.fullPath" />
+    <div v-else class="bg-slate-50 pb-16">
+        <DefineFiltersPanel>
+            <CategoryFiltersPanel
+                v-model:selected-child-category-ids="selectedCategoryIds"
+                v-model:selected-collection-ids="selectedCollectionIds"
+                v-model:selected-type-ids="selectedTypeIds"
+                v-model:selected-tag-ids="selectedTagIds"
+                v-model:price="selectedPrice"
+                v-model:in-stock-only="inStockOnly"
+                :child-category-facets="facets.categories"
+                :facets="facets"
+                :price-bounds="priceBounds"
+            />
+        </DefineFiltersPanel>
 
-                <div v-if="canSearch" class="flex items-center justify-between gap-3 md:justify-end">
-                    <label class="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-                        <input
-                            type="checkbox"
-                            class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-200"
-                            :checked="inStockOnly"
-                            @change="updateSearchRefinement({ in_stock_only: ($event.target as HTMLInputElement).checked ? 'true' : undefined, limit: undefined })"
-                        />
-                        In stock only
-                    </label>
-                    <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                        <span class="sr-only whitespace-nowrap sm:not-sr-only">Sort by</span>
-                        <select
-                            :value="sortOption"
-                            class="h-10 rounded-xl border border-slate-300 bg-white pr-8 pl-3 text-sm font-medium text-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-100 focus:outline-hidden"
-                            @change="updateSearchRefinement({ sort: ($event.target as HTMLSelectElement).value, limit: undefined })"
-                        >
-                            <option value="relevance">Relevance</option>
-                            <option value="newest">Newest</option>
-                            <option value="price_asc">Price: low to high</option>
-                            <option value="price_desc">Price: high to low</option>
-                        </select>
-                    </label>
-                </div>
+        <div class="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 lg:pt-6">
+            <header class="border-b border-slate-200 pb-4">
+                <h1 class="truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+                    <template v-if="queryText">Results for “{{ queryText }}”</template>
+                    <template v-else>Search products</template>
+                </h1>
             </header>
 
-            <section class="mt-4" aria-live="polite">
-                <div v-if="!queryText || queryText.length < MIN_SEARCH_LENGTH" class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
-                    <h2 class="text-lg font-semibold text-slate-950">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
-                    <form class="mt-5 flex gap-2" @submit.prevent="submitSearch">
-                        <label class="min-w-0 flex-1">
-                            <span class="sr-only">Search products</span>
-                            <input
-                                v-model="searchInput"
-                                name="q"
-                                type="search"
-                                autocomplete="off"
-                                placeholder="Search products…"
-                                class="h-11 w-full rounded-full border-2 border-slate-200 bg-white px-4 text-slate-900 focus:border-amber-500 focus:outline-hidden"
-                            />
-                        </label>
-                        <BaseButton type="submit" variant="accent" class="min-h-11 px-5" :disabled="searchInput.trim().length < MIN_SEARCH_LENGTH">Search</BaseButton>
-                    </form>
-                </div>
+            <div v-if="!showResults" class="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
+                <h2 class="text-lg font-semibold text-slate-950">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
+                <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
+                <form class="mt-5 flex gap-2" role="search" @submit.prevent="submitQuery(searchInput)">
+                    <label class="min-w-0 flex-1">
+                        <span class="sr-only">Search products</span>
+                        <input
+                            v-model="searchInput"
+                            name="q"
+                            type="search"
+                            autocomplete="off"
+                            placeholder="Search products…"
+                            class="h-11 w-full rounded-full border-2 border-slate-200 bg-white px-4 text-slate-900 focus:border-amber-500 focus:outline-hidden"
+                        />
+                    </label>
+                    <BaseButton type="submit" variant="accent" class="min-h-11 px-5" :disabled="searchInput.trim().length < MIN_SEARCH_LENGTH">Search</BaseButton>
+                </form>
+            </div>
 
-                <div v-else-if="regionUnavailable" class="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-center" role="status">
-                    <h2 class="text-lg font-semibold text-slate-950">{{ regionMessages.products }}</h2>
-                    <p class="mt-2 text-sm leading-6 text-rose-700">{{ regionMessages.description }}</p>
-                </div>
+            <div v-else-if="!showRefinement && !errorMessage" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center" role="status">
+                <h2 class="text-lg font-semibold text-slate-950">No products found.</h2>
+                <p class="max-w-xl text-sm leading-6 text-slate-600">Check the spelling, or try a different product name, category, or SKU.</p>
+                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
+            </div>
 
-                <ul v-else-if="canSearch && pending" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-label="Loading results">
-                    <li v-for="n in 12" :key="n" class="rounded-2xl border border-slate-200 bg-white p-2">
-                        <div class="aspect-square w-full animate-pulse rounded-xl bg-slate-200"></div>
-                        <div class="mt-3 h-4 w-1/2 animate-pulse rounded bg-slate-200"></div>
-                        <div class="mt-2 h-3 w-5/6 animate-pulse rounded bg-slate-200"></div>
-                    </li>
-                </ul>
+            <div v-else class="mt-2 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+                <!-- Not sticky: a long filter list scrolls with the page instead of being cut off at the viewport. -->
+                <aside v-if="showRefinement" class="hidden lg:block" aria-labelledby="desktop-search-filter-title">
+                    <h2 id="desktop-search-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-slate-950">Filters</h2>
+                    <FiltersPanel />
+                </aside>
 
-                <div v-else-if="canSearch && error" class="grid justify-items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-center" role="alert">
-                    <h2 class="text-lg font-semibold text-slate-950">Search could not be loaded.</h2>
-                    <p class="text-sm leading-6 text-rose-700">Please try again.</p>
-                    <BaseButton type="button" variant="accent" @click="refresh">Try again</BaseButton>
-                </div>
+                <div ref="productsStartRef" class="min-w-0 scroll-mt-44 lg:col-start-2">
+                    <ListingToolbar v-if="showRefinement" v-model:sort="sortOption" :status-text="statusText" :sort-options="sortOptions">
+                        <CategoryFiltersButton :active-filter-count="activeFilterCount" @click="isFilterDrawerOpen = true" />
+                    </ListingToolbar>
 
-                <div v-else-if="canSearch && products.length">
-                    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                        <li v-for="product in products" :key="product.id" class="min-w-0">
-                            <ProductCard :product="product" compact />
-                        </li>
-                    </ul>
-                    <div v-if="canLoadMore" class="mt-6 flex flex-col items-center gap-2">
-                        <p class="text-sm text-slate-600">Showing {{ products.length }} of {{ resultCount }}</p>
-                        <BaseButton type="button" variant="secondary" class="px-6" @click="loadMoreResults">Load more products</BaseButton>
-                    </div>
-                </div>
+                    <CategoryFilterChips :chips="activeFilterChips" @remove="removeFilterChip" @clear-all="clearAllFilters" />
 
-                <div v-else-if="canSearch" class="grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
-                    <h2 class="text-lg font-semibold text-slate-950">No products found.</h2>
-                    <p class="max-w-xl text-sm leading-6 text-slate-600">Try a different product name, category, or SKU.</p>
-                    <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
+                    <CategoryResultsGrid
+                        :loading="loading"
+                        :error-message="errorMessage"
+                        :products="products"
+                        :has-active-filters="activeFilterCount > 0"
+                        :retryable="!regionUnavailable"
+                        @retry="retry"
+                        @clear-all="clearAllFilters"
+                    />
+
+                    <template v-if="hasResults">
+                        <AppPagination class="mt-10" label="Search results pagination" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                        <p class="mt-3 text-center text-sm text-slate-500">{{ paginationLabel }}</p>
+                    </template>
                 </div>
-            </section>
+            </div>
         </div>
+
+        <BaseModal v-model="isFilterDrawerOpen" :title-id="mobileFilterTitleId" :show-close-button="false" mobile-mode="drawer">
+            <template #default="{ close }">
+                <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+                    <h2 :id="mobileFilterTitleId" class="text-base font-bold text-slate-950">Filters</h2>
+                    <button
+                        type="button"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                        aria-label="Close filters"
+                        @click="close"
+                    >
+                        <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M5 5L15 15" stroke-linecap="round" />
+                            <path d="M15 5L5 15" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="px-4">
+                    <FiltersPanel />
+                </div>
+
+                <div class="sticky bottom-0 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                    <button type="button" class="ui-btn-secondary" :disabled="!activeFilterCount" @click="clearAllFilters">Clear all</button>
+                    <button type="button" class="ui-btn-primary" @click="close">Show {{ totalCount }} {{ totalCount === 1 ? "product" : "products" }}</button>
+                </div>
+            </template>
+        </BaseModal>
     </div>
 </template>

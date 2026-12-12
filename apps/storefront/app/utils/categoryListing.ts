@@ -49,14 +49,14 @@ export const EMPTY_CATEGORY_FILTERS: CategoryListingFilters = {
     inStockOnly: false
 }
 
-type QueryValue = LocationQueryValue | LocationQueryValue[] | undefined
+export type QueryValue = LocationQueryValue | LocationQueryValue[] | undefined
 
-function parseList(value: QueryValue): string[] {
+export function parseList(value: QueryValue): string[] {
     const values = Array.isArray(value) ? value : [value]
     return values.flatMap((item) => (typeof item === "string" ? item.split(",") : [])).map((item) => item.trim()).filter(Boolean)
 }
 
-function parseAmount(value: QueryValue): number | null {
+export function parseAmount(value: QueryValue): number | null {
     const rawValue = Array.isArray(value) ? value[0] : value
 
     if (typeof rawValue !== "string" || rawValue.trim() === "") {

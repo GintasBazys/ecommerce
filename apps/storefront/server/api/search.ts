@@ -1,191 +1,48 @@
-import type { ProductDTO } from "@medusajs/types"
-import type { H3Event } from "h3"
-
 import { toUpstreamError } from "#server/utils/medusa-proxy"
-import { fetchAllStoreProducts, fetchStoreProducts, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { fetchProductListing } from "#server/utils/product-listing"
+import { parseProductSearchSort } from "#server/utils/product-search"
+import { parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
-import { isProductInStock } from "~~/shared/variant-availability"
 
 type SearchRequestBody = {
     q?: string
 }
 
-const SEARCH_SORT_OPTIONS = new Set(["relevance", "price_asc", "price_desc", "newest"])
 const DEFAULT_LIMIT = 24
-const MAX_LIMIT = 96
-
-function normalizeSearchValue(value: string) {
-    return value.toLowerCase().replace(/\s+/g, " ").trim()
-}
-
-function buildProductSearchText(product: ProductDTO) {
-    const variantText = (product.variants ?? []).map((variant) => [variant.title, variant.sku].filter(Boolean).join(" ")).join(" ")
-
-    return normalizeSearchValue(
-        [product.title, product.subtitle, product.description, product.handle, variantText].filter(Boolean).join(" ")
-    )
-}
-
-function scoreProduct(product: ProductDTO, normalizedQuery: string, queryTokens: string[]) {
-    const searchText = buildProductSearchText(product)
-    if (!searchText) {
-        return 0
-    }
-
-    if (searchText.includes(normalizedQuery)) {
-        return 4
-    }
-
-    if (queryTokens.every((token) => searchText.includes(token))) {
-        return 3
-    }
-
-    if (queryTokens.some((token) => searchText.includes(token))) {
-        return 2
-    }
-
-    return 0
-}
-
-function dedupeProducts(products: ProductDTO[]) {
-    const seenProductIds = new Set<string>()
-    const dedupedProducts: ProductDTO[] = []
-
-    for (const product of products) {
-        if (!product.id || seenProductIds.has(product.id)) {
-            continue
-        }
-
-        seenProductIds.add(product.id)
-        dedupedProducts.push(product)
-    }
-
-    return dedupedProducts
-}
-
-function getProductPrice(product: ProductDTO): number | null {
-    const prices = (product.variants ?? [])
-        .map((variant) => variant.calculated_price?.calculated_amount)
-        .filter((price): price is number => typeof price === "number")
-
-    return prices.length ? Math.min(...prices) : null
-}
-
-function parsePositiveInteger(value: unknown, fallbackValue: number): number {
-    const parsedValue = Number(value)
-
-    return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : fallbackValue
-}
-
-function getProductTimestamp(product: ProductDTO): number {
-    const timestamp = product.created_at ? Date.parse(String(product.created_at)) : Number.NEGATIVE_INFINITY
-
-    return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp
-}
-
-function sortProducts(products: ProductDTO[], sort: string): ProductDTO[] {
-    if (sort === "price_asc") {
-        return [...products].sort((left, right) => (getProductPrice(left) ?? Number.POSITIVE_INFINITY) - (getProductPrice(right) ?? Number.POSITIVE_INFINITY))
-    }
-
-    if (sort === "price_desc") {
-        return [...products].sort((left, right) => (getProductPrice(right) ?? Number.NEGATIVE_INFINITY) - (getProductPrice(left) ?? Number.NEGATIVE_INFINITY))
-    }
-
-    if (sort === "newest") {
-        return [...products].sort((left, right) => getProductTimestamp(right) - getProductTimestamp(left))
-    }
-
-    return products
-}
-
-function buildBaseSearchParams(regionId: string | null, countryCode: string | null) {
-    const searchParams = new URLSearchParams({
-        fields: `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`,
-        limit: "100",
-        offset: "0"
-    })
-
-    if (regionId) {
-        searchParams.set("region_id", regionId)
-    }
-
-    if (countryCode) {
-        searchParams.set("country_code", countryCode)
-    }
-
-    return searchParams
-}
-
-async function searchProducts(event: H3Event, baseSearchParams: URLSearchParams, term: string) {
-    const searchParams = new URLSearchParams(baseSearchParams)
-    searchParams.set("q", term)
-
-    return fetchStoreProducts<ProductDTO>(event, searchParams)
-}
+const MAX_LIMIT = 48
+const MAX_QUERY_LENGTH = 200
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<SearchRequestBody>(event)
     const query = getQuery(event)
 
-    const rawQuery = typeof body.q === "string" ? body.q.trim() : ""
-    if (!rawQuery) {
+    const q = typeof body?.q === "string" ? body.q.trim().slice(0, MAX_QUERY_LENGTH) : ""
+    if (!q) {
         throw createError({ statusCode: 400, statusMessage: "Search query is required" })
     }
 
     const regionId = getRequiredRegionId(query.region_id)
-    const countryCode = query.country_code ? String(query.country_code) : null
-    const requestedSort = query.sort ? String(query.sort) : "relevance"
-    const sort = SEARCH_SORT_OPTIONS.has(requestedSort) ? requestedSort : "relevance"
-    const limit = Math.min(parsePositiveInteger(query.limit, DEFAULT_LIMIT), MAX_LIMIT)
-    const inStockOnly = String(query.in_stock_only ?? "false") === "true"
-    const baseSearchParams = buildBaseSearchParams(regionId, countryCode)
-    const queryTokens = normalizeSearchValue(rawQuery).split(" ").filter(Boolean)
+
+    setHeader(event, "Cache-Control", "no-store")
 
     try {
-        const primaryResponse = await searchProducts(event, baseSearchParams, rawQuery)
-        let collectedProducts = dedupeProducts(primaryResponse.products ?? [])
-
-        if (!collectedProducts.length && queryTokens.length > 1) {
-            const tokenResponses = await Promise.all(
-                queryTokens.filter((token) => token.length >= 2).map((token) => searchProducts(event, baseSearchParams, token))
-            )
-
-            collectedProducts = dedupeProducts(tokenResponses.flatMap((response) => response.products ?? []))
-        }
-
-        if (!collectedProducts.length && rawQuery.length >= 3) {
-            const fallbackParams = new URLSearchParams(baseSearchParams)
-            fallbackParams.set("limit", "100")
-            const fallbackResponse = await fetchAllStoreProducts<ProductDTO>(event, fallbackParams, { maxFetch: 100, pageSize: 100, concurrency: 2 })
-            const normalizedQuery = normalizeSearchValue(rawQuery)
-
-            collectedProducts = dedupeProducts(
-                fallbackResponse.products
-                    .map((product) => ({ product, rank: scoreProduct(product, normalizedQuery, queryTokens) }))
-                    .filter((entry) => entry.rank > 0)
-                    .sort((left, right) => right.rank - left.rank)
-                    .map((entry) => entry.product)
-            )
-        }
-
-        const refinedProducts = sortProducts(inStockOnly ? collectedProducts.filter(isProductInStock) : collectedProducts, sort)
-
-        if (!refinedProducts.length) {
-            return {
-                ...primaryResponse,
-                products: [],
-                count: 0
-            }
-        }
-
-        return {
-            ...primaryResponse,
-            products: refinedProducts.slice(0, limit),
-            count: refinedProducts.length,
-            limit,
-            offset: 0
-        }
+        return await fetchProductListing(event, {
+            q,
+            regionId,
+            countryCode: query.country_code ? String(query.country_code) : null,
+            scopeCategoryId: null,
+            sort: parseProductSearchSort(query.sort),
+            offset: parsePositiveInteger(query.offset, 0),
+            limit: Math.min(Math.max(parsePositiveInteger(query.limit, DEFAULT_LIMIT), 1), MAX_LIMIT),
+            suggest: String(query.suggest ?? "false") === "true",
+            categoryIds: parseIds(query.category_ids),
+            collectionIds: parseIds(query.collection_ids),
+            typeIds: parseIds(query.type_ids),
+            tagIds: parseIds(query.tag_ids),
+            inStockOnly: String(query.in_stock_only ?? "false") === "true",
+            minPrice: parsePriceFilter(query.min_price),
+            maxPrice: parsePriceFilter(query.max_price)
+        })
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch search results")
     }
