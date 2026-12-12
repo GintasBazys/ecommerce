@@ -150,4 +150,3 @@ Notes:
 - Buy-again/reorder from account orders.
 - Payment methods in account.
 - Better order lookup by display order number plus email/postal verification.
-- Search refinement: sort, filters, total count, pagination/load-more.
