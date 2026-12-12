@@ -1,5 +1,11 @@
 # @ecommerce/storefront
 
+## 1.3.0
+
+### Minor Changes
+
+- 2083c53: Product search and category listings now run on Medusa's Search Module, with typo tolerance, facet filters, price and title sorting, and exact counts with pagination.
+
 ## 1.2.0
 ### Minor Changes
 
