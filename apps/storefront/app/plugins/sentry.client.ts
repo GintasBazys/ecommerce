@@ -41,8 +41,17 @@ export default defineNuxtPlugin((nuxtApp) => {
         Sentry.init({
             dsn,
             tracesSampleRate: 0.1,
-            enableLogs: false,
-            sendDefaultPii: false,
+            // Sentry 11 always enables logs; drop them so the browser sends errors and traces only.
+            beforeSendLog: () => null,
+            // Sentry 11 collects user info, cookies, headers and bodies by default; keep personal data
+            // out, as sendDefaultPii: false did before.
+            dataCollection: {
+                userInfo: false,
+                cookies: false,
+                httpHeaders: false,
+                httpBodies: [],
+                stackFrameVariables: false
+            },
             integrations: [Sentry.browserTracingIntegration({ router, routeLabel: "path" })]
         })
         captureError = (error) => {

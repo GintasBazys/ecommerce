@@ -1,4 +1,4 @@
-import { Link } from "@react-email/components"
+import { Link } from "react-email"
 import { getEmailLinks, STORE_NAME } from "../../../lib/email"
 import type { CustomerWelcomeEmailProps } from "../../../lib/email-props"
 import { EmailLayout, Paragraph, PrimaryButton } from "../email-layout"

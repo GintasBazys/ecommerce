@@ -1,4 +1,4 @@
-import { Text } from "@react-email/components"
+import { Text } from "react-email"
 import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { ReturnEmailProps } from "../../../lib/email-props"
 import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
