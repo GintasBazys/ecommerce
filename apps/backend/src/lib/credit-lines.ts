@@ -3,8 +3,8 @@ import { type Nullable, toNumber } from "./query-values"
 
 // Gift cards and store credit (loyalty plugin) reach orders as credit lines that lower the total, each
 // marked with what it came from. Keep in step with the storefront's app/utils/cartCredits.ts.
-export const GIFT_CARD_CREDIT_REFERENCE = "gift-card"
-export const STORE_CREDIT_REFERENCE = "store-credit"
+const GIFT_CARD_CREDIT_REFERENCE = "gift-card"
+const STORE_CREDIT_REFERENCE = "store-credit"
 
 export const CREDIT_LINE_FIELDS = ["credit_lines.reference", "credit_lines.amount"]
 

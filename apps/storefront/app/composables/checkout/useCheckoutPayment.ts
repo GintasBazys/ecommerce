@@ -27,7 +27,7 @@ export function useCheckoutPayment(options: {
     errorMessage: ShallowRef<string | null>
     guestCheckoutEmailCookie: Ref<string | null>
     hasExplicitGuestIdentity: ShallowRef<boolean>
-    storeCredit: Pick<CheckoutStoreCredit, "sync" | "reset">
+    storeCredit: Pick<CheckoutStoreCredit, "load" | "sync" | "reset">
 }) {
     const config = useRuntimeConfig()
     const router = useRouter()
@@ -40,7 +40,6 @@ export function useCheckoutPayment(options: {
     const clientSecretValue = shallowRef<string | null>(null)
     // Every option for the cart's address, email delivery for gift cards included (shared/shipping.ts).
     const loadedShippingOptions = shallowRef<ShippingOption[]>([])
-    const hasShippingOptions = computed<boolean>(() => loadedShippingOptions.value.length > 0)
     const selectedShippingOptionId = shallowRef<string | null>(null)
     const delivery = computed<CartDelivery<ShippingOption>>(() =>
         planCartDelivery(options.checkoutCart.value?.items, loadedShippingOptions.value, selectedShippingOptionId.value)
@@ -328,6 +327,14 @@ export function useCheckoutPayment(options: {
         }
     }
 
+    // Loads what the payment step offers (the address's shipping options once, the store credit balance),
+    // then puts the customer's choices on the cart and prepares the payment.
+    async function preparePaymentStep(): Promise<void> {
+        await Promise.all([loadedShippingOptions.value.length ? undefined : loadShippingOptions(), options.storeCredit.load()])
+        await nextTick()
+        await refreshCheckout()
+    }
+
     async function refreshCheckout(): Promise<void> {
         if (!isCheckoutActive.value || options.currentStep.value !== "payment" || !options.addressCompleted.value) {
             return
@@ -471,7 +478,6 @@ export function useCheckoutPayment(options: {
         clientSecretValue,
         isPaymentRequired,
         shippingOptions,
-        hasShippingOptions,
         emailDeliveryLabel,
         isEmailDeliveryMissing,
         selectedShippingOptionId,
@@ -481,7 +487,7 @@ export function useCheckoutPayment(options: {
         clearPaymentState,
         cleanup,
         loadShippingOptions,
-        refreshCheckout,
+        preparePaymentStep,
         scheduleRefresh,
         handleSubmit
     }

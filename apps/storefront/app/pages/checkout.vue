@@ -203,9 +203,7 @@ onMounted(async () => {
         })
 
         if (currentStep.value === "payment" && addressCompleted.value) {
-            await Promise.all([payment.loadShippingOptions(), storeCredit.load()])
-            await nextTick()
-            await payment.refreshCheckout()
+            await payment.preparePaymentStep()
         }
     } catch (error) {
         console.error("Checkout boot failed:", error)
@@ -259,9 +257,7 @@ watch(currentStep, async (step) => {
     }
 
     await nextTick()
-
-    await Promise.all([payment.hasShippingOptions.value ? Promise.resolve() : payment.loadShippingOptions(), storeCredit.load()])
-    await payment.refreshCheckout()
+    await payment.preparePaymentStep()
 })
 </script>
 

@@ -26,16 +26,7 @@ export type CheckoutCartShippingMethod = {
     shipping_option_id?: string | null
 }
 
-// A gift card applied to the cart (backend loyalty plugin), as the cart fields request it.
-export type CartGiftCard = {
-    code?: string | null
-}
-
-export type CartWithGiftCards = CartDTO & {
-    gift_cards?: (CartGiftCard | null)[] | null
-}
-
-export type CheckoutCart = CartWithGiftCards & {
+export type CheckoutCart = CartDTO & {
     email?: string | null
     shipping_methods?: CheckoutCartShippingMethod[] | null
 }

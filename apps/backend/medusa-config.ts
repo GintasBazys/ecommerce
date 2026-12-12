@@ -44,8 +44,8 @@ module.exports = defineConfig({
         },
     },
     plugins: [
-        // Gift cards: a card per unit bought of an is_giftcard product, created when the order is placed,
-        // and applied to carts as credit lines. Also brings store credit, which the storefront doesn't use.
+        // Gift cards (a card per unit bought of an is_giftcard product, created when the order is placed)
+        // and customer store credit, both applied to carts as credit lines.
         {
             resolve: "@medusajs/loyalty-plugin",
             options: {},

@@ -10,6 +10,9 @@ import { type Nullable, present, toIso, toNumber } from "./query-values"
 
 export const GIFT_CARD_FIELDS = ["id", "code", "value", "currency_code", "expires_at", "created_at"]
 
+// The plugin links each gift card to the order it was bought on through its reference.
+export const orderGiftCardFilters = (orderId: string) => ({ reference: "order", reference_id: orderId })
+
 export type GiftCardQueryResult = {
   code?: Nullable<string>
   value?: Nullable<BigNumberValue>

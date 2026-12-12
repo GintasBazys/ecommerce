@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, OrderWorkflowEvents } from "@medusajs/framework/utils"
-import { waitForGiftCards } from "../lib/gift-card-email"
+import { orderGiftCardFilters, waitForGiftCards } from "../lib/gift-card-email"
 import { sendGiftCardNotificationWorkflow } from "../workflows/send-gift-card-notification"
 
 type GiftCardItem = { quantity?: number | null; product?: { is_giftcard?: boolean | null } | null } | null
@@ -25,11 +25,7 @@ export default async function giftCardsPurchasedHandler({ event: { data }, conta
   }
 
   const cards = await waitForGiftCards(async () => {
-    const { data: giftCards } = await query.graph({
-      entity: "gift_card",
-      fields: ["id"],
-      filters: { reference: "order", reference_id: data.id },
-    })
+    const { data: giftCards } = await query.graph({ entity: "gift_card", fields: ["id"], filters: orderGiftCardFilters(data.id) })
     return giftCards
   }, expected)
 
