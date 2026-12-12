@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { getGiftCardTotal, getStoreCreditTotal } from "~/utils/cartCredits"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
@@ -75,11 +76,17 @@ const totals = computed<{ label: string; value: string; tone?: "discount" }[]>((
     }
 
     const discount = Number(current.discount_total || 0)
+    const giftCards = getGiftCardTotal(current)
+    const storeCredit = getStoreCreditTotal(current)
     return [
         { label: "Subtotal", value: formatPrice(Number(current.subtotal || 0), currencyCode.value) },
         ...(discount > 0 ? [{ label: "Discount", value: `−${formatPrice(discount, currencyCode.value)}`, tone: "discount" as const }] : []),
         { label: "Shipping", value: formatPrice(Number(current.shipping_total || 0), currencyCode.value) },
-        { label: "Tax", value: formatPrice(Number(current.tax_total || 0), currencyCode.value) }
+        { label: "Tax", value: formatPrice(Number(current.tax_total || 0), currencyCode.value) },
+        ...(giftCards > 0 ? [{ label: "Gift cards", value: `−${formatPrice(giftCards, currencyCode.value)}`, tone: "discount" as const }] : []),
+        ...(storeCredit > 0
+            ? [{ label: "Store credit", value: `−${formatPrice(storeCredit, currencyCode.value)}`, tone: "discount" as const }]
+            : [])
     ]
 })
 

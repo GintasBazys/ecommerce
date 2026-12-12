@@ -23,6 +23,8 @@ export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf",
         "shipping_total",
         "tax_total",
         "discount_total",
+        // Gift cards and store credit (loyalty plugin) the order was paid with.
+        "credit_lines.*",
         "payment_status",
         "fulfillment_status",
         "payment_collections.*",

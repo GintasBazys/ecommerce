@@ -4,13 +4,21 @@ import type { ShippingOption } from "~/types/interfaces"
 
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 
-// Step 3: shipping method and the Stripe payment element, then the place-order button.
+// Step 3: shipping method and the Stripe payment element, then the place-order button. Gift cards are
+// delivered by email: that method is added for them and only shown here (emailDeliveryLabel), and a cart of
+// gift cards only has no method to pick. Signed-in customers with store credit can choose to use it
+// (storeCreditLabel is their balance). When gift cards or store credit pay for the whole order there is no
+// card payment (isPaymentRequired false) and the button places the order.
 const props = defineProps<{
     currentStep: CheckoutStep
     addressCompleted: boolean
     isShippingLoading: boolean
     shippingOptions: ShippingOption[]
+    emailDeliveryLabel: string | null
+    isEmailDeliveryMissing: boolean
     clientSecretValue: string | null
+    isPaymentRequired: boolean
+    storeCreditLabel: string | null
     isPaymentInitializing: boolean
     isLoading: boolean
     isRedirectingToOrder: boolean
@@ -18,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const selectedShippingOptionId = defineModel<string | null>("selectedShippingOptionId", { required: true })
+const useStoreCredit = defineModel<boolean>("useStoreCredit", { default: false })
 
 const emit = defineEmits<{
     submit: []
@@ -27,8 +36,9 @@ const isOpen = computed<boolean>(() => props.addressCompleted && props.currentSt
 const needsShippingSelection = computed<boolean>(() => isOpen.value && props.shippingOptions.length > 0 && !selectedShippingOptionId.value)
 const isPlaceOrderDisabled = computed<boolean>(
     () =>
-        !props.clientSecretValue ||
+        (props.isPaymentRequired && !props.clientSecretValue) ||
         needsShippingSelection.value ||
+        props.isEmailDeliveryMissing ||
         props.isShippingLoading ||
         props.isPaymentInitializing ||
         props.isLoading ||
@@ -39,12 +49,20 @@ const placeOrderLabel = computed<string>(() => {
         return "Finishing order..."
     }
 
-    return props.isLoading || props.isPaymentInitializing ? "Processing..." : "Pay now"
+    if (props.isLoading || props.isPaymentInitializing) {
+        return "Processing..."
+    }
+
+    return props.isPaymentRequired ? "Pay now" : "Place order"
 })
 
 const paymentDisabledReason = computed<string | null>(() => {
     if (needsShippingSelection.value) {
         return "Select a shipping method to continue."
+    }
+
+    if (props.isEmailDeliveryMissing) {
+        return "Gift cards can't be delivered right now. Remove them from your cart to continue."
     }
 
     if (props.isPaymentInitializing) {
@@ -85,14 +103,40 @@ const paymentDisabledReason = computed<string | null>(() => {
                     </label>
                 </div>
 
-                <p v-else class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                <p v-else-if="!emailDeliveryLabel" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
                     No shipping methods are available for this address.
+                </p>
+
+                <p
+                    v-if="!isShippingLoading && emailDeliveryLabel"
+                    class="mt-2 flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700"
+                >
+                    <span class="font-semibold text-slate-950">Gift cards:</span>
+                    <span>{{ emailDeliveryLabel }}, codes sent to your email</span>
                 </p>
             </fieldset>
 
             <div>
                 <h3 class="mb-3 text-base font-bold text-slate-950">Payment</h3>
-                <div class="min-h-24 rounded-xl border border-slate-200 p-4">
+                <label
+                    v-if="storeCreditLabel"
+                    class="mb-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 has-checked:border-amber-400 has-checked:bg-amber-50"
+                >
+                    <input
+                        v-model="useStoreCredit"
+                        type="checkbox"
+                        class="size-4 accent-amber-500"
+                        :disabled="isPaymentInitializing || isLoading || isRedirectingToOrder"
+                    />
+                    <span>
+                        <span class="font-semibold text-slate-950">Use store credit</span>
+                        <span class="text-slate-600"> ({{ storeCreditLabel }} available)</span>
+                    </span>
+                </label>
+                <p v-if="!isPaymentRequired" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                    Your gift cards or store credit cover this order, so there is nothing to pay.
+                </p>
+                <div v-else class="min-h-24 rounded-xl border border-slate-200 p-4">
                     <div v-if="isPaymentInitializing && !clientSecretValue" class="grid gap-3" aria-hidden="true">
                         <div class="h-11 animate-pulse rounded-lg bg-slate-100"></div>
                         <div class="h-11 animate-pulse rounded-lg bg-slate-100"></div>

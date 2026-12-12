@@ -3,6 +3,7 @@ import { InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/typ
 import PdfPrinter from "pdfmake/js/Printer";
 import { InvoiceConfig } from "./models/invoice-config";
 import { Invoice, InvoiceStatus } from "./models/invoice";
+import { creditTotals } from "../../lib/credit-lines";
 
 type GeneratePdfInput = {
   order: OrderDTO & {
@@ -205,6 +206,16 @@ class InvoiceGeneratorService extends MedusaService({
     const logo = config?.company_logo ? await this.imageUrlToBase64(config.company_logo) : null;
     const currency = input.order.currency_code;
     const items = input.items || [];
+    const credits = creditTotals(input.order.credit_lines);
+    const creditRows = [
+      ["Gift cards", credits.gift_cards],
+      ["Store credit", credits.store_credit],
+    ]
+      .filter(([, amount]) => Number(amount) > 0)
+      .map(([label, amount]) => [
+        { text: label, style: "totalLabel" },
+        { text: `-${this.formatAmount(amount, currency)}`, style: "totalValue" },
+      ]);
 
     const itemRows = items.map((item) => [
       {
@@ -346,6 +357,7 @@ class InvoiceGeneratorService extends MedusaService({
                   [{ text: "Shipping", style: "totalLabel" }, { text: this.formatAmount(input.order.shipping_total, currency), style: "totalValue" }],
                   [{ text: "Tax", style: "totalLabel" }, { text: this.formatAmount(input.order.tax_total, currency), style: "totalValue" }],
                   [{ text: "Discount", style: "totalLabel" }, { text: `-${this.formatAmount(input.order.discount_total, currency)}`, style: "totalValue" }],
+                  ...creditRows,
                   [{ text: "Total", style: "grandTotalLabel" }, { text: this.formatAmount(input.order.total, currency), style: "grandTotalValue" }],
                 ],
               },
