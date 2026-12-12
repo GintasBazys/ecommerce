@@ -208,11 +208,11 @@ class InvoiceGeneratorService extends MedusaService({
     const items = input.items || [];
     const credits = creditTotals(input.order.credit_lines);
     const creditRows = [
-      ["Gift cards", credits.gift_cards],
-      ["Store credit", credits.store_credit],
+      { label: "Gift cards", amount: credits.gift_cards },
+      { label: "Store credit", amount: credits.store_credit },
     ]
-      .filter(([, amount]) => Number(amount) > 0)
-      .map(([label, amount]) => [
+      .filter(({ amount }) => amount > 0)
+      .map(({ label, amount }) => [
         { text: label, style: "totalLabel" },
         { text: `-${this.formatAmount(amount, currency)}`, style: "totalValue" },
       ]);

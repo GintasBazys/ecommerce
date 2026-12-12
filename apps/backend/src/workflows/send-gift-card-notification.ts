@@ -1,8 +1,7 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
-import { toNotifications } from "../lib/email-query"
-import { buildGiftCardEmail, GIFT_CARD_FIELDS, GIFT_CARD_ORDER_FIELDS, GiftCardQueryResult } from "../lib/gift-card-email"
-import { EmailOrderQueryResult } from "../lib/email-query"
+import { EMAIL_ORDER_FIELDS, type EmailOrderQueryResult, toNotifications } from "../lib/email-query"
+import { buildGiftCardEmail, GIFT_CARD_FIELDS, type GiftCardQueryResult } from "../lib/gift-card-email"
 import { sendNotificationStep } from "./steps/send-notification"
 
 // Emails the codes of the gift cards bought on an order (src/subscribers/gift-cards-purchased.ts).
@@ -12,7 +11,7 @@ export const sendGiftCardNotificationWorkflow = createWorkflow(
   ({ order_id }: { order_id: string }) => {
     const { data: orders } = useQueryGraphStep({
       entity: "order",
-      fields: GIFT_CARD_ORDER_FIELDS,
+      fields: EMAIL_ORDER_FIELDS,
       filters: { id: order_id },
       options: { throwIfKeyNotFound: true },
     })

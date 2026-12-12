@@ -6,8 +6,8 @@ import type { PromotionSummary } from "~/types/checkout"
 const props = defineProps<{
     subtotal: string
     discount: string | null
-    giftCards: string | null
-    storeCredit: string | null
+    // Gift cards and store credit, as formatted amounts taken off the total.
+    credits: { label: string; value: string }[]
     tax: string
     total: string
     isSaving: boolean
@@ -67,13 +67,9 @@ function onPromoToggle(event: Event): void {
                 <dt class="text-slate-600">Tax</dt>
                 <dd class="font-semibold text-slate-950">{{ tax }}</dd>
             </div>
-            <div v-if="giftCards" class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Gift cards</dt>
-                <dd class="font-semibold text-emerald-700">−{{ giftCards }}</dd>
-            </div>
-            <div v-if="storeCredit" class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Store credit</dt>
-                <dd class="font-semibold text-emerald-700">−{{ storeCredit }}</dd>
+            <div v-for="credit in credits" :key="credit.label" class="flex items-center justify-between gap-3">
+                <dt class="text-slate-600">{{ credit.label }}</dt>
+                <dd class="font-semibold text-emerald-700">−{{ credit.value }}</dd>
             </div>
             <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
                 <dt class="text-base font-bold text-slate-950">Total</dt>

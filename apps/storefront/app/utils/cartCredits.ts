@@ -22,14 +22,21 @@ export function getGiftCardCodes(cart: CartWithGiftCards | null | undefined): st
     return (cart?.gift_cards ?? []).flatMap((giftCard) => (giftCard?.code ? [giftCard.code] : []))
 }
 
-// What gift cards take off a cart's or order's total.
-export function getGiftCardTotal(target: WithCreditLines | null | undefined): number {
-    return sumCreditLines(target, GIFT_CARD_CREDIT_REFERENCE)
-}
-
 // What the customer's store credit takes off a cart's or order's total.
 export function getStoreCreditTotal(target: WithCreditLines | null | undefined): number {
     return sumCreditLines(target, STORE_CREDIT_REFERENCE)
+}
+
+export type CreditRow = { label: "Gift cards" | "Store credit"; amount: number }
+
+// What gift cards and store credit take off a cart's or order's total, as summary rows: only the ones
+// that paid something, gift cards first.
+export function getCreditRows(target: WithCreditLines | null | undefined): CreditRow[] {
+    const rows: CreditRow[] = [
+        { label: "Gift cards", amount: sumCreditLines(target, GIFT_CARD_CREDIT_REFERENCE) },
+        { label: "Store credit", amount: getStoreCreditTotal(target) }
+    ]
+    return rows.filter((row) => row.amount > 0)
 }
 
 // Gift cards or store credit pay for the whole cart, so it is completed without a card payment. Medusa

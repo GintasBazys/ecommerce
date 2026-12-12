@@ -1,14 +1,12 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
 import { Templates } from "./email"
 import type { EmailGiftCard } from "./email-props"
-import { EMAIL_ORDER_FIELDS, type EmailMessage, type EmailOrderQueryResult, greetingName, recipient, toEmailOrder } from "./email-query"
+import { type EmailMessage, type EmailOrderQueryResult, greetingName, recipient, toEmailOrder } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 
 // Builds the gift card email (src/modules/resend/emails/gift-card.tsx, props in email-props.ts) from the
 // order and the gift cards the loyalty plugin created for it, as src/workflows/send-gift-card-notification.ts
 // queries them.
-
-export const GIFT_CARD_ORDER_FIELDS = EMAIL_ORDER_FIELDS
 
 export const GIFT_CARD_FIELDS = ["id", "code", "value", "currency_code", "expires_at", "created_at"]
 

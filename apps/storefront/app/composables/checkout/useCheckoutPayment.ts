@@ -4,10 +4,11 @@ import type { ShippingOption } from "@/types/interfaces"
 import type { CartDTO } from "@medusajs/types"
 import type { Stripe, StripeElements, StripeLinkAuthenticationElement, StripePaymentElement } from "@stripe/stripe-js"
 import type { ComputedRef, Ref, ShallowRef } from "vue"
+import type { CheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentIntentPayload } from "~/types/checkout"
 
 import { formatPrice } from "@/utils/formatPrice"
-import { getStoreCreditTotal, isCartPaidByCredit } from "~/utils/cartCredits"
+import { isCartPaidByCredit } from "~/utils/cartCredits"
 import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
 import { getCartDeliveryNeeds, isEmailDeliveryOption } from "~~/shared/shipping"
 
@@ -25,7 +26,7 @@ export function useCheckoutPayment(options: {
     errorMessage: ShallowRef<string | null>
     guestCheckoutEmailCookie: Ref<string | null>
     hasExplicitGuestIdentity: ShallowRef<boolean>
-    isAuthenticated: Ref<boolean>
+    storeCredit: Pick<CheckoutStoreCredit, "sync" | "reset">
 }) {
     const config = useRuntimeConfig()
     const router = useRouter()
@@ -65,13 +66,6 @@ export function useCheckoutPayment(options: {
     // Gift cards and store credit that pay for the whole order (shipping included) leave nothing to pay by
     // card: the cart is completed without a Stripe payment.
     const isPaymentRequired = computed<boolean>(() => !isCartPaidByCredit(options.checkoutCart.value))
-    // Store credit, for signed-in customers with a balance in the cart's currency. The balance is the
-    // account's, which goes down only when an order is placed.
-    const storeCreditBalance = shallowRef<number>(0)
-    const useStoreCredit = shallowRef<boolean>(false)
-    const appliedStoreCredit = computed<number>(() => getStoreCreditTotal(options.checkoutCart.value))
-    let storeCreditCurrency = ""
-    let lastStoreCreditBasis = ""
     const lastPaymentSignature = shallowRef<string>("")
     const lastAppliedShippingContext = shallowRef<string>("")
 
@@ -122,8 +116,8 @@ export function useCheckoutPayment(options: {
         selectedShippingOptionId.value = null
     }
 
-    // Takes down the Stripe elements, for an order the gift cards pay for. They are mounted again if a
-    // payment is needed later.
+    // Takes down the Stripe elements, also for an order gift cards or store credit pay for. They are
+    // mounted again if a payment is needed later.
     function releasePaymentElements(): void {
         clientSecretValue.value = null
         paymentElement?.destroy()
@@ -134,10 +128,9 @@ export function useCheckoutPayment(options: {
     }
 
     function clearPaymentState(): void {
-        clientSecretValue.value = null
         lastPaymentSignature.value = ""
         lastAppliedShippingContext.value = ""
-        lastStoreCreditBasis = ""
+        options.storeCredit.reset()
         shippingOptionsRequest = null
         shippingOptionsRequestCartId = ""
         shippingMethodRequest = null
@@ -150,11 +143,7 @@ export function useCheckoutPayment(options: {
             clearTimeout(debounceTimer)
         }
 
-        paymentElement?.destroy()
-        linkAuthElement?.destroy()
-        paymentElement = null
-        linkAuthElement = null
-        elements = null
+        releasePaymentElements()
     }
 
     function cleanup(): void {
@@ -259,68 +248,6 @@ export function useCheckoutPayment(options: {
                 shippingMethodRequestContext = ""
             }
         }
-    }
-
-    async function loadStoreCredit(): Promise<void> {
-        const currency = options.currencyCode.value.toLowerCase()
-
-        if (!options.isAuthenticated.value) {
-            storeCreditBalance.value = 0
-            storeCreditCurrency = ""
-            return
-        }
-
-        if (currency === storeCreditCurrency) {
-            return
-        }
-
-        try {
-            const data = await $fetch<{ balance: number }>("/api/account/store-credit", {
-                credentials: "include",
-                query: { currency_code: currency }
-            })
-            storeCreditBalance.value = data.balance
-            storeCreditCurrency = currency
-            // Store credit already on the cart, from an earlier visit, stays chosen.
-            useStoreCredit.value = appliedStoreCredit.value > 0
-        } catch (error) {
-            console.error("Failed to load store credit:", error)
-            storeCreditBalance.value = 0
-        }
-    }
-
-    // Puts store credit on the cart or takes it off, to match the customer's choice. The amount is set from
-    // the cart total, so it is worked out again whenever the total before credit changes (items, shipping).
-    async function syncStoreCredit(): Promise<void> {
-        const currentCart = options.checkoutCart.value
-
-        if (!isCheckoutActive.value || !currentCart?.id) {
-            return
-        }
-
-        const wanted = useStoreCredit.value && storeCreditBalance.value > 0
-
-        if (!wanted && appliedStoreCredit.value <= 0) {
-            lastStoreCreditBasis = ""
-            return
-        }
-
-        // Applying credit lowers the total and raises the credit total by the same amount, so their sum
-        // stays put while the cart itself does not change.
-        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
-        const basis = `${currentCart.id}|${wanted}|${totalBeforeCredit}`
-
-        if (basis === lastStoreCreditBasis) {
-            return
-        }
-
-        await $fetch("/api/cart/store-credit", {
-            method: "POST",
-            credentials: "include",
-            body: { cartId: currentCart.id, use: wanted }
-        })
-        await options.cartStore.loadCart()
-        lastStoreCreditBasis = basis
     }
 
     async function ensureElements(secret: string): Promise<void> {
@@ -429,9 +356,9 @@ export function useCheckoutPayment(options: {
             try {
                 await updateShippingOption()
 
-                if (isShippingReady.value) {
+                if (isShippingReady.value && isCheckoutActive.value) {
                     // A failure here leaves the cart as it was; payment goes on and the next change retries.
-                    await syncStoreCredit().catch((error: unknown) => {
+                    await options.storeCredit.sync().catch((error: unknown) => {
                         console.error("Failed to update store credit:", error)
                         options.errorMessage.value = getCheckoutErrorMessage(error, "Could not apply your store credit")
                     })
@@ -563,10 +490,6 @@ export function useCheckoutPayment(options: {
         isCheckoutReady,
         clientSecretValue,
         isPaymentRequired,
-        storeCreditBalance,
-        useStoreCredit,
-        appliedStoreCredit,
-        loadStoreCredit,
         shippingOptions,
         hasShippingOptions,
         emailDeliveryOption,

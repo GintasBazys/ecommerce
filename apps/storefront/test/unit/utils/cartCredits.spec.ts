@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { CartWithGiftCards } from "~/types/checkout"
 
-import { getGiftCardCodes, getGiftCardTotal, getStoreCreditTotal, isCartPaidByCredit } from "~/utils/cartCredits"
+import { getCreditRows, getGiftCardCodes, getStoreCreditTotal, isCartPaidByCredit } from "~/utils/cartCredits"
 
 function cart(values: Record<string, unknown>): CartWithGiftCards {
     return values as unknown as CartWithGiftCards
@@ -24,9 +24,13 @@ describe("cart credit helpers", () => {
             ]
         })
 
-        expect(getGiftCardTotal(value)).toBe(25)
+        expect(getCreditRows(value)).toEqual([
+            { label: "Gift cards", amount: 25 },
+            { label: "Store credit", amount: 12.5 }
+        ])
         expect(getStoreCreditTotal(value)).toBe(12.5)
-        expect(getGiftCardTotal(null)).toBe(0)
+        expect(getCreditRows(null)).toEqual([])
+        expect(getCreditRows(cart({ credit_lines: [{ reference: "store-credit", amount: 3 }] }))).toEqual([{ label: "Store credit", amount: 3 }])
         expect(getStoreCreditTotal(cart({}))).toBe(0)
     })
 

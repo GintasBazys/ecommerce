@@ -19,12 +19,10 @@ const RECENT_ORDER_COUNT = 3
 const ADDRESS_LOOKUP_LIMIT = 50
 
 const { itemCount: wishlistCount } = storeToRefs(useWishlistStore())
-const { regionStoreId, regions } = storeToRefs(useRegionStore())
+const { selectedRegion } = storeToRefs(useRegionStore())
 
 // Store credit (backend loyalty plugin) in the shopper's current currency, shown only when there is some.
-const storeCreditCurrency = computed<string>(
-    () => regions.value.find((region) => region.id === regionStoreId.value)?.currency_code ?? DEFAULT_CURENCY
-)
+const storeCreditCurrency = computed<string>(() => selectedRegion.value?.currency_code ?? DEFAULT_CURENCY)
 const { data: storeCreditData } = useLazyFetch<{ balance: number; currency_code: string }>("/api/account/store-credit", {
     query: { currency_code: storeCreditCurrency },
     credentials: "include"

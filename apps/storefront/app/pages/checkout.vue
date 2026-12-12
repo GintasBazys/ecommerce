@@ -16,10 +16,10 @@ import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
+import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
-import { formatPrice } from "~/utils/formatPrice"
 
 definePageMeta({ layout: "checkout" })
 useHead({
@@ -94,6 +94,7 @@ const identity = useCheckoutIdentity({
     errorMessage,
     isSubmitting
 })
+const storeCredit = useCheckoutStoreCredit({ cartStore, checkoutCart, currencyCode, isAuthenticated })
 const payment = useCheckoutPayment({
     cartStore,
     cart,
@@ -105,13 +106,8 @@ const payment = useCheckoutPayment({
     errorMessage,
     guestCheckoutEmailCookie: identity.guestCheckoutEmailCookie,
     hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity,
-    isAuthenticated
+    storeCredit
 })
-
-// The customer's store credit balance, offered at the payment step when there is some.
-const storeCreditLabel = computed<string | null>(() =>
-    payment.storeCreditBalance.value > 0 ? formatPrice(payment.storeCreditBalance.value, currencyCode.value) : null
-)
 
 function deriveInitialStep(): CheckoutStep {
     if (!identity.identityCompleted.value) {
@@ -207,7 +203,7 @@ onMounted(async () => {
         })
 
         if (currentStep.value === "payment" && addressCompleted.value) {
-            await Promise.all([payment.loadShippingOptions(), payment.loadStoreCredit()])
+            await Promise.all([payment.loadShippingOptions(), storeCredit.load()])
             await nextTick()
             await payment.refreshCheckout()
         }
@@ -256,7 +252,7 @@ watch(
 
 watch(payment.selectedShippingOptionId, payment.scheduleRefresh)
 watch(cartFingerprint, payment.scheduleRefresh)
-watch(payment.useStoreCredit, payment.scheduleRefresh)
+watch(storeCredit.useStoreCredit, payment.scheduleRefresh)
 watch(currentStep, async (step) => {
     if (step !== "payment" || !addressCompleted.value || !payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
         return
@@ -264,7 +260,7 @@ watch(currentStep, async (step) => {
 
     await nextTick()
 
-    await Promise.all([payment.hasShippingOptions.value ? Promise.resolve() : payment.loadShippingOptions(), payment.loadStoreCredit()])
+    await Promise.all([payment.hasShippingOptions.value ? Promise.resolve() : payment.loadShippingOptions(), storeCredit.load()])
     await payment.refreshCheckout()
 })
 </script>
@@ -364,7 +360,7 @@ watch(currentStep, async (step) => {
 
                     <CheckoutPaymentStep
                         v-model:selected-shipping-option-id="payment.selectedShippingOptionId.value"
-                        v-model:use-store-credit="payment.useStoreCredit.value"
+                        v-model:use-store-credit="storeCredit.useStoreCredit.value"
                         :current-step="currentStep"
                         :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
                         :is-shipping-loading="payment.isShippingLoading.value"
@@ -373,7 +369,7 @@ watch(currentStep, async (step) => {
                         :is-email-delivery-missing="payment.isEmailDeliveryMissing.value"
                         :client-secret-value="payment.clientSecretValue.value"
                         :is-payment-required="payment.isPaymentRequired.value"
-                        :store-credit-label="storeCreditLabel"
+                        :store-credit-label="storeCredit.balanceLabel.value"
                         :is-payment-initializing="payment.isPaymentInitializing.value"
                         :is-loading="payment.isLoading.value"
                         :is-redirecting-to-order="payment.isRedirectingToOrder.value"
