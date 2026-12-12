@@ -7,7 +7,9 @@ import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentIntentPayload } from "~/types/checkout"
 
 import { formatPrice } from "@/utils/formatPrice"
+import { getStoreCreditTotal, isCartPaidByCredit } from "~/utils/cartCredits"
 import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
+import { getCartDeliveryNeeds, isEmailDeliveryOption } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
 type ShippingOptionsPayload = ShippingOption[] | { shipping_options?: ShippingOption[] }
@@ -23,6 +25,7 @@ export function useCheckoutPayment(options: {
     errorMessage: ShallowRef<string | null>
     guestCheckoutEmailCookie: Ref<string | null>
     hasExplicitGuestIdentity: ShallowRef<boolean>
+    isAuthenticated: Ref<boolean>
 }) {
     const config = useRuntimeConfig()
     const router = useRouter()
@@ -33,8 +36,42 @@ export function useCheckoutPayment(options: {
     const isCheckoutActive = shallowRef<boolean>(true)
     const isCheckoutReady = shallowRef<boolean>(false)
     const clientSecretValue = shallowRef<string | null>(null)
-    const shippingOptions = shallowRef<ShippingOption[]>([])
+    // Every option for the cart's address. Gift cards get the email delivery option on their own profile,
+    // added automatically; the customer picks from the rest, and only when the cart has items to ship.
+    const loadedShippingOptions = shallowRef<ShippingOption[]>([])
+    const deliveryNeeds = computed(() => getCartDeliveryNeeds(options.checkoutCart.value?.items))
+    const shippingOptions = computed<ShippingOption[]>(() =>
+        deliveryNeeds.value.needsShipping ? loadedShippingOptions.value.filter((option) => !isEmailDeliveryOption(option)) : []
+    )
+    const emailDeliveryOption = computed<ShippingOption | null>(() =>
+        deliveryNeeds.value.hasGiftCards ? (loadedShippingOptions.value.find(isEmailDeliveryOption) ?? null) : null
+    )
+    const isEmailDeliveryMissing = computed<boolean>(
+        () => deliveryNeeds.value.hasGiftCards && loadedShippingOptions.value.length > 0 && !emailDeliveryOption.value
+    )
+    const hasShippingOptions = computed<boolean>(() => loadedShippingOptions.value.length > 0)
     const selectedShippingOptionId = shallowRef<string | null>(null)
+    // Every shipping method the cart needs is chosen: the picked one for items to ship, email for gift cards.
+    const isShippingReady = computed<boolean>(
+        () =>
+            (!deliveryNeeds.value.needsShipping || Boolean(selectedShippingOptionId.value)) &&
+            (!deliveryNeeds.value.hasGiftCards || Boolean(emailDeliveryOption.value))
+    )
+    const shippingOptionIds = computed<string[]>(() =>
+        [deliveryNeeds.value.needsShipping ? selectedShippingOptionId.value : null, emailDeliveryOption.value?.id ?? null].filter(
+            (id): id is string => Boolean(id)
+        )
+    )
+    // Gift cards and store credit that pay for the whole order (shipping included) leave nothing to pay by
+    // card: the cart is completed without a Stripe payment.
+    const isPaymentRequired = computed<boolean>(() => !isCartPaidByCredit(options.checkoutCart.value))
+    // Store credit, for signed-in customers with a balance in the cart's currency. The balance is the
+    // account's, which goes down only when an order is placed.
+    const storeCreditBalance = shallowRef<number>(0)
+    const useStoreCredit = shallowRef<boolean>(false)
+    const appliedStoreCredit = computed<number>(() => getStoreCreditTotal(options.checkoutCart.value))
+    let storeCreditCurrency = ""
+    let lastStoreCreditBasis = ""
     const lastPaymentSignature = shallowRef<string>("")
     const lastAppliedShippingContext = shallowRef<string>("")
 
@@ -71,17 +108,36 @@ export function useCheckoutPayment(options: {
     }
 
     function getPaymentSignature(): string {
-        return `${options.cartFingerprint.value}|${selectedShippingOptionId.value ?? ""}`
+        return `${options.cartFingerprint.value}|${shippingOptionIds.value.join(",")}`
     }
 
+    // The option the customer picked before, of the ones they can pick (not email delivery).
     function getPersistedShippingOptionId(currentCart: CheckoutCart | null): string | null {
-        return currentCart?.shipping_methods?.[0]?.shipping_option_id ?? null
+        const choosableIds = new Set(shippingOptions.value.map((option) => option.id))
+        return currentCart?.shipping_methods?.find((method) => method.shipping_option_id && choosableIds.has(method.shipping_option_id))?.shipping_option_id ?? null
+    }
+
+    function resetShippingOptions(): void {
+        loadedShippingOptions.value = []
+        selectedShippingOptionId.value = null
+    }
+
+    // Takes down the Stripe elements, for an order the gift cards pay for. They are mounted again if a
+    // payment is needed later.
+    function releasePaymentElements(): void {
+        clientSecretValue.value = null
+        paymentElement?.destroy()
+        linkAuthElement?.destroy()
+        paymentElement = null
+        linkAuthElement = null
+        elements = null
     }
 
     function clearPaymentState(): void {
         clientSecretValue.value = null
         lastPaymentSignature.value = ""
         lastAppliedShippingContext.value = ""
+        lastStoreCreditBasis = ""
         shippingOptionsRequest = null
         shippingOptionsRequestCartId = ""
         shippingMethodRequest = null
@@ -138,13 +194,14 @@ export function useCheckoutPayment(options: {
                 return
             }
 
-            shippingOptions.value = nextOptions
+            loadedShippingOptions.value = nextOptions
+            const choosableOptions = shippingOptions.value
             const persistedShippingOptionId = getPersistedShippingOptionId(options.checkoutCart.value)
-            const nextSelectedShippingOptionId = nextOptions.some((option) => option.id === selectedShippingOptionId.value)
+            const nextSelectedShippingOptionId = choosableOptions.some((option) => option.id === selectedShippingOptionId.value)
                 ? selectedShippingOptionId.value
                 : persistedShippingOptionId
 
-            selectedShippingOptionId.value = nextOptions.some((option) => option.id === nextSelectedShippingOptionId)
+            selectedShippingOptionId.value = choosableOptions.some((option) => option.id === nextSelectedShippingOptionId)
                 ? nextSelectedShippingOptionId
                 : null
         } catch (error) {
@@ -160,11 +217,13 @@ export function useCheckoutPayment(options: {
     }
 
     async function updateShippingOption(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !selectedShippingOptionId.value) {
+        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !isShippingReady.value) {
             return
         }
 
-        const context = `${options.checkoutCart.value.id}|${selectedShippingOptionId.value}`
+        const cartId = options.checkoutCart.value.id
+        const optionIds = shippingOptionIds.value
+        const context = `${cartId}|${optionIds.join(",")}`
         if (context === lastAppliedShippingContext.value) {
             return
         }
@@ -176,11 +235,17 @@ export function useCheckoutPayment(options: {
 
         shippingMethodRequestContext = context
         shippingMethodRequest = (async () => {
-            await $fetch("/api/orders/shipping-methods", {
-                method: "POST",
-                credentials: "include",
-                body: { cart_id: options.checkoutCart.value?.id, option_id: selectedShippingOptionId.value }
-            })
+            // A new method replaces the cart's method on the same shipping profile only, so the picked
+            // option and email delivery sit side by side. Options already on the cart are not sent again.
+            const appliedIds = new Set((options.checkoutCart.value?.shipping_methods ?? []).map((method) => method.shipping_option_id))
+
+            for (const optionId of optionIds.filter((id) => !appliedIds.has(id))) {
+                await $fetch("/api/orders/shipping-methods", {
+                    method: "POST",
+                    credentials: "include",
+                    body: { cart_id: cartId, option_id: optionId }
+                })
+            }
 
             lastAppliedShippingContext.value = context
             await options.cartStore.loadCart()
@@ -194,6 +259,68 @@ export function useCheckoutPayment(options: {
                 shippingMethodRequestContext = ""
             }
         }
+    }
+
+    async function loadStoreCredit(): Promise<void> {
+        const currency = options.currencyCode.value.toLowerCase()
+
+        if (!options.isAuthenticated.value) {
+            storeCreditBalance.value = 0
+            storeCreditCurrency = ""
+            return
+        }
+
+        if (currency === storeCreditCurrency) {
+            return
+        }
+
+        try {
+            const data = await $fetch<{ balance: number }>("/api/account/store-credit", {
+                credentials: "include",
+                query: { currency_code: currency }
+            })
+            storeCreditBalance.value = data.balance
+            storeCreditCurrency = currency
+            // Store credit already on the cart, from an earlier visit, stays chosen.
+            useStoreCredit.value = appliedStoreCredit.value > 0
+        } catch (error) {
+            console.error("Failed to load store credit:", error)
+            storeCreditBalance.value = 0
+        }
+    }
+
+    // Puts store credit on the cart or takes it off, to match the customer's choice. The amount is set from
+    // the cart total, so it is worked out again whenever the total before credit changes (items, shipping).
+    async function syncStoreCredit(): Promise<void> {
+        const currentCart = options.checkoutCart.value
+
+        if (!isCheckoutActive.value || !currentCart?.id) {
+            return
+        }
+
+        const wanted = useStoreCredit.value && storeCreditBalance.value > 0
+
+        if (!wanted && appliedStoreCredit.value <= 0) {
+            lastStoreCreditBasis = ""
+            return
+        }
+
+        // Applying credit lowers the total and raises the credit total by the same amount, so their sum
+        // stays put while the cart itself does not change.
+        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
+        const basis = `${currentCart.id}|${wanted}|${totalBeforeCredit}`
+
+        if (basis === lastStoreCreditBasis) {
+            return
+        }
+
+        await $fetch("/api/cart/store-credit", {
+            method: "POST",
+            credentials: "include",
+            body: { cartId: currentCart.id, use: wanted }
+        })
+        await options.cartStore.loadCart()
+        lastStoreCreditBasis = basis
     }
 
     async function ensureElements(secret: string): Promise<void> {
@@ -235,7 +362,7 @@ export function useCheckoutPayment(options: {
     }
 
     async function createOrUpdatePaymentIntent(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !selectedShippingOptionId.value) {
+        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !isShippingReady.value) {
             return
         }
 
@@ -301,9 +428,21 @@ export function useCheckoutPayment(options: {
         refreshCheckoutRequest = (async () => {
             try {
                 await updateShippingOption()
+
+                if (isShippingReady.value) {
+                    // A failure here leaves the cart as it was; payment goes on and the next change retries.
+                    await syncStoreCredit().catch((error: unknown) => {
+                        console.error("Failed to update store credit:", error)
+                        options.errorMessage.value = getCheckoutErrorMessage(error, "Could not apply your store credit")
+                    })
+                }
+
                 const signature = getPaymentSignature()
 
-                if (signature !== lastPaymentSignature.value) {
+                if (!isPaymentRequired.value) {
+                    releasePaymentElements()
+                    lastPaymentSignature.value = signature
+                } else if (signature !== lastPaymentSignature.value) {
                     await createOrUpdatePaymentIntent()
                     lastPaymentSignature.value = signature
                 }
@@ -329,6 +468,11 @@ export function useCheckoutPayment(options: {
     }
 
     async function handleSubmit(): Promise<void> {
+        if (!isPaymentRequired.value) {
+            await submitWithoutPayment()
+            return
+        }
+
         if (!stripe || !elements || !clientSecretValue.value) {
             return
         }
@@ -349,6 +493,28 @@ export function useCheckoutPayment(options: {
 
             if (result.error) {
                 options.errorMessage.value = result.error.message ?? "Payment failed"
+                return
+            }
+
+            await completeCart()
+        } catch (error: unknown) {
+            console.error("Checkout submission failed:", error)
+            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not complete checkout")
+        } finally {
+            isLoading.value = false
+        }
+    }
+
+    // Gift cards or store credit pay for the order. The shipping methods must be on the cart first, since they
+    // are part of the total the credit covers; Medusa checks the total again when it completes the cart.
+    async function submitWithoutPayment(): Promise<void> {
+        isLoading.value = true
+        options.errorMessage.value = null
+
+        try {
+            await refreshCheckout()
+
+            if (!isShippingReady.value || isPaymentRequired.value) {
                 return
             }
 
@@ -396,8 +562,17 @@ export function useCheckoutPayment(options: {
         isCheckoutActive,
         isCheckoutReady,
         clientSecretValue,
+        isPaymentRequired,
+        storeCreditBalance,
+        useStoreCredit,
+        appliedStoreCredit,
+        loadStoreCredit,
         shippingOptions,
+        hasShippingOptions,
+        emailDeliveryOption,
+        isEmailDeliveryMissing,
         selectedShippingOptionId,
+        resetShippingOptions,
         getShippingOptionLabel,
         initializeStripe,
         clearPaymentState,

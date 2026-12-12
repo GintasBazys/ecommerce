@@ -3,6 +3,7 @@ import { render } from "react-email"
 import { type Template, Templates } from "../../lib/email"
 import * as backInStock from "./emails/back-in-stock"
 import * as customerWelcome from "./emails/customer-welcome"
+import * as giftCard from "./emails/gift-card"
 import * as orderCanceled from "./emails/order-canceled"
 import * as orderDelivered from "./emails/order-delivered"
 import * as orderFulfilled from "./emails/order-fulfilled"
@@ -39,6 +40,7 @@ export const emails = {
   [Templates.RETURN_LABEL]: email(returnLabel),
   [Templates.RETURN_DECLINED]: email(returnDeclined),
   [Templates.ORDER_REFUNDED]: email(orderRefunded),
+  [Templates.GIFT_CARD]: email(giftCard),
 } satisfies Record<Template, unknown>
 
 // The props of a template's email, which its sender builds (see src/lib/email-query.ts EmailMessage).

@@ -22,6 +22,7 @@ export const Templates = {
   RETURN_LABEL: "return-label",
   RETURN_DECLINED: "return-declined",
   ORDER_REFUNDED: "order-refunded",
+  GIFT_CARD: "gift-card",
 } as const
 
 export type Template = (typeof Templates)[keyof typeof Templates]

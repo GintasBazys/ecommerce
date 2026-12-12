@@ -4,7 +4,7 @@ import type { CustomerAddressDTO } from "@medusajs/types"
 
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { formatPrice } from "~/utils/formatPrice"
 import { getAccountOrderPath } from "~/utils/orderPaths"
@@ -19,6 +19,17 @@ const RECENT_ORDER_COUNT = 3
 const ADDRESS_LOOKUP_LIMIT = 50
 
 const { itemCount: wishlistCount } = storeToRefs(useWishlistStore())
+const { regionStoreId, regions } = storeToRefs(useRegionStore())
+
+// Store credit (backend loyalty plugin) in the shopper's current currency, shown only when there is some.
+const storeCreditCurrency = computed<string>(
+    () => regions.value.find((region) => region.id === regionStoreId.value)?.currency_code ?? DEFAULT_CURENCY
+)
+const { data: storeCreditData } = useLazyFetch<{ balance: number; currency_code: string }>("/api/account/store-credit", {
+    query: { currency_code: storeCreditCurrency },
+    credentials: "include"
+})
+const storeCreditBalance = computed<number>(() => storeCreditData.value?.balance ?? 0)
 
 const [{ data: ordersData, pending: ordersPending, error: ordersError }, { data: addressData, pending: addressPending, error: addressError }] =
     await Promise.all([
@@ -132,6 +143,16 @@ const quickLinks = [
                 >
                     Manage addresses
                 </NuxtLink>
+            </section>
+
+            <section
+                v-if="storeCreditBalance > 0"
+                class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+                aria-labelledby="store-credit-heading"
+            >
+                <h2 id="store-credit-heading" class="text-lg font-bold text-slate-950">Store credit</h2>
+                <p class="mt-2 text-2xl font-bold text-slate-950">{{ formatPrice(storeCreditBalance, storeCreditCurrency) }}</p>
+                <p class="mt-1 text-sm text-slate-600">Use it on your next order at checkout.</p>
             </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="wishlist-summary-heading">
