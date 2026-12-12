@@ -6,11 +6,12 @@ import type { Stripe, StripeElements, StripeLinkAuthenticationElement, StripePay
 import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { CheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentIntentPayload } from "~/types/checkout"
+import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
 import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
-import { getCartDeliveryNeeds, isEmailDeliveryOption } from "~~/shared/shipping"
+import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
 type ShippingOptionsPayload = ShippingOption[] | { shipping_options?: ShippingOption[] }
@@ -37,32 +38,18 @@ export function useCheckoutPayment(options: {
     const isCheckoutActive = shallowRef<boolean>(true)
     const isCheckoutReady = shallowRef<boolean>(false)
     const clientSecretValue = shallowRef<string | null>(null)
-    // Every option for the cart's address. Gift cards get the email delivery option on their own profile,
-    // added automatically; the customer picks from the rest, and only when the cart has items to ship.
+    // Every option for the cart's address, email delivery for gift cards included (shared/shipping.ts).
     const loadedShippingOptions = shallowRef<ShippingOption[]>([])
-    const deliveryNeeds = computed(() => getCartDeliveryNeeds(options.checkoutCart.value?.items))
-    const shippingOptions = computed<ShippingOption[]>(() =>
-        deliveryNeeds.value.needsShipping ? loadedShippingOptions.value.filter((option) => !isEmailDeliveryOption(option)) : []
-    )
-    const emailDeliveryOption = computed<ShippingOption | null>(() =>
-        deliveryNeeds.value.hasGiftCards ? (loadedShippingOptions.value.find(isEmailDeliveryOption) ?? null) : null
-    )
-    const isEmailDeliveryMissing = computed<boolean>(
-        () => deliveryNeeds.value.hasGiftCards && loadedShippingOptions.value.length > 0 && !emailDeliveryOption.value
-    )
     const hasShippingOptions = computed<boolean>(() => loadedShippingOptions.value.length > 0)
     const selectedShippingOptionId = shallowRef<string | null>(null)
-    // Every shipping method the cart needs is chosen: the picked one for items to ship, email for gift cards.
-    const isShippingReady = computed<boolean>(
-        () =>
-            (!deliveryNeeds.value.needsShipping || Boolean(selectedShippingOptionId.value)) &&
-            (!deliveryNeeds.value.hasGiftCards || Boolean(emailDeliveryOption.value))
+    const delivery = computed<CartDelivery<ShippingOption>>(() =>
+        planCartDelivery(options.checkoutCart.value?.items, loadedShippingOptions.value, selectedShippingOptionId.value)
     )
-    const shippingOptionIds = computed<string[]>(() =>
-        [deliveryNeeds.value.needsShipping ? selectedShippingOptionId.value : null, emailDeliveryOption.value?.id ?? null].filter(
-            (id): id is string => Boolean(id)
-        )
+    const shippingOptions = computed<ShippingOption[]>(() => delivery.value.choosableOptions)
+    const emailDeliveryLabel = computed<string | null>(() =>
+        delivery.value.emailDeliveryOption ? getShippingOptionLabel(delivery.value.emailDeliveryOption) : null
     )
+    const isEmailDeliveryMissing = computed<boolean>(() => delivery.value.isEmailDeliveryMissing)
     // Gift cards and store credit that pay for the whole order (shipping included) leave nothing to pay by
     // card: the cart is completed without a Stripe payment.
     const isPaymentRequired = computed<boolean>(() => !isCartPaidByCredit(options.checkoutCart.value))
@@ -102,7 +89,7 @@ export function useCheckoutPayment(options: {
     }
 
     function getPaymentSignature(): string {
-        return `${options.cartFingerprint.value}|${shippingOptionIds.value.join(",")}`
+        return `${options.cartFingerprint.value}|${delivery.value.optionIds.join(",")}`
     }
 
     // The option the customer picked before, of the ones they can pick (not email delivery).
@@ -206,12 +193,12 @@ export function useCheckoutPayment(options: {
     }
 
     async function updateShippingOption(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !isShippingReady.value) {
+        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !delivery.value.isReady) {
             return
         }
 
         const cartId = options.checkoutCart.value.id
-        const optionIds = shippingOptionIds.value
+        const optionIds = delivery.value.optionIds
         const context = `${cartId}|${optionIds.join(",")}`
         if (context === lastAppliedShippingContext.value) {
             return
@@ -289,7 +276,7 @@ export function useCheckoutPayment(options: {
     }
 
     async function createOrUpdatePaymentIntent(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !isShippingReady.value) {
+        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !delivery.value.isReady) {
             return
         }
 
@@ -356,7 +343,7 @@ export function useCheckoutPayment(options: {
             try {
                 await updateShippingOption()
 
-                if (isShippingReady.value && isCheckoutActive.value) {
+                if (delivery.value.isReady && isCheckoutActive.value) {
                     // A failure here leaves the cart as it was; payment goes on and the next change retries.
                     await options.storeCredit.sync().catch((error: unknown) => {
                         console.error("Failed to update store credit:", error)
@@ -395,12 +382,7 @@ export function useCheckoutPayment(options: {
     }
 
     async function handleSubmit(): Promise<void> {
-        if (!isPaymentRequired.value) {
-            await submitWithoutPayment()
-            return
-        }
-
-        if (!stripe || !elements || !clientSecretValue.value) {
+        if (isPaymentRequired.value && (!stripe || !elements || !clientSecretValue.value)) {
             return
         }
 
@@ -408,22 +390,11 @@ export function useCheckoutPayment(options: {
         options.errorMessage.value = null
 
         try {
-            let result = await stripe.confirmPayment({ elements, redirect: "if_required" })
+            const isPaid = isPaymentRequired.value ? await confirmCardPayment() : await confirmPaidByCredit()
 
-            if (result.error?.code === "payment_intent_unexpected_state") {
-                await createOrUpdatePaymentIntent()
-
-                if (elements && clientSecretValue.value) {
-                    result = await stripe.confirmPayment({ elements, redirect: "if_required" })
-                }
+            if (isPaid) {
+                await completeCart()
             }
-
-            if (result.error) {
-                options.errorMessage.value = result.error.message ?? "Payment failed"
-                return
-            }
-
-            await completeCart()
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
             options.errorMessage.value = getCheckoutErrorMessage(error, "Could not complete checkout")
@@ -432,26 +403,35 @@ export function useCheckoutPayment(options: {
         }
     }
 
+    // False, with Stripe's message shown, when the card payment fails.
+    async function confirmCardPayment(): Promise<boolean> {
+        if (!stripe || !elements) {
+            return false
+        }
+
+        let result = await stripe.confirmPayment({ elements, redirect: "if_required" })
+
+        if (result.error?.code === "payment_intent_unexpected_state") {
+            await createOrUpdatePaymentIntent()
+
+            if (elements && clientSecretValue.value) {
+                result = await stripe.confirmPayment({ elements, redirect: "if_required" })
+            }
+        }
+
+        if (result.error) {
+            options.errorMessage.value = result.error.message ?? "Payment failed"
+            return false
+        }
+
+        return true
+    }
+
     // Gift cards or store credit pay for the order. The shipping methods must be on the cart first, since they
     // are part of the total the credit covers; Medusa checks the total again when it completes the cart.
-    async function submitWithoutPayment(): Promise<void> {
-        isLoading.value = true
-        options.errorMessage.value = null
-
-        try {
-            await refreshCheckout()
-
-            if (!isShippingReady.value || isPaymentRequired.value) {
-                return
-            }
-
-            await completeCart()
-        } catch (error: unknown) {
-            console.error("Checkout submission failed:", error)
-            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not complete checkout")
-        } finally {
-            isLoading.value = false
-        }
+    async function confirmPaidByCredit(): Promise<boolean> {
+        await refreshCheckout()
+        return delivery.value.isReady && !isPaymentRequired.value
     }
 
     async function completeCart(): Promise<void> {
@@ -492,7 +472,7 @@ export function useCheckoutPayment(options: {
         isPaymentRequired,
         shippingOptions,
         hasShippingOptions,
-        emailDeliveryOption,
+        emailDeliveryLabel,
         isEmailDeliveryMissing,
         selectedShippingOptionId,
         resetShippingOptions,
