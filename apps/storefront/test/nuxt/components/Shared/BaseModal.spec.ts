@@ -282,11 +282,11 @@ describe('BaseModal', () => {
     it('brings focus back inside when it has left the dialog', async () => {
         await mountModal()
 
-        const dialog = getDialog()
-        const buttons = [...dialog.querySelectorAll<HTMLElement>('input, button')]
+        const buttons = [...getDialog().querySelectorAll<HTMLElement>('input, button')]
         ;(document.activeElement as HTMLElement | null)?.blur()
 
-        dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+        // With focus on the body, the browser sends Tab to the body, not to the dialog.
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
 
         expect(document.activeElement).toBe(buttons[0])
     })

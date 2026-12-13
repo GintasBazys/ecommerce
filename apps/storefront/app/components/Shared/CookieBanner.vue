@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
+import { captureFocus, restoreFocus } from "~/composables/shared/useFocusTrap"
 
 const { accept, decline, isBannerVisible } = useCookieConsent()
 const canRenderBanner = ref<boolean>(false)
@@ -8,21 +9,18 @@ const bannerRef = useTemplateRef<HTMLElement>("banner")
 const headingId = useId()
 // Set when the shopper reopens the banner from "Cookie settings": focus moves into the banner and back
 // to that control once they choose. The first-visit banner does not take focus from the page.
-const returnFocusTo = shallowRef<HTMLElement>()
+let returnFocusTo: HTMLElement | undefined
 
 watch(isBannerVisible, async (visible) => {
     if (visible && canRenderBanner.value) {
-        returnFocusTo.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+        returnFocusTo = captureFocus()
         await nextTick()
         bannerRef.value?.focus()
         return
     }
 
-    if (!visible && returnFocusTo.value?.isConnected) {
-        returnFocusTo.value.focus()
-    }
-
-    returnFocusTo.value = undefined
+    restoreFocus(returnFocusTo)
+    returnFocusTo = undefined
 })
 
 onMounted(() => {

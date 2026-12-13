@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { formatBadgeCount } from "~/utils/formatCount"
 
 const props = defineProps<{
     itemCount: number
@@ -12,17 +13,13 @@ const emit = defineEmits<{
     menu: []
 }>()
 
-function countLabel(count: number): string {
-    return count < 99 ? String(count) : "99+"
+// The badges are decorative; the counts are part of each link's name so screen readers hear them too.
+function linkLabel(name: string, count: number): string {
+    return count ? `${name}, ${formatBadgeCount(count)} item${count === 1 ? "" : "s"}` : name
 }
 
-// The badges are decorative; the counts are part of each link's name so screen readers hear them too.
-const wishlistLabel = computed<string>(() =>
-    props.wishlistCount ? `Wishlist, ${countLabel(props.wishlistCount)} item${props.wishlistCount === 1 ? "" : "s"}` : "Wishlist"
-)
-const cartLabel = computed<string>(() =>
-    props.itemCount ? `Cart, ${countLabel(props.itemCount)} item${props.itemCount === 1 ? "" : "s"}` : "Cart"
-)
+const wishlistLabel = computed<string>(() => linkLabel("Wishlist", props.wishlistCount))
+const cartLabel = computed<string>(() => linkLabel("Cart", props.itemCount))
 
 const iconLinkClass =
     "group relative inline-flex rounded-full focus-visible:outline-hidden"
@@ -47,7 +44,7 @@ const iconClass =
                 class="bg-rose-500 text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-white ring-2 ring-white"
                 aria-hidden="true"
             >
-                {{ countLabel(wishlistCount) }}
+                {{ formatBadgeCount(wishlistCount) }}
             </span>
         </NuxtLink>
 
@@ -64,7 +61,7 @@ const iconClass =
                 class="bg-accent-500 text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-slate-950 ring-2 ring-white"
                 aria-hidden="true"
             >
-                {{ countLabel(itemCount) }}
+                {{ formatBadgeCount(itemCount) }}
             </span>
         </NuxtLink>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { focusInitialElement, restoreFocus, trapTabKey } from "~/composables/shared/useFocusTrap"
+import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 
 defineOptions({ inheritAttrs: false })
 
@@ -52,7 +52,6 @@ const BODY_LOCK_PROPERTIES: BodyLockProperty[] = ["overflow", "touchAction", "po
 
 const panelRef = useTemplateRef<HTMLElement>("panel")
 const backdropPointerStarted = ref<boolean>(false)
-const previousFocusedElement = shallowRef<HTMLElement>()
 const previousBodyStyle = ref<Partial<Record<BodyLockProperty, string>>>({})
 const lockedScrollY = ref<number>(0)
 
@@ -109,15 +108,13 @@ function onBackdropPointerUp(event: PointerEvent): void {
     backdropPointerStarted.value = false
 }
 
-function onKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && props.closeOnEscape) {
-        event.preventDefault()
-        close()
-        return
+useFocusTrap(panelRef, model, {
+    onEscape: () => {
+        if (props.closeOnEscape) {
+            close()
+        }
     }
-
-    trapTabKey(event, panelRef.value)
-}
+})
 
 // iOS Safari ignores overflow: hidden on the body while the page is scrolled, so the page could still move and
 // shift the fixed overlay off the top of the screen. Pinning the body at its scroll position stops that everywhere.
@@ -144,43 +141,28 @@ function unlockBodyScroll(): void {
     window.scrollTo({ top: lockedScrollY.value, behavior: "instant" })
 }
 
-async function activate(): Promise<void> {
-    previousFocusedElement.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    lockBodyScroll()
-    await nextTick()
-    focusInitialElement(panelRef.value)
-}
-
-function deactivate(): void {
-    unlockBodyScroll()
-    restoreFocus(previousFocusedElement.value)
-    previousFocusedElement.value = undefined
-}
-
-watch(model, async (isOpen) => {
+watch(model, (isOpen) => {
     if (!import.meta.client) {
         return
     }
 
     if (isOpen) {
-        await activate()
-        return
+        lockBodyScroll()
+    } else {
+        unlockBodyScroll()
     }
-
-    deactivate()
 })
 
-onMounted(async () => {
+onMounted(() => {
     if (model.value) {
-        await activate()
+        lockBodyScroll()
     }
 })
 
-// Dialogs are often rendered with v-if by their parent, which unmounts them while still open:
-// restore the page and the focus then too.
+// Dialogs are often rendered with v-if by their parent, which unmounts them while still open.
 onBeforeUnmount(() => {
     if (import.meta.client && model.value) {
-        deactivate()
+        unlockBodyScroll()
     }
 })
 </script>
@@ -197,7 +179,6 @@ onBeforeUnmount(() => {
                 :aria-describedby="descriptionId"
                 :aria-label="titleId ? undefined : ariaLabel"
                 tabindex="-1"
-                @keydown="onKeydown"
             >
                 <BaseButton
                     v-if="showCloseButton"

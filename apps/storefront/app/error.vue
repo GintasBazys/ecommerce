@@ -49,7 +49,7 @@ function backToHome() {
 
 <template>
     <AppShell>
-        <main id="main-content" tabindex="-1" class="bg-slate-50 outline-hidden">
+        <div class="bg-slate-50">
             <!-- Not-found errors (missing posts, categories, pages past a listing's end) share the 404 screen. -->
             <NotFoundPageContent v-if="statusCode === 404" :requested-path="route.path" />
             <StatusPageContent v-else :status="statusCode" :title="errorMessages.genericTitle" :message="message">
@@ -57,6 +57,6 @@ function backToHome() {
                     <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">Back to homepage</BaseButton>
                 </template>
             </StatusPageContent>
-        </main>
+        </div>
     </AppShell>
 </template>

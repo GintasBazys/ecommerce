@@ -5,6 +5,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { formatBadgeCount } from "~/utils/formatCount"
 
 const props = defineProps<{
     open: boolean
@@ -153,7 +154,7 @@ function closeDrawer(): void {
                             to="/account/wishlist"
                             @click="closeDrawer"
                         >
-                            Wishlist<span v-if="wishlistCount"> ({{ wishlistCount < 99 ? wishlistCount : "99+" }})</span>
+                            Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
                         </NuxtLink>
 
                         <NuxtLink

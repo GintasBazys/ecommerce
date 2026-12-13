@@ -178,7 +178,7 @@ describe('BaseHeader', () => {
             throw new Error('Shipping country button was not found')
         }
 
-        expect(button.text()).toContain('Lithuania')
+        expect(button.text()).toContain('Ship to')
         expect(button.text()).toContain('Lithuania')
         expect(wrapper.find('select#country-select').exists()).toBe(false)
 
