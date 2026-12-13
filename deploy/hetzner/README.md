@@ -171,6 +171,7 @@ Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is option
 2. SSL/TLS: set the encryption mode to **Full (strict)**. Flexible causes a redirect loop; Full does not check the server's certificate.
 3. Leave **Always Use HTTPS** off: Caddy already redirects, and certificate renewals reach Caddy over plain HTTP through Cloudflare.
 4. Switch the records to **Proxied**.
+5. Before enforcing the storefront's Content-Security-Policy (`NUXT_CSP_REPORT_ONLY=false`), turn off **Email Address Obfuscation** (Security > Settings) and **Rocket Loader** (Speed > Settings > Content Optimization) for the shop domain, zone-wide or with a configuration rule. Both insert scripts into the page without the CSP nonce, so the policy blocks them: email links would show as `[email protected]`. Cloudflare copies the nonce only onto its JavaScript detections script; check the CSP reports for `/cdn-cgi/` violations first.
 
 The Caddyfile trusts `CF-Connecting-IP` only from [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and passes the visitor's IP on to the apps (Turnstile checks, logs). Update the list there if Cloudflare changes its ranges.
 

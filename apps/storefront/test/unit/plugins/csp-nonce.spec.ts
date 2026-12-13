@@ -5,7 +5,7 @@ type HeadPlugin = { key: string; hooks: { 'tags:resolve': (context: { tags: Tag[
 type PluginSetup = { setup: (nuxtApp: unknown) => void }
 
 describe('CSP nonce app plugin', () => {
-    let context: Record<string, unknown>
+    let context: { cspNonce?: string }
     let used: HeadPlugin[]
     let plugin: PluginSetup
     let addCspNonce: (tags: Tag[], nonce: string) => void
@@ -44,14 +44,13 @@ describe('CSP nonce app plugin', () => {
         expect(tags[7]?.props.content).toBe('<script>alert(1)</script>')
     })
 
-    it("hooks the request's head and marks the nonce applied", () => {
+    it("hooks the request's head", () => {
         setup()
         const tags: Tag[] = [{ tag: 'script', props: {} }]
         used[0]?.hooks['tags:resolve']({ tags })
 
         expect(used.map((headPlugin) => headPlugin.key)).toEqual(['csp-nonce'])
         expect(tags[0]?.props.nonce).toBe('n1')
-        expect(context.cspNonceApplied).toBe(true)
     })
 
     it('does nothing without a nonce from the server', () => {
@@ -59,6 +58,5 @@ describe('CSP nonce app plugin', () => {
         setup()
 
         expect(used).toEqual([])
-        expect(context.cspNonceApplied).toBeUndefined()
     })
 })

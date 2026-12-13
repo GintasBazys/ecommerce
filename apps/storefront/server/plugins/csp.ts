@@ -1,9 +1,8 @@
-import { createCspHeaders, createCspNonce } from "#server/utils/csp"
+import { CDN_CACHE_HEADERS, createCspHeaders, createCspNonce, isPrivateCacheControl } from "#server/utils/csp"
 
 // Sends a nonce-based Content-Security-Policy with every server-rendered page (see server/utils/csp.ts).
 // The nonce is created before the page renders and stamped on its script tags by
-// app/plugins/csp-nonce.server.ts, which reads it from the request context and marks it applied.
-// Route rules that would break this are refused at build time (server/utils/csp-route-rules.ts).
+// app/plugins/csp-nonce.server.ts. Route rules that would break this fail the build (modules/csp.ts).
 export default defineNitroPlugin((nitroApp) => {
     const config = useRuntimeConfig()
     const cspHeaders = createCspHeaders({
@@ -13,24 +12,25 @@ export default defineNitroPlugin((nitroApp) => {
         posthogHost: config.public.posthog.host,
         sentryDsn: config.public.sentry.dsn
     })
-    let warnedUnapplied = false
+    let warnedUnstamped = false
 
     nitroApp.hooks.hook("render:route", (_route, { event }) => {
         event.context.cspNonce = createCspNonce()
     })
 
     nitroApp.hooks.hook("render:html", (html, { event }) => {
-        const nonce: unknown = event.context.cspNonce
+        const nonce = event.context.cspNonce
 
-        if (typeof nonce !== "string") {
+        if (!nonce) {
             return
         }
 
-        // A page the app did not render (no nonce on its scripts) would have every script blocked.
-        if (event.context.cspNonceApplied !== true) {
-            if (!warnedUnapplied) {
-                warnedUnapplied = true
-                console.warn(`No CSP nonce was applied to ${event.path}; sending the page without a Content-Security-Policy.`)
+        // Only a page whose rendered head scripts carry the nonce gets the policy; one the app did not
+        // render (the SPA shell) would have every script blocked. Nuxt reads its own nonce the same way.
+        if (!html.head.some((chunk) => chunk.includes(` nonce="${nonce}"`))) {
+            if (!warnedUnstamped && !event.context.nuxt?.noSSR) {
+                warnedUnstamped = true
+                console.warn(`The CSP nonce was not applied to ${event.path}; sending the page without a Content-Security-Policy.`)
             }
             return
         }
@@ -42,13 +42,16 @@ export default defineNitroPlugin((nitroApp) => {
             setResponseHeader(event, name, value)
         }
 
-        // A shared cache (Cloudflare) must never store a page with its nonce: anything but a private or
-        // no-store Cache-Control a page or route rule set is replaced.
+        // No shared cache (Cloudflare) may store a page with its nonce.
+        for (const name of CDN_CACHE_HEADERS) {
+            removeResponseHeader(event, name)
+        }
+
         const cacheControl = getResponseHeader(event, "Cache-Control")
 
-        if (typeof cacheControl !== "string" || !/\b(?:private|no-store)\b/i.test(cacheControl)) {
+        if (!isPrivateCacheControl(typeof cacheControl === "string" ? cacheControl : undefined)) {
             if (cacheControl && import.meta.dev) {
-                console.warn(`Replacing Cache-Control "${cacheControl}" on ${event.path} with "private": pages carry a per-request CSP nonce.`)
+                console.warn(`Replacing Cache-Control "${String(cacheControl)}" on ${event.path} with "private": pages carry a per-request CSP nonce.`)
             }
             setResponseHeader(event, "Cache-Control", "private")
         }

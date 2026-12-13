@@ -1,7 +1,5 @@
 import tailwindcss from "@tailwindcss/vite"
 
-import { assertRouteRulesSupportCsp } from "./server/utils/csp-route-rules"
-
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
 // production backend or file storage host.
 const imageDomains = [
@@ -111,13 +109,6 @@ export default defineNuxtConfig({
         storefrontProxySecret: "",
         // Encrypts the order-access cookie that lets guests see their own orders.
         orderAccessSecret: "",
-        // Content-Security-Policy of server-rendered pages (server/plugins/csp.ts). Report-only until
-        // reports are clean; NUXT_CSP_REPORT_ONLY=false enforces it. NUXT_CSP_REPORT_URI overrides where
-        // violation reports go, which is Sentry's security endpoint for the public DSN by default.
-        csp: {
-            reportOnly: true,
-            reportUri: ""
-        },
         public: {
             posthog: {
                 publicKey: posthogPublicKey,
@@ -176,14 +167,6 @@ export default defineNuxtConfig({
 
     sourcemap: {
         client: "hidden"
-    },
-
-    hooks: {
-        // The first hook that sees the final route rules, including those Nuxt and modules add while
-        // Nitro starts. Fails the build on rules the per-request CSP nonce cannot support.
-        "nitro:build:before"(nitro) {
-            assertRouteRulesSupportCsp(nitro.options.routeRules)
-        }
     },
 
     // The storefront used to serve Lithuanian pages under /lt with translated slugs; send those URLs home.

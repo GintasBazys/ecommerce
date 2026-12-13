@@ -1,13 +1,10 @@
 // Puts the request's CSP nonce (created by server/plugins/csp.ts) on every script and script preload
 // the head renders: Nuxt's entry, importmap and payload scripts, useHead scripts and JSON-LD. Page
 // content is never touched, so a <script> that reached the body through v-html stays blocked.
+// server/plugins/csp.ts sends the policy only once it finds the nonce in the rendered head.
+import type { HeadTag } from "@unhead/vue"
 
-type ResolvedTag = {
-    tag: string
-    props: Record<string, string>
-}
-
-function needsNonce({ tag, props }: ResolvedTag): boolean {
+function needsNonce({ tag, props }: HeadTag): boolean {
     if (tag === "script") {
         return true
     }
@@ -15,7 +12,7 @@ function needsNonce({ tag, props }: ResolvedTag): boolean {
     return tag === "link" && (props.rel === "modulepreload" || (props.rel === "preload" && props.as === "script"))
 }
 
-export function addCspNonce(tags: ResolvedTag[], nonce: string): void {
+export function addCspNonce(tags: HeadTag[], nonce: string): void {
     for (const tag of tags) {
         if (needsNonce(tag)) {
             tag.props.nonce = nonce
@@ -26,11 +23,10 @@ export function addCspNonce(tags: ResolvedTag[], nonce: string): void {
 export default defineNuxtPlugin({
     name: "csp-nonce",
     setup(nuxtApp) {
-        const event = useRequestEvent()
-        const nonce: unknown = event?.context.cspNonce
+        const nonce = useRequestEvent()?.context.cspNonce
         const head = nuxtApp.ssrContext?.head
 
-        if (!event || typeof nonce !== "string" || !head) {
+        if (!nonce || !head) {
             return
         }
 
@@ -42,7 +38,5 @@ export default defineNuxtPlugin({
                 }
             }
         })
-        // Tells server/plugins/csp.ts the page's scripts carry the nonce, so the policy can be sent.
-        event.context.cspNonceApplied = true
     }
 })

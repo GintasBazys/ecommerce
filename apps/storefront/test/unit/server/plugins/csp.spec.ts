@@ -13,6 +13,7 @@ describe('CSP server plugin', () => {
         hooks = new Map()
         vi.stubGlobal('setResponseHeader', (event: Event, name: string, value: string) => event.headers.set(name.toLowerCase(), value))
         vi.stubGlobal('getResponseHeader', (event: Event, name: string) => event.headers.get(name.toLowerCase()))
+        vi.stubGlobal('removeResponseHeader', (event: Event, name: string) => event.headers.delete(name.toLowerCase()))
         vi.stubGlobal('useRuntimeConfig', () => ({
             csp: { reportOnly, reportUri: '' },
             public: {
@@ -27,16 +28,20 @@ describe('CSP server plugin', () => {
         plugin({ hooks: { hook: (name: string, handler: Hook) => hooks.set(name, handler) } })
     }
 
-    // Renders a page the way Nuxt does: render:route, then the app (which applies the nonce), then render:html.
-    function renderPage(options: { headers?: Record<string, string>; applied?: boolean } = {}) {
+    // Renders a page the way Nuxt does: render:route, then the app (whose head scripts carry the nonce
+    // when the app plugin ran), then render:html.
+    function renderPage(options: { headers?: Record<string, string>; stamped?: boolean; noSSR?: boolean } = {}) {
         const event: Event = { path: '/', context: {}, headers: new Map(Object.entries(options.headers ?? {})) }
-        const html: Html = { head: ['<title>Shop</title>'] }
         hooks.get('render:route')?.({}, { event })
-        if (options.applied ?? true) {
-            event.context.cspNonceApplied = true
+        const nonce = event.context.cspNonce as string
+        if (options.noSSR) {
+            event.context.nuxt = { noSSR: true }
+        }
+        const html: Html = {
+            head: [options.stamped === false ? '<script type="module" src="/_nuxt/entry.js"></script>' : `<script nonce="${nonce}" type="module" src="/_nuxt/entry.js"></script>`],
         }
         hooks.get('render:html')?.(html, { event })
-        return { event, html, nonce: event.context.cspNonce as string }
+        return { event, html, nonce }
     }
 
     beforeEach(async () => {
@@ -55,7 +60,7 @@ describe('CSP server plugin', () => {
     it('adds the nonce meta tag Vite reads when it preloads chunks', () => {
         const { html, nonce } = renderPage()
 
-        expect(html.head).toEqual(['<title>Shop</title>', `<meta property="csp-nonce" nonce="${nonce}">`])
+        expect(html.head.at(-1)).toBe(`<meta property="csp-nonce" nonce="${nonce}">`)
     })
 
     it('uses a new nonce for every page', () => {
@@ -72,13 +77,26 @@ describe('CSP server plugin', () => {
         expect(renderPage({ headers: { 'cache-control': 'private, max-age=0' } }).event.headers.get('cache-control')).toBe('private, max-age=0')
     })
 
-    it('sends no policy when the app did not stamp the nonce, and warns once', () => {
-        const first = renderPage({ applied: false })
-        renderPage({ applied: false })
+    it('removes CDN-only cache headers from pages', () => {
+        const { event } = renderPage({
+            headers: { 'cdn-cache-control': 'max-age=600', 'cloudflare-cdn-cache-control': 'max-age=600', 'surrogate-control': 'max-age=600' },
+        })
+
+        expect([...event.headers.keys()].filter((name) => name.includes('cdn') || name.includes('surrogate'))).toEqual([])
+    })
+
+    it('sends no policy when the rendered head lacks the nonce, and warns once', () => {
+        const first = renderPage({ stamped: false })
+        renderPage({ stamped: false })
 
         expect(first.event.headers.size).toBe(0)
-        expect(first.html.head).toEqual(['<title>Shop</title>'])
+        expect(first.html.head).toHaveLength(1)
         expect(warn).toHaveBeenCalledOnce()
+    })
+
+    it('does not warn for a page rendered without SSR on request', () => {
+        expect(renderPage({ stamped: false, noSSR: true }).event.headers.size).toBe(0)
+        expect(warn).not.toHaveBeenCalled()
     })
 
     it('sends nothing for a render it did not start', () => {

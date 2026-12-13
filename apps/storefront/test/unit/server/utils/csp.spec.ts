@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createCspHeaders, createCspNonce, type CspConfig } from '../../../../server/utils/csp'
+import { createCspHeaders, createCspNonce, isPrivateCacheControl, type CspConfig } from '../../../../server/utils/csp'
 
 const SENTRY_REPORT_URI = 'https://o1.ingest.de.sentry.io/api/42/security/?sentry_key=pub'
 
@@ -133,10 +133,37 @@ describe('CSP headers', () => {
         expect(warn).toHaveBeenCalledOnce()
     })
 
+    it('keeps the path before the project id of a DSN, as the Sentry SDK does', () => {
+        expect(policyOf({ sentryDsn: 'https://pub@sentry.shop.example/sentry/42' }).get('report-uri')).toEqual([
+            'https://sentry.shop.example/sentry/api/42/security/?sentry_key=pub',
+        ])
+    })
+
+    it('sends Trusted Types only where its reports go, also once enforcing', () => {
+        expect(headersFor({ sentryDsn: '' })['Content-Security-Policy-Report-Only']).not.toContain('trusted-types')
+        expect(Object.keys(headersFor({ sentryDsn: '', reportOnly: false }))).toEqual(['Content-Security-Policy'])
+    })
+
     it('sends no reports without a usable endpoint or DSN', () => {
         const headers = headersFor({ sentryDsn: 'https://o1.ingest.de.sentry.io/42' })
 
         expect(Object.keys(headers)).toEqual(['Content-Security-Policy-Report-Only'])
         expect(headers['Content-Security-Policy-Report-Only']).not.toContain('report-')
+    })
+})
+
+describe('isPrivateCacheControl', () => {
+    it.each([
+        ['private', true],
+        ['no-store', true],
+        ['private, max-age=0', true],
+        ['No-Store, no-cache', true],
+        ['public, max-age=60', false],
+        ['max-age=0, s-maxage=600', false],
+        ['no-cache', false],
+        ['', false],
+        [undefined, false],
+    ])('%j is private: %j', (value, expected) => {
+        expect(isPrivateCacheControl(value)).toBe(expected)
     })
 })

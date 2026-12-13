@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assertRouteRulesSupportCsp } from '../../../../server/utils/csp-route-rules'
+import { assertRouteRulesSupportCsp } from '../../../modules/csp'
 
 describe('assertRouteRulesSupportCsp', () => {
     it('accepts the route rules the storefront builds with', () => {
@@ -20,8 +20,11 @@ describe('assertRouteRulesSupportCsp', () => {
         ['/about', { prerender: true }, 'prerender'],
         ['/category/**', { cache: { maxAge: 60 } }, 'cache'],
         ['/checkout', { ssr: false }, 'ssr: false'],
-        ['/products/**', { headers: { 'Cache-Control': 'public, max-age=60' } }, 'a public Cache-Control header'],
-        ['/sale', { headers: { 'cache-control': 'max-age=0, s-maxage=600' } }, 'a public Cache-Control header'],
+        ['/products/**', { headers: { 'Cache-Control': 'public, max-age=60' } }, 'Cache-Control "public, max-age=60"'],
+        ['/sale', { headers: { 'cache-control': 'no-cache' } }, 'Cache-Control "no-cache"'],
+        ['/deals', { headers: { 'CDN-Cache-Control': 'max-age=600' } }, 'a CDN-Cache-Control header'],
+        ['/news', { headers: { 'cloudflare-cdn-cache-control': 'max-age=600' } }, 'a cloudflare-cdn-cache-control header'],
+        ['/help', { headers: { 'Surrogate-Control': 'max-age=600' } }, 'a Surrogate-Control header'],
     ])('refuses the page rule %s', (path, rules, problem) => {
         expect(() => assertRouteRulesSupportCsp({ [path]: rules })).toThrow(`Route rule "${path}" sets ${problem}`)
     })

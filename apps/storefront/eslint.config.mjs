@@ -59,6 +59,20 @@ export default withNuxt({}, {
         ],
         "import/newline-after-import": "warn",
         "import/no-duplicates": "error",
-        curly: [1, "all"]
+        curly: [1, "all"],
+        // NuxtImg and NuxtPicture render an inline onerror handler during SSR, which the
+        // Content-Security-Policy blocks. Shared/NuxtImage removes it.
+        "vue/no-restricted-syntax": [
+            "error",
+            {
+                selector: "VElement[rawName=/^(NuxtImg|NuxtPicture|nuxt-img|nuxt-picture)$/]",
+                message: "Import ~/components/Shared/NuxtImage.vue instead: NuxtImg and NuxtPicture render an inline onerror handler the Content-Security-Policy blocks.",
+            },
+        ],
+    },
+}, {
+    files: ["app/components/Shared/NuxtImage.vue"],
+    rules: {
+        "vue/no-restricted-syntax": "off",
     },
 })

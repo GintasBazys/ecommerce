@@ -38,14 +38,21 @@ const nuxtTestInternalsPlugin = {
     },
 }
 
-// h3 is Nuxt's own dependency, not the storefront's, so unit tests that run real h3 code (the
-// order-access session) resolve it the way Nuxt does.
-const h3Entry = createRequire(realpathSync(fileURLToPath(new URL('./node_modules/nuxt/package.json', import.meta.url)))).resolve('h3')
+// h3 and unhead are Nuxt's own dependencies, not the storefront's, so unit tests that run real h3 code
+// (the order-access session) or unhead resolve them the way Nuxt does.
+const nuxtRequire = createRequire(realpathSync(fileURLToPath(new URL('./node_modules/nuxt/package.json', import.meta.url))))
+const h3Entry = nuxtRequire.resolve('h3')
+// The head renderer Nuxt uses, for tests that check what the server renders into the head.
+const unheadServerEntry = nuxtRequire.resolve('@unhead/vue/server')
 
 const nuxtTestAliases = [
     {
         find: /^h3$/,
         replacement: h3Entry,
+    },
+    {
+        find: /^@unhead\/vue\/server$/,
+        replacement: unheadServerEntry,
     },
     {
         find: /^~~\/(.*)$/,

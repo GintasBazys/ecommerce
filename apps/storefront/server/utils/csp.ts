@@ -68,12 +68,20 @@ function postHogOrigins(host: string | undefined): string[] {
     return cloud ? [origin, `https://${cloud[1]}-assets.i.posthog.com`] : [origin]
 }
 
-// Sentry's security endpoint for a DSN (https://<key>@<host>/<project> -> https://<host>/api/<project>/security/?sentry_key=<key>).
+// Sentry's security endpoint for a DSN, keeping any path before the project id the way the Sentry SDK
+// does (https://<key>@<host>/<path>/<project> -> https://<host>/<path>/api/<project>/security/?sentry_key=<key>).
 function sentrySecurityReportUri(dsn: string | undefined): string {
     try {
         const url = new URL(dsn || "")
-        const projectId = url.pathname.split("/").filter(Boolean).pop()
-        return url.username && projectId ? `${url.origin}/api/${projectId}/security/?sentry_key=${encodeURIComponent(url.username)}` : ""
+        const segments = url.pathname.split("/").filter(Boolean)
+        const projectId = segments.pop()
+
+        if (!url.username || !projectId) {
+            return ""
+        }
+
+        const prefix = segments.length ? `/${segments.join("/")}` : ""
+        return `${url.origin}${prefix}/api/${projectId}/security/?sentry_key=${encodeURIComponent(url.username)}`
     } catch {
         return ""
     }
@@ -140,14 +148,17 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
             `script-src 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
             ...otherDirectives
         ]
-        // Trusted Types is always report-only: Vue's v-html, useHead's JSON-LD and the third-party
-        // loaders still write strings to DOM sinks, and the reports show which need a policy first.
+        // Trusted Types is always report-only, and only sent where its reports go somewhere: Vue's
+        // v-html, useHead's JSON-LD and the third-party loaders still write strings to DOM sinks, and the
+        // reports show which need a policy before it can be enforced.
+        const trustedTypes = reportUri ? [TRUSTED_TYPES] : []
         const headers: Record<string, string> = reportOnly
-            ? { "Content-Security-Policy-Report-Only": [...policy, TRUSTED_TYPES].join("; ") }
-            : {
-                  "Content-Security-Policy": policy.join("; "),
-                  "Content-Security-Policy-Report-Only": [TRUSTED_TYPES, ...reporting].join("; ")
-              }
+            ? { "Content-Security-Policy-Report-Only": [...policy, ...trustedTypes].join("; ") }
+            : { "Content-Security-Policy": policy.join("; ") }
+
+        if (!reportOnly && reportUri) {
+            headers["Content-Security-Policy-Report-Only"] = [TRUSTED_TYPES, ...reporting].join("; ")
+        }
 
         if (reportUri) {
             headers["Reporting-Endpoints"] = `${REPORT_GROUP}="${reportUri}"`
@@ -155,4 +166,13 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
 
         return headers
     }
+}
+
+// Pages carry a per-request nonce, so no shared cache may store them. The build (modules/csp.ts) and the
+// response (server/plugins/csp.ts) apply the same rule: a page's Cache-Control must be private or
+// no-store, and CDN-only cache headers are not allowed.
+export const CDN_CACHE_HEADERS = ["CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control"]
+
+export function isPrivateCacheControl(value: string | undefined): boolean {
+    return /\b(?:private|no-store)\b/i.test(value ?? "")
 }
