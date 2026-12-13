@@ -1,126 +1,85 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-type RenderHtml = {
-    htmlAttrs: string[]
-    head: string[]
-    bodyAttrs: string[]
-    bodyPrepend: string[]
-    body: string[]
-    bodyAppend: string[]
-}
-type RenderHook = (html: RenderHtml, context: { event: unknown }) => void
+type Event = { context: Record<string, unknown>; headers: Map<string, string> }
+type Hook = (context: unknown, extra: { event: Event }) => void
 
 describe('CSP server plugin', () => {
-    let renderHtml: RenderHook
-    let renderIsland: (island: { html: string }) => void
-    let setResponseHeader: ReturnType<typeof vi.fn>
+    let hooks: Map<string, Hook>
 
-    async function load(csp: { reportOnly: boolean; reportUri: string }) {
+    async function load(options: { reportOnly?: unknown; routeRules?: Record<string, Record<string, unknown>> } = {}) {
         vi.resetModules()
-        setResponseHeader = vi.fn()
-        vi.stubGlobal('setResponseHeader', setResponseHeader)
+        hooks = new Map()
+        vi.stubGlobal('setResponseHeader', (event: Event, name: string, value: string) => event.headers.set(name.toLowerCase(), value))
+        vi.stubGlobal('getResponseHeader', (event: Event, name: string) => event.headers.get(name.toLowerCase()))
         vi.stubGlobal('useRuntimeConfig', () => ({
-            csp,
+            nitro: { routeRules: options.routeRules ?? {} },
+            csp: { reportOnly: options.reportOnly ?? true, reportUri: '' },
             public: {
                 MEDUSA_URL: 'https://api.shop.example',
                 posthog: { host: 'https://eu.i.posthog.com' },
-                sentry: { dsn: 'https://pub@o1.ingest.de.sentry.io/42' },
+                sentry: { dsn: '' },
             },
         }))
         vi.stubGlobal('defineNitroPlugin', (plugin: (app: unknown) => void) => plugin)
 
         const plugin = (await import('../../../../server/plugins/csp')).default as unknown as (app: unknown) => void
-        plugin({
-            hooks: {
-                hook: (name: string, handler: RenderHook) => {
-                    if (name === 'render:html') {
-                        renderHtml = handler
-                    }
-                    if (name === 'render:island') {
-                        renderIsland = handler as unknown as (island: { html: string }) => void
-                    }
-                },
-            },
-        })
+        plugin({ hooks: { hook: (name: string, handler: Hook) => hooks.set(name, handler) } })
     }
 
-    function page(): RenderHtml {
-        return {
-            htmlAttrs: [],
-            head: ['<script type="importmap">{}</script><link rel="modulepreload" href="/_nuxt/a.js">'],
-            bodyAttrs: [],
-            bodyPrepend: ['<div id="teleports"><script>teleported()</script></div>'],
-            body: [`<div id="__nuxt"><img onerror="this.setAttribute('data-error', 1)" src="/x.jpg"><script>alert(1)</script></div>`],
-            bodyAppend: ['<script type="application/json" id="__NUXT_DATA__">[]</script><script>window.__NUXT__={}</script>'],
-        }
-    }
-
-    function header(name: string): string | undefined {
-        return setResponseHeader.mock.calls.find((call) => call[1] === name)?.[2] as string | undefined
+    function renderPage(headers: Record<string, string> = {}): Event {
+        const event: Event = { context: {}, headers: new Map(Object.entries(headers)) }
+        hooks.get('render:route')?.({}, { event })
+        hooks.get('render:html')?.({ head: [] }, { event })
+        return event
     }
 
     beforeEach(async () => {
-        await load({ reportOnly: true, reportUri: '' })
+        await load()
     })
 
-    it('nonces the head and closing scripts with the nonce of the header', () => {
-        const html = page()
-        renderHtml(html, { event: {} })
+    it('creates a nonce before rendering and sends it in the header', () => {
+        const event = renderPage()
+        const nonce = event.context.cspNonce as string
 
-        const policy = header('Content-Security-Policy-Report-Only') ?? ''
-        const nonce = /'nonce-([^']+)'/.exec(policy)?.[1]
-
-        expect(nonce).toBeTruthy()
-        expect(html.head[0]).toBe(`<meta property="csp-nonce" nonce="${nonce}">`)
-        expect(html.head[1]).toContain(`<script nonce="${nonce}" type="importmap">`)
-        expect(html.head[1]).toContain(`<link nonce="${nonce}" rel="modulepreload"`)
-        expect(html.bodyAppend[0]?.match(new RegExp(`nonce="${nonce?.replace(/[+/]/g, '\\$&')}"`, 'g'))).toHaveLength(2)
+        expect(Buffer.from(nonce, 'base64')).toHaveLength(16)
+        expect(event.headers.get('content-security-policy-report-only')).toContain(`'nonce-${nonce}'`)
+        expect(event.headers.has('content-security-policy')).toBe(false)
     })
 
-    it('never nonces page content and drops the inline image handler', () => {
-        const html = page()
-        renderHtml(html, { event: {} })
+    it('adds the nonce meta tag Vite reads when it preloads chunks', () => {
+        const event: Event = { context: {}, headers: new Map() }
+        const html = { head: ['<title>Shop</title>'] }
+        hooks.get('render:route')?.({}, { event })
+        hooks.get('render:html')?.(html, { event })
 
-        expect(html.body[0]).toBe('<div id="__nuxt"><img src="/x.jpg"><script>alert(1)</script></div>')
-        expect(html.bodyPrepend[0]).toBe('<div id="teleports"><script>teleported()</script></div>')
-    })
-
-    it('drops the inline image handler from server components too', () => {
-        const island = { html: `<img onerror="this.setAttribute('data-error', 1)" src="/x.jpg">` }
-        renderIsland(island)
-
-        expect(island.html).toBe('<img src="/x.jpg">')
+        expect(html.head).toEqual(['<title>Shop</title>', `<meta property="csp-nonce" nonce="${event.context.cspNonce as string}">`])
     })
 
     it('uses a new nonce for every page', () => {
-        renderHtml(page(), { event: {} })
-        renderHtml(page(), { event: {} })
-
-        const nonces = setResponseHeader.mock.calls
-            .filter((call) => call[1] === 'Content-Security-Policy-Report-Only')
-            .map((call) => /'nonce-([^']+)'/.exec(call[2] as string)?.[1])
-
-        expect(nonces).toHaveLength(2)
-        expect(nonces[0]).not.toBe(nonces[1])
+        expect(renderPage().context.cspNonce).not.toBe(renderPage().context.cspNonce)
     })
 
-    it('allows the configured hosts and reports to Sentry by default', () => {
-        renderHtml(page(), { event: {} })
-        const policy = header('Content-Security-Policy-Report-Only') ?? ''
-
-        expect(policy).toContain('https://api.shop.example')
-        expect(policy).toContain('https://eu-assets.i.posthog.com')
-        expect(policy).toContain('https://o1.ingest.de.sentry.io')
-        expect(policy).toContain('report-uri https://o1.ingest.de.sentry.io/api/42/security/?sentry_key=pub')
-        expect(header('Content-Security-Policy')).toBeUndefined()
+    it('keeps shared caches from storing the page, unless the page set its own Cache-Control', () => {
+        expect(renderPage().headers.get('cache-control')).toBe('private')
+        expect(renderPage({ 'cache-control': 'no-store' }).headers.get('cache-control')).toBe('no-store')
     })
 
-    it('enforces the policy and uses the configured report endpoint when asked', async () => {
-        await load({ reportOnly: false, reportUri: 'https://reports.example/csp' })
-        renderHtml(page(), { event: {} })
+    it('sends nothing for a render it did not start', () => {
+        const event: Event = { context: {}, headers: new Map() }
+        const html = { head: [] as string[] }
+        hooks.get('render:html')?.(html, { event })
 
-        expect(header('Content-Security-Policy')).toContain('report-uri https://reports.example/csp')
-        expect(header('Content-Security-Policy-Report-Only')).toContain("require-trusted-types-for 'script'")
-        expect(header('Reporting-Endpoints')).toBe('csp-endpoint="https://reports.example/csp"')
+        expect(event.headers.size).toBe(0)
+        expect(html.head).toEqual([])
+    })
+
+    it('enforces the policy when NUXT_CSP_REPORT_ONLY is false', async () => {
+        await load({ reportOnly: false })
+
+        expect(renderPage().headers.get('content-security-policy')).toContain("'strict-dynamic'")
+    })
+
+    it('refuses to start when a route rule would cache pages', async () => {
+        await expect(load({ routeRules: { '/': { swr: 60 } } })).rejects.toThrow('Route rule "/" sets swr')
     })
 })
