@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
         }
     })
 
-    await assertMedusaResponse(response, "Invoice download failed")
+    await assertMedusaResponse(response)
 
     const buffer = Buffer.from(await response.arrayBuffer())
     const contentDisposition = response.headers.get("content-disposition") || `attachment; filename="invoice-${id}.pdf"`

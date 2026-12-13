@@ -1,5 +1,6 @@
 import type { CustomerDTO } from "@medusajs/types"
 
+import { customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<SessionBody>(event)
 
     if (!body?.token) {
-        throw createError({ statusCode: 400, statusMessage: "Authentication token is required" })
+        throw customerError(400, "Your sign-in session has expired. Please try signing in again.")
     }
 
     try {
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "Could not establish authenticated session")
+        await assertMedusaResponse(sessionResponse)
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",

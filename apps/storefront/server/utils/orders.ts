@@ -1,8 +1,13 @@
 import type { CustomerDTO, OrderDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { hasOrderAccess } from "#server/utils/order-access"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+
+export const ORDER_NOT_FOUND_MESSAGE = "We couldn't find that order."
+const ORDER_ACCESS_DENIED_MESSAGE = "You don't have access to this order. Sign in or check the order email and try again."
 
 type CustomerResponse = {
     customer?: CustomerDTO | null
@@ -49,7 +54,7 @@ export async function fetchStoreOrder<T = OrderDTO>(event: H3Event, id: string, 
 // Medusa order ids from a route param (`order_` followed by letters and digits); anything else is rejected.
 export function parseOrderIdParam(param: unknown): string {
     if (typeof param !== "string" || !/^order_[a-zA-Z0-9]+$/.test(param)) {
-        throw createError({ statusCode: 400, statusMessage: "Invalid order ID" })
+        throw customerError(400, ORDER_NOT_FOUND_MESSAGE)
     }
 
     return param
@@ -70,7 +75,7 @@ export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown
         return order
     }
 
-    throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+    throw customerError(403, ORDER_ACCESS_DENIED_MESSAGE)
 }
 
 // The order, only for the signed-in customer who placed it. Unlike fetchAuthorizedStoreOrder, the guest
@@ -80,13 +85,13 @@ export async function fetchCustomerOwnedStoreOrder<T extends OwnedOrderFields = 
     const customer = await fetchCurrentCustomer(event)
 
     if (!customer) {
-        throw createError({ statusCode: 401, statusMessage: "Sign in to continue" })
+        throw customerError(401, API_ERROR_MESSAGES.signInRequired)
     }
 
     const order = await fetchStoreOrder<T>(event, id, fields)
 
     if (!customerOwnsOrder(customer, order)) {
-        throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+        throw customerError(403, ORDER_ACCESS_DENIED_MESSAGE)
     }
 
     return order

@@ -3,7 +3,8 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 import type { CustomerDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
-import { tokenHasCustomer } from "#server/utils/auth-token"
+import { fetchPasswordLoginToken, tokenHasCustomer } from "#server/utils/auth-token"
+import { serverFailure, customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -16,7 +17,7 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, getApiErrorStatus } from "~~/shared/api-errors"
 import { getPasswordError, isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
@@ -35,20 +36,8 @@ type CustomerResponse = {
     customer?: CustomerDTO | null
 }
 
-function loginWithPassword(event: H3Event, email: string, password: string) {
-    return fetchMedusaJson<AuthTokenResponse>(event, "/auth/customer/emailpass", {
-        method: "POST",
-        includePublishableKey: false,
-        body: JSON.stringify({ email, password })
-    })
-}
-
 function emailTakenError() {
-    return createError({
-        statusCode: 409,
-        statusMessage: "An account with this email already exists. Sign in or reset your password instead.",
-        data: { code: API_ERROR_CODES.emailTaken }
-    })
+    return customerError(409, "An account with this email already exists. Sign in or reset your password instead.", API_ERROR_CODES.emailTaken)
 }
 
 // Returns a token for creating the customer. An email that already has a password identity (an
@@ -62,24 +51,22 @@ async function registerAuthIdentity(event: H3Event, email: string, password: str
         body: JSON.stringify({ email, password })
     })
 
-    if (response.ok) {
-        const data = await safeJson<AuthTokenResponse>(response)
-        if (data?.token) {
-            return data.token
+    // Medusa answers 401 when the email already has a password identity.
+    if (response.status === 401) {
+        const existingToken = await fetchPasswordLoginToken(event, email, password).catch(() => null)
+        if (!existingToken || tokenHasCustomer(existingToken)) {
+            throw emailTakenError()
         }
-        throw createError({ statusCode: 502, statusMessage: "Invalid Medusa response" })
+        return existingToken
     }
 
-    const registerError = await assertMedusaResponse(response, "Registration failed").catch((error: unknown) => error)
-    if (response.status !== 401) {
-        throw registerError
-    }
+    await assertMedusaResponse(response)
 
-    const existing = await loginWithPassword(event, email, password).catch(() => null)
-    if (!existing?.token || tokenHasCustomer(existing.token)) {
-        throw emailTakenError()
+    const data = await safeJson<AuthTokenResponse>(response)
+    if (!data?.token) {
+        throw serverFailure(502, "Medusa registration returned no token")
     }
-    return existing.token
+    return data.token
 }
 
 export default defineEventHandler(async (event) => {
@@ -91,16 +78,16 @@ export default defineEventHandler(async (event) => {
     const lastName = toTrimmedString(body?.last_name)
 
     if (!email || !password || !firstName || !lastName) {
-        throw createError({ statusCode: 400, statusMessage: "Missing registration fields" })
+        throw customerError(400, "Fill in all required fields.")
     }
 
     if (!isValidEmail(email)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+        throw customerError(400, "Enter a valid email address")
     }
 
     const passwordError = getPasswordError(password)
     if (passwordError) {
-        throw createError({ statusCode: 400, statusMessage: passwordError })
+        throw customerError(400, passwordError)
     }
 
     await requireTurnstile(event, body?.turnstileToken, "register")
@@ -121,14 +108,14 @@ export default defineEventHandler(async (event) => {
                 last_name: lastName
             })
         }).catch((error: unknown) => {
-            throw (error as { statusCode?: number }).statusCode === 422 ? emailTakenError() : error
+            throw getApiErrorStatus(error) === 422 ? emailTakenError() : error
         })
 
         // The registration token is not linked to the new customer, so log in for a session token.
-        const tokenData = await loginWithPassword(event, email, password)
+        const sessionToken = await fetchPasswordLoginToken(event, email, password)
 
-        if (!tokenData.token) {
-            throw createError({ statusCode: 401, statusMessage: "Could not login after registration" })
+        if (!sessionToken) {
+            throw customerError(401, "Your account was created, but we couldn't sign you in. Please sign in to continue.")
         }
 
         const incomingCookie = getIncomingCookie(event)
@@ -137,13 +124,13 @@ export default defineEventHandler(async (event) => {
             includePublishableKey: false,
             cookie: incomingCookie,
             headers: {
-                Authorization: `Bearer ${tokenData.token}`
+                Authorization: `Bearer ${sessionToken}`
             }
         })
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "Could not start session")
+        await assertMedusaResponse(sessionResponse)
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",
@@ -170,6 +157,6 @@ export default defineEventHandler(async (event) => {
             customer: customerData.customer ?? null
         }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Registration failed")
+        throw toUpstreamError(error, "Customer registration failed")
     }
 })

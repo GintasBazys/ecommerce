@@ -30,29 +30,9 @@ const iconClasses = computed<string>(() => {
 
 const ariaRole = computed<"status" | "alert">(() => (snackbar.value.tone === "error" ? "alert" : "status"))
 const ariaLive = computed<"polite" | "assertive">(() => (snackbar.value.tone === "error" ? "assertive" : "polite"))
-const isSecurityVerificationMessage = computed<boolean>(() => /turnstile|verification/i.test(snackbar.value.message))
-const eyebrowText = computed<string>(() => {
-    if (isSecurityVerificationMessage.value) {
-        return "Security check"
-    }
-
-    return snackbar.value.tone === "success" ? "Success" : snackbar.value.tone === "error" ? "Action needed" : "Notice"
-})
-const displayMessage = computed<string>(() => {
-    if (!isSecurityVerificationMessage.value) {
-        return snackbar.value.message
-    }
-
-    if (/^verification failed\.?$/i.test(snackbar.value.message.trim())) {
-        return "Security verification failed. Please complete the challenge and try again."
-    }
-
-    if (/^verification is required\.?$/i.test(snackbar.value.message.trim())) {
-        return "Security verification is required before you can continue."
-    }
-
-    return snackbar.value.message.replace(/^Verification/i, "Security verification")
-})
+const eyebrowText = computed<string>(() =>
+    snackbar.value.tone === "success" ? "Success" : snackbar.value.tone === "error" ? "Action needed" : "Notice"
+)
 </script>
 
 <template>
@@ -105,7 +85,7 @@ const displayMessage = computed<string>(() => {
                             {{ eyebrowText }}
                         </p>
                         <p class="mt-1 text-base leading-6 font-semibold text-white sm:text-lg sm:leading-7">
-                            {{ displayMessage }}
+                            {{ snackbar.message }}
                         </p>
                     </div>
 

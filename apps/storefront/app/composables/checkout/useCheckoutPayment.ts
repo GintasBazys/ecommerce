@@ -10,7 +10,7 @@ import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
+import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorMessage } from "~~/shared/api-errors"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
@@ -82,8 +82,8 @@ export function useCheckoutPayment(options: {
         stripe = await loadStripe(String(config.public.STRIPE_PUBLIC_KEY))
 
         if (!stripe) {
-            options.errorMessage.value = "Payment system unavailable. Please refresh the page."
-            throw new Error("Stripe failed to initialize: Stripe.js not loaded")
+            console.error("Stripe failed to initialize: Stripe.js not loaded")
+            throw new CustomerFacingError("Payment system unavailable. Please refresh the page.")
         }
     }
 
@@ -181,7 +181,7 @@ export function useCheckoutPayment(options: {
                 : null
         } catch (error) {
             console.error("Failed to load shipping options:", error)
-            options.errorMessage.value = "Could not load shipping options"
+            options.errorMessage.value = getApiErrorMessage(error, "Could not load delivery options. Please try again.")
         } finally {
             if (shippingOptionsRequestCartId === cartId) {
                 shippingOptionsRequest = null
@@ -311,16 +311,15 @@ export function useCheckoutPayment(options: {
             const secret = payload.clientSecret ?? payload.client_secret
 
             if (!secret) {
-                options.errorMessage.value = "Payment initialization failed. Please try again."
                 console.error("Payment intent response missing clientSecret:", payload)
-                throw new Error("Payment intent response missing clientSecret")
+                throw new CustomerFacingError("Payment initialization failed. Please try again.")
             }
 
             clientSecretValue.value = secret
             await ensureElements(secret)
         } catch (error) {
             console.error("Failed to create payment intent:", error)
-            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not initialize payment")
+            options.errorMessage.value = getApiErrorMessage(error, "We couldn't load payment options. Please refresh the page to try again.")
             throw error
         } finally {
             isPaymentInitializing.value = false
@@ -354,7 +353,7 @@ export function useCheckoutPayment(options: {
                     // A failure here leaves the cart as it was; payment goes on and the next change retries.
                     await options.storeCredit.sync().catch((error: unknown) => {
                         console.error("Failed to update store credit:", error)
-                        options.errorMessage.value = getCheckoutErrorMessage(error, "Could not apply your store credit")
+                        options.errorMessage.value = getApiErrorMessage(error, "Could not apply your store credit. Please try again.")
                     })
                 }
 
@@ -404,7 +403,7 @@ export function useCheckoutPayment(options: {
             }
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
-            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not complete checkout")
+            options.errorMessage.value = getApiErrorMessage(error, "We couldn't place your order. Please try again.")
         } finally {
             isLoading.value = false
         }
@@ -427,7 +426,7 @@ export function useCheckoutPayment(options: {
         }
 
         if (result.error) {
-            options.errorMessage.value = result.error.message ?? "Payment failed"
+            options.errorMessage.value = result.error.message ?? API_ERROR_MESSAGES.paymentDeclined
             return false
         }
 
@@ -448,22 +447,13 @@ export function useCheckoutPayment(options: {
             body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }
         })
 
-        const orderId = payload.order?.id
-
-        if (!orderId) {
-            isRedirectingToOrder.value = false
-            options.errorMessage.value = "Order was created but confirmation failed. Please check your orders."
-            console.error("Cart completion did not return an order id:", payload)
-            throw new Error(options.errorMessage.value)
-        }
-
         isRedirectingToOrder.value = true
         options.guestCheckoutEmailCookie.value = null
         options.hasExplicitGuestIdentity.value = false
         await router.push({
             path: "/order-completed",
             // Only the order ID: completing the cart gave this browser access to the order.
-            query: { orderId }
+            query: { orderId: payload.order.id }
         })
         await createNewCart(options.cartStore)
     }

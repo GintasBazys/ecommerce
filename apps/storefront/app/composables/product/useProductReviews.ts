@@ -4,6 +4,8 @@ import type { ProductDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { PostHogTracker } from "~/composables/analytics/usePostHog"
 
+import { getApiErrorMessage } from "~~/shared/api-errors"
+
 export function useProductReviews(options: {
     product: ComputedRef<ProductDTO | null>
     productMetadata: ComputedRef<Record<string, unknown>>
@@ -105,7 +107,7 @@ export function useProductReviews(options: {
         } catch (error) {
             console.error("Review submit error", error)
             if (options.product.value?.id === review.productId) {
-                submitError.value = "Could not submit your review. Please try again."
+                submitError.value = getApiErrorMessage(error, "Could not submit your review. Please try again.")
             }
             return false
         }

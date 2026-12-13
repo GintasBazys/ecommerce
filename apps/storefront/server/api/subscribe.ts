@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 
+import { serverFailure, customerError } from "#server/utils/errors"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
@@ -8,7 +9,6 @@ type MailchimpErrorResponse = {
 }
 
 const SUCCESS_MESSAGE = "Almost done: check your inbox and confirm your subscription."
-const FAILURE_MESSAGE = "Could not complete this subscription."
 
 // Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
 // and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email).toLowerCase()
 
     if (!isValidEmail(email) || email.length > 254) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to subscribe." })
+        throw customerError(400, "Enter a valid email address to subscribe.")
     }
 
     const config = useRuntimeConfig(event)
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     const dc = apiKey.split("-")[1]
 
     if (!apiKey || !audienceId || !dc) {
-        throw createError({ statusCode: 500, statusMessage: "Subscription service is not configured." })
+        throw serverFailure(500, "Mailchimp subscription is not configured")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "newsletter")
@@ -51,13 +51,11 @@ export default defineEventHandler(async (event) => {
             ignoreResponseError: true
         })
         .catch((error: unknown) => {
-            console.error("Subscription failed", error)
-            throw createError({ statusCode: 502, statusMessage: FAILURE_MESSAGE })
+            throw serverFailure(502, "Subscription failed", error)
         })
 
     if (response.status < 200 || response.status >= 300) {
-        console.error("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
-        throw createError({ statusCode: 400, statusMessage: FAILURE_MESSAGE })
+        throw serverFailure(502, "Mailchimp subscription failed", { status: response.status, title: response._data?.title })
     }
 
     return { success: true, message: SUCCESS_MESSAGE }

@@ -1,4 +1,5 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 // Puts the signed-in customer's store credit (backend loyalty plugin) on the cart, or takes it off.
@@ -10,18 +11,18 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId?: string; use?: boolean }>(event)
 
     if (!body.cartId || typeof body.use !== "boolean") {
-        throw createError({ statusCode: 400, statusMessage: "Missing cart ID or store credit choice" })
+        throw genericError(400)
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)
     const path = `/store/carts/${trustedCartId}/store-credits`
 
     // An amount of 0 removes the cart's store credit and adds none.
-    await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }, "Could not update your store credit.")
+    await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({ amount: 0 }) })
 
     if (body.use) {
         // No amount: as much of the balance as the cart total takes.
-        await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({}) }, "Could not apply your store credit.")
+        await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({}) })
     }
 
     return { success: true }

@@ -1,6 +1,7 @@
 import type { BlogPostResponse } from "~~/shared/blog"
 
 import { createBlogCategoryMap, fetchBlogCategories, fetchRelatedBlogPosts, normalizeBlogPost, type StoreBlogPostResponse } from "#server/utils/blog"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 
 const RELATED_COUNT = 3
@@ -10,7 +11,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
     const slug = getRouterParam(event, "slug")?.trim()
 
     if (!slug) {
-        throw createError({ statusCode: 400, statusMessage: "slug is required" })
+        throw customerError(400, "Blog post not found")
     }
 
     try {
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
         const post = payload.post ? normalizeBlogPost(payload.post, categoryMap) : null
 
         if (!post) {
-            throw createError({ statusCode: 404, statusMessage: "Blog post not found" })
+            throw customerError(404, "Blog post not found")
         }
 
         const related = await fetchRelatedBlogPosts(event, post, categoryMap, RELATED_COUNT)

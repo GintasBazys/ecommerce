@@ -65,10 +65,10 @@ describe('region server utilities', () => {
         'reg_\u0000eu',
         'x'.repeat(129),
     ])('rejects invalid required region identifiers before forwarding', (value) => {
-        expect(() => getRequiredRegionId(value)).toThrow('Invalid region_id')
+        expect(() => getRequiredRegionId(value)).toThrow("Something went wrong. Please try again.")
     })
 
     it('rejects an invalid optional value when it was supplied', () => {
-        expect(() => getOptionalRegionId(['reg_eu'])).toThrow('Invalid region_id')
+        expect(() => getOptionalRegionId(['reg_eu'])).toThrow("Something went wrong. Please try again.")
     })
 })

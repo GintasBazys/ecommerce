@@ -1,10 +1,8 @@
+import { requireSessionToken } from "#server/utils/auth-token"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
-    const accessToken = getCookie(event, "connect.sid")
-    if (!accessToken) {
-        throw createError({ statusCode: 401, statusMessage: "Not authenticated" })
-    }
+    const accessToken = requireSessionToken(event)
 
     const { address_id } = event.context.params as { address_id: string }
 
@@ -16,7 +14,6 @@ export default defineEventHandler(async (event) => {
             method: "POST",
             headers: { Authorization: `Bearer ${accessToken}` },
             body: JSON.stringify(body)
-        },
-        "Could not update this address."
+        }
     )
 })

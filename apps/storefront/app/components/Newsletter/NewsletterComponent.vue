@@ -39,7 +39,7 @@ async function handleSubscribe(e: Event): Promise<void> {
             form.reset()
         })
     } catch (error: unknown) {
-        errorMessage.value = getApiErrorMessage(error, "Something went wrong. Please try again.")
+        errorMessage.value = getApiErrorMessage(error, "We couldn't subscribe this email. Please try again.")
     }
 }
 </script>

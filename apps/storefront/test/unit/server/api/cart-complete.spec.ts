@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { stubRouteGlobals } from "../../../utils/server-route"
+
+const { fetchMedusaResponse, grantOrderAccess } = vi.hoisted(() => ({
+    fetchMedusaResponse: vi.fn(),
+    grantOrderAccess: vi.fn()
+}))
+
+vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../server/utils/medusa-proxy")>()),
+    fetchMedusaResponse,
+    forwardSetCookies: vi.fn(),
+    getSetCookieHeaders: () => []
+}))
+vi.mock("../../../../server/utils/cart", () => ({ assertCartOwnership: (_event: unknown, id: string) => id }))
+vi.mock("../../../../server/utils/order-access", () => ({ grantOrderAccess }))
+vi.mock("../../../../server/utils/posthog", () => ({ canTrackServerAnalytics: () => false, useServerPostHog: () => null }))
+
+describe("complete cart route", () => {
+    const deleteCookie = vi.fn()
+
+    beforeEach(() => {
+        fetchMedusaResponse.mockReset()
+        grantOrderAccess.mockReset()
+        deleteCookie.mockReset()
+        stubRouteGlobals({ cartId: "cart_1" })
+        vi.stubGlobal("deleteCookie", deleteCookie)
+        vi.stubGlobal("getHeader", () => undefined)
+        vi.spyOn(console, "error").mockImplementation(() => {})
+    })
+
+    it("explains a declined payment and keeps the cart", async () => {
+        fetchMedusaResponse.mockResolvedValue(
+            new Response(
+                JSON.stringify({ type: "cart", cart: { id: "cart_1" }, error: { type: "payment_authorization_error", message: "Card declined" } }),
+                { status: 200 }
+            )
+        )
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: expect.stringContaining("payment wasn't approved") } })
+        expect(deleteCookie).not.toHaveBeenCalled()
+        expect(grantOrderAccess).not.toHaveBeenCalled()
+    })
+
+    it("explains a stock refusal and keeps the cart", async () => {
+        fetchMedusaResponse.mockResolvedValue(
+            new Response(JSON.stringify({ type: "not_allowed", message: "Some variant does not have the required inventory" }), { status: 400 })
+        )
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: expect.stringContaining("in stock") } })
+        expect(deleteCookie).not.toHaveBeenCalled()
+        expect(grantOrderAccess).not.toHaveBeenCalled()
+    })
+
+    it("logs an answer that is neither an order nor a payment refusal, and keeps the cart", async () => {
+        fetchMedusaResponse.mockResolvedValue(new Response(JSON.stringify({ type: "cart", cart: { id: "cart_1" } }), { status: 200 }))
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "Something went wrong. Please try again." })
+        expect(console.error).toHaveBeenCalledWith("Cart completion returned no order", expect.objectContaining({ type: "cart" }))
+        expect(deleteCookie).not.toHaveBeenCalled()
+    })
+
+    it("clears the cart once Medusa creates the order", async () => {
+        fetchMedusaResponse.mockResolvedValue(new Response(JSON.stringify({ type: "order", order: { id: "order_1" } }), { status: 200 }))
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).resolves.toMatchObject({ order: { id: "order_1" } })
+        expect(deleteCookie).toHaveBeenCalledWith({}, "cart_id", { path: "/" })
+        expect(grantOrderAccess).toHaveBeenCalledWith({}, "order_1")
+    })
+})

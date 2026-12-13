@@ -7,7 +7,8 @@ const { fetchMedusaResponse, fetchMedusaJson } = vi.hoisted(() => ({
     fetchMedusaJson: vi.fn()
 }))
 
-vi.mock('../../../../server/utils/medusa-proxy', () => ({
+vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
+    getUpstreamMessage: (await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()).getUpstreamMessage,
     fetchMedusaResponse,
     fetchMedusaJson,
     assertMedusaResponse: vi.fn(),
@@ -42,13 +43,13 @@ describe('server cart utilities', () => {
     it('rejects a missing request cart id', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, null)).toThrow('Cart ID is required.')
+        expect(() => assertCartOwnership({} as never, null)).toThrow("We couldn't find your cart. Please refresh the page and try again.")
     })
 
     it('rejects a cart that does not match the session', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow('This cart is not available for this session.')
+        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow("We couldn't find your cart. Please refresh the page and try again.")
     })
 
     it('detects poisoned payment session messages without exposing them publicly', () => {
@@ -58,6 +59,8 @@ describe('server cart utilities', () => {
                 upstreamMessage: 'The payment session cannot be cleared',
             })
         ).toBe(true)
+        // statusMessage is the storefront's own copy, never Medusa's text.
+        expect(isPoisonedPaymentSessionError({ statusMessage: 'payment session' })).toBe(false)
     })
 
     it('creates a cart with all valid items and the country in one request', async () => {

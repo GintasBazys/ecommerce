@@ -4,6 +4,7 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
+import { getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
 const props = defineProps<{ variantId: string; variantTitle: string; customerEmail?: string | null }>()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
@@ -26,10 +27,9 @@ async function submit(): Promise<void> {
             success.value = true
         })
     } catch (cause: unknown) {
-        const status = typeof cause === "object" && cause !== null && "statusCode" in cause ? cause.statusCode : undefined
-        error.value = status === 409
+        error.value = getApiErrorStatus(cause) === 409
             ? "This option may be available now. Refresh the page to check."
-            : "We couldn't save your request. Please check your email and try again."
+            : getApiErrorMessage(cause, "We couldn't save your request. Please try again.")
     }
 }
 </script>

@@ -1,3 +1,4 @@
+import { customerError } from "#server/utils/errors"
 import { grantOrderAccess } from "#server/utils/order-access"
 import { emailMatchesOrder, fetchStoreOrder, parseOrderIdParam } from "#server/utils/orders"
 import { requireTurnstile } from "#server/utils/turnstile"
@@ -13,7 +14,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email)
 
     if (!isValidEmail(email)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+        throw customerError(400, "Enter a valid email address")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "order_access")
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
     // A missing order and a wrong email answer the same way.
     const order = await fetchStoreOrder(event, orderId).catch(() => null)
     if (!order || !emailMatchesOrder(order, email)) {
-        throw createError({ statusCode: 403, statusMessage: NOT_MATCHED_MESSAGE })
+        throw customerError(403, NOT_MATCHED_MESSAGE)
     }
 
     await grantOrderAccess(event, order.id)

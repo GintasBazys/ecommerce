@@ -202,8 +202,8 @@ describe('useCartStore', () => {
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.any(Object))
     })
 
-    it('throws API response errors when line item mutation fails', async () => {
-        $fetchMock.mockResolvedValueOnce({ success: false, error: 'Selected quantity is unavailable' })
+    it('throws API errors when line item mutation fails', async () => {
+        $fetchMock.mockRejectedValueOnce(new Error('Selected quantity is unavailable'))
         const store = await createCartStore()
         store.cart.value = cart()
 
@@ -306,11 +306,11 @@ describe('useCartStore', () => {
         expect(store.cart.value).toEqual(existingCart)
     })
 
-    it('rejects unsuccessful remove responses', async () => {
+    it('rejects failed remove requests and keeps the cart', async () => {
         const store = await createCartStore()
         const existingCart = cart({ id: 'cart_123' })
         store.cart.value = existingCart
-        $fetchMock.mockResolvedValueOnce({ success: false, error: 'Line item not found.' })
+        $fetchMock.mockRejectedValueOnce(new Error('Line item not found.'))
 
         await expect(store.removeLineItem('item_123')).rejects.toThrow('Line item not found.')
 

@@ -12,6 +12,7 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
 }))
 vi.mock("../../../../server/utils/cart", () => ({
     assertCartOwnership: (_event: unknown, id: string) => id,
+    CART_ITEM_NOT_FOUND_MESSAGE: "We couldn't find that item in your cart. Please refresh the page and try again.",
     isPoisonedPaymentSessionError: (error: unknown) => error instanceof Error && error.message === "payment session",
     retrieveExpandedCart,
     recoverPoisonedCart,
@@ -35,7 +36,7 @@ describe("cart line-item quantity update", () => {
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
         expect(fetchMedusaJson).toHaveBeenCalledWith({}, "/store/carts/cart_1/line-items/item_1", {
             method: "POST", body: JSON.stringify({ quantity: 4 })
-        }, "Could not update this cart.")
+        })
     })
 
     it("propagates rejected quantities without issuing a destructive request", async () => {

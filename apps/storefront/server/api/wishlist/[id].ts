@@ -1,3 +1,4 @@
+import { genericError, serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type MedusaWishlistMutationResponse = {
@@ -8,11 +9,11 @@ export default defineEventHandler(async (event) => {
     const wishlistItemId = getRouterParam(event, "id")
 
     if (!wishlistItemId) {
-        throw createError({ statusCode: 400, statusMessage: "wishlist item id is required" })
+        throw genericError(400)
     }
 
     if (event.method !== "DELETE") {
-        throw createError({ statusCode: 405, statusMessage: "Method not allowed" })
+        throw genericError(405)
     }
 
     try {
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!payload.wishlist_item) {
-            throw createError({ statusCode: 500, statusMessage: "Failed to delete wishlist item" })
+            throw serverFailure(500, "Medusa did not return the deleted wishlist item")
         }
 
         return {

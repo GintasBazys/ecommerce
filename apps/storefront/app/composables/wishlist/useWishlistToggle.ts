@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from "vue"
 import type { WishlistItem } from "~/types/wishlist"
 
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 // Save or remove a product from the signed-in customer's wishlist, with the snackbar feedback every
 // wishlist button gives. Guests are asked to sign in.
@@ -56,7 +57,7 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) 
             }
         } catch (error) {
             console.error("Wishlist toggle failed", error)
-            showSnackbar("Could not update your wishlist. Please try again.", "error")
+            showSnackbar(getApiErrorMessage(error, "Could not update your wishlist. Please try again."), "error")
         }
     }
 

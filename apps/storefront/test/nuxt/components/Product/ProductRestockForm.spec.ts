@@ -67,7 +67,7 @@ describe("ProductRestockForm", () => {
 
     it("shows a token the server rejected at the security check, not as a form error", async () => {
         restockEndpoint.mockImplementation(() => {
-            throw createError({ statusCode: 400, statusMessage: "Security verification failed", data: { code: "verification_failed" } })
+            throw createError({ statusCode: 400, statusMessage: "We couldn't verify that you're human. Please try again.", data: { code: "verification_failed" } })
         })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
             props: { variantId: "variant_1", variantTitle: "Large" }

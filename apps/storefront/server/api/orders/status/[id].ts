@@ -1,6 +1,7 @@
 import type { OrderDTO } from "@medusajs/types"
 
-import { fetchStoreOrder, parseOrderIdParam } from "#server/utils/orders"
+import { customerError } from "#server/utils/errors"
+import { fetchStoreOrder, parseOrderIdParam, ORDER_NOT_FOUND_MESSAGE } from "#server/utils/orders"
 
 type StoreOrderWithStatuses = OrderDTO & {
     payment_status?: string | null
@@ -37,6 +38,6 @@ export default defineEventHandler(async (event) => {
 
         return { order: toPublicOrderStatus(order) }
     } catch {
-        throw createError({ statusCode: 404, statusMessage: "Order status not found" })
+        throw customerError(404, ORDER_NOT_FOUND_MESSAGE)
     }
 })

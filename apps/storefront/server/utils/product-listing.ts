@@ -2,6 +2,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 import type { FacetItem, ProductListingPage } from "~~/shared/product-listing"
 
+import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     buildStoreSearchRequest,
@@ -120,7 +121,7 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     })
     const result = response.results?.[0]
     if (!result) {
-        throw createError({ statusCode: 502, statusMessage: "Invalid search response" })
+        throw serverFailure(502, "Medusa search returned no results entry")
     }
     return result
 }

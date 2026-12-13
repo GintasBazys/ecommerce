@@ -85,7 +85,8 @@ describe('useWishlistStore', () => {
     })
 
     it('clears wishlist and resets loading when loading fails', async () => {
-        fetchMock.mockRejectedValueOnce(new Error('Network failed'))
+        const failure = new Error('Network failed')
+        fetchMock.mockRejectedValueOnce(failure)
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
         const store = await createWishlistStore()
         store.items.value = [
@@ -100,10 +101,7 @@ describe('useWishlistStore', () => {
 
         expect(store.items.value).toEqual([])
         expect(store.loading.value).toBe(false)
-        expect(consoleError).toHaveBeenCalledWith('Failed to load wishlist', {
-            status: undefined,
-            message: 'Network failed',
-        })
+        expect(consoleError).toHaveBeenCalledWith('Failed to load wishlist', failure)
     })
 
     it('silently clears wishlist when the session is unauthenticated', async () => {

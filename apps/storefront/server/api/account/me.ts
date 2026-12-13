@@ -1,6 +1,6 @@
 import type { CustomerDTO } from "@medusajs/types"
 
-import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type CustomerResponse = {
     customer?: CustomerDTO | null
@@ -16,16 +16,11 @@ export default defineEventHandler(async (event) => {
             return { success: true, customer: null }
         }
 
-        if (!response.ok) {
-            throw createError({
-                statusCode: response.status,
-                statusMessage: "Failed to fetch customer"
-            })
-        }
+        await assertMedusaResponse(response)
 
         const data = await safeJson<CustomerResponse>(response)
         return { success: true, customer: data?.customer ?? null }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Failed to fetch customer")
+        throw toUpstreamError(error, "Failed to load the current customer")
     }
 })

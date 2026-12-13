@@ -5,6 +5,7 @@ import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 // Quantity changes settle for this long before they are saved, so a few quick clicks make one request.
 const SAVE_DELAY_MS = 450
@@ -56,7 +57,10 @@ export function useCartLineEditing() {
         } catch (error) {
             console.error("Failed to update count:", error)
             const saved = findItem(itemId)
-            actionError.value = `Could not update the quantity for ${saved?.product_title || "an item"}. Please check availability and try again.`
+            actionError.value = getApiErrorMessage(
+                error,
+                `Could not update the quantity for ${saved?.product_title || "an item"}. Please check availability and try again.`
+            )
 
             // Roll the draft back unless it was changed again while this save was running.
             if (saved && quantities[itemId] === desired) {
@@ -116,7 +120,7 @@ export function useCartLineEditing() {
             })
         } catch (error) {
             console.error("Failed to remove item:", error)
-            actionError.value = "Could not remove this item. Please try again."
+            actionError.value = getApiErrorMessage(error, "Could not remove this item. Please try again.")
         }
     }
 

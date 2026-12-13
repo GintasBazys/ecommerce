@@ -1,4 +1,4 @@
-import { assertCartOwnership, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
+import { requireSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 interface Address {
@@ -22,12 +22,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<UpdateCartRequestBody>(event)
     const { billing_address, shipping_address } = body
 
-    const cartId = getSessionCartId(event)
-    if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "Cart ID not found in cookies or request" })
-    }
-
-    const trustedCartId = assertCartOwnership(event, cartId)
+    const trustedCartId = requireSessionCartId(event)
 
     try {
         await fetchMedusaJson(
@@ -39,8 +34,7 @@ export default defineEventHandler(async (event) => {
                     billing_address,
                     ...(shipping_address ? { shipping_address } : {})
                 })
-            },
-            "Could not update this cart."
+            }
         )
 
         return {

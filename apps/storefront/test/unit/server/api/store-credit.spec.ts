@@ -25,8 +25,8 @@ describe("cart store credit route", () => {
         await expect(handler({} as never)).resolves.toEqual({ success: true })
         expect(assertCartOwnership).toHaveBeenCalledWith({}, "cart_1")
         expect(fetchMedusaJson.mock.calls).toEqual([
-            [{}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }, "Could not update your store credit."],
-            [{}, path, { method: "POST", body: JSON.stringify({}) }, "Could not apply your store credit."]
+            [{}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }],
+            [{}, path, { method: "POST", body: JSON.stringify({}) }]
         ])
     })
 
@@ -36,7 +36,7 @@ describe("cart store credit route", () => {
 
         await handler({} as never)
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }, "Could not update your store credit.")
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) })
     })
 
     it("rejects a missing cart or choice without calling Medusa", async () => {
@@ -60,8 +60,7 @@ describe("account store credit route", () => {
         expect(fetchMedusaJson).toHaveBeenCalledWith(
             {},
             "/store/store-credit-accounts?currency_code=eur&fields=balance%2Ccurrency_code&limit=1",
-            { method: "GET" },
-            "Could not load your store credit."
+            { method: "GET" }
         )
     })
 

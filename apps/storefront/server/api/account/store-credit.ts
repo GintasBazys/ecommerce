@@ -1,3 +1,4 @@
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 type StoreCreditAccountsResponse = {
@@ -10,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const { currency_code: currencyCode } = getQuery(event)
 
     if (typeof currencyCode !== "string" || !/^[a-z]{3}$/i.test(currencyCode)) {
-        throw createError({ statusCode: 400, statusMessage: "Missing or invalid currency code" })
+        throw genericError(400)
     }
 
     const currency = currencyCode.toLowerCase()
@@ -18,8 +19,7 @@ export default defineEventHandler(async (event) => {
     const data = await fetchMedusaJson<StoreCreditAccountsResponse>(
         event,
         `/store/store-credit-accounts?${params.toString()}`,
-        { method: "GET" },
-        "Could not load your store credit."
+        { method: "GET" }
     )
 
     const balance = Number(data.store_credit_accounts?.[0]?.balance ?? 0)

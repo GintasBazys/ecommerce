@@ -1,3 +1,4 @@
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -5,7 +6,7 @@ export default defineEventHandler(async (event) => {
 
     // Medusa authenticates the review with the session cookie, which fetchMedusaJson forwards.
     if (!getCookie(event, "connect.sid")) {
-        throw createError({ statusCode: 401, statusMessage: "Not authenticated" })
+        throw customerError(401, "Please sign in to write a review.")
     }
 
     try {

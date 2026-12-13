@@ -20,6 +20,7 @@ import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreC
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({ layout: "checkout" })
 useHead({
@@ -162,7 +163,7 @@ async function submitAddresses(): Promise<void> {
         currentStep.value = "payment"
     } catch (error) {
         console.error("Failed to update cart addresses:", error)
-        errorMessage.value = "Could not save address details"
+        errorMessage.value = getApiErrorMessage(error, "Could not save your address details. Please check them and try again.")
     } finally {
         isSubmitting.value = false
     }
@@ -207,7 +208,7 @@ onMounted(async () => {
         }
     } catch (error) {
         console.error("Checkout boot failed:", error)
-        errorMessage.value = "Could not prepare checkout"
+        errorMessage.value = getApiErrorMessage(error, "We couldn't load checkout. Please refresh the page to try again.")
         isBooting.value = false
     }
 })

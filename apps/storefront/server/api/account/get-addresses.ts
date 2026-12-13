@@ -1,12 +1,9 @@
+import { requireSessionToken } from "#server/utils/auth-token"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { LIMIT } from "@/utils/consts"
 
 export default defineEventHandler(async (event) => {
-    const accessToken = getCookie(event, "connect.sid")
-
-    if (!accessToken) {
-        throw createError({ statusCode: 401, statusMessage: "Not authenticated" })
-    }
+    const accessToken = requireSessionToken(event)
 
     const query = getQuery(event)
 
@@ -19,7 +16,6 @@ export default defineEventHandler(async (event) => {
         {
             method: "GET",
             headers: { Authorization: `Bearer ${accessToken}` }
-        },
-        "Could not load your addresses."
+        }
     )
 })

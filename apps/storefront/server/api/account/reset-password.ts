@@ -1,4 +1,5 @@
-import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { customerError } from "#server/utils/errors"
+import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { getPasswordError, toPassword, toTrimmedString } from "~~/shared/validation"
 
@@ -21,12 +22,12 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
 
     if (!token || !email || !password) {
-        throw createError({ statusCode: 400, statusMessage: "Token, email, and password are required" })
+        throw customerError(400, "This reset link is incomplete. Please open the link from your email again.")
     }
 
     const passwordError = getPasswordError(password)
     if (passwordError) {
-        throw createError({ statusCode: 400, statusMessage: passwordError })
+        throw customerError(400, passwordError)
     }
 
     await requireTurnstile(event, body?.turnstileToken, "password_update")
@@ -41,21 +42,15 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify({ email, password })
         })
 
-        if (!response.ok) {
-            const payload = await safeJson<ResetPasswordResponse>(response)
-
-            if (response.status === 401) {
-                throw createError({
-                    statusCode: 401,
-                    statusMessage: "This reset link has expired or has already been used. Please request a new password reset email."
-                })
-            }
-
-            throw createError({
-                statusCode: response.status,
-                statusMessage: payload?.message || "Failed to reset password"
-            })
+        if (response.status === 401) {
+            throw customerError(401, "This reset link has expired or has already been used. Please request a new password reset email.")
         }
+
+        if (!response.ok && response.status < 500) {
+            throw customerError(400, "We couldn't reset your password. Please request a new reset email and try again.")
+        }
+
+        await assertMedusaResponse(response)
 
         const result = await safeJson<ResetPasswordResponse>(response)
 

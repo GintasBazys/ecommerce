@@ -3,8 +3,9 @@ import type { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import { REGISTER_FAILED_MESSAGE } from "~/composables/auth/useCustomerAuth"
 import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, getApiErrorMessage } from "~~/shared/api-errors"
 
 type CheckoutAuth = ReturnType<typeof useCustomerAuth>
 type CartStore = ReturnType<typeof useCartStore>
@@ -177,7 +178,7 @@ export function useCheckoutIdentity(options: {
                 if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                     challenge?.showVerificationFailed()
                 } else {
-                    options.errorMessage.value = options.auth.error.value ?? "Registration failed"
+                    options.errorMessage.value = options.auth.error.value ?? REGISTER_FAILED_MESSAGE
                 }
 
                 return
@@ -214,7 +215,7 @@ export function useCheckoutIdentity(options: {
             isEditingIdentity.value = false
             await options.goToAddressStep()
         } catch (error: unknown) {
-            options.errorMessage.value = error instanceof Error ? error.message : "Could not continue as guest"
+            options.errorMessage.value = getApiErrorMessage(error, "Could not continue as a guest. Please try again.")
         } finally {
             options.isSubmitting.value = false
         }

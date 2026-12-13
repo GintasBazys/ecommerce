@@ -1,4 +1,5 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 // Takes a gift card off the cart; its balance stays on the card.
@@ -7,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const code = typeof body.code === "string" ? body.code.trim() : ""
 
     if (!body.cartId || !code) {
-        throw createError({ statusCode: 400, statusMessage: "Missing cart ID or gift card code" })
+        throw genericError(400)
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)
@@ -15,8 +16,7 @@ export default defineEventHandler(async (event) => {
     await fetchMedusaJson(
         event,
         `/store/carts/${trustedCartId}/gift-cards`,
-        { method: "DELETE", body: JSON.stringify({ code }) },
-        "Could not remove this gift card."
+        { method: "DELETE", body: JSON.stringify({ code }) }
     )
 
     return { success: true }

@@ -1,4 +1,5 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type UpdateLineItemBody = {
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
     const { quantity } = body
 
     if (!cartId || !lineItemId || typeof quantity !== "number" || quantity <= 0) {
-        throw createError({ statusCode: 400, statusMessage: "cartId, lineItemId, and a positive quantity are required" })
+        throw customerError(400, "Enter a quantity of at least 1.")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)
@@ -26,8 +27,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ quantity })
-            },
-            "Could not update this cart."
+            }
         )
 
         const updatedCart = await retrieveExpandedCart(event, trustedCartId)
@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
             const existingItem = currentItems.find((item) => item.id === lineItemId)
 
             if (!existingItem?.variant_id) {
-                throw createError({ statusCode: 404, statusMessage: "Cart line item not found." })
+                throw customerError(404, CART_ITEM_NOT_FOUND_MESSAGE)
             }
 
             const nextItems = currentItems.map((item) => item.id === lineItemId ? { ...item, quantity } : item)

@@ -11,8 +11,7 @@ export default defineEventHandler(async (event) => {
     await fetchMedusaJson(
         event,
         `/store/orders/${encodeURIComponent(order.id)}/returns/${encodeURIComponent(returnId)}/cancel`,
-        { method: "POST" },
-        "Could not cancel the return request"
+        { method: "POST" }
     )
 
     return { success: true }

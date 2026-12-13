@@ -1,11 +1,12 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId: string; promoCode: string }>(event)
 
     if (!body.cartId || !body.promoCode) {
-        throw createError({ statusCode: 400, statusMessage: "Missing cart ID or promo code" })
+        throw customerError(400, "Enter a promo code.")
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)
@@ -18,7 +19,6 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify({
                 promo_codes: [body.promoCode]
             })
-        },
-        "Could not apply this promotion."
+        }
     )
 })

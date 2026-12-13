@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from "~~/shared/api-errors"
+
 // Gift cards on the cart (backend loyalty plugin): the applied codes, each removable, and a collapsible
 // field to apply another. Applying one lowers the cart total by up to the card's balance.
 const props = defineProps<{
@@ -36,7 +38,7 @@ async function apply(): Promise<void> {
         code.value = ""
     } catch (err) {
         console.error("Gift card application error:", err)
-        error.value = "Could not apply this gift card. Check the code, or it may be used up or expired."
+        error.value = getApiErrorMessage(err, "Could not apply this gift card. Check the code, or it may be used up or expired.")
     } finally {
         isApplying.value = false
     }
@@ -55,7 +57,7 @@ async function remove(giftCardCode: string): Promise<void> {
         await cartStore.loadCart()
     } catch (err) {
         console.error("Failed to remove gift card:", err)
-        error.value = "Could not remove this gift card. Please try again."
+        error.value = getApiErrorMessage(err, "Could not remove this gift card. Please try again.")
     } finally {
         removingCode.value = null
     }

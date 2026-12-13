@@ -30,8 +30,7 @@ export default defineEventHandler(async (event): Promise<ReturnRequestResponse> 
         {
             method: "POST",
             body: JSON.stringify({ order_id: order.id, items, return_shipping: { option_id: optionId } })
-        },
-        "Could not request the return"
+        }
     )
 
     const created = response.return

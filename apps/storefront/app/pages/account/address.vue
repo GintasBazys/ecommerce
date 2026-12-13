@@ -5,6 +5,7 @@ import AccountPagination from "~/components/Account/AccountPagination.vue"
 import AddressCard from "~/components/Address/AddressCard.vue"
 import AddressForm from "~/components/Address/AddressForm.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({
     layout: "account",
@@ -46,7 +47,7 @@ async function fetchPage(): Promise<void> {
         totalCount.value = response.count
     } catch (fetchError) {
         console.error(fetchError)
-        error.value = "Could not load addresses."
+        error.value = getApiErrorMessage(fetchError, "Could not load your addresses. Please try again.")
     } finally {
         loading.value = false
     }

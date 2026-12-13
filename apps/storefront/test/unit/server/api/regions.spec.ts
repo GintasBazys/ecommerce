@@ -63,7 +63,7 @@ describe('GET /api/regions', () => {
         const publicError = await handler(event()).catch((error: unknown) => error)
         expect(publicError).toMatchObject({
             statusCode: 502,
-            statusMessage: 'Regional pricing is temporarily unavailable',
+            statusMessage: 'Something went wrong. Please try again.',
         })
         expect(JSON.stringify(publicError)).not.toContain('database secret')
         expect(JSON.stringify(publicError)).not.toContain('Internal Medusa Failure')
@@ -92,10 +92,19 @@ describe('GET /api/regions', () => {
 
         await expect(handler(event())).rejects.toMatchObject({
             statusCode: 502,
-            statusMessage: 'Regional pricing is temporarily unavailable',
+            statusMessage: 'Something went wrong. Please try again.',
         })
         expect(log).toHaveBeenCalledTimes(1)
         expect(setHeader).toHaveBeenCalledWith(expect.anything(), 'Cache-Control', 'no-store')
+    })
+
+    it('reports a missing Medusa URL as a configuration failure', async () => {
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { MEDUSA_URL: '', PUBLISHABLE_KEY: '' } }))
+        vi.stubGlobal('fetch', vi.fn())
+
+        await expect(handler(event())).rejects.toMatchObject({ statusCode: 500, statusMessage: 'Something went wrong. Please try again.' })
+        expect(fetch).not.toHaveBeenCalled()
+        expect(log).toHaveBeenCalledWith('Regional dependency request failed', expect.objectContaining({ failureCategory: 'configuration', mappedStatus: 500 }))
     })
 
     it('aborts after three seconds and returns temporary unavailability', async () => {
@@ -107,7 +116,7 @@ describe('GET /api/regions', () => {
         const request = handler(event())
         const rejection = expect(request).rejects.toMatchObject({
             statusCode: 503,
-            statusMessage: 'Regional pricing is temporarily unavailable',
+            statusMessage: 'Something went wrong. Please try again.',
         })
         await vi.advanceTimersByTimeAsync(3000)
 

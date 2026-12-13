@@ -13,6 +13,7 @@ import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
 import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({ layout: "checkout" })
 
@@ -91,7 +92,7 @@ async function applyCoupon(): Promise<void> {
         couponCode.value = ""
     } catch (err) {
         console.error("Coupon application error:", err)
-        couponError.value = "Could not apply this promo code. Check the code and try again."
+        couponError.value = getApiErrorMessage(err, "Could not apply this promo code. Check the code and try again.")
     } finally {
         isApplyingCoupon.value = false
     }
@@ -111,7 +112,7 @@ async function removePromotion(promoCode: string): Promise<void> {
         couponError.value = null
     } catch (err) {
         console.error("Failed to remove promotion:", err)
-        couponError.value = "Could not remove this promotion. Please try again."
+        couponError.value = getApiErrorMessage(err, "Could not remove this promotion. Please try again.")
     }
 }
 

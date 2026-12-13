@@ -1,11 +1,14 @@
 import type { H3Event } from "h3"
 
+import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type ErrorPayload = {
     message?: string
     error?: string
     details?: string
+    type?: string
 }
 
 type MedusaRequestOptions = Omit<RequestInit, "headers"> & {
@@ -14,15 +17,22 @@ type MedusaRequestOptions = Omit<RequestInit, "headers"> & {
     cookie?: string
 }
 
+type DependencyFailure = "network" | "timeout"
+
 type ErrorWithCode = {
     statusCode?: number
     statusMessage?: string
     code?: string
     name?: string
-    dependencyFailure?: "network" | "timeout"
     cause?: {
         code?: string
     }
+}
+
+// The non-enumerable details this module puts on the errors it creates, for server-side checks only.
+type UpstreamDetails = {
+    upstreamMessage?: unknown
+    dependencyFailure?: unknown
 }
 
 // Public Medusa content that is the same for every shopper (blog, homepage content): a CDN may keep it briefly.
@@ -45,7 +55,7 @@ export function getMedusaUrl(event: H3Event, path: string) {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`
 
     if (!baseUrl) {
-        throw createError({ statusCode: 500, statusMessage: "Internal server error" })
+        throw serverFailure(500, "Medusa URL is not configured")
     }
 
     if (baseUrl.endsWith("/store") && normalizedPath.startsWith("/store/")) {
@@ -144,7 +154,25 @@ function isHandledError(error: unknown): error is ErrorWithCode {
     return typeof error === "object" && error !== null && ("statusCode" in error || "statusMessage" in error)
 }
 
-export function toUpstreamError(error: unknown, fallbackMessage: string) {
+function upstreamDetails(error: unknown): UpstreamDetails {
+    return typeof error === "object" && error !== null ? error : {}
+}
+
+// Medusa's own text for a failed request (createMedusaError). Never send it to the browser.
+export function getUpstreamMessage(error: unknown): string | undefined {
+    const { upstreamMessage } = upstreamDetails(error)
+    return typeof upstreamMessage === "string" ? upstreamMessage : undefined
+}
+
+// Why a request never reached Medusa (toUpstreamError), or undefined when it did or the error is another kind.
+export function getDependencyFailure(error: unknown): DependencyFailure | undefined {
+    const { dependencyFailure } = upstreamDetails(error)
+    return dependencyFailure === "network" || dependencyFailure === "timeout" ? dependencyFailure : undefined
+}
+
+// A failure to reach Medusa or a bug in the route. The shopper gets generic copy; the route's own
+// description of what failed goes to the server log.
+export function toUpstreamError(error: unknown, logMessage: string) {
     if (isHandledError(error)) {
         return error
     }
@@ -154,34 +182,68 @@ export function toUpstreamError(error: unknown, fallbackMessage: string) {
 
     const isTimeout = typedError.name === "AbortError" || (code !== undefined && TIMEOUT_ERROR_CODES.has(code))
     if (isTimeout || (code !== undefined && NETWORK_ERROR_CODES.has(code))) {
-        const dependencyError = createError({ statusCode: 503, statusMessage: "Medusa is unavailable" }) as ErrorWithCode
+        const dependencyError = createError({ statusCode: 503, statusMessage: API_ERROR_MESSAGES.unavailable })
+        const dependencyFailure: DependencyFailure = isTimeout ? "timeout" : "network"
         Object.defineProperty(dependencyError, "dependencyFailure", {
-            value: isTimeout ? "timeout" : "network",
+            value: dependencyFailure,
             enumerable: false
         })
         return dependencyError
     }
 
-    return createError({ statusCode: 500, statusMessage: fallbackMessage })
+    return serverFailure(500, logMessage, error)
 }
 
-export async function assertMedusaResponse(response: Response, fallbackMessage: string) {
-    if (response.ok) {
-        return response
+// Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message and worded
+// for the shopper. Any other refusal gets generic copy, and the page shows its own fallback instead.
+const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+    [/required inventory/i, "Sorry, we don't have enough of this item in stock. Try a smaller quantity."],
+    [/already being completed/i, "Your order is already being placed. Please wait a moment, then check your orders."],
+    [/promotion code.*(invalid|not found)/i, "This promo code isn't valid. Check the code and try again."],
+    [/gift card.*has expired/i, "This gift card has expired."],
+    [/gift card.*(has no balance|already redeemed)/i, "This gift card has no balance left."],
+    [/gift card.*already applied/i, "This gift card is already applied to your cart."],
+    [/gift card.*currency does not match/i, "This gift card can't be used with your cart's currency."],
+    [/gift card(\s*\([^)]*\))? not found$/i, "We couldn't find a gift card with that code. Check the code and try again."]
+]
+
+function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string | undefined {
+    // Medusa's payment error types are payment_authorization_error and payment_requires_more_error.
+    if (payload.type?.startsWith("payment_")) {
+        return API_ERROR_MESSAGES.paymentDeclined
     }
 
-    const payload = await safeJson<ErrorPayload>(response)
-    const upstreamMessage = payload?.message || payload?.error || payload?.details || `${response.status} ${response.statusText}`
-    const error = createError({
-        statusCode: response.status >= 500 ? 502 : response.status,
-        statusMessage: fallbackMessage
-    })
+    return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1]
+}
+
+// An H3 error for a failed Medusa request: a known refusal becomes customer copy; anything else is logged and
+// gets generic copy, so the page shows its own fallback. Medusa's own text stays on the error as the non-enumerable
+// upstreamMessage, for server-side checks only.
+export function createMedusaError(status: number, payload: ErrorPayload) {
+    const upstreamMessage = payload.message || payload.error || payload.details || String(status)
+    const customerMessage = status < 500 ? toCustomerMessage(payload, upstreamMessage) : undefined
+
+    if (!customerMessage) {
+        console.error("Medusa request failed", { status, type: payload.type, upstreamMessage })
+    }
+
+    const error = customerMessage
+        ? customerError(status, customerMessage)
+        : genericError(status >= 500 ? 502 : status)
 
     Object.defineProperty(error, "upstreamMessage", {
         value: upstreamMessage,
         enumerable: false
     })
-    throw error
+    return error
+}
+
+export async function assertMedusaResponse(response: Response) {
+    if (response.ok) {
+        return response
+    }
+
+    throw createMedusaError(response.status, (await safeJson<ErrorPayload>(response)) ?? {})
 }
 
 export async function fetchMedusaResponse(event: H3Event, path: string, options: MedusaRequestOptions = {}) {
@@ -191,17 +253,17 @@ export async function fetchMedusaResponse(event: H3Event, path: string, options:
             headers: createMedusaHeaders(event, options)
         })
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Failed to reach Medusa")
+        throw toUpstreamError(error, `Failed to reach Medusa at ${path}`)
     }
 }
 
-export async function fetchMedusaJson<T>(event: H3Event, path: string, options: MedusaRequestOptions = {}, fallbackMessage = "Medusa request failed") {
+export async function fetchMedusaJson<T>(event: H3Event, path: string, options: MedusaRequestOptions = {}) {
     const response = await fetchMedusaResponse(event, path, options)
-    await assertMedusaResponse(response, fallbackMessage)
+    await assertMedusaResponse(response)
 
     const payload = await safeJson<T>(response)
     if (payload === null) {
-        throw createError({ statusCode: 502, statusMessage: "Invalid Medusa response" })
+        throw serverFailure(502, `Medusa returned an unreadable response for ${path}`)
     }
 
     return payload

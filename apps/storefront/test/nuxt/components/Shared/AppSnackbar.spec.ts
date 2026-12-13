@@ -77,16 +77,6 @@ describe('AppSnackbar', () => {
         expect(snackbar.className).toContain('border-l-rose-400')
     })
 
-    it('makes security verification failures explicit', async () => {
-        await mountSnackbar()
-        await showMountedSnackbar('Verification failed', 'error')
-
-        const snackbar = getSnackbarElement()
-
-        expect(snackbar.textContent).toContain('Security check')
-        expect(snackbar.textContent).toContain('Security verification failed. Please complete the challenge and try again.')
-    })
-
     it('can be dismissed by the user', async () => {
         await mountSnackbar()
         await showMountedSnackbar('Cart was updated.', 'success')

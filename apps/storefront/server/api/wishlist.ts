@@ -1,9 +1,11 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
-import { fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { customerError, genericError, serverFailure } from "#server/utils/errors"
+import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type MedusaWishlistItem = {
     id: string
@@ -30,11 +32,11 @@ type StoreProductResponse = {
 
 const PRODUCT_FIELDS = `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
 
-function getRequiredString(value: unknown, name: string): string {
+function getRequiredString(value: unknown): string {
     const text = typeof value === "string" ? value.trim() : ""
 
     if (!text) {
-        throw createError({ statusCode: 400, statusMessage: `${name} is required` })
+        throw genericError(400)
     }
 
     return text
@@ -59,19 +61,17 @@ async function fetchWishlistProduct(event: H3Event, productId: string, regionId:
 async function handleGetWishlist(event: H3Event) {
     const query = getQuery(event)
     const regionId = getRequiredRegionId(query.region_id)
-    const countryCode = getRequiredString(query.country_code, "country_code")
+    const countryCode = getRequiredString(query.country_code)
 
     const response = await fetchMedusaResponse(event, "/store/wishlists", {
         method: "GET"
     })
 
     if (response.status === 401) {
-        throw createError({ statusCode: 401, statusMessage: "Sign in to view your wishlist" })
+        throw customerError(401, API_ERROR_MESSAGES.signInRequired)
     }
 
-    if (!response.ok) {
-        throw createError({ statusCode: response.status, statusMessage: "Failed to fetch wishlist" })
-    }
+    await assertMedusaResponse(response)
 
     const payload = await safeJson<MedusaWishlistResponse>(response)
     const items = payload?.wishlist?.items ?? []
@@ -91,7 +91,7 @@ async function handleGetWishlist(event: H3Event) {
 
 async function handleAddWishlistItem(event: H3Event) {
     const body = await readBody<{ product_id?: string }>(event)
-    const productId = getRequiredString(body?.product_id, "product_id")
+    const productId = getRequiredString(body?.product_id)
 
     const payload = await fetchMedusaJson<MedusaWishlistMutationResponse>(event, "/store/wishlists", {
         method: "POST",
@@ -99,7 +99,7 @@ async function handleAddWishlistItem(event: H3Event) {
     })
 
     if (!payload.wishlist_item) {
-        throw createError({ statusCode: 500, statusMessage: "Failed to create wishlist item" })
+        throw serverFailure(500, "Medusa did not return the created wishlist item")
     }
 
     return {
@@ -118,7 +118,7 @@ export default defineEventHandler(async (event) => {
             return await handleAddWishlistItem(event)
         }
 
-        throw createError({ statusCode: 405, statusMessage: "Method not allowed" })
+        throw genericError(405)
     } catch (error: unknown) {
         throw toUpstreamError(error, "Wishlist request failed")
     }

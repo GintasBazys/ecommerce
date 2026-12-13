@@ -1,4 +1,5 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
 
@@ -40,12 +41,11 @@ export default defineEventHandler(async (event) => {
         const data = await fetchMedusaJson<CartPayload>(
             event,
             `/store/carts/${trustedCartId}`,
-            { method: "GET" },
-            "Could not prepare this cart for payment."
+            { method: "GET" }
         )
 
         if (!data.cart?.id) {
-            throw createError({ statusCode: 502, statusMessage: "Could not prepare this cart for payment." })
+            throw serverFailure(502, "Medusa returned no cart to prepare for payment")
         }
 
         return data.cart
@@ -62,15 +62,14 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ cart_id: cart.id })
-            },
-            "Could not prepare payment for this cart."
+            }
         )
 
         paymentCollectionId = payment_collection?.id
     }
 
     if (!paymentCollectionId) {
-        throw createError({ statusCode: 502, statusMessage: "Could not prepare payment for this cart." })
+        throw serverFailure(502, "Medusa returned no payment collection")
     }
 
     cart = await fetchCart()
@@ -86,8 +85,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ provider_id: STRIPE_PAYMENT_PROVIDER })
-            },
-            "Could not start the secure payment session."
+            }
         )
 
         cart = await fetchCart()
@@ -98,7 +96,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!stripeSession?.data?.client_secret) {
-        throw createError({ statusCode: 502, statusMessage: "Secure payment details are not available yet." })
+        throw serverFailure(502, "Medusa returned no Stripe client secret")
     }
 
     return {

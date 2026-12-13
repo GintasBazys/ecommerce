@@ -1,3 +1,5 @@
+import { customerError } from "#server/utils/errors"
+
 type CustomerAddressPayload = {
     first_name: string
     last_name: string
@@ -30,19 +32,19 @@ function getTrimmedString(body: Record<string, unknown>, field: string): string 
 
 export function validateCustomerAddressPayload(body: unknown): CustomerAddressPayload {
     if (!isRecord(body)) {
-        throw createError({ statusCode: 400, statusMessage: "Address details are required" })
+        throw customerError(400, "Address details are required")
     }
 
     const missingFields = requiredAddressFields.filter((field: RequiredAddressField) => !getTrimmedString(body, field))
 
     if (missingFields.length) {
-        throw createError({ statusCode: 400, statusMessage: "Complete all required address fields" })
+        throw customerError(400, "Complete all required address fields")
     }
 
     const phone = getTrimmedString(body, "phone")
 
     if (!/^[+]?\d[\d\s-]{6,}$/.test(phone)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid phone number" })
+        throw customerError(400, "Enter a valid phone number")
     }
 
     const metadata = body.metadata

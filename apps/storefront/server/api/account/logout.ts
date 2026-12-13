@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
             method: "DELETE"
         })
 
-        await assertMedusaResponse(response, "Logout failed")
+        await assertMedusaResponse(response)
     } catch (error: unknown) {
         throw toUpstreamError(error, "Error during logout")
     }
