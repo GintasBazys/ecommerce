@@ -1,13 +1,13 @@
 import type { CustomerDTO } from "@medusajs/types"
 
-import { type ApiErrorCode, getApiErrorCode, getApiErrorMessage } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, type ApiErrorCode, getApiErrorCode, getApiErrorMessage } from "~~/shared/api-errors"
 
 type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
 function normalizeError(error: unknown): string {
-    return getApiErrorMessage(error, "Something went wrong")
+    return getApiErrorMessage(error, API_ERROR_MESSAGES.generic)
 }
 
 export function useCustomerAuth() {

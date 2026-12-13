@@ -214,7 +214,7 @@ export async function fetchOrderReturns(event: H3Event, orderId: string): Promis
 // Medusa return ids from a route param (`return_` followed by letters and digits); anything else is rejected.
 export function parseReturnIdParam(param: unknown): string {
     if (typeof param !== "string" || !/^return_[a-zA-Z0-9]+$/.test(param)) {
-        throw createError({ statusCode: 400, statusMessage: "Invalid return ID" })
+        throw createError({ statusCode: 400, statusMessage: "We couldn't find that return request." })
     }
 
     return param

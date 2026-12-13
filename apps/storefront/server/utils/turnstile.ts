@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type TurnstileVerificationResponse = {
     success: boolean
@@ -45,7 +45,7 @@ function getTurnstilePolicy(event: H3Event): TurnstilePolicy {
 
     if (isProduction && hostnames.size === 0) {
         console.error("Turnstile hostname check is not configured. Set NUXT_TURNSTILE_HOSTNAMES or NUXT_PUBLIC_SITE_URL.")
-        throw createError({ statusCode: 500, statusMessage: "Security verification is not configured" })
+        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return { hostnames, allowTestKeys: !isProduction }
@@ -69,7 +69,7 @@ function getRequestRemoteIp(event: H3Event) {
 }
 
 function verificationFailed() {
-    return createError({ statusCode: 400, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
+    return createError({ statusCode: 400, statusMessage: "We couldn't verify that you're human. Please try again.", data: { code: API_ERROR_CODES.verificationFailed } })
 }
 
 // Rejects the request unless it carries a valid Turnstile token for this form's action, issued on one of the
@@ -78,7 +78,7 @@ export async function requireTurnstile(event: H3Event, token: unknown, action: s
     const trimmedToken = typeof token === "string" ? token.trim() : ""
 
     if (!trimmedToken) {
-        throw createError({ statusCode: 400, statusMessage: "Security verification is required", data: { code: API_ERROR_CODES.verificationFailed } })
+        throw createError({ statusCode: 400, statusMessage: "Please complete the security check and try again.", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
     if (trimmedToken.length > MAX_TOKEN_LENGTH) {
@@ -92,9 +92,10 @@ async function verifyTurnstileToken(event: H3Event, token: string, action: strin
     const turnstileSecretKey = getTurnstileSecretKey(event)
 
     if (!turnstileSecretKey) {
+        console.error("Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server.")
         throw createError({
             statusCode: 500,
-            statusMessage: "Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server."
+            statusMessage: API_ERROR_MESSAGES.generic
         })
     }
 
@@ -120,7 +121,7 @@ async function verifyTurnstileToken(event: H3Event, token: string, action: strin
         })
     } catch (error) {
         console.error("Turnstile verification request failed", error)
-        throw createError({ statusCode: 502, statusMessage: "Security verification failed", data: { code: API_ERROR_CODES.verificationFailed } })
+        throw createError({ statusCode: 502, statusMessage: "We couldn't verify that you're human. Please try again.", data: { code: API_ERROR_CODES.verificationFailed } })
     }
 
     if (!isAcceptedToken(verificationResult, action, policy)) {

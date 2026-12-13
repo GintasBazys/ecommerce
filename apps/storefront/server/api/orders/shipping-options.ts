@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
     const { cart_id: cartId } = await readBody<{ cart_id?: string }>(event)
 
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "`cart_id` is required" })
+        throw createError({ statusCode: 400, statusMessage: "We couldn't find your cart. Please refresh the page and try again." })
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

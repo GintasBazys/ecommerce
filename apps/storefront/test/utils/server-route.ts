@@ -15,5 +15,5 @@ export function stubRouteGlobals(body: unknown): void {
 
 // What requireTurnstile throws for a bad token.
 export function turnstileFailure() {
-    return createH3Error({ statusCode: 400, statusMessage: "Security verification failed" })
+    return createH3Error({ statusCode: 400, statusMessage: "We couldn't verify that you're human. Please try again." })
 }

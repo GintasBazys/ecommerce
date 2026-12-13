@@ -42,13 +42,13 @@ describe('server cart utilities', () => {
     it('rejects a missing request cart id', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, null)).toThrow('Cart ID is required.')
+        expect(() => assertCartOwnership({} as never, null)).toThrow("We couldn't find your cart. Please refresh the page and try again.")
     })
 
     it('rejects a cart that does not match the session', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow('This cart is not available for this session.')
+        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow('This cart is no longer available. Please refresh the page and try again.')
     })
 
     it('detects poisoned payment session messages without exposing them publicly', () => {

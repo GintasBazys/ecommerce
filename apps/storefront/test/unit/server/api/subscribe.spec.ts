@@ -62,6 +62,6 @@ describe("POST /api/subscribe", () => {
         fetchRaw.mockResolvedValue({ status: 400, _data: { title: "Forgotten Email Not Subscribed" } })
         const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "Could not complete this subscription." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "We couldn't subscribe this email. Please try again." })
     })
 })

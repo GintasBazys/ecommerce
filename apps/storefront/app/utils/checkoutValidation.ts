@@ -1,4 +1,3 @@
-import { getApiErrorMessage } from "~~/shared/api-errors"
 import { getPasswordError, isValidEmail } from "~~/shared/validation"
 
 export const checkoutEmailRules = [
@@ -35,9 +34,4 @@ export function runValidationRules(value: unknown, rules: Array<(_value: string)
     }
 
     return ""
-}
-
-// The API's message for a failed checkout request; for an error thrown in the app, its own message.
-export function getCheckoutErrorMessage(error: unknown, fallbackMessage: string): string {
-    return getApiErrorMessage(error, error instanceof Error && !("data" in error) ? error.message : fallbackMessage)
 }

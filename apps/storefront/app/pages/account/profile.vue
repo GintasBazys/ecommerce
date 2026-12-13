@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { APIError, Customer } from "@/types/interfaces"
+import type { Customer } from "@/types/interfaces"
 
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({
     layout: "account",
@@ -68,8 +69,7 @@ async function onSubmit(): Promise<void> {
         feedback.tone = "success"
         feedback.visible = true
     } catch (error: unknown) {
-        const apiError = error as APIError
-        feedback.text = apiError.data?.message || "Update failed"
+        feedback.text = getApiErrorMessage(error, "We couldn't update your profile. Please try again.")
         feedback.tone = "error"
         feedback.visible = true
     } finally {

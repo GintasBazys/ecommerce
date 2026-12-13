@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
 
     if (!token || !email || !password) {
-        throw createError({ statusCode: 400, statusMessage: "Token, email, and password are required" })
+        throw createError({ statusCode: 400, statusMessage: "This reset link is incomplete. Please open the link from your email again." })
     }
 
     const passwordError = getPasswordError(password)
@@ -42,8 +42,6 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!response.ok) {
-            const payload = await safeJson<ResetPasswordResponse>(response)
-
             if (response.status === 401) {
                 throw createError({
                     statusCode: 401,
@@ -53,7 +51,7 @@ export default defineEventHandler(async (event) => {
 
             throw createError({
                 statusCode: response.status,
-                statusMessage: payload?.message || "Failed to reset password"
+                statusMessage: "We couldn't reset your password. Please request a new reset email and try again."
             })
         }
 

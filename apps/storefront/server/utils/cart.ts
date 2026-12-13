@@ -2,6 +2,7 @@ import type { H3Event } from "h3"
 
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type CartAddress = {
     country_code?: string | null
@@ -82,13 +83,13 @@ export function getCartCookieOptions(event: H3Event) {
 
 export function assertCartOwnership(event: H3Event, cartId: string | null | undefined) {
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "Cart ID is required." })
+        throw createError({ statusCode: 400, statusMessage: "We couldn't find your cart. Please refresh the page and try again." })
     }
 
     const sessionCartId = getSessionCartId(event)
 
     if (!sessionCartId || sessionCartId !== cartId) {
-        throw createError({ statusCode: 403, statusMessage: "This cart is not available for this session." })
+        throw createError({ statusCode: 403, statusMessage: "This cart is no longer available. Please refresh the page and try again." })
     }
 
     return sessionCartId
@@ -155,7 +156,7 @@ export async function createCartWithItems(
     const cartId = (await safeJson<CartResponse>(response))?.cart?.id
 
     if (!cartId) {
-        throw createError({ statusCode: 502, statusMessage: "Invalid Medusa cart response" })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
     }
 
     return retrieveExpandedCart(event, cartId, requestOptions)

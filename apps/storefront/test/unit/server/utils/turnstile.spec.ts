@@ -31,7 +31,7 @@ describe("requireTurnstile", () => {
     it.each([undefined, "", "   ", 42])("rejects a missing token (%s) without calling Cloudflare", async (token) => {
         await expect(requireTurnstile(event, token, "newsletter")).rejects.toMatchObject({
             statusCode: 400,
-            statusMessage: "Security verification is required"
+            statusMessage: "Please complete the security check and try again."
         })
         expect(siteverify).not.toHaveBeenCalled()
     })

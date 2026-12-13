@@ -10,7 +10,7 @@ import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { getCheckoutErrorMessage } from "~/utils/checkoutValidation"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
@@ -181,7 +181,7 @@ export function useCheckoutPayment(options: {
                 : null
         } catch (error) {
             console.error("Failed to load shipping options:", error)
-            options.errorMessage.value = "Could not load shipping options"
+            options.errorMessage.value = getApiErrorMessage(error, "Could not load delivery options. Please try again.")
         } finally {
             if (shippingOptionsRequestCartId === cartId) {
                 shippingOptionsRequest = null
@@ -320,7 +320,7 @@ export function useCheckoutPayment(options: {
             await ensureElements(secret)
         } catch (error) {
             console.error("Failed to create payment intent:", error)
-            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not initialize payment")
+            options.errorMessage.value = getApiErrorMessage(error, "We couldn't load payment options. Please refresh the page to try again.")
             throw error
         } finally {
             isPaymentInitializing.value = false
@@ -354,7 +354,7 @@ export function useCheckoutPayment(options: {
                     // A failure here leaves the cart as it was; payment goes on and the next change retries.
                     await options.storeCredit.sync().catch((error: unknown) => {
                         console.error("Failed to update store credit:", error)
-                        options.errorMessage.value = getCheckoutErrorMessage(error, "Could not apply your store credit")
+                        options.errorMessage.value = getApiErrorMessage(error, "Could not apply your store credit. Please try again.")
                     })
                 }
 
@@ -404,7 +404,7 @@ export function useCheckoutPayment(options: {
             }
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
-            options.errorMessage.value = getCheckoutErrorMessage(error, "Could not complete checkout")
+            options.errorMessage.value = getApiErrorMessage(error, "We couldn't place your order. Please try again.")
         } finally {
             isLoading.value = false
         }
@@ -454,7 +454,7 @@ export function useCheckoutPayment(options: {
             isRedirectingToOrder.value = false
             options.errorMessage.value = "Order was created but confirmation failed. Please check your orders."
             console.error("Cart completion did not return an order id:", payload)
-            throw new Error(options.errorMessage.value)
+            return
         }
 
         isRedirectingToOrder.value = true

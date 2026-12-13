@@ -2,6 +2,7 @@ import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } 
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type ProductsResponse = {
     products?: unknown[]
@@ -64,7 +65,7 @@ export default defineEventHandler(async (event) => {
     if (countryCode) {queryParams.set("country_code", countryCode)}
 
     if (!countryCode) {
-        throw createError({ statusCode: 400, statusMessage: "country_code is required for tax pricing" })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
     }
 
     if (handles.length) {
@@ -115,7 +116,7 @@ export default defineEventHandler(async (event) => {
         const payload = await safeJson<ProductsResponse>(response)
 
         if (payload === null) {
-            throw createError({ statusCode: 502, statusMessage: "Invalid Medusa response" })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
         }
 
         return payload

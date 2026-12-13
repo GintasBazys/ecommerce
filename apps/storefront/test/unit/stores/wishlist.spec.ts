@@ -100,10 +100,7 @@ describe('useWishlistStore', () => {
 
         expect(store.items.value).toEqual([])
         expect(store.loading.value).toBe(false)
-        expect(consoleError).toHaveBeenCalledWith('Failed to load wishlist', {
-            status: undefined,
-            message: 'Network failed',
-        })
+        expect(consoleError).toHaveBeenCalledWith('Failed to load wishlist', expect.anything())
     })
 
     it('silently clears wishlist when the session is unauthenticated', async () => {

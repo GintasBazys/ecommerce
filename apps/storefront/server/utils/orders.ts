@@ -49,7 +49,7 @@ export async function fetchStoreOrder<T = OrderDTO>(event: H3Event, id: string, 
 // Medusa order ids from a route param (`order_` followed by letters and digits); anything else is rejected.
 export function parseOrderIdParam(param: unknown): string {
     if (typeof param !== "string" || !/^order_[a-zA-Z0-9]+$/.test(param)) {
-        throw createError({ statusCode: 400, statusMessage: "Invalid order ID" })
+        throw createError({ statusCode: 400, statusMessage: "We couldn't find that order." })
     }
 
     return param
@@ -70,7 +70,7 @@ export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown
         return order
     }
 
-    throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+    throw createError({ statusCode: 403, statusMessage: "You don't have access to this order. Sign in or check the order email and try again." })
 }
 
 // The order, only for the signed-in customer who placed it. Unlike fetchAuthorizedStoreOrder, the guest
@@ -86,7 +86,7 @@ export async function fetchCustomerOwnedStoreOrder<T extends OwnedOrderFields = 
     const order = await fetchStoreOrder<T>(event, id, fields)
 
     if (!customerOwnsOrder(customer, order)) {
-        throw createError({ statusCode: 403, statusMessage: "Order access denied" })
+        throw createError({ statusCode: 403, statusMessage: "You don't have access to this order. Sign in or check the order email and try again." })
     }
 
     return order

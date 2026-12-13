@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     if (!handle) {
         throw createError({
             statusCode: 400,
-            statusMessage: "Category handle is required"
+            statusMessage: "Category not found"
         })
     }
 
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
         if (!category) {
             throw createError({
                 statusCode: 404,
-                statusMessage: "No category found for the specified handle"
+                statusMessage: "Category not found"
             })
         }
 

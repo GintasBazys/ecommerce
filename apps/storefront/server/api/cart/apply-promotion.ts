@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId: string; promoCode: string }>(event)
 
     if (!body.cartId || !body.promoCode) {
-        throw createError({ statusCode: 400, statusMessage: "Missing cart ID or promo code" })
+        throw createError({ statusCode: 400, statusMessage: "Enter a promo code." })
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

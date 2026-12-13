@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!cartId || !optionId) {
         throw createError({
             statusCode: 400,
-            statusMessage: "`cart_id` and `option_id` are required"
+            statusMessage: "Choose a delivery option."
         })
     }
 

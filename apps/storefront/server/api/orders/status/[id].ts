@@ -37,6 +37,6 @@ export default defineEventHandler(async (event) => {
 
         return { order: toPublicOrderStatus(order) }
     } catch {
-        throw createError({ statusCode: 404, statusMessage: "Order status not found" })
+        throw createError({ statusCode: 404, statusMessage: "We couldn't find that order." })
     }
 })

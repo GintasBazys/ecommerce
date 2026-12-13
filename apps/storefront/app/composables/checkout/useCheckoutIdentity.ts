@@ -4,7 +4,7 @@ import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginError
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, getApiErrorMessage } from "~~/shared/api-errors"
 
 type CheckoutAuth = ReturnType<typeof useCustomerAuth>
 type CartStore = ReturnType<typeof useCartStore>
@@ -214,7 +214,7 @@ export function useCheckoutIdentity(options: {
             isEditingIdentity.value = false
             await options.goToAddressStep()
         } catch (error: unknown) {
-            options.errorMessage.value = error instanceof Error ? error.message : "Could not continue as guest"
+            options.errorMessage.value = getApiErrorMessage(error, "Could not continue as a guest. Please try again.")
         } finally {
             options.isSubmitting.value = false
         }

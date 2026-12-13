@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     const { cartId, variant_id, quantity } = body
 
     if (!cartId || !variant_id || typeof quantity !== "number" || quantity <= 0) {
-        throw createError({ statusCode: 400, statusMessage: "cartId, variant_id, and a positive quantity are required" })
+        throw createError({ statusCode: 400, statusMessage: "Choose an option and a quantity before adding to cart." })
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

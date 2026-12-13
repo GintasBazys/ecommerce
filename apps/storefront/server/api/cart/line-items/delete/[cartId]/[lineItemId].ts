@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!cartId || !lineItemId) {
         throw createError({
             statusCode: 400,
-            statusMessage: "Missing required parameters: cartId and lineItemId"
+            statusMessage: "We couldn't find that item in your cart. Please refresh the page and try again."
         })
     }
 

@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from "vue"
 
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 type AddToCartSource = "product_page" | "product_card"
 
@@ -62,7 +63,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
         } catch (error) {
             if (!controller.signal.aborted) {
                 console.error("Product add to cart failed", error)
-                errorMessage.value = DEFAULT_ADD_TO_CART_ERROR
+                errorMessage.value = getApiErrorMessage(error, DEFAULT_ADD_TO_CART_ERROR)
             }
         } finally {
             pending = null

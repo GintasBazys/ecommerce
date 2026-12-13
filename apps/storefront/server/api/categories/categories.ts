@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!product_categories || product_categories.length === 0) {
-            throw createError({ statusCode: 404, statusMessage: "No product categories found" })
+            throw createError({ statusCode: 404, statusMessage: "No categories found" })
         }
 
         setHeader(event, "Cache-Control", "no-store")

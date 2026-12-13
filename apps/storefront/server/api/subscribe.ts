@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 
 import { requireTurnstile } from "#server/utils/turnstile"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
 type MailchimpErrorResponse = {
@@ -8,7 +9,7 @@ type MailchimpErrorResponse = {
 }
 
 const SUCCESS_MESSAGE = "Almost done: check your inbox and confirm your subscription."
-const FAILURE_MESSAGE = "Could not complete this subscription."
+const FAILURE_MESSAGE = "We couldn't subscribe this email. Please try again."
 
 // Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
 // and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event) => {
     const dc = apiKey.split("-")[1]
 
     if (!apiKey || !audienceId || !dc) {
-        throw createError({ statusCode: 500, statusMessage: "Subscription service is not configured." })
+        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     await requireTurnstile(event, body?.turnstileToken, "newsletter")

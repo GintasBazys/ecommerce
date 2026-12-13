@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
 
     const q = typeof body?.q === "string" ? body.q.trim().slice(0, MAX_QUERY_LENGTH) : ""
     if (!q) {
-        throw createError({ statusCode: 400, statusMessage: "Search query is required" })
+        throw createError({ statusCode: 400, statusMessage: "Enter a search term." })
     }
 
     const listingParams = parseListingParams(query, { categoryIdsParam: "category_ids", defaultLimit: DEFAULT_LIMIT })

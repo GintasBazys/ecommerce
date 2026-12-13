@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<SessionBody>(event)
 
     if (!body?.token) {
-        throw createError({ statusCode: 400, statusMessage: "Authentication token is required" })
+        throw createError({ statusCode: 400, statusMessage: "Your sign-in session has expired. Please try signing in again." })
     }
 
     try {
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "Could not establish authenticated session")
+        await assertMedusaResponse(sessionResponse, "We couldn't sign you in. Please try again.")
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",

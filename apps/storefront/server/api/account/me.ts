@@ -19,13 +19,13 @@ export default defineEventHandler(async (event) => {
         if (!response.ok) {
             throw createError({
                 statusCode: response.status,
-                statusMessage: "Failed to fetch customer"
+                statusMessage: "We couldn't load your account. Please try again."
             })
         }
 
         const data = await safeJson<CustomerResponse>(response)
         return { success: true, customer: data?.customer ?? null }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Failed to fetch customer")
+        throw toUpstreamError(error, "We couldn't load your account. Please try again.")
     }
 })

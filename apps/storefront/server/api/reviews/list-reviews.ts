@@ -1,5 +1,6 @@
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { LIMIT } from "@/utils/consts"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
     const offset = query.offset !== undefined && query.offset !== null ? String(query.offset) : "0"
 
     if (!productId) {
-        throw createError({ statusCode: 400, statusMessage: "Missing required query parameter: product_id" })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
     }
 
     const queryParams = new URLSearchParams({

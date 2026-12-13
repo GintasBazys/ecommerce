@@ -16,7 +16,7 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, API_ERROR_MESSAGES } from "~~/shared/api-errors"
 import { getPasswordError, isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
@@ -67,10 +67,10 @@ async function registerAuthIdentity(event: H3Event, email: string, password: str
         if (data?.token) {
             return data.token
         }
-        throw createError({ statusCode: 502, statusMessage: "Invalid Medusa response" })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
     }
 
-    const registerError = await assertMedusaResponse(response, "Registration failed").catch((error: unknown) => error)
+    const registerError = await assertMedusaResponse(response, "We couldn't create your account. Please check your details and try again.").catch((error: unknown) => error)
     if (response.status !== 401) {
         throw registerError
     }
@@ -91,7 +91,7 @@ export default defineEventHandler(async (event) => {
     const lastName = toTrimmedString(body?.last_name)
 
     if (!email || !password || !firstName || !lastName) {
-        throw createError({ statusCode: 400, statusMessage: "Missing registration fields" })
+        throw createError({ statusCode: 400, statusMessage: "Fill in all required fields." })
     }
 
     if (!isValidEmail(email)) {
@@ -128,7 +128,7 @@ export default defineEventHandler(async (event) => {
         const tokenData = await loginWithPassword(event, email, password)
 
         if (!tokenData.token) {
-            throw createError({ statusCode: 401, statusMessage: "Could not login after registration" })
+            throw createError({ statusCode: 401, statusMessage: "Your account was created, but we couldn't sign you in. Please sign in to continue." })
         }
 
         const incomingCookie = getIncomingCookie(event)
@@ -143,7 +143,7 @@ export default defineEventHandler(async (event) => {
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "Could not start session")
+        await assertMedusaResponse(sessionResponse, "Your account was created, but we couldn't sign you in. Please sign in to continue.")
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",
@@ -170,6 +170,6 @@ export default defineEventHandler(async (event) => {
             customer: customerData.customer ?? null
         }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Registration failed")
+        throw toUpstreamError(error, "We couldn't create your account. Please check your details and try again.")
     }
 })

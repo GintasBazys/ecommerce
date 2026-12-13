@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     const { quantity } = body
 
     if (!cartId || !lineItemId || typeof quantity !== "number" || quantity <= 0) {
-        throw createError({ statusCode: 400, statusMessage: "cartId, lineItemId, and a positive quantity are required" })
+        throw createError({ statusCode: 400, statusMessage: "Enter a quantity of at least 1." })
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)
@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
             const existingItem = currentItems.find((item) => item.id === lineItemId)
 
             if (!existingItem?.variant_id) {
-                throw createError({ statusCode: 404, statusMessage: "Cart line item not found." })
+                throw createError({ statusCode: 404, statusMessage: "We couldn't find that item in your cart. Please refresh the page and try again." })
             }
 
             const nextItems = currentItems.map((item) => item.id === lineItemId ? { ...item, quantity } : item)

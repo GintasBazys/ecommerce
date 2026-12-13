@@ -1,3 +1,5 @@
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+
 const MAX_REGION_ID_LENGTH = 128
 const COUNTRY_CODE = /^[A-Za-z]{2}$/
 
@@ -60,7 +62,7 @@ export function getRequiredRegionId(value: unknown): string {
     const regionId = Array.isArray(value) ? null : normalizeRegionId(value)
 
     if (!regionId) {
-        throw createError({ statusCode: 400, statusMessage: "Invalid region_id" })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
     }
 
     return regionId

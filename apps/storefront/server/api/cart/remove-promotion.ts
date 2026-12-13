@@ -1,5 +1,6 @@
 import { assertCartOwnership } from "#server/utils/cart"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<{
@@ -12,13 +13,13 @@ export default defineEventHandler(async (event) => {
     if (!cartId) {
         throw createError({
             statusCode: 400,
-            statusMessage: "Missing cartId"
+            statusMessage: "We couldn't find your cart. Please refresh the page and try again."
         })
     }
     if (!promo_codes || promo_codes.length === 0) {
         throw createError({
             statusCode: 400,
-            statusMessage: "Missing promo_codes array"
+            statusMessage: API_ERROR_MESSAGES.invalidRequest
         })
     }
 

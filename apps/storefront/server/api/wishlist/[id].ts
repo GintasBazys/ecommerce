@@ -1,4 +1,5 @@
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type MedusaWishlistMutationResponse = {
     wishlist_item?: unknown
@@ -8,11 +9,11 @@ export default defineEventHandler(async (event) => {
     const wishlistItemId = getRouterParam(event, "id")
 
     if (!wishlistItemId) {
-        throw createError({ statusCode: 400, statusMessage: "wishlist item id is required" })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
     }
 
     if (event.method !== "DELETE") {
-        throw createError({ statusCode: 405, statusMessage: "Method not allowed" })
+        throw createError({ statusCode: 405, statusMessage: API_ERROR_MESSAGES.invalidRequest })
     }
 
     try {
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!payload.wishlist_item) {
-            throw createError({ statusCode: 500, statusMessage: "Failed to delete wishlist item" })
+            throw createError({ statusCode: 500, statusMessage: "We couldn't remove this item from your wishlist. Please try again." })
         }
 
         return {

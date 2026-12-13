@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
     const cartId = getSessionCartId(event)
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "Cart ID not found in cookies or request" })
+        throw createError({ statusCode: 400, statusMessage: "We couldn't find your cart. Please refresh the page and try again." })
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

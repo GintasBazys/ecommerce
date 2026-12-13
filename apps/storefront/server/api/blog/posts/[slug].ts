@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
     const slug = getRouterParam(event, "slug")?.trim()
 
     if (!slug) {
-        throw createError({ statusCode: 400, statusMessage: "slug is required" })
+        throw createError({ statusCode: 400, statusMessage: "Blog post not found" })
     }
 
     try {

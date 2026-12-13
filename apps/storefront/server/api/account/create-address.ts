@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
     const accessToken = getCookie(event, "connect.sid")
 
     if (!accessToken) {
-        throw createError({ statusCode: 401, statusMessage: "Not authenticated" })
+        throw createError({ statusCode: 401, statusMessage: "Please sign in to continue." })
     }
 
     const body = validateCustomerAddressPayload(await readBody(event))
