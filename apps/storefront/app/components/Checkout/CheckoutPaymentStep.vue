@@ -49,6 +49,10 @@ const placeOrderLabel = computed<string>(() => {
         return "Finishing order..."
     }
 
+    if (props.isLoading && !props.isPaymentRequired) {
+        return "Placing order..."
+    }
+
     if (props.isLoading || props.isPaymentInitializing) {
         return "Processing..."
     }
@@ -65,11 +69,13 @@ const paymentDisabledReason = computed<string | null>(() => {
         return "Gift cards can't be delivered right now. Remove them from your cart to continue."
     }
 
-    if (props.isPaymentInitializing) {
-        return "Payment details are still loading."
+    // While the order is being placed the button says so; refreshing the cart then is part of placing it.
+    if (props.isLoading || props.isRedirectingToOrder || !props.isPaymentInitializing) {
+        return null
     }
 
-    return null
+    // With nothing to pay there is no card form: the cart's shipping and credit are being brought up to date.
+    return props.isPaymentRequired ? "Payment details are still loading." : "Updating your order total."
 })
 </script>
 

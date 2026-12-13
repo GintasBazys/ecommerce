@@ -112,4 +112,28 @@ describe("CheckoutPaymentStep", () => {
         await wrapper.get('input[type="checkbox"]').setValue(true)
         expect(wrapper.emitted("update:useStoreCredit")).toEqual([[true]])
     })
+
+    it("does not say payment is loading when credit covers the order", async () => {
+        const updating = trackWrapper(
+            await mountSuspended(CheckoutPaymentStep, {
+                props: baseProps({ selectedShippingOptionId: "so_1", clientSecretValue: null, isPaymentRequired: false, isPaymentInitializing: true })
+            })
+        )
+        expect(updating.text()).toContain("Updating your order total.")
+        expect(updating.text()).not.toContain("Payment details are still loading")
+
+        const placing = trackWrapper(
+            await mountSuspended(CheckoutPaymentStep, {
+                props: baseProps({
+                    selectedShippingOptionId: "so_1",
+                    clientSecretValue: null,
+                    isPaymentRequired: false,
+                    isPaymentInitializing: true,
+                    isLoading: true
+                })
+            })
+        )
+        expect(placing.text()).not.toContain("Updating your order total.")
+        expect(placing.findAll("button").some((button) => button.text() === "Placing order...")).toBe(true)
+    })
 })
