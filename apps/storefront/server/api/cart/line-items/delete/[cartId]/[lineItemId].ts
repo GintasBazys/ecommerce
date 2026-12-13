@@ -1,4 +1,4 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!cartId || !lineItemId) {
         throw createError({
             statusCode: 400,
-            statusMessage: "We couldn't find that item in your cart. Please refresh the page and try again."
+            statusMessage: CART_ITEM_NOT_FOUND_MESSAGE
         })
     }
 

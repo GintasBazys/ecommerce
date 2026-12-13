@@ -1,7 +1,7 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type StripeSessionData = {
     client_secret?: string
@@ -45,8 +45,7 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!data.cart?.id) {
-            console.error("Medusa returned no cart to prepare for payment")
-            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+            throw serverFailure("Medusa returned no cart to prepare for payment")
         }
 
         return data.cart
@@ -70,8 +69,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!paymentCollectionId) {
-        console.error("Medusa returned no payment collection")
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa returned no payment collection")
     }
 
     cart = await fetchCart()
@@ -98,8 +96,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!stripeSession?.data?.client_secret) {
-        console.error("Medusa returned no Stripe client secret")
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa returned no Stripe client secret")
     }
 
     return {

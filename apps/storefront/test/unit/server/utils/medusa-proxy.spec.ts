@@ -50,6 +50,9 @@ describe('medusa proxy utilities', () => {
         [{ type: 'invalid_data', message: 'Gift card (GC-1) has expired' }, 'expired'],
         [{ type: 'invalid_data', message: 'Gift card (GC-1) has no balance' }, 'no balance'],
         [{ type: 'invalid_data', message: 'Gift card (GC-1) already applied to cart' }, 'already applied'],
+        [{ type: 'invalid_data', message: 'Gift card is already redeemed' }, 'no balance'],
+        [{ type: 'invalid_data', message: 'Gift card (GC-1) currency does not match cart currency' }, 'currency'],
+        [{ type: 'not_allowed', message: 'Cart is already being completed by another request' }, 'already being placed'],
         [{ type: 'not_found', message: 'Gift card not found' }, "couldn't find"],
         [{ type: 'payment_authorization_error', message: 'Card declined' }, "payment wasn't approved"],
     ])('turns a known Medusa refusal into customer copy', async (payload, copy) => {
@@ -58,6 +61,12 @@ describe('medusa proxy utilities', () => {
         expect(error).toMatchObject({ statusCode: 400 })
         expect((error as { statusMessage: string }).statusMessage).toContain(copy)
         expect((error as { statusMessage: string }).statusMessage).not.toContain(payload.message)
+    })
+
+    it('does not mistake a gift card missing from the cart for an unknown code', async () => {
+        const response = new Response(JSON.stringify({ type: 'invalid_data', message: 'Gift card (GC-1) not found in cart' }), { status: 400 })
+
+        await expect(assertMedusaResponse(response)).rejects.toMatchObject({ statusMessage: 'Something went wrong. Please try again.' })
     })
 
     it('lets the cart routes recognise a stuck payment session from Medusa\'s hidden text', async () => {

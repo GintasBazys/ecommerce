@@ -50,4 +50,31 @@ describe("social sign-in page", () => {
         // A browser also signed in to the admin would otherwise get its admin session refreshed instead.
         expect(medusaCalls.every((call) => call.credentials !== "include")).toBe(true)
     })
+
+    it("shows fixed copy, not Medusa's text, when the callback fails", async () => {
+        const originalFetch = globalThis.fetch
+        vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+            String(input).includes("/auth/customer/google/callback")
+                ? Promise.resolve(new Response(JSON.stringify({ message: "internal detail" }), { status: 400 }))
+                : originalFetch(input, init)
+        )
+        vi.spyOn(console, "error").mockImplementation(() => {})
+
+        const wrapper = trackWrapper(await mountSuspended(SocialPage, { route: "/register/social?provider=google&state=state_1&code=code_1" }))
+        await vi.waitFor(() => expect(wrapper.text()).toContain("We couldn't sign you in with Google. Please try again."))
+
+        expect(wrapper.text()).not.toContain("internal detail")
+        expect(sessionEndpoint).not.toHaveBeenCalled()
+    })
+
+    it("does not show the provider's error description from the link", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+
+        const wrapper = trackWrapper(await mountSuspended(SocialPage, {
+            route: "/register/social?provider=google&error=access_denied&error_description=Call%20us%20at%20555-0100"
+        }))
+        await vi.waitFor(() => expect(wrapper.text()).toContain("Sign-in with Google was cancelled or failed. Please try again."))
+
+        expect(wrapper.text()).not.toContain("555-0100")
+    })
 })

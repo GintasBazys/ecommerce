@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 
+import { serverFailure } from "#server/utils/errors"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
 type MailchimpErrorResponse = {
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
     const dc = apiKey.split("-")[1]
 
     if (!apiKey || !audienceId || !dc) {
-        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Mailchimp subscription is not configured", undefined, 500)
     }
 
     await requireTurnstile(event, body?.turnstileToken, "newsletter")
@@ -52,8 +52,7 @@ export default defineEventHandler(async (event) => {
             ignoreResponseError: true
         })
         .catch((error: unknown) => {
-            console.error("Subscription failed", error)
-            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+            throw serverFailure("Subscription failed", error)
         })
 
     if (response.status < 200 || response.status >= 300) {

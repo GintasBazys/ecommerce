@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     if (!promo_codes || promo_codes.length === 0) {
         throw createError({
             statusCode: 400,
-            statusMessage: API_ERROR_MESSAGES.invalidRequest
+            statusMessage: API_ERROR_MESSAGES.generic
         })
     }
 

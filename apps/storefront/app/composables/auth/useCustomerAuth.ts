@@ -6,8 +6,8 @@ type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
-const LOGIN_FAILED_MESSAGE = "We couldn't sign you in. Please try again."
-const REGISTER_FAILED_MESSAGE = "We couldn't create your account. Please try again."
+export const LOGIN_FAILED_MESSAGE = "We couldn't sign you in. Please try again."
+export const REGISTER_FAILED_MESSAGE = "We couldn't create your account. Please try again."
 const SOCIAL_LOGIN_FAILED_MESSAGE = "We couldn't start social sign-in. Please try again."
 
 export function useCustomerAuth() {

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const { currency_code: currencyCode } = getQuery(event)
 
     if (typeof currencyCode !== "string" || !/^[a-z]{3}$/i.test(currencyCode)) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     const currency = currencyCode.toLowerCase()

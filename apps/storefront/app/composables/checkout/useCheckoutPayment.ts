@@ -426,7 +426,7 @@ export function useCheckoutPayment(options: {
         }
 
         if (result.error) {
-            options.errorMessage.value = result.error.message ?? "Payment failed"
+            options.errorMessage.value = result.error.message ?? "Your payment wasn't approved. Please check your payment details or try another method."
             return false
         }
 

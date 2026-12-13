@@ -4,6 +4,7 @@ import type { CustomerDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { tokenHasCustomer } from "#server/utils/auth-token"
+import { serverFailure } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -16,7 +17,7 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_CODES, API_ERROR_MESSAGES } from "~~/shared/api-errors"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { getPasswordError, isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type RegisterBody = {
@@ -67,7 +68,7 @@ async function registerAuthIdentity(event: H3Event, email: string, password: str
         if (data?.token) {
             return data.token
         }
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa registration returned no token")
     }
 
     const registerError = await assertMedusaResponse(response).catch((error: unknown) => error)

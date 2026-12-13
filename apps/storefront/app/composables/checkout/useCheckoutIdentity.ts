@@ -3,6 +3,7 @@ import type { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import { REGISTER_FAILED_MESSAGE } from "~/composables/auth/useCustomerAuth"
 import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
 import { API_ERROR_CODES, getApiErrorMessage } from "~~/shared/api-errors"
 
@@ -177,7 +178,7 @@ export function useCheckoutIdentity(options: {
                 if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                     challenge?.showVerificationFailed()
                 } else {
-                    options.errorMessage.value = options.auth.error.value ?? "We couldn't create your account. Please try again."
+                    options.errorMessage.value = options.auth.error.value ?? REGISTER_FAILED_MESSAGE
                 }
 
                 return

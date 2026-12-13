@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorCode, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
 // The shape of the error $fetch rejects with when one of the storefront's API routes fails.
 function fetchError(statusCode: number | undefined, statusMessage?: string) {
@@ -53,5 +53,18 @@ describe("getApiErrorStatus", () => {
         expect(getApiErrorStatus({ status: 401 })).toBe(401)
         expect(getApiErrorStatus({ response: { status: 404 } })).toBe(404)
         expect(getApiErrorStatus(new Error("offline"))).toBeNull()
+    })
+})
+
+describe("getApiErrorCode", () => {
+    it("reads a known code from the error body h3 sends", () => {
+        expect(getApiErrorCode({ data: { statusMessage: "Taken", data: { code: "email_taken" } } })).toBe("email_taken")
+    })
+
+    it("ignores unknown codes and values that are not errors", () => {
+        expect(getApiErrorCode({ data: { data: { code: "something_else" } } })).toBeNull()
+        expect(getApiErrorCode({ data: "Bad Request" })).toBeNull()
+        expect(getApiErrorCode(null)).toBeNull()
+        expect(getApiErrorCode("boom")).toBeNull()
     })
 })

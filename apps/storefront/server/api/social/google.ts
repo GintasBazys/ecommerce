@@ -1,5 +1,5 @@
+import { serverFailure } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
     try {
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
         const payload = await safeJson<{ success?: boolean; location?: string | null }>(backendResponse)
 
         if (payload === null) {
-            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+            throw serverFailure("Medusa returned an unreadable Google sign-in response")
         }
 
         return payload

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     const offset = query.offset !== undefined && query.offset !== null ? String(query.offset) : "0"
 
     if (!productId) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     const queryParams = new URLSearchParams({

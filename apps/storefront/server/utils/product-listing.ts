@@ -2,6 +2,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 import type { FacetItem, ProductListingPage } from "~~/shared/product-listing"
 
+import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     buildStoreSearchRequest,
@@ -21,7 +22,6 @@ import {
 import { fetchStoreProducts, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 // Product listings (search results and category pages) served from the product search index:
 // the index ranks, filters, facets and pages; /store/products then loads the page's products so
@@ -121,7 +121,7 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     })
     const result = response.results?.[0]
     if (!result) {
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa search returned no results entry")
     }
     return result
 }

@@ -1,4 +1,4 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type UpdateLineItemBody = {
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
             const existingItem = currentItems.find((item) => item.id === lineItemId)
 
             if (!existingItem?.variant_id) {
-                throw createError({ statusCode: 404, statusMessage: "We couldn't find that item in your cart. Please refresh the page and try again." })
+                throw createError({ statusCode: 404, statusMessage: CART_ITEM_NOT_FOUND_MESSAGE })
             }
 
             const nextItems = currentItems.map((item) => item.id === lineItemId ? { ...item, quantity } : item)

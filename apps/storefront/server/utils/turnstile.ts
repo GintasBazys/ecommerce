@@ -1,6 +1,7 @@
 import type { H3Event } from "h3"
 
-import { API_ERROR_CODES, API_ERROR_MESSAGES } from "~~/shared/api-errors"
+import { serverFailure } from "#server/utils/errors"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
 
 type TurnstileVerificationResponse = {
     success: boolean
@@ -44,8 +45,7 @@ function getTurnstilePolicy(event: H3Event): TurnstilePolicy {
     const isProduction = process.env.NODE_ENV === "production"
 
     if (isProduction && hostnames.size === 0) {
-        console.error("Turnstile hostname check is not configured. Set NUXT_TURNSTILE_HOSTNAMES or NUXT_PUBLIC_SITE_URL.")
-        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Turnstile hostname check is not configured. Set NUXT_TURNSTILE_HOSTNAMES or NUXT_PUBLIC_SITE_URL.", undefined, 500)
     }
 
     return { hostnames, allowTestKeys: !isProduction }
@@ -92,11 +92,7 @@ async function verifyTurnstileToken(event: H3Event, token: string, action: strin
     const turnstileSecretKey = getTurnstileSecretKey(event)
 
     if (!turnstileSecretKey) {
-        console.error("Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server.")
-        throw createError({
-            statusCode: 500,
-            statusMessage: API_ERROR_MESSAGES.generic
-        })
+        throw serverFailure("Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server.", undefined, 500)
     }
 
     const policy = getTurnstilePolicy(event)

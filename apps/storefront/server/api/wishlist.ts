@@ -1,6 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
+import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
@@ -35,7 +36,7 @@ function getRequiredString(value: unknown): string {
     const text = typeof value === "string" ? value.trim() : ""
 
     if (!text) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return text
@@ -100,8 +101,7 @@ async function handleAddWishlistItem(event: H3Event) {
     })
 
     if (!payload.wishlist_item) {
-        console.error("Medusa did not return the created wishlist item")
-        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa did not return the created wishlist item", undefined, 500)
     }
 
     return {
@@ -120,7 +120,7 @@ export default defineEventHandler(async (event) => {
             return await handleAddWishlistItem(event)
         }
 
-        throw createError({ statusCode: 405, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 405, statusMessage: API_ERROR_MESSAGES.generic })
     } catch (error: unknown) {
         throw toUpstreamError(error, "Wishlist request failed")
     }

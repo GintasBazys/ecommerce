@@ -62,7 +62,7 @@ export function getRequiredRegionId(value: unknown): string {
     const regionId = Array.isArray(value) ? null : normalizeRegionId(value)
 
     if (!regionId) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return regionId

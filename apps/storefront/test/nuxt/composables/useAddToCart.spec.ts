@@ -56,6 +56,18 @@ describe("useAddToCart feedback", () => {
         expect(useSnackbar().snackbar.value.visible).toBe(false)
     })
 
+    it("shows the cart's own explanation when it refuses the add before any request", async () => {
+        clearNuxtState("app-snackbar")
+        const cartStore = useCartStore()
+        cartStore.cart = undefined
+        const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+
+        await wrapper.get("button").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.get('[role="alert"]').text()).toBe("Cart is not ready yet. Please try again.")
+    })
+
     it("opens the cart drawer after a successful add", async () => {
         const cartStore = useCartStore()
         cartStore.openCartDrawer = false

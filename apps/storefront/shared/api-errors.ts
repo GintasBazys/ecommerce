@@ -9,12 +9,10 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES]
 
-// Customer-facing copy shared by several routes, or by the server and the browser.
+// Customer-facing copy the server and the browser share, plus the browser's own connection copy.
 // `generic` means "nothing specific to say": the browser shows its caller's own fallback instead.
 export const API_ERROR_MESSAGES = {
-    cartNotFound: "We couldn't find your cart. Please refresh the page and try again.",
     generic: "Something went wrong. Please try again.",
-    invalidRequest: "We couldn't complete that request. Please check your details and try again.",
     offline: "We couldn't reach the store. Check your internet connection and try again.",
     signInRequired: "Please sign in to continue.",
     unavailable: "We're having trouble connecting right now. Please try again in a moment."

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId?: string; use?: boolean }>(event)
 
     if (!body.cartId || typeof body.use !== "boolean") {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.invalidRequest })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

@@ -1,5 +1,6 @@
 import type { H3Event } from "h3"
 
+import { serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
@@ -47,8 +48,7 @@ export function getMedusaUrl(event: H3Event, path: string) {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`
 
     if (!baseUrl) {
-        console.error("Medusa URL is not configured")
-        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa URL is not configured", undefined, 500)
     }
 
     if (baseUrl.endsWith("/store") && normalizedPath.startsWith("/store/")) {
@@ -167,8 +167,7 @@ export function toUpstreamError(error: unknown, logMessage: string) {
         return dependencyError
     }
 
-    console.error(logMessage, error)
-    return createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
+    return serverFailure(logMessage, error, 500)
 }
 
 // Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message and worded
@@ -236,8 +235,7 @@ export async function fetchMedusaJson<T>(event: H3Event, path: string, options: 
 
     const payload = await safeJson<T>(response)
     if (payload === null) {
-        console.error(`Medusa returned an unreadable response for ${path}`)
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure(`Medusa returned an unreadable response for ${path}`)
     }
 
     return payload

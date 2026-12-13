@@ -1,8 +1,13 @@
 import type { H3Event } from "h3"
 
+import { serverFailure } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+
+const CART_NOT_FOUND_MESSAGE = "We couldn't find your cart. Please refresh the page and try again."
+
+// Shared by the line-item routes.
+export const CART_ITEM_NOT_FOUND_MESSAGE = "We couldn't find that item in your cart. Please refresh the page and try again."
 
 type CartAddress = {
     country_code?: string | null
@@ -86,7 +91,7 @@ export function requireSessionCartId(event: H3Event): string {
     const cartId = getSessionCartId(event)
 
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.cartNotFound })
+        throw createError({ statusCode: 400, statusMessage: CART_NOT_FOUND_MESSAGE })
     }
 
     return cartId
@@ -94,13 +99,13 @@ export function requireSessionCartId(event: H3Event): string {
 
 export function assertCartOwnership(event: H3Event, cartId: string | null | undefined) {
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.cartNotFound })
+        throw createError({ statusCode: 400, statusMessage: CART_NOT_FOUND_MESSAGE })
     }
 
     const sessionCartId = getSessionCartId(event)
 
     if (!sessionCartId || sessionCartId !== cartId) {
-        throw createError({ statusCode: 403, statusMessage: API_ERROR_MESSAGES.cartNotFound })
+        throw createError({ statusCode: 403, statusMessage: CART_NOT_FOUND_MESSAGE })
     }
 
     return sessionCartId
@@ -167,7 +172,7 @@ export async function createCartWithItems(
     const cartId = (await safeJson<CartResponse>(response))?.cart?.id
 
     if (!cartId) {
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa returned a cart without an id")
     }
 
     return retrieveExpandedCart(event, cartId, requestOptions)

@@ -1,3 +1,5 @@
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+
 // Customer-facing error and regional-availability copy shared by the error page, region notices and listings.
 export const ERROR_MESSAGES = {
     fatal: {
@@ -8,7 +10,7 @@ export const ERROR_MESSAGES = {
         notFound: "The page you requested could not be found.",
         notFoundTitle: "Page not found",
         server: "The storefront is temporarily unavailable. Please try again shortly.",
-        signIn: "Please sign in to continue."
+        signIn: API_ERROR_MESSAGES.signInRequired
     },
     region: {
         checkoutTitle: "Checkout is temporarily unavailable",

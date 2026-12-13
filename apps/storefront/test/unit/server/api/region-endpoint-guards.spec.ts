@@ -16,7 +16,7 @@ describe('region-dependent endpoint guards', () => {
         vi.stubGlobal('getQuery', () => ({ region_id: ['reg_eu', 'reg_us'] }))
         const handler = (await import('../../../../server/api/cart/cart')).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "We couldn't complete that request. Please check your details and try again." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "Something went wrong. Please try again." })
         expect(fetch).not.toHaveBeenCalled()
     })
 
@@ -27,7 +27,7 @@ describe('region-dependent endpoint guards', () => {
         vi.stubGlobal('getQuery', () => ({ region_id: 'undefined' }))
         const handler = (await import('../../../../server/api/search')).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "We couldn't complete that request. Please check your details and try again." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "Something went wrong. Please try again." })
         expect(fetch).not.toHaveBeenCalled()
     })
 
@@ -38,7 +38,7 @@ describe('region-dependent endpoint guards', () => {
         vi.stubGlobal('getQuery', () => ({}))
         const handler = (await import('../../../../server/api/search')).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "We couldn't complete that request. Please check your details and try again." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "Something went wrong. Please try again." })
         expect(fetch).not.toHaveBeenCalled()
     })
 })

@@ -1,6 +1,7 @@
 import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 
 import { assertCartOwnership } from "#server/utils/cart"
+import { serverFailure } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     createMedusaError,
@@ -10,7 +11,6 @@ import {
     safeJson
 } from "#server/utils/medusa-proxy"
 import { grantOrderAccess } from "#server/utils/order-access"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 // Medusa's answer: the order, or (still with status 200) the cart when the payment was not authorized.
 // Its other refusals (stock, a cart already being completed) are error responses.
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
     const result = await safeJson<CompleteCartResult>(medusaRes)
 
     if (!result) {
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
+        throw serverFailure("Medusa returned an unreadable cart completion response; the order may exist")
     }
 
     // The payment was not authorized: the cart is still usable, so keep its cookie.
