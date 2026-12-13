@@ -177,7 +177,7 @@ export function useCheckoutIdentity(options: {
                 if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                     challenge?.showVerificationFailed()
                 } else {
-                    options.errorMessage.value = options.auth.error.value ?? "Registration failed"
+                    options.errorMessage.value = options.auth.error.value ?? "We couldn't create your account. Please try again."
                 }
 
                 return

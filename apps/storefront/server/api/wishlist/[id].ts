@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!payload.wishlist_item) {
-            throw createError({ statusCode: 500, statusMessage: "We couldn't remove this item from your wishlist. Please try again." })
+            throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         return {

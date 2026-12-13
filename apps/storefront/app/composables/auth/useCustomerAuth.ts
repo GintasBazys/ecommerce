@@ -1,14 +1,14 @@
 import type { CustomerDTO } from "@medusajs/types"
 
-import { API_ERROR_MESSAGES, type ApiErrorCode, getApiErrorCode, getApiErrorMessage } from "~~/shared/api-errors"
+import { type ApiErrorCode, getApiErrorCode, getApiErrorMessage } from "~~/shared/api-errors"
 
 type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
-function normalizeError(error: unknown): string {
-    return getApiErrorMessage(error, API_ERROR_MESSAGES.generic)
-}
+const LOGIN_FAILED_MESSAGE = "We couldn't sign you in. Please try again."
+const REGISTER_FAILED_MESSAGE = "We couldn't create your account. Please try again."
+const SOCIAL_LOGIN_FAILED_MESSAGE = "We couldn't start social sign-in. Please try again."
 
 export function useCustomerAuth() {
     const customerStore = useCustomerStore()
@@ -42,7 +42,7 @@ export function useCustomerAuth() {
 
             return res.customer
         } catch (e) {
-            error.value = normalizeError(e)
+            error.value = getApiErrorMessage(e, "We couldn't load your account. Please refresh the page.")
             return null
         } finally {
             loading.value = false
@@ -64,7 +64,7 @@ export function useCustomerAuth() {
             })
 
             if (!res.customer) {
-                error.value = "Authentication failed"
+                error.value = LOGIN_FAILED_MESSAGE
                 return null
             }
 
@@ -78,7 +78,7 @@ export function useCustomerAuth() {
 
             return res.customer
         } catch (e) {
-            error.value = normalizeError(e)
+            error.value = getApiErrorMessage(e, LOGIN_FAILED_MESSAGE)
             errorCode.value = getApiErrorCode(e)
             return null
         } finally {
@@ -106,7 +106,7 @@ export function useCustomerAuth() {
             })
 
             if (!res.customer) {
-                error.value = "Registration failed"
+                error.value = REGISTER_FAILED_MESSAGE
                 return null
             }
 
@@ -120,7 +120,7 @@ export function useCustomerAuth() {
 
             return res.customer
         } catch (e) {
-            error.value = normalizeError(e)
+            error.value = getApiErrorMessage(e, REGISTER_FAILED_MESSAGE)
             errorCode.value = getApiErrorCode(e)
             return null
         } finally {
@@ -147,10 +147,10 @@ export function useCustomerAuth() {
             if (res.location) {
                 window.location.href = res.location
             } else {
-                error.value = "Social login failed"
+                error.value = SOCIAL_LOGIN_FAILED_MESSAGE
             }
         } catch (e) {
-            error.value = normalizeError(e)
+            error.value = getApiErrorMessage(e, SOCIAL_LOGIN_FAILED_MESSAGE)
         }
     }
 

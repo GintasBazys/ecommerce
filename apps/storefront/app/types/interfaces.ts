@@ -70,12 +70,6 @@ export interface Customer {
     phone: string
 }
 
-export interface APIError {
-    data?: {
-        message?: string
-    }
-}
-
 export interface Address extends AddressDTO {
     first_name: string
     last_name: string

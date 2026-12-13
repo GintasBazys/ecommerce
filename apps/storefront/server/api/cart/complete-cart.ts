@@ -12,10 +12,11 @@ import {
 import { grantOrderAccess } from "#server/utils/order-access"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
-// Medusa's answer: the order, or (still with status 200) the cart and why it could not become an order.
+// Medusa's answer: the order, or (still with status 200) the cart when the payment was not authorized.
+// Its other refusals (stock, a cart already being completed) are error responses.
 type CompleteCartResult =
     | { type: "order"; order: { id: string } & Record<string, unknown> }
-    | { type: "cart"; error: { message?: string; type?: string } }
+    | { type: "cart"; error: { message: string; type: "payment_authorization_error" | "payment_requires_more_error" } }
 
 export default defineEventHandler(async (event) => {
     const { cartId } = await readBody(event)
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
-    // Stock ran out or the payment was not authorized: the cart is still usable, so keep its cookie.
+    // The payment was not authorized: the cart is still usable, so keep its cookie.
     if (result.type !== "order") {
         console.error("Cart completion did not create an order:", result.error.message)
         throw createMedusaError(400, result.error)

@@ -100,7 +100,7 @@ export function assertCartOwnership(event: H3Event, cartId: string | null | unde
     const sessionCartId = getSessionCartId(event)
 
     if (!sessionCartId || sessionCartId !== cartId) {
-        throw createError({ statusCode: 403, statusMessage: "This cart is no longer available. Please refresh the page and try again." })
+        throw createError({ statusCode: 403, statusMessage: API_ERROR_MESSAGES.cartNotFound })
     }
 
     return sessionCartId

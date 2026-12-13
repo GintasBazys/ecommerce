@@ -1,6 +1,7 @@
 import { assertCartOwnership } from "#server/utils/cart"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type StripeSessionData = {
     client_secret?: string
@@ -44,7 +45,8 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!data.cart?.id) {
-            throw createError({ statusCode: 502, statusMessage: "Could not prepare this cart for payment." })
+            console.error("Medusa returned no cart to prepare for payment")
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         return data.cart
@@ -68,7 +70,8 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!paymentCollectionId) {
-        throw createError({ statusCode: 502, statusMessage: "Could not prepare payment for this cart." })
+        console.error("Medusa returned no payment collection")
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     cart = await fetchCart()
@@ -95,7 +98,8 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!stripeSession?.data?.client_secret) {
-        throw createError({ statusCode: 502, statusMessage: "Secure payment details are not available yet." })
+        console.error("Medusa returned no Stripe client secret")
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return {

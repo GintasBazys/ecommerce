@@ -170,6 +170,6 @@ export default defineEventHandler(async (event) => {
             customer: customerData.customer ?? null
         }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "We couldn't create your account. Please check your details and try again.")
+        throw toUpstreamError(error, "Customer registration failed")
     }
 })

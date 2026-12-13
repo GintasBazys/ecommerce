@@ -9,6 +9,7 @@ import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { getApiErrorMessage } from "~~/shared/api-errors"
 
 const config = useRuntimeConfig()
 const router = useRouter()
@@ -87,21 +88,8 @@ function getMedusaUrl(path: string): string {
     return `${medusaBaseUrl}${normalizedPath}`
 }
 
-function showNotification(message: string, color: "success" | "error"): void {
-    showSnackbar(message, color)
-}
-
 function toText(value: unknown): string | null {
     return typeof value === "string" && value.trim().length > 0 ? value.trim() : null
-}
-
-function readPayloadMessage(payload: unknown): string | null {
-    if (!payload || typeof payload !== "object") {
-        return null
-    }
-
-    const data = payload as Record<string, unknown>
-    return toText(data.message) || toText(data.statusMessage) || toText(data.error) || toText(data.error_description)
 }
 
 async function parseResponsePayload(response: Response): Promise<unknown> {
@@ -116,7 +104,7 @@ function failAuth(message: string): void {
     stage.value = "error"
     loadingMessage.value = "Authentication failed"
     errorMessage.value = message
-    showNotification(message, "error")
+    showSnackbar(message, "error")
 }
 
 function getStoredRedirectPath(): string {
@@ -153,7 +141,7 @@ async function sendCallback(activeProvider: SocialProvider): Promise<string> {
     const payload = await parseResponsePayload(response)
 
     if (!response.ok) {
-        throw new Error(readPayloadMessage(payload) || "Could not validate social authentication callback.")
+        throw new Error(`Social sign-in callback failed with ${response.status}`, { cause: payload })
     }
 
     const token = toText((payload as { token?: unknown })?.token)
@@ -217,7 +205,7 @@ async function createCustomer(token: string, metadata: Record<string, unknown>):
 
     if (!response.ok) {
         const payload = await parseResponsePayload(response)
-        throw new Error(readPayloadMessage(payload) || "Could not create customer profile.")
+        throw new Error(`Creating the customer failed with ${response.status}`, { cause: payload })
     }
 }
 
@@ -232,7 +220,7 @@ async function refreshToken(token: string): Promise<string> {
     const payload = await parseResponsePayload(response)
 
     if (!response.ok) {
-        throw new Error(readPayloadMessage(payload) || "Could not refresh authentication token.")
+        throw new Error(`Refreshing the token failed with ${response.status}`, { cause: payload })
     }
 
     const refreshedToken = toText((payload as { token?: unknown })?.token)
@@ -255,7 +243,7 @@ async function fetchIdentity(token: string): Promise<Record<string, unknown>> {
     const payload = await parseResponsePayload(response)
 
     if (!response.ok) {
-        throw new Error(readPayloadMessage(payload) || "Could not retrieve identity details.")
+        throw new Error(`Loading the identity failed with ${response.status}`, { cause: payload })
     }
 
     const identityPayload = payload as IdentityResponse
@@ -268,10 +256,11 @@ async function validateAndAuthenticate(): Promise<void> {
         return
     }
 
+    // The provider's error text comes from the link, so it is logged rather than shown.
     const oauthError = toText(route.query.error)
     if (oauthError) {
-        const description = toText(route.query.error_description)
-        failAuth(description || `Social sign-in returned an error: ${oauthError}.`)
+        console.error("Social sign-in returned an error", { error: oauthError, description: toText(route.query.error_description) })
+        failAuth(`Sign-in with ${providerLabel.value} was cancelled or failed. Please try again.`)
         return
     }
 
@@ -320,13 +309,13 @@ async function validateAndAuthenticate(): Promise<void> {
 
         stage.value = "success"
         loadingMessage.value = "Signed in. Redirecting…"
-        showNotification(`Welcome, ${customer.email}!`, "success")
+        showSnackbar(`Welcome, ${customer.email}!`, "success")
 
         const destination = consumeStoredRedirectPath()
         await router.replace(destination)
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : "Authentication failed due to an unknown error."
-        failAuth(message)
+        console.error("Social sign-in failed", error)
+        failAuth(getApiErrorMessage(error, `We couldn't sign you in with ${providerLabel.value}. Please try again.`))
     }
 }
 

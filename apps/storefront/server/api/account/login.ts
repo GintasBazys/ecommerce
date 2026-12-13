@@ -14,7 +14,7 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_CODES } from "~~/shared/api-errors"
+import { API_ERROR_CODES, getApiErrorStatus } from "~~/shared/api-errors"
 import { isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type LoginBody = {
@@ -31,27 +31,13 @@ type CustomerResponse = {
     customer?: CustomerDTO | null
 }
 
-type HandledError = {
-    statusCode?: number
-    status?: number
-    statusMessage?: string
-    message?: string
-}
-
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
 const PASSWORD_SETUP_REQUIRED_MESSAGE =
     "Password sign-in isn't set up for this email yet. Reset your password to add it to your account, or create an account to finish signing up."
 
+// Medusa answers a wrong email or password with 401.
 function isInvalidCredentialsError(error: unknown): boolean {
-    if (!error || typeof error !== "object") {
-        return false
-    }
-
-    const handledError = error as HandledError
-    const statusCode = handledError.statusCode ?? handledError.status
-    const message = `${handledError.statusMessage || ""} ${handledError.message || ""}`.toLowerCase()
-
-    return statusCode === 401 || message.includes("invalid credentials") || message.includes("unauthorized")
+    return getApiErrorStatus(error) === 401
 }
 
 export default defineEventHandler(async (event) => {

@@ -175,6 +175,7 @@ export function toUpstreamError(error: unknown, logMessage: string) {
 // for the shopper. Any other refusal gets generic copy, and the page shows its own fallback instead.
 const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
     [/required inventory/i, "Sorry, we don't have enough of this item in stock. Try a smaller quantity."],
+    [/already being completed/i, "Your order is already being placed. Please wait a moment, then check your orders."],
     [/promotion code.*(invalid|not found)/i, "This promo code isn't valid. Check the code and try again."],
     [/gift card.*has expired/i, "This gift card has expired."],
     [/gift card.*(has no balance|already redeemed)/i, "This gift card has no balance left."],

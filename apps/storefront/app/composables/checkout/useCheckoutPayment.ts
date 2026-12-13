@@ -10,7 +10,7 @@ import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+import { CustomerFacingError, getApiErrorMessage } from "~~/shared/api-errors"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
@@ -82,8 +82,8 @@ export function useCheckoutPayment(options: {
         stripe = await loadStripe(String(config.public.STRIPE_PUBLIC_KEY))
 
         if (!stripe) {
-            options.errorMessage.value = "Payment system unavailable. Please refresh the page."
-            throw new Error("Stripe failed to initialize: Stripe.js not loaded")
+            console.error("Stripe failed to initialize: Stripe.js not loaded")
+            throw new CustomerFacingError("Payment system unavailable. Please refresh the page.")
         }
     }
 
@@ -311,9 +311,8 @@ export function useCheckoutPayment(options: {
             const secret = payload.clientSecret ?? payload.client_secret
 
             if (!secret) {
-                options.errorMessage.value = "Payment initialization failed. Please try again."
                 console.error("Payment intent response missing clientSecret:", payload)
-                throw new Error("Payment intent response missing clientSecret")
+                throw new CustomerFacingError("Payment initialization failed. Please try again.")
             }
 
             clientSecretValue.value = secret

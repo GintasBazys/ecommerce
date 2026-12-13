@@ -30,16 +30,23 @@ describe("complete cart route", () => {
         vi.spyOn(console, "error").mockImplementation(() => {})
     })
 
-    it("explains a refused order and keeps the cart", async () => {
+    it("explains a declined payment and keeps the cart", async () => {
         fetchMedusaResponse.mockResolvedValue(
             new Response(
-                JSON.stringify({
-                    type: "cart",
-                    cart: { id: "cart_1" },
-                    error: { type: "not_allowed", message: "Some variant does not have the required inventory" }
-                }),
+                JSON.stringify({ type: "cart", cart: { id: "cart_1" }, error: { type: "payment_authorization_error", message: "Card declined" } }),
                 { status: 200 }
             )
+        )
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: expect.stringContaining("payment wasn't approved") })
+        expect(deleteCookie).not.toHaveBeenCalled()
+        expect(grantOrderAccess).not.toHaveBeenCalled()
+    })
+
+    it("explains a stock refusal and keeps the cart", async () => {
+        fetchMedusaResponse.mockResolvedValue(
+            new Response(JSON.stringify({ type: "not_allowed", message: "Some variant does not have the required inventory" }), { status: 400 })
         )
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 

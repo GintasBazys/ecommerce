@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
 
         return { regions: normalized.regions as unknown as RegionDTO[] }
     } catch (error: unknown) {
-        const mappedError = toUpstreamError(error, PUBLIC_ERROR_MESSAGE) as { statusCode?: number }
+        const mappedError = toUpstreamError(error, "Failed to list regions") as { statusCode?: number }
         if (!logged) {
             logFailure(getFailureCategory(mappedError), mappedError.statusCode ?? 500)
         }

@@ -100,7 +100,8 @@ async function handleAddWishlistItem(event: H3Event) {
     })
 
     if (!payload.wishlist_item) {
-        throw createError({ statusCode: 500, statusMessage: "We couldn't save this item to your wishlist. Please try again." })
+        console.error("Medusa did not return the created wishlist item")
+        throw createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return {

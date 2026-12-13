@@ -26,6 +26,6 @@ export default defineEventHandler(async (event) => {
         const data = await safeJson<CustomerResponse>(response)
         return { success: true, customer: data?.customer ?? null }
     } catch (error: unknown) {
-        throw toUpstreamError(error, "We couldn't load your account. Please try again.")
+        throw toUpstreamError(error, "Failed to load the current customer")
     }
 })

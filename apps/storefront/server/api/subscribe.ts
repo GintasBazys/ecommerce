@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
         })
         .catch((error: unknown) => {
             console.error("Subscription failed", error)
-            throw createError({ statusCode: 502, statusMessage: FAILURE_MESSAGE })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         })
 
     if (response.status < 200 || response.status >= 300) {
