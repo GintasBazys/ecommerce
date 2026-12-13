@@ -1,4 +1,5 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -8,10 +9,7 @@ export default defineEventHandler(async (event) => {
     }>(event)
 
     if (!cartId || !optionId) {
-        throw createError({
-            statusCode: 400,
-            statusMessage: "Choose a delivery option."
-        })
+        throw customerError(400, "Choose a delivery option.")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

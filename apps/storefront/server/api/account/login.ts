@@ -3,6 +3,7 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 import type { CustomerDTO } from "@medusajs/types"
 
 import { tokenHasCustomer } from "#server/utils/auth-token"
+import { customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -47,11 +48,11 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
 
     if (!email || !password) {
-        throw createError({ statusCode: 400, statusMessage: "Email and password are required" })
+        throw customerError(400, "Email and password are required")
     }
 
     if (!isValidEmail(email)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+        throw customerError(400, "Enter a valid email address")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "login")
@@ -64,14 +65,14 @@ export default defineEventHandler(async (event) => {
         })
 
         if (!tokenData.token) {
-            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE, data: { code: API_ERROR_CODES.invalidCredentials } })
+            throw customerError(401, INVALID_CREDENTIALS_MESSAGE, API_ERROR_CODES.invalidCredentials)
         }
 
         // The password is right but the login has no customer: a sign-up that stopped before the
         // customer was created, or a password added to an email whose account came from Google or
         // Facebook sign-in. A password reset links the latter (backend: linkEmailpassIdentityToCustomer).
         if (!tokenHasCustomer(tokenData.token)) {
-            throw createError({ statusCode: 403, statusMessage: PASSWORD_SETUP_REQUIRED_MESSAGE, data: { code: API_ERROR_CODES.passwordSetupRequired } })
+            throw customerError(403, PASSWORD_SETUP_REQUIRED_MESSAGE, API_ERROR_CODES.passwordSetupRequired)
         }
 
         const incomingCookie = getIncomingCookie(event)
@@ -114,7 +115,7 @@ export default defineEventHandler(async (event) => {
         }
     } catch (error: unknown) {
         if (isInvalidCredentialsError(error)) {
-            throw createError({ statusCode: 401, statusMessage: INVALID_CREDENTIALS_MESSAGE, data: { code: API_ERROR_CODES.invalidCredentials } })
+            throw customerError(401, INVALID_CREDENTIALS_MESSAGE, API_ERROR_CODES.invalidCredentials)
         }
 
         throw toUpstreamError(error, "Login failed")

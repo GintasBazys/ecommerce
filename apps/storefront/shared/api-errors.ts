@@ -9,8 +9,16 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES]
 
+// The `data` the storefront's API routes attach to an error (server/utils/errors.ts customerError). Only
+// customerMessage is shown to the shopper; errors without it (framework errors, server failures) are not.
+export type ApiErrorData = {
+    customerMessage?: string
+    code?: ApiErrorCode
+}
+
 // Customer-facing copy the server and the browser share, plus the browser's own connection copy.
-// `generic` means "nothing specific to say": the browser shows its caller's own fallback instead.
+// `generic` is what a route sends when it has nothing for the shopper: it is never marked as customer copy,
+// so the browser shows its caller's own fallback instead.
 export const API_ERROR_MESSAGES = {
     generic: "Something went wrong. Please try again.",
     offline: "We couldn't reach the store. Check your internet connection and try again.",
@@ -29,7 +37,7 @@ type FetchErrorShape = {
     statusCode?: unknown
     statusMessage?: unknown
     response?: { status?: unknown }
-    data?: { statusMessage?: unknown; data?: { code?: unknown } }
+    data?: { data?: { customerMessage?: unknown; code?: unknown } }
 }
 
 function asFetchError(error: unknown): FetchErrorShape {
@@ -53,27 +61,25 @@ export function getApiErrorCode(error: unknown): ApiErrorCode | null {
 // - an error the app threw for the shopper: its own message;
 // - no response: a connection message;
 // - 503: the "trouble connecting" message;
-// - any other 5xx: the caller's fallback, which says what failed;
-// - 4xx: the route's message, which is always customer copy, unless it is the generic one.
+// - a route's refusal marked as customer copy (customerError): that copy;
+// - anything else (a server failure, a framework error such as "Method Not Allowed"): the caller's fallback.
 // Never the transport text ofetch puts in error.message ("[POST] /api/...: 400").
 export function getApiErrorMessage(error: unknown, fallback: string): string {
     if (error instanceof CustomerFacingError) {
         return error.message
     }
 
-    const fetchError = asFetchError(error)
     const status = getApiErrorStatus(error)
 
     if (status === null) {
         // Any thrown value other than a failed $fetch is a bug, not the shopper's connection.
-        return fetchError.name === "FetchError" ? API_ERROR_MESSAGES.offline : fallback
+        return asFetchError(error).name === "FetchError" ? API_ERROR_MESSAGES.offline : fallback
     }
 
     if (status === 503) {
         return API_ERROR_MESSAGES.unavailable
     }
 
-    const message = fetchError.data?.statusMessage ?? fetchError.statusMessage
-    const isSpecific = status < 500 && typeof message === "string" && message.trim() !== "" && message !== API_ERROR_MESSAGES.generic
-    return isSpecific ? message : fallback
+    const customerMessage = asFetchError(error).data?.data?.customerMessage
+    return typeof customerMessage === "string" && customerMessage !== "" ? customerMessage : fallback
 }

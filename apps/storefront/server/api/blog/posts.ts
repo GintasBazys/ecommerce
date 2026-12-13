@@ -1,6 +1,7 @@
 import type { BlogPostsResponse } from "~~/shared/blog"
 
 import { createBlogCategoryMap, fetchBlogCategories, fetchBlogPostSummaries } from "#server/utils/blog"
+import { customerError } from "#server/utils/errors"
 import { PUBLIC_CONTENT_CACHE_CONTROL, toUpstreamError } from "#server/utils/medusa-proxy"
 import { parsePositiveInteger } from "#server/utils/query"
 
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event): Promise<BlogPostsResponse> => {
         const selectedCategory = categorySlug ? categories.find((category) => category.slug === categorySlug) : undefined
 
         if (categorySlug && !selectedCategory) {
-            throw createError({ statusCode: 404, statusMessage: "Blog category not found" })
+            throw customerError(404, "Blog category not found")
         }
 
         const { posts, count } = await fetchBlogPostSummaries(

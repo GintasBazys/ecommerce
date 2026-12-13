@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 
-import { serverFailure } from "#server/utils/errors"
+import { serverFailure, customerError } from "#server/utils/errors"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
 
 type TurnstileVerificationResponse = {
@@ -69,7 +69,7 @@ function getRequestRemoteIp(event: H3Event) {
 }
 
 function verificationFailed(statusCode = 400) {
-    return createError({ statusCode, statusMessage: "We couldn't verify that you're human. Please try again.", data: { code: API_ERROR_CODES.verificationFailed } })
+    return customerError(statusCode, "We couldn't verify that you're human. Please try again.", API_ERROR_CODES.verificationFailed)
 }
 
 // Rejects the request unless it carries a valid Turnstile token for this form's action, issued on one of the
@@ -78,7 +78,7 @@ export async function requireTurnstile(event: H3Event, token: unknown, action: s
     const trimmedToken = typeof token === "string" ? token.trim() : ""
 
     if (!trimmedToken) {
-        throw createError({ statusCode: 400, statusMessage: "Please complete the security check and try again.", data: { code: API_ERROR_CODES.verificationFailed } })
+        throw customerError(400, "Please complete the security check and try again.", API_ERROR_CODES.verificationFailed)
     }
 
     if (trimmedToken.length > MAX_TOKEN_LENGTH) {

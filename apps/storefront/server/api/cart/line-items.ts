@@ -1,4 +1,5 @@
 import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type CreateLineItemBody = {
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
     const { cartId, variant_id, quantity } = body
 
     if (!cartId || !variant_id || typeof quantity !== "number" || quantity <= 0) {
-        throw createError({ statusCode: 400, statusMessage: "Choose an option and a quantity before adding to cart." })
+        throw customerError(400, "Choose an option and a quantity before adding to cart.")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

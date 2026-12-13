@@ -1,3 +1,4 @@
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { LIMIT } from "@/utils/consts"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
@@ -6,7 +7,7 @@ export default defineEventHandler(async (event) => {
     const accessToken = getCookie(event, "connect.sid")
 
     if (!accessToken) {
-        throw createError({ statusCode: 401, statusMessage: API_ERROR_MESSAGES.signInRequired })
+        throw customerError(401, API_ERROR_MESSAGES.signInRequired)
     }
 
     const query = getQuery(event)

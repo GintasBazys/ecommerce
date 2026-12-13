@@ -30,6 +30,7 @@ describe('medusa proxy utilities', () => {
         const error = await assertMedusaResponse(response).catch((caught: unknown) => caught)
 
         expect(error).toMatchObject({ statusCode: 422, statusMessage: 'Something went wrong. Please try again.', upstreamMessage: 'Internal Medusa stack detail' })
+        expect((error as { data?: unknown }).data).toBeUndefined()
         expect(Object.keys(error as object)).not.toContain('upstreamMessage')
     })
 
@@ -58,7 +59,7 @@ describe('medusa proxy utilities', () => {
     ])('turns a known Medusa refusal into customer copy', async (payload, copy) => {
         const error = await assertMedusaResponse(new Response(JSON.stringify(payload), { status: 400 })).catch((caught: unknown) => caught)
 
-        expect(error).toMatchObject({ statusCode: 400 })
+        expect(error).toMatchObject({ statusCode: 400, data: { customerMessage: expect.stringContaining(copy) } })
         expect((error as { statusMessage: string }).statusMessage).toContain(copy)
         expect((error as { statusMessage: string }).statusMessage).not.toContain(payload.message)
     })

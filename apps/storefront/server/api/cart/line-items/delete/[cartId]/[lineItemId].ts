@@ -1,4 +1,5 @@
 import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -8,10 +9,7 @@ export default defineEventHandler(async (event) => {
     let currentCart: Awaited<ReturnType<typeof retrieveExpandedCart>> | null = null
 
     if (!cartId || !lineItemId) {
-        throw createError({
-            statusCode: 400,
-            statusMessage: CART_ITEM_NOT_FOUND_MESSAGE
-        })
+        throw customerError(400, CART_ITEM_NOT_FOUND_MESSAGE)
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

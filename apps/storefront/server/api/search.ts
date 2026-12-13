@@ -1,3 +1,4 @@
+import { customerError } from "#server/utils/errors"
 import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { fetchProductListing, parseListingParams } from "#server/utils/product-listing"
 import { parseProductSearchSort } from "#server/utils/product-search"
@@ -15,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
     const q = typeof body?.q === "string" ? body.q.trim().slice(0, MAX_QUERY_LENGTH) : ""
     if (!q) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a search term." })
+        throw customerError(400, "Enter a search term.")
     }
 
     const listingParams = parseListingParams(query, { categoryIdsParam: "category_ids", defaultLimit: DEFAULT_LIMIT })

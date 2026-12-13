@@ -1,5 +1,6 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -10,7 +11,7 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!product_categories || product_categories.length === 0) {
-            throw createError({ statusCode: 404, statusMessage: "No categories found" })
+            throw customerError(404, "No categories found")
         }
 
         setHeader(event, "Cache-Control", "no-store")

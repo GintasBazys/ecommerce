@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 
-import { serverFailure } from "#server/utils/errors"
+import { serverFailure, customerError } from "#server/utils/errors"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email).toLowerCase()
 
     if (!isValidEmail(email) || email.length > 254) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address to subscribe." })
+        throw customerError(400, "Enter a valid email address to subscribe.")
     }
 
     const config = useRuntimeConfig(event)
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
 
     if (response.status < 200 || response.status >= 300) {
         console.error("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
-        throw createError({ statusCode: 400, statusMessage: FAILURE_MESSAGE })
+        throw customerError(400, FAILURE_MESSAGE)
     }
 
     return { success: true, message: SUCCESS_MESSAGE }

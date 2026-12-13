@@ -1,4 +1,5 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 // Applies a gift card (backend loyalty plugin) to the cart as a credit line that lowers its total.
@@ -7,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const code = typeof body.code === "string" ? body.code.trim() : ""
 
     if (!body.cartId || !code) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a gift card code." })
+        throw customerError(400, "Enter a gift card code.")
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

@@ -2,24 +2,29 @@ import { describe, expect, it } from "vitest"
 
 import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorCode, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
-// The shape of the error $fetch rejects with when one of the storefront's API routes fails.
-function fetchError(statusCode: number | undefined, statusMessage?: string) {
+// The shape of the error $fetch rejects with when a request fails. A route's customerError marks its copy as
+// data.customerMessage; framework errors and server failures carry only a statusMessage.
+function fetchError(statusCode: number | undefined, statusMessage?: string, customerMessage?: string) {
     return Object.assign(new Error(`[POST] /api/test: ${statusCode ?? "<no response>"}`), {
         name: "FetchError",
         statusCode,
-        data: statusMessage === undefined ? undefined : { statusCode, statusMessage }
+        statusMessage,
+        data: statusMessage === undefined ? undefined : { statusCode, statusMessage, data: customerMessage === undefined ? undefined : { customerMessage } }
     })
 }
 
 describe("getApiErrorMessage", () => {
-    it("shows a route's refusal", () => {
-        expect(getApiErrorMessage(fetchError(400, "Enter a promo code."), "Fallback")).toBe("Enter a promo code.")
-        expect(getApiErrorMessage(fetchError(422, "Returns are unavailable right now."), "Fallback")).toBe("Returns are unavailable right now.")
+    it("shows a route's refusal marked as customer copy", () => {
+        expect(getApiErrorMessage(fetchError(400, "Enter a promo code.", "Enter a promo code."), "Fallback")).toBe("Enter a promo code.")
+        expect(getApiErrorMessage(fetchError(422, "Returns are unavailable.", "Returns are unavailable."), "Fallback")).toBe("Returns are unavailable.")
     })
 
-    it("uses the caller's fallback when the route has nothing specific to say", () => {
+    it("uses the caller's fallback for any message nobody marked for the shopper", () => {
         expect(getApiErrorMessage(fetchError(400), "Fallback")).toBe("Fallback")
         expect(getApiErrorMessage(fetchError(400, API_ERROR_MESSAGES.generic), "Fallback")).toBe("Fallback")
+        expect(getApiErrorMessage(fetchError(405, "Method Not Allowed"), "Fallback")).toBe("Fallback")
+        expect(getApiErrorMessage(fetchError(404, "Cannot find any path matching /api/test."), "Fallback")).toBe("Fallback")
+        expect(getApiErrorMessage(fetchError(400, "Invalid JSON body"), "Fallback")).toBe("Fallback")
     })
 
     it("uses the caller's fallback for server errors, whatever their text", () => {

@@ -1,6 +1,7 @@
 import type { OrderDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     MAX_RETURN_NOTE_LENGTH,
@@ -120,7 +121,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function badRequest(statusMessage: string): never {
-    throw createError({ statusCode: 400, statusMessage })
+    throw customerError(400, statusMessage)
 }
 
 // Checks a return request against what this order allows right now, and keeps only the known fields,
@@ -183,7 +184,7 @@ type ShippingOptionsResponse = { shipping_options?: { id: string; amount?: numbe
 // (apps/backend/src/scripts/seed-returns.ts). Shoppers don't choose it, so the browser never sends one.
 export async function fetchReturnShippingOptionId(event: H3Event, cartId: string | null | undefined): Promise<string> {
     // 422, not 503: the shop is set up without online returns, which retrying will not fix.
-    const unavailable = () => createError({ statusCode: 422, statusMessage: "Returns are unavailable right now. Please contact us." })
+    const unavailable = () => customerError(422, "Returns are unavailable right now. Please contact us.")
 
     if (!cartId) {
         throw unavailable()
@@ -213,7 +214,7 @@ export async function fetchOrderReturns(event: H3Event, orderId: string): Promis
 // Medusa return ids from a route param (`return_` followed by letters and digits); anything else is rejected.
 export function parseReturnIdParam(param: unknown): string {
     if (typeof param !== "string" || !/^return_[a-zA-Z0-9]+$/.test(param)) {
-        throw createError({ statusCode: 400, statusMessage: "We couldn't find that return request." })
+        throw customerError(400, "We couldn't find that return request.")
     }
 
     return param

@@ -1,3 +1,4 @@
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaResponse } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
@@ -14,7 +15,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email)
 
     if (!isValidEmail(email)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+        throw customerError(400, "Enter a valid email address")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "password_reset")

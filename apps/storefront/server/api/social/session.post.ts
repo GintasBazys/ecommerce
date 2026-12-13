@@ -1,5 +1,6 @@
 import type { CustomerDTO } from "@medusajs/types"
 
+import { customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<SessionBody>(event)
 
     if (!body?.token) {
-        throw createError({ statusCode: 400, statusMessage: "Your sign-in session has expired. Please try signing in again." })
+        throw customerError(400, "Your sign-in session has expired. Please try signing in again.")
     }
 
     try {

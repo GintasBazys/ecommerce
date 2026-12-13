@@ -4,7 +4,7 @@ import type { CustomerDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { tokenHasCustomer } from "#server/utils/auth-token"
-import { serverFailure } from "#server/utils/errors"
+import { serverFailure, customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     fetchMedusaJson,
@@ -45,11 +45,7 @@ function loginWithPassword(event: H3Event, email: string, password: string) {
 }
 
 function emailTakenError() {
-    return createError({
-        statusCode: 409,
-        statusMessage: "An account with this email already exists. Sign in or reset your password instead.",
-        data: { code: API_ERROR_CODES.emailTaken }
-    })
+    return customerError(409, "An account with this email already exists. Sign in or reset your password instead.", API_ERROR_CODES.emailTaken)
 }
 
 // Returns a token for creating the customer. An email that already has a password identity (an
@@ -92,16 +88,16 @@ export default defineEventHandler(async (event) => {
     const lastName = toTrimmedString(body?.last_name)
 
     if (!email || !password || !firstName || !lastName) {
-        throw createError({ statusCode: 400, statusMessage: "Fill in all required fields." })
+        throw customerError(400, "Fill in all required fields.")
     }
 
     if (!isValidEmail(email)) {
-        throw createError({ statusCode: 400, statusMessage: "Enter a valid email address" })
+        throw customerError(400, "Enter a valid email address")
     }
 
     const passwordError = getPasswordError(password)
     if (passwordError) {
-        throw createError({ statusCode: 400, statusMessage: passwordError })
+        throw customerError(400, passwordError)
     }
 
     await requireTurnstile(event, body?.turnstileToken, "register")
@@ -129,7 +125,7 @@ export default defineEventHandler(async (event) => {
         const tokenData = await loginWithPassword(event, email, password)
 
         if (!tokenData.token) {
-            throw createError({ statusCode: 401, statusMessage: "Your account was created, but we couldn't sign you in. Please sign in to continue." })
+            throw customerError(401, "Your account was created, but we couldn't sign you in. Please sign in to continue.")
         }
 
         const incomingCookie = getIncomingCookie(event)

@@ -1,5 +1,6 @@
 import type { CustomerDTO } from "@medusajs/types"
 
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 type CustomerResponse = {
@@ -17,10 +18,7 @@ export default defineEventHandler(async (event) => {
         }
 
         if (!response.ok) {
-            throw createError({
-                statusCode: response.status,
-                statusMessage: "We couldn't load your account. Please try again."
-            })
+            throw customerError(response.status, "We couldn't load your account. Please try again.")
         }
 
         const data = await safeJson<CustomerResponse>(response)

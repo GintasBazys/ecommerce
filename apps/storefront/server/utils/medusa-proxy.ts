@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 
-import { serverFailure } from "#server/utils/errors"
+import { customerError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
@@ -185,23 +185,24 @@ const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
 
 const PAYMENT_REFUSAL_MESSAGE = "Your payment wasn't approved. Please check your payment details or try another method."
 
-function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string {
+function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string | undefined {
     // Medusa's payment error types are payment_authorization_error and payment_requires_more_error.
     if (payload.type?.startsWith("payment_")) {
         return PAYMENT_REFUSAL_MESSAGE
     }
 
-    return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1] ?? API_ERROR_MESSAGES.generic
+    return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1]
 }
 
-// An H3 error with customer copy for a Medusa refusal (generic copy for a Medusa server error). Medusa's own
-// text stays on the error as the non-enumerable upstreamMessage, for server-side checks only.
+// An H3 error for a failed Medusa request: a known refusal becomes customer copy; anything else gets generic
+// copy, so the page shows its own fallback. Medusa's own text stays on the error as the non-enumerable
+// upstreamMessage, for server-side checks only.
 export function createMedusaError(status: number, payload: ErrorPayload = {}) {
     const upstreamMessage = payload.message || payload.error || payload.details || String(status)
-    const error = createError({
-        statusCode: status >= 500 ? 502 : status,
-        statusMessage: status >= 500 ? API_ERROR_MESSAGES.generic : toCustomerMessage(payload, upstreamMessage)
-    })
+    const customerMessage = status < 500 ? toCustomerMessage(payload, upstreamMessage) : undefined
+    const error = customerMessage
+        ? customerError(status, customerMessage)
+        : createError({ statusCode: status >= 500 ? 502 : status, statusMessage: API_ERROR_MESSAGES.generic })
 
     Object.defineProperty(error, "upstreamMessage", {
         value: upstreamMessage,

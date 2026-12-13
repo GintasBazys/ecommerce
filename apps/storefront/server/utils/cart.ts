@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 
-import { serverFailure } from "#server/utils/errors"
+import { serverFailure, customerError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
 
@@ -91,7 +91,7 @@ export function requireSessionCartId(event: H3Event): string {
     const cartId = getSessionCartId(event)
 
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: CART_NOT_FOUND_MESSAGE })
+        throw customerError(400, CART_NOT_FOUND_MESSAGE)
     }
 
     return cartId
@@ -99,13 +99,13 @@ export function requireSessionCartId(event: H3Event): string {
 
 export function assertCartOwnership(event: H3Event, cartId: string | null | undefined) {
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: CART_NOT_FOUND_MESSAGE })
+        throw customerError(400, CART_NOT_FOUND_MESSAGE)
     }
 
     const sessionCartId = getSessionCartId(event)
 
     if (!sessionCartId || sessionCartId !== cartId) {
-        throw createError({ statusCode: 403, statusMessage: CART_NOT_FOUND_MESSAGE })
+        throw customerError(403, CART_NOT_FOUND_MESSAGE)
     }
 
     return sessionCartId
