@@ -9,8 +9,8 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({ fetchMedusaJson }))
 vi.mock("../../../../server/utils/cart", () => ({ assertCartOwnership }))
 
 const routes = {
-    apply: { path: "../../../../server/api/cart/apply-gift-card", method: "POST", message: "Could not apply this gift card." },
-    remove: { path: "../../../../server/api/cart/remove-gift-card", method: "DELETE", message: "Could not remove this gift card." }
+    apply: { path: "../../../../server/api/cart/apply-gift-card", method: "POST" },
+    remove: { path: "../../../../server/api/cart/remove-gift-card", method: "DELETE" }
 } as const
 
 describe.each(Object.entries(routes))("cart gift card %s route", (_name, route) => {
@@ -30,8 +30,7 @@ describe.each(Object.entries(routes))("cart gift card %s route", (_name, route) 
         expect(fetchMedusaJson).toHaveBeenCalledWith(
             {},
             "/store/carts/cart_1/gift-cards",
-            { method: route.method, body: JSON.stringify({ code: "GIFT-AAAA-BBBB" }) },
-            route.message
+            { method: route.method, body: JSON.stringify({ code: "GIFT-AAAA-BBBB" }) }
         )
     })
 

@@ -22,7 +22,6 @@ export default defineEventHandler(async (event) => {
         {
             method: "POST",
             body: JSON.stringify({ option_id: optionId })
-        },
-        "Could not update the shipping method."
+        }
     )
 })

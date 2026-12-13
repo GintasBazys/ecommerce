@@ -40,8 +40,7 @@ export default defineEventHandler(async (event) => {
         const data = await fetchMedusaJson<CartPayload>(
             event,
             `/store/carts/${trustedCartId}`,
-            { method: "GET" },
-            "Could not prepare this cart for payment."
+            { method: "GET" }
         )
 
         if (!data.cart?.id) {
@@ -62,8 +61,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ cart_id: cart.id })
-            },
-            "Could not prepare payment for this cart."
+            }
         )
 
         paymentCollectionId = payment_collection?.id
@@ -86,8 +84,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ provider_id: STRIPE_PAYMENT_PROVIDER })
-            },
-            "Could not start the secure payment session."
+            }
         )
 
         cart = await fetchCart()

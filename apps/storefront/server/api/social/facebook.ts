@@ -10,11 +10,11 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify(body)
         })
 
-        await assertMedusaResponse(response, "We couldn't sign you in with Facebook. Please try again.")
+        await assertMedusaResponse(response)
         const payload = await safeJson<{ success?: boolean; location?: string | null }>(response)
 
         if (payload === null) {
-            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         return payload

@@ -18,7 +18,6 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify({
                 promo_codes: [body.promoCode]
             })
-        },
-        "Could not apply this promotion."
+        }
     )
 })

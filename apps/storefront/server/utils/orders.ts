@@ -3,6 +3,9 @@ import type { H3Event } from "h3"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { hasOrderAccess } from "#server/utils/order-access"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+
+const ORDER_ACCESS_DENIED_MESSAGE = "You don't have access to this order. Sign in or check the order email and try again."
 
 type CustomerResponse = {
     customer?: CustomerDTO | null
@@ -70,7 +73,7 @@ export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown
         return order
     }
 
-    throw createError({ statusCode: 403, statusMessage: "You don't have access to this order. Sign in or check the order email and try again." })
+    throw createError({ statusCode: 403, statusMessage: ORDER_ACCESS_DENIED_MESSAGE })
 }
 
 // The order, only for the signed-in customer who placed it. Unlike fetchAuthorizedStoreOrder, the guest
@@ -80,13 +83,13 @@ export async function fetchCustomerOwnedStoreOrder<T extends OwnedOrderFields = 
     const customer = await fetchCurrentCustomer(event)
 
     if (!customer) {
-        throw createError({ statusCode: 401, statusMessage: "Sign in to continue" })
+        throw createError({ statusCode: 401, statusMessage: API_ERROR_MESSAGES.signInRequired })
     }
 
     const order = await fetchStoreOrder<T>(event, id, fields)
 
     if (!customerOwnsOrder(customer, order)) {
-        throw createError({ statusCode: 403, statusMessage: "You don't have access to this order. Sign in or check the order email and try again." })
+        throw createError({ statusCode: 403, statusMessage: ORDER_ACCESS_DENIED_MESSAGE })
     }
 
     return order

@@ -171,8 +171,7 @@ export async function fetchReturnReasons(event: H3Event): Promise<ReturnReason[]
     const response = await fetchMedusaJson<ReturnReasonsResponse>(
         event,
         "/store/return-reasons?fields=id,label,value&limit=100&order=created_at",
-        { method: "GET" },
-        "Could not load return reasons"
+        { method: "GET" }
     )
 
     return (response.return_reasons ?? []).map((reason) => ({ id: reason.id, label: reason.label || reason.value || "Other" }))
@@ -183,7 +182,8 @@ type ShippingOptionsResponse = { shipping_options?: { id: string; amount?: numbe
 // The cheapest return shipping option for the order's cart; the shop seeds a free one
 // (apps/backend/src/scripts/seed-returns.ts). Shoppers don't choose it, so the browser never sends one.
 export async function fetchReturnShippingOptionId(event: H3Event, cartId: string | null | undefined): Promise<string> {
-    const unavailable = () => createError({ statusCode: 503, statusMessage: "Returns are unavailable right now. Please contact us." })
+    // 422, not 503: the shop is set up without online returns, which retrying will not fix.
+    const unavailable = () => createError({ statusCode: 422, statusMessage: "Returns are unavailable right now. Please contact us." })
 
     if (!cartId) {
         throw unavailable()
@@ -204,8 +204,7 @@ export async function fetchOrderReturns(event: H3Event, orderId: string): Promis
     const response = await fetchMedusaJson<{ returns?: OrderReturnStatus[] }>(
         event,
         `/store/orders/${encodeURIComponent(orderId)}/returns`,
-        { method: "GET" },
-        "Could not load returns"
+        { method: "GET" }
     )
 
     return response.returns ?? []

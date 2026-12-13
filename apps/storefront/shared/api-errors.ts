@@ -2,70 +2,80 @@
 // react to a code rather than to the wording of a message, which can change.
 export const API_ERROR_CODES = {
     emailTaken: "email_taken",
-    giftCardInvalid: "gift_card_invalid",
     invalidCredentials: "invalid_credentials",
-    outOfStock: "out_of_stock",
     passwordSetupRequired: "password_setup_required",
-    paymentFailed: "payment_failed",
-    promotionInvalid: "promotion_invalid",
     verificationFailed: "verification_failed"
 } as const
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES]
 
-// Customer-facing copy for failures that are not specific to one form. The server sends these as
-// statusMessage, and the browser falls back to them, so both sides speak the same way.
+// Customer-facing copy shared by several routes, or by the server and the browser.
+// `generic` means "nothing specific to say": the browser shows its caller's own fallback instead.
 export const API_ERROR_MESSAGES = {
+    cartNotFound: "We couldn't find your cart. Please refresh the page and try again.",
     generic: "Something went wrong. Please try again.",
     invalidRequest: "We couldn't complete that request. Please check your details and try again.",
     offline: "We couldn't reach the store. Check your internet connection and try again.",
+    signInRequired: "Please sign in to continue.",
     unavailable: "We're having trouble connecting right now. Please try again in a moment."
 } as const
 
+// An error the app throws itself with copy meant for the shopper (for example, a cart check before a request).
+export class CustomerFacingError extends Error {}
+
 const KNOWN_CODES = new Set<string>(Object.values(API_ERROR_CODES))
 
-// Messages that say nothing about what failed: the generic copy above, and the defaults Nitro, h3 or a proxy send
-// for errors a route did not describe. For these the caller's own fallback is clearer.
-const UNSPECIFIC_MESSAGES = new Set<string>([API_ERROR_MESSAGES.generic, "Server Error", "Internal Server Error", "Bad Request", "Not Found", "Bad Gateway", "Service Unavailable", "Gateway Timeout"])
+type FetchErrorShape = {
+    name?: unknown
+    status?: unknown
+    statusCode?: unknown
+    statusMessage?: unknown
+    response?: { status?: unknown }
+    data?: { statusMessage?: unknown; data?: { code?: unknown } }
+}
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null
+function asFetchError(error: unknown): FetchErrorShape {
+    return typeof error === "object" && error !== null ? error : {}
 }
 
 // The HTTP status of a failed $fetch, or null when no response arrived (offline, DNS, aborted).
 export function getApiErrorStatus(error: unknown): number | null {
-    if (!isRecord(error)) {
-        return null
-    }
-
-    const response = isRecord(error.response) ? error.response : {}
-    const status = error.statusCode ?? error.status ?? response.status
-    return typeof status === "number" && status > 0 ? status : null
+    const { statusCode, status, response } = asFetchError(error)
+    const value = statusCode ?? status ?? response?.status
+    return typeof value === "number" && value > 0 ? value : null
 }
 
 // The code of a failed $fetch to one of these routes. The error body h3 sends is { statusMessage, data }.
 export function getApiErrorCode(error: unknown): ApiErrorCode | null {
-    const body = isRecord(error) && isRecord(error.data) ? error.data : {}
-    const code = isRecord(body.data) ? body.data.code : undefined
+    const code = asFetchError(error).data?.data?.code
     return typeof code === "string" && KNOWN_CODES.has(code) ? (code as ApiErrorCode) : null
 }
 
-// What to tell the shopper about a failed $fetch to the storefront's API:
-// - no response: a connection message (other thrown values: the fallback);
-// - otherwise the route's own message, which is always customer copy, unless it is unspecific
-//   ("Something went wrong", a framework default): then the caller's fallback, which says what failed.
+// What to tell the shopper about a failed request:
+// - an error the app threw for the shopper: its own message;
+// - no response: a connection message;
+// - 503: the "trouble connecting" message;
+// - any other 5xx: the caller's fallback, which says what failed;
+// - 4xx: the route's message, which is always customer copy, unless it is the generic one.
 // Never the transport text ofetch puts in error.message ("[POST] /api/...: 400").
 export function getApiErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof CustomerFacingError) {
+        return error.message
+    }
+
+    const fetchError = asFetchError(error)
     const status = getApiErrorStatus(error)
 
     if (status === null) {
-        // A $fetch that got no response at all; any other thrown value is a bug, not the shopper's connection.
-        return isRecord(error) && error.name === "FetchError" ? API_ERROR_MESSAGES.offline : fallback
+        // Any thrown value other than a failed $fetch is a bug, not the shopper's connection.
+        return fetchError.name === "FetchError" ? API_ERROR_MESSAGES.offline : fallback
     }
 
-    const errorRecord = isRecord(error) ? error : {}
-    const body = isRecord(errorRecord.data) ? errorRecord.data : {}
-    const message = body.statusMessage ?? body.message ?? errorRecord.statusMessage
-    const isSpecific = typeof message === "string" && message.trim() !== "" && !UNSPECIFIC_MESSAGES.has(message)
+    if (status === 503) {
+        return API_ERROR_MESSAGES.unavailable
+    }
+
+    const message = fetchError.data?.statusMessage ?? fetchError.statusMessage
+    const isSpecific = status < 500 && typeof message === "string" && message.trim() !== "" && message !== API_ERROR_MESSAGES.generic
     return isSpecific ? message : fallback
 }

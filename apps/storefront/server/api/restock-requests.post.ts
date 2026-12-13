@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
         method: "POST",
         body: JSON.stringify({ email: body.email, variant_id: body.variant_id })
     })
-    await assertMedusaResponse(response, "We couldn't save your request. Please check your email and try again.")
+    await assertMedusaResponse(response)
     return { success: true }
 })

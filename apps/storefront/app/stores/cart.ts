@@ -1,9 +1,9 @@
 import type { CartDTO as MedusaCart } from "@medusajs/types"
 
+import { CustomerFacingError } from "~~/shared/api-errors"
+
 interface CartResponseInterface {
     cart: MedusaCart
-    success?: boolean
-    error?: string
     recovered?: boolean
     recoveryMessage?: string
 }
@@ -67,7 +67,7 @@ export const useCartStore = defineStore("cart", () => {
     const requireCart = (): { id: string, items: NonNullable<MedusaCart["items"]> } => {
         const currentCart = cart.value
         if (!currentCart?.items) {
-            throw new Error("Cart is not ready yet. Please try again.")
+            throw new CustomerFacingError("Cart is not ready yet. Please try again.")
         }
 
         return { id: currentCart.id, items: currentCart.items }
@@ -82,10 +82,6 @@ export const useCartStore = defineStore("cart", () => {
             body,
             signal
         })
-
-        if (!response?.success) {
-            throw new Error(response?.error || "Could not update the cart. Please try again.")
-        }
 
         clearRecoveryMessage()
         cart.value = response.cart
@@ -108,12 +104,12 @@ export const useCartStore = defineStore("cart", () => {
             const currentCart = requireCart()
 
             if (!selectedVariant.id) {
-                throw new Error("This product option is unavailable.")
+                throw new CustomerFacingError("This product option is unavailable.")
             }
 
             if (selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
                 typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
-                throw new Error("This product option is currently out of stock.")
+                throw new CustomerFacingError("This product option is currently out of stock.")
             }
 
             const existingItem = currentCart.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
@@ -153,10 +149,6 @@ export const useCartStore = defineStore("cart", () => {
             method: "DELETE",
             headers: { "Content-Type": "application/json" }
         })
-
-        if (!response?.success) {
-            throw new Error(response?.error || "Could not remove this item. Please try again.")
-        }
 
         recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
         cart.value = response.cart.parent ?? response.cart

@@ -121,7 +121,7 @@ describe("order returns routes", () => {
         medusa({ options: [] })
         const handler = await loadPost(validBody)
 
-        await expect(handler(event)).rejects.toMatchObject({ statusCode: 503 })
+        await expect(handler(event)).rejects.toMatchObject({ statusCode: 422 })
         expect(returnsCall()).toBeUndefined()
     })
 

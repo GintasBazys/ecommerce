@@ -1,10 +1,11 @@
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
     const body = await readBody(event)
     const accessToken = getCookie(event, "connect.sid")
     if (!accessToken) {
-        throw createError({ statusCode: 401, statusMessage: "Please sign in to continue." })
+        throw createError({ statusCode: 401, statusMessage: API_ERROR_MESSAGES.signInRequired })
     }
 
     return fetchMedusaJson(
@@ -14,7 +15,6 @@ export default defineEventHandler(async (event) => {
             method: "POST",
             headers: { Authorization: `Bearer ${accessToken}` },
             body: JSON.stringify(body)
-        },
-        "Could not update your account."
+        }
     )
 })

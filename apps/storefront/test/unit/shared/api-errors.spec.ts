@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { API_ERROR_MESSAGES, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
 // The shape of the error $fetch rejects with when one of the storefront's API routes fails.
 function fetchError(statusCode: number | undefined, statusMessage?: string) {
@@ -12,16 +12,28 @@ function fetchError(statusCode: number | undefined, statusMessage?: string) {
 }
 
 describe("getApiErrorMessage", () => {
-    it("shows the route's own message", () => {
+    it("shows a route's refusal", () => {
         expect(getApiErrorMessage(fetchError(400, "Enter a promo code."), "Fallback")).toBe("Enter a promo code.")
-        expect(getApiErrorMessage(fetchError(503, "Returns are unavailable right now."), "Fallback")).toBe("Returns are unavailable right now.")
+        expect(getApiErrorMessage(fetchError(422, "Returns are unavailable right now."), "Fallback")).toBe("Returns are unavailable right now.")
     })
 
-    it("uses the caller's fallback when the route says nothing specific", () => {
+    it("uses the caller's fallback when the route has nothing specific to say", () => {
         expect(getApiErrorMessage(fetchError(400), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(500, API_ERROR_MESSAGES.generic), "Fallback")).toBe("Fallback")
+        expect(getApiErrorMessage(fetchError(400, API_ERROR_MESSAGES.generic), "Fallback")).toBe("Fallback")
+    })
+
+    it("uses the caller's fallback for server errors, whatever their text", () => {
         expect(getApiErrorMessage(fetchError(500, "Server Error"), "Fallback")).toBe("Fallback")
         expect(getApiErrorMessage(fetchError(502, "Bad Gateway"), "Fallback")).toBe("Fallback")
+    })
+
+    it("says the store is having trouble when a dependency is down", () => {
+        expect(getApiErrorMessage(fetchError(503, "Service Unavailable"), "Fallback")).toBe(API_ERROR_MESSAGES.unavailable)
+    })
+
+    it("shows the message of an error the app threw for the shopper", () => {
+        expect(getApiErrorMessage(new CustomerFacingError("This product option is currently out of stock."), "Fallback"))
+            .toBe("This product option is currently out of stock.")
     })
 
     it("tells the shopper to check their connection when no response arrived", () => {

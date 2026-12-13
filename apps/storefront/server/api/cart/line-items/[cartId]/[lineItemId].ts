@@ -26,8 +26,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({ quantity })
-            },
-            "Could not update this cart."
+            }
         )
 
         const updatedCart = await retrieveExpandedCart(event, trustedCartId)

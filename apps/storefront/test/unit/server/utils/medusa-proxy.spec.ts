@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
 import {
     assertMedusaResponse,
     createMedusaHeaders,
@@ -19,50 +20,52 @@ describe('medusa proxy utilities', () => {
         vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
-    it('does not expose upstream error messages to callers', async () => {
+    it('sends generic copy for a refusal it does not know, and keeps Medusa\'s text for the server', async () => {
         const response = new Response(JSON.stringify({ message: 'Internal Medusa stack detail' }), {
             status: 422,
             statusText: 'Unprocessable Entity',
             headers: { 'Content-Type': 'application/json' },
         })
 
-        await expect(assertMedusaResponse(response, 'Could not update this cart.')).rejects.toMatchObject({
-            statusCode: 422,
-            statusMessage: 'Could not update this cart.',
-            upstreamMessage: 'Internal Medusa stack detail',
-        })
+        const error = await assertMedusaResponse(response).catch((caught: unknown) => caught)
 
-        await expect(assertMedusaResponse(new Response(JSON.stringify({ message: 'Hidden detail' }), { status: 500 }), 'Safe message')).rejects.not.toMatchObject({
-            data: expect.objectContaining({ upstreamMessage: 'Hidden detail' }),
-        })
+        expect(error).toMatchObject({ statusCode: 422, statusMessage: 'Something went wrong. Please try again.', upstreamMessage: 'Internal Medusa stack detail' })
+        expect(Object.keys(error as object)).not.toContain('upstreamMessage')
     })
 
     it('maps upstream server errors to a safe gateway error', async () => {
         const response = new Response(JSON.stringify({ message: 'Database connection failed' }), { status: 503 })
 
-        await expect(assertMedusaResponse(response, 'Regional pricing is temporarily unavailable')).rejects.toMatchObject({
+        await expect(assertMedusaResponse(response)).rejects.toMatchObject({
             statusCode: 502,
-            statusMessage: 'Regional pricing is temporarily unavailable',
+            statusMessage: 'Something went wrong. Please try again.',
         })
         expect(console.error).not.toHaveBeenCalled()
     })
 
     it.each([
-        [{ type: 'not_allowed', code: 'insufficient_inventory', message: 'Some variant does not have the required inventory' }, 'out_of_stock', "don't have enough"],
-        [{ type: 'invalid_data', message: 'The promotion code SUMMER is invalid' }, 'promotion_invalid', 'promo code'],
-        [{ type: 'invalid_data', message: 'Promotion code "SUMMER" not found' }, 'promotion_invalid', 'promo code'],
-        [{ type: 'invalid_data', message: 'Gift card (GC-1) has expired' }, 'gift_card_invalid', 'expired'],
-        [{ type: 'invalid_data', message: 'Gift card (GC-1) has no balance' }, 'gift_card_invalid', 'no balance'],
-        [{ type: 'not_found', message: 'Gift card not found' }, 'gift_card_invalid', "couldn't find"],
-        [{ type: 'payment_authorization_error', message: 'Card declined' }, 'payment_failed', "payment wasn't approved"],
-    ])('turns a known Medusa refusal into customer copy', async (payload, code, copy) => {
-        const response = new Response(JSON.stringify(payload), { status: 400 })
+        [{ type: 'not_allowed', message: 'Some variant does not have the required inventory' }, "don't have enough"],
+        [{ type: 'invalid_data', message: 'The promotion code SUMMER is invalid' }, 'promo code'],
+        [{ type: 'invalid_data', message: 'Promotion code "SUMMER" not found' }, 'promo code'],
+        [{ type: 'invalid_data', message: 'Gift card (GC-1) has expired' }, 'expired'],
+        [{ type: 'invalid_data', message: 'Gift card (GC-1) has no balance' }, 'no balance'],
+        [{ type: 'invalid_data', message: 'Gift card (GC-1) already applied to cart' }, 'already applied'],
+        [{ type: 'not_found', message: 'Gift card not found' }, "couldn't find"],
+        [{ type: 'payment_authorization_error', message: 'Card declined' }, "payment wasn't approved"],
+    ])('turns a known Medusa refusal into customer copy', async (payload, copy) => {
+        const error = await assertMedusaResponse(new Response(JSON.stringify(payload), { status: 400 })).catch((caught: unknown) => caught)
 
-        const error = await assertMedusaResponse(response, 'Fallback copy').catch((caught: unknown) => caught)
-
-        expect(error).toMatchObject({ statusCode: 400, data: { code } })
+        expect(error).toMatchObject({ statusCode: 400 })
         expect((error as { statusMessage: string }).statusMessage).toContain(copy)
         expect((error as { statusMessage: string }).statusMessage).not.toContain(payload.message)
+    })
+
+    it('lets the cart routes recognise a stuck payment session from Medusa\'s hidden text', async () => {
+        const response = new Response(JSON.stringify({ message: 'Could not delete all payment sessions' }), { status: 400 })
+
+        const error = await assertMedusaResponse(response).catch((caught: unknown) => caught)
+
+        expect(isPoisonedPaymentSessionError(error)).toBe(true)
     })
 
     it('logs an unexpected failure and sends generic copy', () => {
@@ -73,7 +76,7 @@ describe('medusa proxy utilities', () => {
     })
 
     it('preserves intentional local H3 errors', () => {
-        const localError = createError({ statusCode: 400, statusMessage: "We couldn't complete that request. Please check your details and try again." })
+        const localError = createError({ statusCode: 400, statusMessage: 'Local validation message' })
 
         expect(toUpstreamError(localError, 'Fallback')).toBe(localError)
     })

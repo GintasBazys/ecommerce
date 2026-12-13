@@ -1,13 +1,12 @@
 import type { H3Event } from "h3"
 
 import { isSecureRequest } from "#server/utils/request"
-import { API_ERROR_CODES, API_ERROR_MESSAGES, type ApiErrorCode } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type ErrorPayload = {
     message?: string
     error?: string
     details?: string
-    code?: string
     type?: string
 }
 
@@ -149,8 +148,8 @@ function isHandledError(error: unknown): error is ErrorWithCode {
 }
 
 // A failure to reach Medusa or a bug in the route. The shopper gets generic copy; the route's own
-// description (fallbackMessage) goes to the server log.
-export function toUpstreamError(error: unknown, fallbackMessage: string) {
+// description of what failed goes to the server log.
+export function toUpstreamError(error: unknown, logMessage: string) {
     if (isHandledError(error)) {
         return error
     }
@@ -168,75 +167,40 @@ export function toUpstreamError(error: unknown, fallbackMessage: string) {
         return dependencyError
     }
 
-    console.error(fallbackMessage, error)
+    console.error(logMessage, error)
     return createError({ statusCode: 500, statusMessage: API_ERROR_MESSAGES.generic })
 }
 
-type KnownMedusaError = {
-    code: ApiErrorCode
-    message: string
-    matches: (payload: ErrorPayload, upstreamMessage: string) => boolean
-}
-
-// Medusa (and its loyalty plugin) refusals a shopper can act on, worded for the shopper. Anything not
-// listed here gets the route's own fallback copy, so Medusa's internal wording never reaches the page.
-const KNOWN_MEDUSA_ERRORS: KnownMedusaError[] = [
-    {
-        code: API_ERROR_CODES.outOfStock,
-        message: "Sorry, we don't have enough of this item in stock. Try a smaller quantity.",
-        matches: (payload, message) => payload.code === "insufficient_inventory" || /required inventory/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.paymentFailed,
-        message: "Your payment wasn't approved. Please check your payment details or try another method.",
-        matches: (payload) => typeof payload.type === "string" && payload.type.startsWith("payment_")
-    },
-    {
-        code: API_ERROR_CODES.promotionInvalid,
-        message: "This promo code isn't valid. Check the code and try again.",
-        matches: (_payload, message) => /promotion code.*(invalid|not found)/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.giftCardInvalid,
-        message: "This gift card has expired.",
-        matches: (_payload, message) => /gift card.*has expired/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.giftCardInvalid,
-        message: "This gift card has no balance left.",
-        matches: (_payload, message) => /gift card.*(has no balance|already redeemed)/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.giftCardInvalid,
-        message: "This gift card is already applied to your cart.",
-        matches: (_payload, message) => /gift card.*already applied/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.giftCardInvalid,
-        message: "This gift card can't be used with your cart's currency.",
-        matches: (_payload, message) => /gift card.*currency does not match/i.test(message)
-    },
-    {
-        code: API_ERROR_CODES.giftCardInvalid,
-        message: "We couldn't find a gift card with that code. Check the code and try again.",
-        matches: (_payload, message) => /gift card(\s*\([^)]*\))? not found$/i.test(message)
-    }
+// Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message and worded
+// for the shopper. Any other refusal gets generic copy, and the page shows its own fallback instead.
+const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+    [/required inventory/i, "Sorry, we don't have enough of this item in stock. Try a smaller quantity."],
+    [/promotion code.*(invalid|not found)/i, "This promo code isn't valid. Check the code and try again."],
+    [/gift card.*has expired/i, "This gift card has expired."],
+    [/gift card.*(has no balance|already redeemed)/i, "This gift card has no balance left."],
+    [/gift card.*already applied/i, "This gift card is already applied to your cart."],
+    [/gift card.*currency does not match/i, "This gift card can't be used with your cart's currency."],
+    [/gift card(\s*\([^)]*\))? not found$/i, "We couldn't find a gift card with that code. Check the code and try again."]
 ]
 
-function findKnownMedusaError(payload: ErrorPayload | null, upstreamMessage: string): KnownMedusaError | undefined {
-    return KNOWN_MEDUSA_ERRORS.find((known) => known.matches(payload ?? {}, upstreamMessage))
+const PAYMENT_REFUSAL_MESSAGE = "Your payment wasn't approved. Please check your payment details or try another method."
+
+function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string {
+    // Medusa's payment error types are payment_authorization_error and payment_requires_more_error.
+    if (payload.type?.startsWith("payment_")) {
+        return PAYMENT_REFUSAL_MESSAGE
+    }
+
+    return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1] ?? API_ERROR_MESSAGES.generic
 }
 
-// An H3 error with customer copy for a Medusa refusal: a known refusal's own message and code, else
-// fallbackMessage (which must be customer copy). Medusa's text stays on the error as the non-enumerable
-// upstreamMessage, for server-side checks only.
-export function createMedusaError(status: number, payload: ErrorPayload | null, fallbackMessage: string) {
-    const upstreamMessage = payload?.message || payload?.error || payload?.details || String(status)
-    const known = status < 500 ? findKnownMedusaError(payload, upstreamMessage) : undefined
+// An H3 error with customer copy for a Medusa refusal (generic copy for a Medusa server error). Medusa's own
+// text stays on the error as the non-enumerable upstreamMessage, for server-side checks only.
+export function createMedusaError(status: number, payload: ErrorPayload = {}) {
+    const upstreamMessage = payload.message || payload.error || payload.details || String(status)
     const error = createError({
         statusCode: status >= 500 ? 502 : status,
-        statusMessage: known?.message ?? fallbackMessage,
-        ...(known ? { data: { code: known.code } } : {})
+        statusMessage: status >= 500 ? API_ERROR_MESSAGES.generic : toCustomerMessage(payload, upstreamMessage)
     })
 
     Object.defineProperty(error, "upstreamMessage", {
@@ -246,13 +210,12 @@ export function createMedusaError(status: number, payload: ErrorPayload | null, 
     return error
 }
 
-export async function assertMedusaResponse(response: Response, fallbackMessage: string) {
+export async function assertMedusaResponse(response: Response) {
     if (response.ok) {
         return response
     }
 
-    const payload = await safeJson<ErrorPayload>(response)
-    throw createMedusaError(response.status, payload ?? { message: `${response.status} ${response.statusText}` }, fallbackMessage)
+    throw createMedusaError(response.status, (await safeJson<ErrorPayload>(response)) ?? undefined)
 }
 
 export async function fetchMedusaResponse(event: H3Event, path: string, options: MedusaRequestOptions = {}) {
@@ -266,14 +229,14 @@ export async function fetchMedusaResponse(event: H3Event, path: string, options:
     }
 }
 
-export async function fetchMedusaJson<T>(event: H3Event, path: string, options: MedusaRequestOptions = {}, fallbackMessage: string = API_ERROR_MESSAGES.invalidRequest) {
+export async function fetchMedusaJson<T>(event: H3Event, path: string, options: MedusaRequestOptions = {}) {
     const response = await fetchMedusaResponse(event, path, options)
-    await assertMedusaResponse(response, fallbackMessage)
+    await assertMedusaResponse(response)
 
     const payload = await safeJson<T>(response)
     if (payload === null) {
         console.error(`Medusa returned an unreadable response for ${path}`)
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return payload

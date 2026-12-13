@@ -100,7 +100,7 @@ describe("ReturnRequestModal", () => {
 
     it("shows the server's message when the request fails", async () => {
         requestEndpoint.mockImplementation(() => {
-            throw createError({ statusCode: 503, statusMessage: "Returns are unavailable right now. Please contact us." })
+            throw createError({ statusCode: 422, statusMessage: "Returns are unavailable right now. Please contact us." })
         })
         await mountModal()
 

@@ -20,8 +20,7 @@ export default defineEventHandler(async (event) => {
         await fetchMedusaJson(
             event,
             `/store/carts/${trustedCartId}/line-items/${lineItemId}`,
-            { method: "DELETE" },
-            "Could not update this cart."
+            { method: "DELETE" }
         )
 
         const updatedCart = await retrieveExpandedCart(event, trustedCartId)

@@ -121,7 +121,7 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     })
     const result = response.results?.[0]
     if (!result) {
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
     return result
 }

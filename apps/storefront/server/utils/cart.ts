@@ -81,9 +81,20 @@ export function getCartCookieOptions(event: H3Event) {
     }
 }
 
+// The visitor's own cart id, from the session cookie.
+export function requireSessionCartId(event: H3Event): string {
+    const cartId = getSessionCartId(event)
+
+    if (!cartId) {
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.cartNotFound })
+    }
+
+    return cartId
+}
+
 export function assertCartOwnership(event: H3Event, cartId: string | null | undefined) {
     if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "We couldn't find your cart. Please refresh the page and try again." })
+        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.cartNotFound })
     }
 
     const sessionCartId = getSessionCartId(event)
@@ -151,12 +162,12 @@ export async function createCartWithItems(
         })
     })
 
-    await assertMedusaResponse(response, "Failed to create cart")
+    await assertMedusaResponse(response)
 
     const cartId = (await safeJson<CartResponse>(response))?.cart?.id
 
     if (!cartId) {
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
     return retrieveExpandedCart(event, cartId, requestOptions)

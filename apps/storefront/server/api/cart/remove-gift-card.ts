@@ -15,8 +15,7 @@ export default defineEventHandler(async (event) => {
     await fetchMedusaJson(
         event,
         `/store/carts/${trustedCartId}/gift-cards`,
-        { method: "DELETE", body: JSON.stringify({ code }) },
-        "Could not remove this gift card."
+        { method: "DELETE", body: JSON.stringify({ code }) }
     )
 
     return { success: true }

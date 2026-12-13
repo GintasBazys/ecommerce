@@ -19,8 +19,7 @@ export default defineEventHandler(async (event) => {
     const data = await fetchMedusaJson<StoreCreditAccountsResponse>(
         event,
         `/store/store-credit-accounts?${params.toString()}`,
-        { method: "GET" },
-        "Could not load your store credit."
+        { method: "GET" }
     )
 
     const balance = Number(data.store_credit_accounts?.[0]?.balance ?? 0)

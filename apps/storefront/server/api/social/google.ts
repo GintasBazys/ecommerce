@@ -8,11 +8,11 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify(await readBody(event))
         })
 
-        await assertMedusaResponse(backendResponse, "We couldn't sign you in with Google. Please try again.")
+        await assertMedusaResponse(backendResponse)
         const payload = await safeJson<{ success?: boolean; location?: string | null }>(backendResponse)
 
         if (payload === null) {
-            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         return payload

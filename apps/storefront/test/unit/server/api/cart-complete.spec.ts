@@ -43,7 +43,7 @@ describe("complete cart route", () => {
         )
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { code: "out_of_stock" } })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: expect.stringContaining("in stock") })
         expect(deleteCookie).not.toHaveBeenCalled()
         expect(grantOrderAccess).not.toHaveBeenCalled()
     })

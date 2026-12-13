@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
         if (!response.ok) {
             const mappedStatus = response.status >= 500 ? 502 : response.status
             logFailure(response.status >= 500 ? "upstream_server" : "upstream_client", mappedStatus, response.status)
-            await assertMedusaResponse(response, PUBLIC_ERROR_MESSAGE)
+            await assertMedusaResponse(response)
         }
 
         const payload = await safeJson<unknown>(response)

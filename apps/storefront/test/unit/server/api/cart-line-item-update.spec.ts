@@ -35,7 +35,7 @@ describe("cart line-item quantity update", () => {
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
         expect(fetchMedusaJson).toHaveBeenCalledWith({}, "/store/carts/cart_1/line-items/item_1", {
             method: "POST", body: JSON.stringify({ quantity: 4 })
-        }, "Could not update this cart.")
+        })
     })
 
     it("propagates rejected quantities without issuing a destructive request", async () => {

@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "We couldn't sign you in. Please try again.")
+        await assertMedusaResponse(sessionResponse)
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",

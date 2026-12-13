@@ -67,10 +67,10 @@ async function registerAuthIdentity(event: H3Event, email: string, password: str
         if (data?.token) {
             return data.token
         }
-        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.unavailable })
+        throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
     }
 
-    const registerError = await assertMedusaResponse(response, "We couldn't create your account. Please check your details and try again.").catch((error: unknown) => error)
+    const registerError = await assertMedusaResponse(response).catch((error: unknown) => error)
     if (response.status !== 401) {
         throw registerError
     }
@@ -143,7 +143,7 @@ export default defineEventHandler(async (event) => {
 
         const setCookieHeaders = getSetCookieHeaders(sessionResponse)
         forwardSetCookies(event, setCookieHeaders)
-        await assertMedusaResponse(sessionResponse, "Your account was created, but we couldn't sign you in. Please sign in to continue.")
+        await assertMedusaResponse(sessionResponse)
 
         const customerData = await fetchMedusaJson<CustomerResponse>(event, "/store/customers/me", {
             method: "GET",

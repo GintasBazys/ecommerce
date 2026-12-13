@@ -18,11 +18,11 @@ export default defineEventHandler(async (event) => {
     const path = `/store/carts/${trustedCartId}/store-credits`
 
     // An amount of 0 removes the cart's store credit and adds none.
-    await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }, "Could not update your store credit.")
+    await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({ amount: 0 }) })
 
     if (body.use) {
         // No amount: as much of the balance as the cart total takes.
-        await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({}) }, "Could not apply your store credit.")
+        await fetchMedusaJson(event, path, { method: "POST", body: JSON.stringify({}) })
     }
 
     return { success: true }

@@ -1,4 +1,4 @@
-import { assertCartOwnership, getSessionCartId } from "#server/utils/cart"
+import { requireSessionCartId } from "#server/utils/cart"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
 interface GuestBody {
@@ -11,12 +11,7 @@ interface GuestBody {
 export default defineEventHandler(async (event) => {
     const body = await readBody<GuestBody>(event)
 
-    const cartId = getSessionCartId(event)
-    if (!cartId) {
-        throw createError({ statusCode: 400, statusMessage: "We couldn't find your cart. Please refresh the page and try again." })
-    }
-
-    const trustedCartId = assertCartOwnership(event, cartId)
+    const trustedCartId = requireSessionCartId(event)
 
     try {
         return await fetchMedusaJson(
@@ -41,8 +36,7 @@ export default defineEventHandler(async (event) => {
                         }
                     }
                 })
-            },
-            "Could not update this cart."
+            }
         )
     } catch (error: unknown) {
         throw toUpstreamError(error, "Could not update this cart.")

@@ -448,22 +448,13 @@ export function useCheckoutPayment(options: {
             body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }
         })
 
-        const orderId = payload.order?.id
-
-        if (!orderId) {
-            isRedirectingToOrder.value = false
-            options.errorMessage.value = "Order was created but confirmation failed. Please check your orders."
-            console.error("Cart completion did not return an order id:", payload)
-            return
-        }
-
         isRedirectingToOrder.value = true
         options.guestCheckoutEmailCookie.value = null
         options.hasExplicitGuestIdentity.value = false
         await router.push({
             path: "/order-completed",
             // Only the order ID: completing the cart gave this browser access to the order.
-            query: { orderId }
+            query: { orderId: payload.order.id }
         })
         await createNewCart(options.cartStore)
     }

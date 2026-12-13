@@ -67,7 +67,7 @@ async function handleGetWishlist(event: H3Event) {
     })
 
     if (response.status === 401) {
-        throw createError({ statusCode: 401, statusMessage: "Sign in to view your wishlist" })
+        throw createError({ statusCode: 401, statusMessage: API_ERROR_MESSAGES.signInRequired })
     }
 
     if (!response.ok) {
