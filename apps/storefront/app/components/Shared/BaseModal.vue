@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { focusInitialElement, restoreFocus, trapTabKey } from "~/composables/shared/useFocusTrap"
 
 defineOptions({ inheritAttrs: false })
 
@@ -108,39 +109,6 @@ function onBackdropPointerUp(event: PointerEvent): void {
     backdropPointerStarted.value = false
 }
 
-function getFocusableElements(): HTMLElement[] {
-    const panel = panelRef.value
-
-    if (!panel) {
-        return []
-    }
-
-    return Array.from(
-        panel.querySelectorAll<HTMLElement>(
-            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-    ).filter((element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true")
-}
-
-function focusInitialElement(): void {
-    const autofocusElement = panelRef.value?.querySelector<HTMLElement>("[data-autofocus]")
-
-    if (autofocusElement) {
-        autofocusElement.focus()
-        return
-    }
-
-    const focusableElements = getFocusableElements()
-    const firstElement = focusableElements[0]
-
-    if (firstElement) {
-        firstElement.focus()
-        return
-    }
-
-    panelRef.value?.focus()
-}
-
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === "Escape" && props.closeOnEscape) {
         event.preventDefault()
@@ -148,35 +116,7 @@ function onKeydown(event: KeyboardEvent): void {
         return
     }
 
-    if (event.key !== "Tab") {
-        return
-    }
-
-    const focusableElements = getFocusableElements()
-
-    if (!focusableElements.length) {
-        event.preventDefault()
-        panelRef.value?.focus()
-        return
-    }
-
-    const firstElement = focusableElements[0]
-    const lastElement = focusableElements[focusableElements.length - 1]
-
-    if (!firstElement || !lastElement) {
-        return
-    }
-
-    if (event.shiftKey && document.activeElement === firstElement) {
-        event.preventDefault()
-        lastElement.focus()
-        return
-    }
-
-    if (!event.shiftKey && document.activeElement === lastElement) {
-        event.preventDefault()
-        firstElement.focus()
-    }
+    trapTabKey(event, panelRef.value)
 }
 
 // iOS Safari ignores overflow: hidden on the body while the page is scrolled, so the page could still move and
@@ -204,37 +144,43 @@ function unlockBodyScroll(): void {
     window.scrollTo({ top: lockedScrollY.value, behavior: "instant" })
 }
 
+async function activate(): Promise<void> {
+    previousFocusedElement.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+    lockBodyScroll()
+    await nextTick()
+    focusInitialElement(panelRef.value)
+}
+
+function deactivate(): void {
+    unlockBodyScroll()
+    restoreFocus(previousFocusedElement.value)
+    previousFocusedElement.value = undefined
+}
+
 watch(model, async (isOpen) => {
     if (!import.meta.client) {
         return
     }
 
     if (isOpen) {
-        previousFocusedElement.value = document.activeElement as HTMLElement
-        lockBodyScroll()
-        await nextTick()
-        focusInitialElement()
+        await activate()
         return
     }
 
-    unlockBodyScroll()
-    previousFocusedElement.value?.focus({ preventScroll: true })
+    deactivate()
 })
 
 onMounted(async () => {
-    if (!model.value) {
-        return
+    if (model.value) {
+        await activate()
     }
-
-    previousFocusedElement.value = document.activeElement as HTMLElement
-    lockBodyScroll()
-    await nextTick()
-    focusInitialElement()
 })
 
+// Dialogs are often rendered with v-if by their parent, which unmounts them while still open:
+// restore the page and the focus then too.
 onBeforeUnmount(() => {
     if (import.meta.client && model.value) {
-        unlockBodyScroll()
+        deactivate()
     }
 })
 </script>

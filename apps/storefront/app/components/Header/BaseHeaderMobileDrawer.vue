@@ -63,20 +63,16 @@ function closeDrawer(): void {
 </script>
 
 <template>
-    <BaseButton
-        v-if="open"
-        type="button"
-        class="fixed inset-0 z-60 bg-slate-950/55"
-        aria-label="Close mobile navigation"
-        @click="closeDrawer"
-    />
+    <!-- Pointer-only backdrop: keyboard users close the menu with Escape or its close button. -->
+    <div v-if="open" class="fixed inset-0 z-60 bg-slate-950/55" @click="closeDrawer"></div>
 
     <div v-if="open">
         <aside
             ref="drawerRef"
             class="fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-2xl sm:w-80"
             :style="{ top: `${topOffset + headerHeight}px` }"
-            role="search"
+            role="dialog"
+            aria-modal="true"
             :aria-labelledby="drawerTitleId"
             :aria-describedby="drawerDescriptionId"
             tabindex="-1"
@@ -157,7 +153,7 @@ function closeDrawer(): void {
                             to="/account/wishlist"
                             @click="closeDrawer"
                         >
-                            Wishlist<span v-if="wishlistCount" aria-live="polite"> ({{ wishlistCount < 99 ? wishlistCount : "99+" }})</span>
+                            Wishlist<span v-if="wishlistCount"> ({{ wishlistCount < 99 ? wishlistCount : "99+" }})</span>
                         </NuxtLink>
 
                         <NuxtLink

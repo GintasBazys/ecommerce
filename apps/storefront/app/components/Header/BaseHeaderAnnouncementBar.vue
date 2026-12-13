@@ -24,6 +24,10 @@ const marqueeDuration = ref<number>(0)
 const currentMessage = computed<AnnouncementMessage | null>(() => props.messages[currentIndex.value] ?? null)
 const hasMultipleMessages = computed<boolean>(() => props.messages.length > 1)
 
+// Rotation pauses while the pointer is over the bar or focus is in it, so a message can be read
+// (and its link used) without it changing underneath.
+const paused = ref<boolean>(false)
+
 let rotationTimer: number | null = null
 let measureFrame: number | null = null
 
@@ -46,7 +50,7 @@ function stopRotation(): void {
 function syncRotation(): void {
     stopRotation()
 
-    if (!hasMultipleMessages.value) {
+    if (!hasMultipleMessages.value || paused.value) {
         return
     }
 
@@ -94,7 +98,13 @@ function scheduleMeasure(): void {
 // Re-observes the new text elements when the message changes, which also triggers a measurement.
 useResizeObserver([textWrap, text], scheduleMeasure)
 
-watch(hasMultipleMessages, syncRotation)
+watch([hasMultipleMessages, paused], syncRotation)
+
+function onFocusOut(event: FocusEvent): void {
+    if (!(event.relatedTarget instanceof Node) || !(event.currentTarget as HTMLElement).contains(event.relatedTarget)) {
+        paused.value = false
+    }
+}
 
 onMounted(() => {
     syncRotation()
@@ -114,6 +124,12 @@ onBeforeUnmount(() => {
     <div
         v-if="currentMessage"
         class="fixed inset-x-0 top-0 z-50 h-10 border-b border-white/10 bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 text-white"
+        role="region"
+        aria-label="Announcements"
+        @mouseenter="paused = true"
+        @mouseleave="paused = false"
+        @focusin="paused = true"
+        @focusout="onFocusOut"
     >
         <div class="mx-auto flex h-full w-full max-w-7xl items-center px-3 sm:px-4">
             <div class="relative h-full min-w-0 flex-1 overflow-hidden text-center">
@@ -124,7 +140,7 @@ onBeforeUnmount(() => {
                         :href="currentMessage.link_url || undefined"
                         class="absolute inset-0 flex min-w-0 items-center justify-center overflow-hidden"
                     >
-                        <p ref="textWrap" class="max-w-full overflow-hidden" aria-live="polite">
+                        <p ref="textWrap" class="max-w-full overflow-hidden">
                             <span
                                 class="announcement-message-track inline-flex whitespace-nowrap"
                                 :class="[textOverflows ? 'announcement-message-text--marquee' : '']"

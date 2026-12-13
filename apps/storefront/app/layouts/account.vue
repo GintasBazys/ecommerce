@@ -103,7 +103,7 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-    <main class="min-h-screen bg-slate-50 pb-16">
+    <main id="main-content" tabindex="-1" class="min-h-screen bg-slate-50 pb-16 outline-hidden">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader :title="pageTitle" />

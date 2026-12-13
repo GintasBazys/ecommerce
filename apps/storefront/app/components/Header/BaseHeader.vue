@@ -157,6 +157,7 @@ function closeDrawer(): void {
                     <button
                         type="button"
                         class="flex h-11 w-full items-center gap-3 rounded-full border-2 border-slate-200 bg-white px-4 text-left text-base text-slate-500 shadow-sm transition hover:border-slate-300 focus-visible:border-amber-500 focus-visible:outline-hidden lg:hidden"
+                        aria-haspopup="dialog"
                         @click="openSearchDialog"
                     >
                         <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-slate-700" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -172,6 +173,7 @@ function closeDrawer(): void {
                     :item-count="itemCount"
                     :wishlist-count="wishlistCount"
                     :is-authenticated="isAuthenticated"
+                    :menu-open="drawer"
                     @menu="drawer = true"
                 />
             </div>

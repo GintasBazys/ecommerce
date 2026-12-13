@@ -4,6 +4,26 @@ import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 
 const { accept, decline, isBannerVisible } = useCookieConsent()
 const canRenderBanner = ref<boolean>(false)
+const bannerRef = useTemplateRef<HTMLElement>("banner")
+const headingId = useId()
+// Set when the shopper reopens the banner from "Cookie settings": focus moves into the banner and back
+// to that control once they choose. The first-visit banner does not take focus from the page.
+const returnFocusTo = shallowRef<HTMLElement>()
+
+watch(isBannerVisible, async (visible) => {
+    if (visible && canRenderBanner.value) {
+        returnFocusTo.value = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+        await nextTick()
+        bannerRef.value?.focus()
+        return
+    }
+
+    if (!visible && returnFocusTo.value?.isConnected) {
+        returnFocusTo.value.focus()
+    }
+
+    returnFocusTo.value = undefined
+})
 
 onMounted(() => {
     window.setTimeout(() => {
@@ -16,10 +36,12 @@ onMounted(() => {
     <Teleport to="body">
         <div v-if="canRenderBanner && isBannerVisible" class="fixed inset-x-0 bottom-0 z-90 px-4 pb-4 sm:px-6 lg:px-8">
             <section
-                class="mx-auto w-full max-w-5xl rounded-3xl border border-slate-200 bg-white/95 p-4 text-slate-900 sm:p-5"
-                role="dialog"
-                aria-live="polite"
+                ref="banner"
+                class="mx-auto w-full max-w-5xl rounded-3xl border border-slate-200 bg-white/95 p-4 text-slate-900 outline-hidden sm:p-5"
+                role="region"
                 aria-label="Cookie preferences"
+                :aria-describedby="headingId"
+                tabindex="-1"
             >
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div class="max-w-3xl">
@@ -28,7 +50,7 @@ onMounted(() => {
                         >
                             Cookie preferences
                         </span>
-                        <h2 class="mt-3 text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
+                        <h2 :id="headingId" class="mt-3 text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
                             We use necessary cookies to keep the shop working and analytics cookies to understand site usage.
                         </h2>
                         <p class="mt-2 text-sm leading-6 text-slate-600">

@@ -27,9 +27,36 @@ useHead({
 })
 
 useStructuredData(() => [organizationSchema.value, websiteSchema.value], "global-structured-data")
+
+// After client-side navigation to another page, move focus to the new page's main content, as a full page
+// load would: otherwise it stays on a link that may no longer exist and screen readers announce nothing.
+// Query-only changes (filters, sorting, pagination) and links to an anchor keep focus where it is.
+const nuxtApp = useNuxtApp()
+const route = useRoute()
+let lastPath = route.path
+
+const removePageFinishHook = nuxtApp.hook("page:finish", () => {
+    if (!import.meta.client || route.path === lastPath) {
+        return
+    }
+
+    lastPath = route.path
+
+    if (!route.hash) {
+        document.getElementById("main-content")?.focus({ preventScroll: true })
+    }
+})
+
+onBeforeUnmount(removePageFinishHook)
 </script>
 
 <template>
+    <a
+        href="#main-content"
+        class="sr-only z-110 rounded-full bg-white text-sm font-semibold text-slate-950 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:px-5 focus:py-3 focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+    >
+        Skip to main content
+    </a>
     <NuxtLoadingIndicator />
     <BaseHeader />
     <RegionAvailabilityNotice />

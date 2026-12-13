@@ -7,7 +7,7 @@ const showPolicies = computed<boolean>(() => !route.meta.hidePolicies)
 </script>
 
 <template>
-    <main>
+    <main id="main-content" tabindex="-1" class="outline-hidden">
         <div>
             <slot />
         </div>

@@ -265,6 +265,32 @@ describe('BaseModal', () => {
         expect(document.activeElement).toBe(trigger)
     })
 
+    it('restores focus when the parent unmounts the dialog while it is open', async () => {
+        const trigger = document.createElement('button')
+        trigger.type = 'button'
+        document.body.appendChild(trigger)
+        trigger.focus()
+
+        const wrapper = await mountModal()
+        expect(document.activeElement).not.toBe(trigger)
+
+        wrapper.unmount()
+
+        expect(document.activeElement).toBe(trigger)
+    })
+
+    it('brings focus back inside when it has left the dialog', async () => {
+        await mountModal()
+
+        const dialog = getDialog()
+        const buttons = [...dialog.querySelectorAll<HTMLElement>('input, button')]
+        ;(document.activeElement as HTMLElement | null)?.blur()
+
+        dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+
+        expect(document.activeElement).toBe(buttons[0])
+    })
+
     it('can hide the close button and apply size/mobile mode classes', async () => {
         await mountModal({ showCloseButton: false, size: 'lg', mobileMode: 'sheet' })
 

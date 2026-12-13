@@ -215,7 +215,7 @@ async function submit(event: Event): Promise<void> {
 
             <AlertMessage v-if="submitError">{{ submitError }}</AlertMessage>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+            <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
                 <BaseButton type="button" variant="secondary" @click="model = false">Cancel</BaseButton>
                 <BaseButton v-if="returnableItems.length" type="submit" variant="accent" class="px-6" :loading="submitting">
                     Request return
