@@ -14,8 +14,6 @@ describe("CartDrawer interactions", () => {
         vi.restoreAllMocks()
         cleanupMountedWrappers()
         cleanupDocumentBody()
-        document.body.style.overflow = ""
-        document.body.style.touchAction = ""
     })
 
     it("opens and closes by backdrop pointer and Escape key", async () => {
@@ -26,13 +24,14 @@ describe("CartDrawer interactions", () => {
         trackWrapper(await mountSuspended(CartDrawer))
         await flushNuxtUpdates()
 
-        const dialog = document.body.querySelector<HTMLElement>("aside[aria-labelledby]")
-        const backdrop = document.body.querySelector<HTMLElement>(".z-80")
+        const dialog = document.body.querySelector<HTMLElement>('[role="dialog"][aria-labelledby]')
+        const backdrop = dialog?.parentElement
 
         expect(dialog).not.toBeNull()
-        expect(backdrop).not.toBeNull()
+        expect(backdrop).toBeInstanceOf(HTMLElement)
 
-        backdrop?.click()
+        backdrop?.dispatchEvent(new Event("pointerdown", { bubbles: true }))
+        backdrop?.dispatchEvent(new Event("pointerup", { bubbles: true }))
         await flushNuxtUpdates()
         expect(cartStore.openCartDrawer).toBe(false)
 
@@ -51,7 +50,7 @@ describe("CartDrawer interactions", () => {
         trackWrapper(await mountSuspended(CartDrawer))
         await flushNuxtUpdates()
 
-        const dialog = document.body.querySelector<HTMLElement>('aside[role="dialog"]')!
+        const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!
         expect(dialog.getAttribute("aria-modal")).toBe("true")
         expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toContain("Cart (2)")
         expect(dialog.querySelector('a[href="/checkout"]')?.textContent?.trim()).toBe("Checkout")

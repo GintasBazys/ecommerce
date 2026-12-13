@@ -9,7 +9,6 @@ import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
-    open: boolean
     topOffset: number
     headerHeight: number
     categories: NavigationCategory[]
@@ -34,7 +33,8 @@ const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
 const drawerTitleId = "mobile-navigation-title"
 const drawerDescriptionId = "mobile-navigation-description"
 
-const isOpen = computed<boolean>(() => props.open)
+// The header mounts the menu only while it is open; focus returns to the menu button when it unmounts.
+const isOpen = shallowRef<boolean>(true)
 
 useFocusTrap(drawerRef, isOpen, closeDrawer)
 useBodyScrollLock(isOpen)
@@ -46,9 +46,9 @@ function closeDrawer(): void {
 
 <template>
     <!-- Pointer-only backdrop: keyboard users close the menu with Escape or its close button. -->
-    <div v-if="open" class="fixed inset-0 z-60 bg-slate-950/55" @click="closeDrawer"></div>
+    <div class="fixed inset-0 z-60 bg-slate-950/55" @click="closeDrawer"></div>
 
-    <div v-if="open">
+    <div>
         <aside
             ref="drawerRef"
             class="fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-2xl sm:w-80"

@@ -222,7 +222,6 @@ function closeDrawer(): void {
 
         <LazyHeaderMobileDrawer
             v-if="drawer"
-            :open="drawer"
             :top-offset="topOffset"
             :header-height="headerHeight"
             :categories="categories"

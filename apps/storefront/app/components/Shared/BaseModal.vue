@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false })
 
 type ModalSize = "sm" | "md" | "lg"
 // center: a dialog in the middle; sheet: slides up from the bottom on small screens;
-// drawer: a full-height panel on the right edge at every width (the size is ignored).
+// drawer: a full-height panel on the right edge at every width, as wide as its size allows.
 type ModalMobileMode = "center" | "sheet" | "drawer"
 
 const model = defineModel<boolean>({ default: false })
@@ -48,17 +48,13 @@ const emit = defineEmits<{
 const panelRef = useTemplateRef<HTMLElement>("panel")
 const backdropPointerStarted = ref<boolean>(false)
 
-const sizeClass = computed<string>(() => {
-    if (props.size === "sm") {
-        return "max-w-xl"
-    }
+const MAX_WIDTH_CLASSES: Record<ModalMobileMode, Record<ModalSize, string>> = {
+    center: { sm: "max-w-xl", md: "max-w-2xl", lg: "max-w-3xl" },
+    sheet: { sm: "max-w-xl", md: "max-w-2xl", lg: "max-w-3xl" },
+    drawer: { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" }
+}
 
-    if (props.size === "lg") {
-        return "max-w-3xl"
-    }
-
-    return "max-w-2xl"
-})
+const sizeClass = computed<string>(() => MAX_WIDTH_CLASSES[props.mobileMode][props.size])
 
 const overlayClass = computed<string>(() => {
     if (props.overlayClass) {
@@ -76,7 +72,7 @@ const overlayClass = computed<string>(() => {
 
 const panelBaseClass = computed<string>(() => {
     if (props.mobileMode === "drawer") {
-        return "relative flex h-full w-full max-w-sm flex-col overflow-hidden bg-white shadow-2xl"
+        return `relative flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl ${sizeClass.value}`
     }
 
     const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
