@@ -109,6 +109,13 @@ export default defineNuxtConfig({
         storefrontProxySecret: "",
         // Encrypts the order-access cookie that lets guests see their own orders.
         orderAccessSecret: "",
+        // Content-Security-Policy of server-rendered pages (server/plugins/csp.ts). Report-only until
+        // reports are clean; NUXT_CSP_REPORT_ONLY=false enforces it. NUXT_CSP_REPORT_URI overrides where
+        // violation reports go, which is Sentry's security endpoint for the public DSN by default.
+        csp: {
+            reportOnly: true,
+            reportUri: ""
+        },
         public: {
             posthog: {
                 publicKey: posthogPublicKey,
