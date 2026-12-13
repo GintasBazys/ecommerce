@@ -12,11 +12,14 @@ import {
 } from "#server/utils/medusa-proxy"
 import { grantOrderAccess } from "#server/utils/order-access"
 
-// Medusa's answer: the order, or (still with status 200) the cart when the payment was not authorized.
-// Its other refusals (stock, a cart already being completed) are error responses.
-type CompleteCartResult =
-    | { type: "order"; order: { id: string } & Record<string, unknown> }
-    | { type: "cart"; error: { message: string; type: "payment_authorization_error" | "payment_requires_more_error" } }
+// Medusa's answer: { type: "order", order }, or still with status 200 { type: "cart", error } when the payment
+// was not authorized. Its other refusals (stock, a cart already being completed) are error responses.
+// The body is not trusted to match.
+type CompleteCartResult = {
+    type?: string
+    order?: { id?: string } & Record<string, unknown>
+    error?: { message?: string; type?: string }
+}
 
 export default defineEventHandler(async (event) => {
     const { cartId } = await readBody(event)
@@ -34,15 +37,19 @@ export default defineEventHandler(async (event) => {
     }
 
     // The payment was not authorized: the cart is still usable, so keep its cookie.
-    if (result.type !== "order") {
-        console.error("Cart completion did not create an order:", result.error.message)
+    if (result.type === "cart" && result.error) {
         throw createMedusaError(400, result.error)
+    }
+
+    const orderId = result.order?.id
+    if (result.type !== "order" || !orderId) {
+        throw serverFailure("Cart completion returned no order", result)
     }
 
     deleteCookie(event, "cart_id", { path: "/" })
 
     // The browser that placed the order may open its confirmation page without signing in.
-    await grantOrderAccess(event, result.order.id)
+    await grantOrderAccess(event, orderId)
 
     const sessionId = getHeader(event, "x-posthog-session-id")
     const distinctId = getHeader(event, "x-posthog-distinct-id")
@@ -55,7 +62,7 @@ export default defineEventHandler(async (event) => {
             properties: {
                 $session_id: sessionId,
                 cart_id: trustedCartId,
-                order_id: result.order.id
+                order_id: orderId
             }
         })
     }

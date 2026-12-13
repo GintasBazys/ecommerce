@@ -1,5 +1,5 @@
 import { customerError } from "#server/utils/errors"
-import { fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { getPasswordError, toPassword, toTrimmedString } from "~~/shared/validation"
 
@@ -47,7 +47,11 @@ export default defineEventHandler(async (event) => {
                 throw customerError(401, "This reset link has expired or has already been used. Please request a new password reset email.")
             }
 
-            throw customerError(response.status, "We couldn't reset your password. Please request a new reset email and try again.")
+            if (response.status < 500) {
+                throw customerError(400, "We couldn't reset your password. Please request a new reset email and try again.")
+            }
+
+            await assertMedusaResponse(response)
         }
 
         const result = await safeJson<ResetPasswordResponse>(response)

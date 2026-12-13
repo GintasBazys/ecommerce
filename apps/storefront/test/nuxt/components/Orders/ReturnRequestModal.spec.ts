@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { OrderReturnsResponse } from "~~/shared/returns"
 
 import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
+import { customerError } from "~~/server/utils/errors"
 import { cleanupDocumentBody, cleanupMountedWrappers, getBodyElement, trackWrapper } from "~~/test/utils/dom"
 
 const requestEndpoint = vi.fn()
@@ -44,6 +45,7 @@ describe("ReturnRequestModal", () => {
         cleanupMountedWrappers()
         cleanupDocumentBody()
         requestEndpoint.mockReset()
+        vi.unstubAllGlobals()
     })
 
     it("lists returnable items and explains the ones that can't be returned", async () => {
@@ -99,12 +101,10 @@ describe("ReturnRequestModal", () => {
     })
 
     it("shows the server's message when the request fails", async () => {
+        // The route's real helper, so the test covers how h3 sends the marked copy to the browser.
+        vi.stubGlobal("createError", createError)
         requestEndpoint.mockImplementation(() => {
-            throw createError({
-                statusCode: 422,
-                statusMessage: "Returns are unavailable right now. Please contact us.",
-                data: { customerMessage: "Returns are unavailable right now. Please contact us." }
-            })
+            throw customerError(422, "Returns are unavailable right now. Please contact us.")
         })
         await mountModal()
 

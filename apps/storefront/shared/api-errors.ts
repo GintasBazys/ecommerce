@@ -1,4 +1,4 @@
-// Stable codes the storefront's own API routes attach to errors (createError({ data: { code } })), so pages
+// Stable codes the storefront's own API routes attach to errors (customerError(status, message, code)), so pages
 // react to a code rather than to the wording of a message, which can change.
 export const API_ERROR_CODES = {
     emailTaken: "email_taken",
@@ -35,7 +35,6 @@ type FetchErrorShape = {
     name?: unknown
     status?: unknown
     statusCode?: unknown
-    statusMessage?: unknown
     response?: { status?: unknown }
     data?: { data?: { customerMessage?: unknown; code?: unknown } }
 }

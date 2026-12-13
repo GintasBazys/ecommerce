@@ -9,7 +9,6 @@ type MailchimpErrorResponse = {
 }
 
 const SUCCESS_MESSAGE = "Almost done: check your inbox and confirm your subscription."
-const FAILURE_MESSAGE = "We couldn't subscribe this email. Please try again."
 
 // Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
 // and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
@@ -56,8 +55,7 @@ export default defineEventHandler(async (event) => {
         })
 
     if (response.status < 200 || response.status >= 300) {
-        console.error("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
-        throw customerError(400, FAILURE_MESSAGE)
+        throw serverFailure("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
     }
 
     return { success: true, message: SUCCESS_MESSAGE }

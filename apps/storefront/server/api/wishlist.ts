@@ -2,7 +2,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { serverFailure, customerError } from "#server/utils/errors"
-import { fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
@@ -71,9 +71,7 @@ async function handleGetWishlist(event: H3Event) {
         throw customerError(401, API_ERROR_MESSAGES.signInRequired)
     }
 
-    if (!response.ok) {
-        throw customerError(response.status, "We couldn't load your wishlist. Please try again.")
-    }
+    await assertMedusaResponse(response)
 
     const payload = await safeJson<MedusaWishlistResponse>(response)
     const items = payload?.wishlist?.items ?? []

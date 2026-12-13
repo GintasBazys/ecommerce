@@ -194,12 +194,17 @@ function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): stri
     return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1]
 }
 
-// An H3 error for a failed Medusa request: a known refusal becomes customer copy; anything else gets generic
-// copy, so the page shows its own fallback. Medusa's own text stays on the error as the non-enumerable
+// An H3 error for a failed Medusa request: a known refusal becomes customer copy; anything else is logged and
+// gets generic copy, so the page shows its own fallback. Medusa's own text stays on the error as the non-enumerable
 // upstreamMessage, for server-side checks only.
 export function createMedusaError(status: number, payload: ErrorPayload = {}) {
     const upstreamMessage = payload.message || payload.error || payload.details || String(status)
     const customerMessage = status < 500 ? toCustomerMessage(payload, upstreamMessage) : undefined
+
+    if (!customerMessage) {
+        console.error("Medusa request failed", { status, type: payload.type, upstreamMessage })
+    }
+
     const error = customerMessage
         ? customerError(status, customerMessage)
         : createError({ statusCode: status >= 500 ? 502 : status, statusMessage: API_ERROR_MESSAGES.generic })

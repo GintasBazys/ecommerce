@@ -2,20 +2,19 @@ import { randomUUID } from "node:crypto"
 
 import type { RegionDTO } from "@medusajs/types"
 
-import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
 import { normalizeRegionsPayload } from "#server/utils/region"
-
-const PUBLIC_ERROR_MESSAGE = "Regional pricing is temporarily unavailable"
+import { API_ERROR_MESSAGES, getApiErrorStatus } from "~~/shared/api-errors"
 
 type FailureCategory = "configuration" | "invalid_response" | "network" | "timeout" | "upstream_client" | "upstream_server"
 
-function getFailureCategory(error: unknown): FailureCategory {
-    const typedError = error as { statusCode?: number; dependencyFailure?: "network" | "timeout" }
+function getFailureCategory(error: unknown, statusCode: number): FailureCategory {
+    const dependencyFailure = (error as { dependencyFailure?: "network" | "timeout" } | null)?.dependencyFailure
 
-    if (typedError.dependencyFailure) {return typedError.dependencyFailure}
-    if (typedError.statusCode === 503) {return "network"}
-    if (typedError.statusCode === 500) {return "configuration"}
-    if (typedError.statusCode === 502) {return "upstream_server"}
+    if (dependencyFailure) {return dependencyFailure}
+    if (statusCode === 503) {return "network"}
+    if (statusCode === 500) {return "configuration"}
+    if (statusCode === 502) {return "upstream_server"}
     return "upstream_client"
 }
 
@@ -46,29 +45,30 @@ export default defineEventHandler(async (event) => {
         if (!response.ok) {
             const mappedStatus = response.status >= 500 ? 502 : response.status
             logFailure(response.status >= 500 ? "upstream_server" : "upstream_client", mappedStatus, response.status)
-            await assertMedusaResponse(response)
+            throw createError({ statusCode: mappedStatus, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         const payload = await safeJson<unknown>(response)
         if (payload === null) {
             logFailure("invalid_response", 502, response.status)
-            throw createError({ statusCode: 502, statusMessage: PUBLIC_ERROR_MESSAGE })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         const normalized = normalizeRegionsPayload(payload)
         if (!normalized.regions.length) {
             const malformedEntryCount = Object.values(normalized.malformed).reduce((total, count) => total + count, 0)
             logFailure("invalid_response", 502, response.status, malformedEntryCount)
-            throw createError({ statusCode: 502, statusMessage: PUBLIC_ERROR_MESSAGE })
+            throw createError({ statusCode: 502, statusMessage: API_ERROR_MESSAGES.generic })
         }
 
         return { regions: normalized.regions as unknown as RegionDTO[] }
     } catch (error: unknown) {
-        const mappedError = toUpstreamError(error, "Failed to list regions") as { statusCode?: number }
+        // fetchMedusaResponse has already turned a network failure or timeout into a 503.
+        const statusCode = getApiErrorStatus(error) ?? 500
         if (!logged) {
-            logFailure(getFailureCategory(mappedError), mappedError.statusCode ?? 500)
+            logFailure(getFailureCategory(error, statusCode), statusCode)
         }
-        throw createError({ statusCode: mappedError.statusCode ?? 500, statusMessage: PUBLIC_ERROR_MESSAGE })
+        throw createError({ statusCode, statusMessage: API_ERROR_MESSAGES.generic })
     } finally {
         clearTimeout(timer)
     }

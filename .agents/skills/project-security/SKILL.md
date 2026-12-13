@@ -23,7 +23,7 @@ description: Covers secrets and env files, untrusted input, runtime configuratio
 - `server/utils/cart.ts` provides `assertCartOwnership`, comparing the requested cart ID with the session's `cart_id` or legacy `cartId` cookie. When changing cart endpoints, inspect existing ownership checks and test unauthorized access before any upstream mutation.
 - `server/utils/region.ts` provides `getRequiredRegionId` and `getOptionalRegionId`: malformed IDs and repeated query values must not silently become upstream requests. Use the appropriate helper and test rejected inputs.
 - `server/utils/turnstile.ts` verifies tokens against Cloudflare with a server-side secret (10 s timeout, fails closed) and checks the form's action and the issuing hostname (`NUXT_TURNSTILE_HOSTNAMES`, else the site URL's host); test-key tokens are refused in production. Forms show the visible widget through `<TurnstileChallenge action="...">`. For protected forms, inspect the existing caller and maintain server-side verification rather than relying on client-side widget completion.
-- `assertMedusaResponse` maps upstream server failures to 502 with a caller-provided public message; network and timeout failures map to 503 in `toUpstreamError`. Preserve safe public errors and avoid exposing stored upstream details.
+- `assertMedusaResponse` turns Medusa refusals it recognises (its `MEDUSA_REFUSALS` table) into marked customer copy; it logs any other failure and sends generic copy, mapping Medusa server errors to 502. Network and timeout failures map to 503 in `toUpstreamError`. Medusa's own text stays in the non-enumerable `upstreamMessage`, for server-side checks only: never send it to the browser.
 
 ## Backend boundaries (`apps/backend/`)
 

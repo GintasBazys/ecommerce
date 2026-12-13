@@ -41,7 +41,7 @@ describe('medusa proxy utilities', () => {
             statusCode: 502,
             statusMessage: 'Something went wrong. Please try again.',
         })
-        expect(console.error).not.toHaveBeenCalled()
+        expect(console.error).toHaveBeenCalledWith('Medusa request failed', { status: 503, type: undefined, upstreamMessage: 'Database connection failed' })
     })
 
     it.each([
