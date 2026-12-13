@@ -25,8 +25,12 @@ const currentMessage = computed<AnnouncementMessage | null>(() => props.messages
 const hasMultipleMessages = computed<boolean>(() => props.messages.length > 1)
 
 // Rotation pauses while the pointer is over the bar or focus is in it, so a message can be read
-// (and its link used) without it changing underneath.
-const paused = ref<boolean>(false)
+// (and its link used) without it changing underneath. The two are tracked apart, so the pointer
+// leaving does not restart rotation under keyboard focus.
+const bar = useTemplateRef<HTMLElement>("bar")
+const hovered = ref<boolean>(false)
+const focusWithin = ref<boolean>(false)
+const paused = computed<boolean>(() => hovered.value || focusWithin.value)
 
 let rotationTimer: number | null = null
 let measureFrame: number | null = null
@@ -101,8 +105,8 @@ useResizeObserver([textWrap, text], scheduleMeasure)
 watch([hasMultipleMessages, paused], syncRotation)
 
 function onFocusOut(event: FocusEvent): void {
-    if (!(event.relatedTarget instanceof Node) || !(event.currentTarget as HTMLElement).contains(event.relatedTarget)) {
-        paused.value = false
+    if (!(event.relatedTarget instanceof Node) || !bar.value?.contains(event.relatedTarget)) {
+        focusWithin.value = false
     }
 }
 
@@ -123,12 +127,13 @@ onBeforeUnmount(() => {
 <template>
     <div
         v-if="currentMessage"
+        ref="bar"
         class="fixed inset-x-0 top-0 z-50 h-10 border-b border-white/10 bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 text-white"
         role="region"
         aria-label="Announcements"
-        @mouseenter="paused = true"
-        @mouseleave="paused = false"
-        @focusin="paused = true"
+        @mouseenter="hovered = true"
+        @mouseleave="hovered = false"
+        @focusin="focusWithin = true"
         @focusout="onFocusOut"
     >
         <div class="mx-auto flex h-full w-full max-w-7xl items-center px-3 sm:px-4">

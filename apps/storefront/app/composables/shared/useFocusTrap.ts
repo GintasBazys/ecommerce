@@ -2,11 +2,6 @@ import type { Ref } from "vue"
 
 import { useReturnFocus } from "~/composables/shared/useReturnFocus"
 
-type FocusTrapOptions = {
-    // Called on Escape. Leave it out when Escape should not close the overlay.
-    onEscape?: () => void
-}
-
 type KeyHandler = (event: KeyboardEvent) => void
 
 const focusableSelector =
@@ -74,11 +69,11 @@ function focusInitialElement(container: HTMLElement): void {
 
 // Keeps keyboard focus inside the container while activeRef is true: focus moves in and comes back
 // afterwards (see useReturnFocus), Tab cycles within the container, and Escape calls onEscape.
-export function useFocusTrap(containerRef: Ref<HTMLElement | null>, activeRef: Ref<boolean>, options: FocusTrapOptions = {}) {
+export function useFocusTrap(containerRef: Readonly<Ref<HTMLElement | null>>, activeRef: Readonly<Ref<boolean>>, onEscape: () => void) {
     const handleKeydown: KeyHandler = (event) => {
-        if (event.key === "Escape" && options.onEscape) {
+        if (event.key === "Escape") {
             event.preventDefault()
-            options.onEscape()
+            onEscape()
         } else if (event.key === "Tab" && containerRef.value) {
             trapTabKey(event, containerRef.value)
         }

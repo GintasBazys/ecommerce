@@ -173,7 +173,6 @@ function closeDrawer(): void {
                     :item-count="itemCount"
                     :wishlist-count="wishlistCount"
                     :is-authenticated="isAuthenticated"
-                    :menu-open="drawer"
                     @menu="drawer = true"
                 />
             </div>

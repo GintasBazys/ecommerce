@@ -38,7 +38,7 @@ function unlock(): void {
 }
 
 // Stops the page behind an overlay from scrolling while activeRef is true, and releases on unmount.
-export function useBodyScrollLock(activeRef: Ref<boolean>) {
+export function useBodyScrollLock(activeRef: Readonly<Ref<boolean>>) {
     let locked = false
 
     function sync(shouldLock: boolean): void {

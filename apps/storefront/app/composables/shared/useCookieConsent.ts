@@ -37,6 +37,8 @@ export function useCookieConsent() {
         hasAnswered,
         analyticsAllowed,
         isBannerVisible,
+        // True when the shopper opened the banner themselves (from "Cookie settings"), not on a first visit.
+        isBannerOpen: readonly(isBannerOpen),
         accept,
         decline,
         openBanner

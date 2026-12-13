@@ -2,28 +2,26 @@
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { useReturnFocus } from "~/composables/shared/useReturnFocus"
+import { focusMainContent } from "~/utils/mainContent"
 
-const { accept, decline, isBannerVisible } = useCookieConsent()
+const { accept, decline, isBannerOpen, isBannerVisible } = useCookieConsent()
 const canRenderBanner = ref<boolean>(false)
 const bannerRef = useTemplateRef<HTMLElement>("banner")
 const headingId = useId()
 
-// True while a banner reopened from "Cookie settings" is showing: focus moves into it and back to that
-// control once the shopper chooses. The first-visit banner does not take focus from the page.
-const reopened = ref<boolean>(false)
-watch(isBannerVisible, (visible) => {
-    reopened.value = visible && canRenderBanner.value
-})
-useReturnFocus(bannerRef, reopened, (banner) => banner.focus())
+// When the shopper opens the banner from "Cookie settings", focus moves into it and back to that control
+// once they choose. The first-visit banner does not take focus from the page.
+const openedByShopper = computed<boolean>(() => isBannerOpen.value && canRenderBanner.value)
+useReturnFocus(bannerRef, openedByShopper, (banner) => banner.focus())
 
 // Choosing removes the focused button. On the first-visit banner there is no control to go back to,
 // so keyboard users continue from the page's main content instead of the top of the document.
 function choose(action: () => void): void {
-    const continueInMain = !reopened.value && !!bannerRef.value?.contains(document.activeElement)
+    const continueInMain = !openedByShopper.value && !!bannerRef.value?.contains(document.activeElement)
     action()
 
     if (continueInMain) {
-        nextTick(() => document.getElementById("main-content")?.focus({ preventScroll: true }))
+        nextTick(focusMainContent)
     }
 }
 

@@ -6,7 +6,6 @@ const props = defineProps<{
     itemCount: number
     wishlistCount: number
     isAuthenticated: boolean
-    menuOpen: boolean
 }>()
 
 const emit = defineEmits<{
@@ -76,7 +75,6 @@ const iconClass =
             type="button"
             class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden lg:hidden"
             aria-haspopup="dialog"
-            :aria-expanded="menuOpen ? 'true' : 'false'"
             @click="emit('menu')"
         >
             <span class="sr-only">Open menu</span>

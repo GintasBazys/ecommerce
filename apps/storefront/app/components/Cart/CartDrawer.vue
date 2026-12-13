@@ -22,7 +22,7 @@ const unregisterAfterEach = router.afterEach(() => {
     openCartDrawer.value = false
 })
 
-useFocusTrap(drawerRef, openCartDrawer, { onEscape: closeDrawer })
+useFocusTrap(drawerRef, openCartDrawer, closeDrawer)
 useBodyScrollLock(openCartDrawer)
 
 onMounted(() => {

@@ -6,16 +6,17 @@ import type { Ref } from "vue"
 //
 // Focus is only given back if it is still in the container or was lost to the body. If the shopper (or a
 // dialog opened at the same moment) has already moved it somewhere else, it stays there.
-export function useReturnFocus(containerRef: Ref<HTMLElement | null>, activeRef: Ref<boolean>, focusContainer: (container: HTMLElement) => void) {
-    let active = false
+export function useReturnFocus(containerRef: Readonly<Ref<HTMLElement | null>>, activeRef: Readonly<Ref<boolean>>, focusContainer: (container: HTMLElement) => void) {
     let returnTo: HTMLElement | undefined
 
-    function release(): void {
-        if (!active) {
-            return
-        }
+    // The element to return to is read the moment activeRef turns true, before rendering can remove it
+    // (for example when another overlay closes in the same update). Focus on the body is nothing to return to.
+    function capture(): void {
+        const focused = document.activeElement
+        returnTo = focused instanceof HTMLElement && focused !== document.body ? focused : undefined
+    }
 
-        active = false
+    function release(): void {
         const focused = document.activeElement
         const focusWasLost = !focused || focused === document.body || !!containerRef.value?.contains(focused)
 
@@ -26,23 +27,35 @@ export function useReturnFocus(containerRef: Ref<HTMLElement | null>, activeRef:
         returnTo = undefined
     }
 
+    if (import.meta.client && activeRef.value) {
+        capture()
+    }
+
+    watch(
+        activeRef,
+        (isActive) => {
+            if (isActive) {
+                capture()
+            }
+        },
+        { flush: "sync" }
+    )
+
     // Runs after rendering, so the container exists when it is focused, including one that renders only
     // after activation (a v-if, a Teleport, or a component that renders after hydration).
     watch(
         [activeRef, containerRef],
-        ([isActive, container]) => {
+        ([isActive, container], [wasActive]) => {
             if (!import.meta.client) {
                 return
             }
 
             if (!isActive) {
-                release()
-                return
-            }
+                if (wasActive) {
+                    release()
+                }
 
-            if (!active) {
-                active = true
-                returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+                return
             }
 
             if (container && !container.contains(document.activeElement)) {
@@ -52,5 +65,9 @@ export function useReturnFocus(containerRef: Ref<HTMLElement | null>, activeRef:
         { immediate: true, flush: "post" }
     )
 
-    onBeforeUnmount(release)
+    onBeforeUnmount(() => {
+        if (import.meta.client && activeRef.value) {
+            release()
+        }
+    })
 }

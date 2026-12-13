@@ -16,7 +16,6 @@ type ModalHarnessProps = {
     overlayClass?: string
     panelClass?: string
     contentClass?: string
-    closeOnEscape?: boolean
     closeOnBackdrop?: boolean
     showCloseButton?: boolean
     size?: 'sm' | 'md' | 'lg'
@@ -33,7 +32,6 @@ const ModalHarness = defineComponent({
         overlayClass: { type: String, default: '' },
         panelClass: { type: String, default: '' },
         contentClass: { type: String, default: '' },
-        closeOnEscape: { type: Boolean, default: true },
         closeOnBackdrop: { type: Boolean, default: true },
         showCloseButton: { type: Boolean, default: true },
         size: { type: String, default: 'md' },
@@ -54,7 +52,6 @@ const ModalHarness = defineComponent({
             :overlay-class="overlayClass"
             :panel-class="panelClass"
             :content-class="contentClass"
-            :close-on-escape="closeOnEscape"
             :close-on-backdrop="closeOnBackdrop"
             :show-close-button="showCloseButton"
             :size="size"
@@ -159,16 +156,6 @@ describe('BaseModal', () => {
         await flushNuxtUpdates()
 
         expect(document.body.querySelector('[role="dialog"]')).toBeNull()
-
-        cleanupMountedWrappers()
-        cleanupDocumentBody()
-
-        await mountModal({ closeOnEscape: false })
-
-        getDialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-        await flushNuxtUpdates()
-
-        expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
     })
 
     it('only closes on backdrop when pointer starts and ends on backdrop', async () => {

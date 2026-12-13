@@ -16,8 +16,8 @@ const TwoTraps = defineComponent({
 
         // The inner trap is set up first, so when one overlay closes as the other opens, the opening one
         // moves focus before the closing one tries to give it back.
-        useFocusTrap(useTemplateRef<HTMLElement>('inner'), innerOpen, { onEscape: () => innerEscapes.value++ })
-        useFocusTrap(useTemplateRef<HTMLElement>('outer'), outerOpen, { onEscape: () => outerEscapes.value++ })
+        useFocusTrap(useTemplateRef<HTMLElement>('inner'), innerOpen, () => innerEscapes.value++)
+        useFocusTrap(useTemplateRef<HTMLElement>('outer'), outerOpen, () => outerEscapes.value++)
 
         return { outerOpen, innerOpen, outerEscapes, innerEscapes }
     },

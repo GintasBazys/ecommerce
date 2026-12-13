@@ -24,7 +24,6 @@ const props = withDefaults(
         size?: ModalSize
         mobileMode?: ModalMobileMode
         closeOnBackdrop?: boolean
-        closeOnEscape?: boolean
         showCloseButton?: boolean
     }>(),
     {
@@ -38,7 +37,6 @@ const props = withDefaults(
         size: "md",
         mobileMode: "center",
         closeOnBackdrop: true,
-        closeOnEscape: true,
         showCloseButton: true
     }
 )
@@ -103,7 +101,7 @@ function onBackdropPointerUp(event: PointerEvent): void {
     backdropPointerStarted.value = false
 }
 
-useFocusTrap(panelRef, model, { onEscape: props.closeOnEscape ? close : undefined })
+useFocusTrap(panelRef, model, close)
 useBodyScrollLock(model)
 </script>
 

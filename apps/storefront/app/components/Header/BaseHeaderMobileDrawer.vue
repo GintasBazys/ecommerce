@@ -36,7 +36,7 @@ const drawerDescriptionId = "mobile-navigation-description"
 
 const isOpen = computed<boolean>(() => props.open)
 
-useFocusTrap(drawerRef, isOpen, { onEscape: closeDrawer })
+useFocusTrap(drawerRef, isOpen, closeDrawer)
 useBodyScrollLock(isOpen)
 
 function closeDrawer(): void {
