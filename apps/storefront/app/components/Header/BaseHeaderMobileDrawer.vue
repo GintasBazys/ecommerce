@@ -3,9 +3,10 @@ import type { LocationItem, NavigationCategory } from "~/types/navigation"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
-import { formatBadgeCount } from "~/utils/formatCount"
+import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
     open: boolean
@@ -29,7 +30,6 @@ const locationModel = computed<string>({
     set: (value) => emit("update-location", value)
 })
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
-const previousBodyOverflow = ref<string>("")
 
 const drawerTitleId = "mobile-navigation-title"
 const drawerDescriptionId = "mobile-navigation-description"
@@ -37,26 +37,7 @@ const drawerDescriptionId = "mobile-navigation-description"
 const isOpen = computed<boolean>(() => props.open)
 
 useFocusTrap(drawerRef, isOpen, { onEscape: closeDrawer })
-
-watch(isOpen, (open) => {
-    if (!import.meta.client) {
-        return
-    }
-
-    if (open) {
-        previousBodyOverflow.value = document.body.style.overflow
-        document.body.style.overflow = "hidden"
-        return
-    }
-
-    document.body.style.overflow = previousBodyOverflow.value
-}, { immediate: true })
-
-onBeforeUnmount(() => {
-    if (import.meta.client && props.open) {
-        document.body.style.overflow = previousBodyOverflow.value
-    }
-})
+useBodyScrollLock(isOpen)
 
 function closeDrawer(): void {
     emit("close")

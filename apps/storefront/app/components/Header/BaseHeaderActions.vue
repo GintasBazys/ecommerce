@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { formatBadgeCount } from "~/utils/formatCount"
+import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
     itemCount: number
     wishlistCount: number
     isAuthenticated: boolean
-    menuOpen?: boolean
+    menuOpen: boolean
 }>()
 
 const emit = defineEmits<{

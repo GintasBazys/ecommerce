@@ -2,6 +2,7 @@
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
+import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
@@ -22,29 +23,13 @@ const unregisterAfterEach = router.afterEach(() => {
 })
 
 useFocusTrap(drawerRef, openCartDrawer, { onEscape: closeDrawer })
-
-function lockBodyScroll(locked: boolean): void {
-    document.body.style.overflow = locked ? "hidden" : ""
-    document.body.style.touchAction = locked ? "none" : ""
-}
+useBodyScrollLock(openCartDrawer)
 
 onMounted(() => {
     isHydrated.value = true
-    if (openCartDrawer.value) {
-        lockBodyScroll(true)
-    }
 })
 
-onBeforeUnmount(() => {
-    unregisterAfterEach()
-    lockBodyScroll(false)
-})
-
-watch(openCartDrawer, (opened) => {
-    if (import.meta.client) {
-        lockBodyScroll(opened)
-    }
-})
+onBeforeUnmount(unregisterAfterEach)
 
 const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
 const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))

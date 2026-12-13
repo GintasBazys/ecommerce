@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 
 defineOptions({ inheritAttrs: false })
@@ -46,14 +47,8 @@ const emit = defineEmits<{
     close: []
 }>()
 
-// Body styles the scroll lock overrides and restores.
-type BodyLockProperty = "overflow" | "touchAction" | "position" | "top" | "left" | "right" | "width"
-const BODY_LOCK_PROPERTIES: BodyLockProperty[] = ["overflow", "touchAction", "position", "top", "left", "right", "width"]
-
 const panelRef = useTemplateRef<HTMLElement>("panel")
 const backdropPointerStarted = ref<boolean>(false)
-const previousBodyStyle = ref<Partial<Record<BodyLockProperty, string>>>({})
-const lockedScrollY = ref<number>(0)
 
 const sizeClass = computed<string>(() => {
     if (props.size === "sm") {
@@ -108,63 +103,8 @@ function onBackdropPointerUp(event: PointerEvent): void {
     backdropPointerStarted.value = false
 }
 
-useFocusTrap(panelRef, model, {
-    onEscape: () => {
-        if (props.closeOnEscape) {
-            close()
-        }
-    }
-})
-
-// iOS Safari ignores overflow: hidden on the body while the page is scrolled, so the page could still move and
-// shift the fixed overlay off the top of the screen. Pinning the body at its scroll position stops that everywhere.
-function lockBodyScroll(): void {
-    const style = document.body.style
-    lockedScrollY.value = window.scrollY
-    previousBodyStyle.value = Object.fromEntries(BODY_LOCK_PROPERTIES.map((property) => [property, style[property]]))
-    style.overflow = "hidden"
-    style.touchAction = "none"
-    style.position = "fixed"
-    style.top = `-${lockedScrollY.value}px`
-    style.left = "0"
-    style.right = "0"
-    style.width = "100%"
-}
-
-function unlockBodyScroll(): void {
-    const style = document.body.style
-
-    for (const property of BODY_LOCK_PROPERTIES) {
-        style[property] = previousBodyStyle.value[property] ?? ""
-    }
-
-    window.scrollTo({ top: lockedScrollY.value, behavior: "instant" })
-}
-
-watch(model, (isOpen) => {
-    if (!import.meta.client) {
-        return
-    }
-
-    if (isOpen) {
-        lockBodyScroll()
-    } else {
-        unlockBodyScroll()
-    }
-})
-
-onMounted(() => {
-    if (model.value) {
-        lockBodyScroll()
-    }
-})
-
-// Dialogs are often rendered with v-if by their parent, which unmounts them while still open.
-onBeforeUnmount(() => {
-    if (import.meta.client && model.value) {
-        unlockBodyScroll()
-    }
-})
+useFocusTrap(panelRef, model, { onEscape: props.closeOnEscape ? close : undefined })
+useBodyScrollLock(model)
 </script>
 
 <template>

@@ -108,6 +108,7 @@ describe('BaseHeader', () => {
 
     afterEach(() => {
         cleanupMountedWrappers()
+        cleanupDocumentBody()
         document.documentElement.style.removeProperty('--site-header-offset')
     })
 
@@ -186,7 +187,6 @@ describe('BaseHeader', () => {
 
         // The dialog is an async component, so wait for it to load.
         await vi.waitFor(() => expect(document.body.textContent).toContain('Choose your shipping country'))
-        cleanupDocumentBody()
     })
 
     it('shows a capped cart quantity badge', async () => {
@@ -207,13 +207,13 @@ describe('BaseHeader', () => {
         const toggle = wrapper.get('button[aria-controls="catalog-menu"]')
 
         await toggle.trigger('click')
-        const firstLink = wrapper.get('#catalog-menu a').element as HTMLElement
-        firstLink.focus()
-        await wrapper.get('#catalog-menu').trigger('keydown', { key: 'Escape' })
+        const firstLink = wrapper.get('#catalog-menu a')
+        ;(firstLink.element as HTMLElement).focus()
+        // Sent from the focused link, as a browser would.
+        await firstLink.trigger('keydown', { key: 'Escape' })
 
         expect(wrapper.find('#catalog-menu').exists()).toBe(false)
         expect(document.activeElement).toBe(toggle.element)
-        cleanupDocumentBody()
     })
 
     it('shows the account link when a customer is signed in', async () => {

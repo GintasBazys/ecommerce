@@ -167,7 +167,7 @@ The publishable API key used by the storefront must be linked to the default sal
 
 Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is optional for the shop and API domains. The `www` redirect is not: it is done by a Cloudflare redirect rule (step 5), and without one `www` does not work. To use the proxy:
 
-1. Deploy once with the records on **DNS only**, and check that every domain loads over HTTPS.
+1. Deploy once with the shop and API records on **DNS only**, and check that both load over HTTPS.
 2. SSL/TLS: set the encryption mode to **Full (strict)**. Flexible causes a redirect loop; Full does not check the server's certificate.
 3. Leave **Always Use HTTPS** off: Caddy already redirects, and certificate renewals reach Caddy over plain HTTP through Cloudflare.
 4. Switch the shop and API records to **Proxied**.

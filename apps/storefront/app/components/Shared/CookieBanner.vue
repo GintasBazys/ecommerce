@@ -1,27 +1,31 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
-import { captureFocus, restoreFocus } from "~/composables/shared/useFocusTrap"
+import { useReturnFocus } from "~/composables/shared/useReturnFocus"
 
 const { accept, decline, isBannerVisible } = useCookieConsent()
 const canRenderBanner = ref<boolean>(false)
 const bannerRef = useTemplateRef<HTMLElement>("banner")
 const headingId = useId()
-// Set when the shopper reopens the banner from "Cookie settings": focus moves into the banner and back
-// to that control once they choose. The first-visit banner does not take focus from the page.
-let returnFocusTo: HTMLElement | undefined
 
-watch(isBannerVisible, async (visible) => {
-    if (visible && canRenderBanner.value) {
-        returnFocusTo = captureFocus()
-        await nextTick()
-        bannerRef.value?.focus()
-        return
-    }
-
-    restoreFocus(returnFocusTo)
-    returnFocusTo = undefined
+// True while a banner reopened from "Cookie settings" is showing: focus moves into it and back to that
+// control once the shopper chooses. The first-visit banner does not take focus from the page.
+const reopened = ref<boolean>(false)
+watch(isBannerVisible, (visible) => {
+    reopened.value = visible && canRenderBanner.value
 })
+useReturnFocus(bannerRef, reopened, (banner) => banner.focus())
+
+// Choosing removes the focused button. On the first-visit banner there is no control to go back to,
+// so keyboard users continue from the page's main content instead of the top of the document.
+function choose(action: () => void): void {
+    const continueInMain = !reopened.value && !!bannerRef.value?.contains(document.activeElement)
+    action()
+
+    if (continueInMain) {
+        nextTick(() => document.getElementById("main-content")?.focus({ preventScroll: true }))
+    }
+}
 
 onMounted(() => {
     window.setTimeout(() => {
@@ -64,14 +68,14 @@ onMounted(() => {
                         <BaseButton
                             type="button"
                             class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-900 px-6 text-sm font-semibold text-white transition hover:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="accept"
+                            @click="choose(accept)"
                         >
                             Accept
                         </BaseButton>
                         <BaseButton
                             type="button"
                             class="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="decline"
+                            @click="choose(decline)"
                         >
                             Decline
                         </BaseButton>

@@ -1,22 +1,26 @@
 import type { Ref } from "vue"
 
+import { useReturnFocus } from "~/composables/shared/useReturnFocus"
+
 type FocusTrapOptions = {
+    // Called on Escape. Leave it out when Escape should not close the overlay.
     onEscape?: () => void
 }
 
-type ActiveTrap = {
-    onKeydown: (event: KeyboardEvent) => void
-}
+type KeyHandler = (event: KeyboardEvent) => void
 
 const focusableSelector =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-// Open traps, innermost last. Only the innermost one handles keys, so a dialog opened over another
-// keeps Tab and Escape to itself.
-const activeTraps: ActiveTrap[] = []
+// Key handlers of the open traps, innermost last. Only the innermost one handles keys, so a dialog opened
+// over another keeps Tab and Escape to itself.
+const trapStack: KeyHandler[] = []
 
 function onDocumentKeydown(event: KeyboardEvent): void {
-    activeTraps.at(-1)?.onKeydown(event)
+    // A control inside the overlay that used the key itself (a combobox closing its list on Escape) wins.
+    if (!event.defaultPrevented) {
+        trapStack.at(-1)?.(event)
+    }
 }
 
 // Focusable elements in DOM order, without ones that are hidden (display: none or visibility: hidden, such as
@@ -24,7 +28,6 @@ function onDocumentKeydown(event: KeyboardEvent): void {
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
     return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
         (element) =>
-            !element.hasAttribute("disabled") &&
             element.getAttribute("aria-hidden") !== "true" &&
             (typeof element.checkVisibility !== "function" || element.checkVisibility({ visibilityProperty: true }))
     )
@@ -69,93 +72,55 @@ function focusInitialElement(container: HTMLElement): void {
     target.focus()
 }
 
-// The element that has focus now, to give it back later with restoreFocus.
-export function captureFocus(): HTMLElement | undefined {
-    return document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-}
-
-// Returns focus to an element captured earlier, if it is still on the page.
-export function restoreFocus(element: HTMLElement | undefined): void {
-    if (element?.isConnected) {
-        element.focus({ preventScroll: true })
-    }
-}
-
-// Keeps keyboard focus inside the container while activeRef is true: focus moves in when it activates, Tab
-// cycles within it, Escape calls onEscape, and focus returns to where it was when it deactivates. Containers
-// are often rendered with v-if and unmounted while still active, so unmounting deactivates the trap too.
+// Keeps keyboard focus inside the container while activeRef is true: focus moves in and comes back
+// afterwards (see useReturnFocus), Tab cycles within the container, and Escape calls onEscape.
 export function useFocusTrap(containerRef: Ref<HTMLElement | null>, activeRef: Ref<boolean>, options: FocusTrapOptions = {}) {
-    let previousFocusedElement: HTMLElement | undefined
-
-    const trap: ActiveTrap = {
-        onKeydown(event) {
-            if (event.key === "Escape") {
-                event.preventDefault()
-                options.onEscape?.()
-                return
-            }
-
-            if (event.key === "Tab" && containerRef.value) {
-                trapTabKey(event, containerRef.value)
-            }
+    const handleKeydown: KeyHandler = (event) => {
+        if (event.key === "Escape" && options.onEscape) {
+            event.preventDefault()
+            options.onEscape()
+        } else if (event.key === "Tab" && containerRef.value) {
+            trapTabKey(event, containerRef.value)
         }
     }
 
-    function activate(): void {
-        previousFocusedElement = captureFocus()
+    function addToStack(): void {
+        if (trapStack.includes(handleKeydown)) {
+            return
+        }
 
-        if (!activeTraps.length) {
+        if (!trapStack.length) {
             document.addEventListener("keydown", onDocumentKeydown)
         }
 
-        activeTraps.push(trap)
+        trapStack.push(handleKeydown)
     }
 
-    function deactivate(): void {
-        const index = activeTraps.indexOf(trap)
+    function removeFromStack(): void {
+        const index = trapStack.indexOf(handleKeydown)
 
         if (index === -1) {
             return
         }
 
-        activeTraps.splice(index, 1)
+        trapStack.splice(index, 1)
 
-        if (!activeTraps.length) {
+        if (!trapStack.length) {
             document.removeEventListener("keydown", onDocumentKeydown)
         }
-
-        restoreFocus(previousFocusedElement)
-        previousFocusedElement = undefined
     }
 
-    // Runs after rendering, so the container exists when it is focused, including one that renders only
-    // after activation (a v-if, a Teleport, or a component that renders after hydration).
     watch(
-        [activeRef, containerRef],
-        ([isActive, container]) => {
-            if (!import.meta.client) {
-                return
-            }
-
-            if (!isActive) {
-                deactivate()
-                return
-            }
-
-            if (!activeTraps.includes(trap)) {
-                activate()
-            }
-
-            if (container && !container.contains(document.activeElement)) {
-                focusInitialElement(container)
+        activeRef,
+        (isActive) => {
+            if (import.meta.client) {
+                ;(isActive ? addToStack : removeFromStack)()
             }
         },
-        { immediate: true, flush: "post" }
+        { immediate: true }
     )
 
-    onBeforeUnmount(() => {
-        if (import.meta.client) {
-            deactivate()
-        }
-    })
+    onBeforeUnmount(removeFromStack)
+
+    useReturnFocus(containerRef, activeRef, focusInitialElement)
 }

@@ -24,6 +24,8 @@ const isValid = computed<boolean>(
     () => form.value.title.trim().length > 0 && form.value.content.trim().length > 0 && form.value.rating >= 1 && form.value.rating <= 5
 )
 
+const ratingName = useId()
+
 const snackbar = ref<boolean>(false)
 const snackbarText = ref<string>("")
 
@@ -79,7 +81,7 @@ function handleCancel(): void {
                 <legend class="mb-2 text-sm font-medium text-slate-700">Rating</legend>
                 <div class="flex flex-wrap gap-2">
                     <label v-for="value in 5" :key="value" class="cursor-pointer">
-                        <input v-model.number="form.rating" type="radio" name="review-rating" :value="value" class="peer sr-only" required />
+                        <input v-model.number="form.rating" type="radio" :name="ratingName" :value="value" class="peer sr-only" />
                         <span
                             class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border text-lg transition peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300 motion-reduce:transition-none"
                             :class="
