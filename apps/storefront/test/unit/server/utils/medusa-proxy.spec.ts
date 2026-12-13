@@ -4,6 +4,7 @@ import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
 import {
     assertMedusaResponse,
     createMedusaHeaders,
+    getDependencyFailure,
     getMedusaUrl,
     getSetCookieHeaders,
     STOREFRONT_PROXY_SECRET_HEADER,
@@ -98,10 +99,10 @@ describe('medusa proxy utilities', () => {
         [{ code: 'ETIMEDOUT' }, 'timeout'],
         [{ name: 'AbortError' }, 'timeout'],
     ])('maps dependency failures to temporary unavailability', (sourceError, failureCategory) => {
-        const error = toUpstreamError(sourceError, 'Fallback') as Error & { dependencyFailure?: string; statusCode?: number }
+        const error = toUpstreamError(sourceError, 'Fallback')
 
         expect(error).toMatchObject({ statusCode: 503, statusMessage: "We're having trouble connecting right now. Please try again in a moment." })
-        expect(error.dependencyFailure).toBe(failureCategory)
+        expect(getDependencyFailure(error)).toBe(failureCategory)
         expect(Object.keys(error)).not.toContain('dependencyFailure')
     })
 

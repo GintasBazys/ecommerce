@@ -1,6 +1,6 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 // Takes a gift card off the cart; its balance stays on the card.
 export default defineEventHandler(async (event) => {
@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const code = typeof body.code === "string" ? body.code.trim() : ""
 
     if (!body.cartId || !code) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
+        throw genericError(400)
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

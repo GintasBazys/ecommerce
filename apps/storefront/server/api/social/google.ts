@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
         const payload = await safeJson<{ success?: boolean; location?: string | null }>(backendResponse)
 
         if (payload === null) {
-            throw serverFailure("Medusa returned an unreadable Google sign-in response")
+            throw serverFailure(502, "Medusa returned an unreadable Google sign-in response")
         }
 
         return payload

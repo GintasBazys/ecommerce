@@ -9,6 +9,7 @@ const { requireTurnstile, fetchMedusaResponse } = vi.hoisted(() => ({
 
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile }))
 vi.mock("../../../../server/utils/medusa-proxy", () => ({
+    assertMedusaResponse: async (response: Response) => response,
     fetchMedusaResponse,
     safeJson: async (response: Response) => response.json().catch(() => null),
     toUpstreamError: (error: unknown) => error

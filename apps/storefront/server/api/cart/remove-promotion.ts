@@ -1,6 +1,6 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<{
@@ -11,10 +11,7 @@ export default defineEventHandler(async (event) => {
     const { cartId, promo_codes } = body
 
     if (!promo_codes || promo_codes.length === 0) {
-        throw createError({
-            statusCode: 400,
-            statusMessage: API_ERROR_MESSAGES.generic
-        })
+        throw genericError(400)
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

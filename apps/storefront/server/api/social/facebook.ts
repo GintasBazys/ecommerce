@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
         const payload = await safeJson<{ success?: boolean; location?: string | null }>(response)
 
         if (payload === null) {
-            throw serverFailure("Medusa returned an unreadable Facebook sign-in response")
+            throw serverFailure(502, "Medusa returned an unreadable Facebook sign-in response")
         }
 
         return payload

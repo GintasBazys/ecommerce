@@ -10,7 +10,7 @@ import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { CustomerFacingError, getApiErrorMessage } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorMessage } from "~~/shared/api-errors"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
@@ -426,7 +426,7 @@ export function useCheckoutPayment(options: {
         }
 
         if (result.error) {
-            options.errorMessage.value = result.error.message ?? "Your payment wasn't approved. Please check your payment details or try another method."
+            options.errorMessage.value = result.error.message ?? API_ERROR_MESSAGES.paymentDeclined
             return false
         }
 

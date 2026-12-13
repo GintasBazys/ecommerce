@@ -1,13 +1,8 @@
-import { customerError } from "#server/utils/errors"
+import { requireSessionToken } from "#server/utils/auth-token"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export default defineEventHandler(async (event) => {
-    const accessToken = getCookie(event, "connect.sid")
-
-    if (!accessToken) {
-        throw customerError(401, API_ERROR_MESSAGES.signInRequired)
-    }
+    const accessToken = requireSessionToken(event)
 
     const body = validateCustomerAddressPayload(await readBody(event))
 

@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!data.cart?.id) {
-            throw serverFailure("Medusa returned no cart to prepare for payment")
+            throw serverFailure(502, "Medusa returned no cart to prepare for payment")
         }
 
         return data.cart
@@ -69,7 +69,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!paymentCollectionId) {
-        throw serverFailure("Medusa returned no payment collection")
+        throw serverFailure(502, "Medusa returned no payment collection")
     }
 
     cart = await fetchCart()
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!stripeSession?.data?.client_secret) {
-        throw serverFailure("Medusa returned no Stripe client secret")
+        throw serverFailure(502, "Medusa returned no Stripe client secret")
     }
 
     return {

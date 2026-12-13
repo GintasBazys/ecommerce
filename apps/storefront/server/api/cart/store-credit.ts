@@ -1,6 +1,6 @@
 import { assertCartOwnership } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 // Puts the signed-in customer's store credit (backend loyalty plugin) on the cart, or takes it off.
 // The plugin works out the amount once, from the cart total when it is applied, and does not follow later
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId?: string; use?: boolean }>(event)
 
     if (!body.cartId || typeof body.use !== "boolean") {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
+        throw genericError(400)
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

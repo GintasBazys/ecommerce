@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     const dc = apiKey.split("-")[1]
 
     if (!apiKey || !audienceId || !dc) {
-        throw serverFailure("Mailchimp subscription is not configured", undefined, 500)
+        throw serverFailure(500, "Mailchimp subscription is not configured")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "newsletter")
@@ -51,11 +51,11 @@ export default defineEventHandler(async (event) => {
             ignoreResponseError: true
         })
         .catch((error: unknown) => {
-            throw serverFailure("Subscription failed", error)
+            throw serverFailure(502, "Subscription failed", error)
         })
 
     if (response.status < 200 || response.status >= 300) {
-        throw serverFailure("Mailchimp subscription failed", { status: response.status, title: response._data?.title })
+        throw serverFailure(502, "Mailchimp subscription failed", { status: response.status, title: response._data?.title })
     }
 
     return { success: true, message: SUCCESS_MESSAGE }

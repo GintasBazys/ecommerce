@@ -22,6 +22,7 @@ export type ApiErrorData = {
 export const API_ERROR_MESSAGES = {
     generic: "Something went wrong. Please try again.",
     offline: "We couldn't reach the store. Check your internet connection and try again.",
+    paymentDeclined: "Your payment wasn't approved. Please check your payment details or try another method.",
     signInRequired: "Please sign in to continue.",
     unavailable: "We're having trouble connecting right now. Please try again in a moment."
 } as const
@@ -43,7 +44,8 @@ function asFetchError(error: unknown): FetchErrorShape {
     return typeof error === "object" && error !== null ? error : {}
 }
 
-// The HTTP status of a failed $fetch, or null when no response arrived (offline, DNS, aborted).
+// The HTTP status of a failed $fetch (or, on the server, of an H3 error), or null when no response arrived
+// (offline, DNS, aborted).
 export function getApiErrorStatus(error: unknown): number | null {
     const { statusCode, status, response } = asFetchError(error)
     const value = statusCode ?? status ?? response?.status

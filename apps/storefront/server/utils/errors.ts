@@ -8,14 +8,19 @@ export function customerError(statusCode: number, message: string, code?: ApiErr
     return createError({ statusCode, statusMessage: message, data })
 }
 
-// A failure the shopper can do nothing about: the reason goes to the server log, the shopper gets generic
-// copy (the page shows its own fallback for it).
-export function serverFailure(logMessage: string, detail?: unknown, statusCode = 502) {
+// An error with nothing for the shopper (for example, a malformed request from the storefront's own code):
+// generic, unmarked copy, so the page shows its own fallback.
+export function genericError(statusCode: number) {
+    return createError({ statusCode, statusMessage: API_ERROR_MESSAGES.generic })
+}
+
+// A failure the shopper can do nothing about: the reason goes to the server log, the shopper gets generic copy.
+export function serverFailure(statusCode: number, logMessage: string, detail?: unknown) {
     if (detail === undefined) {
         console.error(logMessage)
     } else {
         console.error(logMessage, detail)
     }
 
-    return createError({ statusCode, statusMessage: API_ERROR_MESSAGES.generic })
+    return genericError(statusCode)
 }

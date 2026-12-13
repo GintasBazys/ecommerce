@@ -98,6 +98,15 @@ describe('GET /api/regions', () => {
         expect(setHeader).toHaveBeenCalledWith(expect.anything(), 'Cache-Control', 'no-store')
     })
 
+    it('reports a missing Medusa URL as a configuration failure', async () => {
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { MEDUSA_URL: '', PUBLISHABLE_KEY: '' } }))
+        vi.stubGlobal('fetch', vi.fn())
+
+        await expect(handler(event())).rejects.toMatchObject({ statusCode: 500, statusMessage: 'Something went wrong. Please try again.' })
+        expect(fetch).not.toHaveBeenCalled()
+        expect(log).toHaveBeenCalledWith('Regional dependency request failed', expect.objectContaining({ failureCategory: 'configuration', mappedStatus: 500 }))
+    })
+
     it('aborts after three seconds and returns temporary unavailability', async () => {
         vi.useFakeTimers()
         vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {

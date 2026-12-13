@@ -39,6 +39,6 @@ export default defineEventHandler(async (event) => {
             }
         )
     } catch (error: unknown) {
-        throw toUpstreamError(error, "Could not update this cart.")
+        throw toUpstreamError(error, "Failed to save the guest details on the cart")
     }
 })

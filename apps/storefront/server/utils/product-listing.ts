@@ -121,7 +121,7 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     })
     const result = response.results?.[0]
     if (!result) {
-        throw serverFailure("Medusa search returned no results entry")
+        throw serverFailure(502, "Medusa search returned no results entry")
     }
     return result
 }

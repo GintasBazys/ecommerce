@@ -1,5 +1,5 @@
+import { genericError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 type StoreCreditAccountsResponse = {
     store_credit_accounts?: { balance?: number | string | null; currency_code?: string | null }[]
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     const { currency_code: currencyCode } = getQuery(event)
 
     if (typeof currencyCode !== "string" || !/^[a-z]{3}$/i.test(currencyCode)) {
-        throw createError({ statusCode: 400, statusMessage: API_ERROR_MESSAGES.generic })
+        throw genericError(400)
     }
 
     const currency = currencyCode.toLowerCase()

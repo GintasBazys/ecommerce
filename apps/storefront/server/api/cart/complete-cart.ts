@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
     const result = await safeJson<CompleteCartResult>(medusaRes)
 
     if (!result) {
-        throw serverFailure("Medusa returned an unreadable cart completion response; the order may exist")
+        throw serverFailure(502, "Medusa returned an unreadable cart completion response; the order may exist")
     }
 
     // The payment was not authorized: the cart is still usable, so keep its cookie.
@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
 
     const orderId = result.order?.id
     if (result.type !== "order" || !orderId) {
-        throw serverFailure("Cart completion returned no order", result)
+        throw serverFailure(502, "Cart completion returned no order", result)
     }
 
     deleteCookie(event, "cart_id", { path: "/" })

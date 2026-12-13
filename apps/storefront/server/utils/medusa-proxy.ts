@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 
-import { customerError, serverFailure } from "#server/utils/errors"
+import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
@@ -17,15 +17,22 @@ type MedusaRequestOptions = Omit<RequestInit, "headers"> & {
     cookie?: string
 }
 
+type DependencyFailure = "network" | "timeout"
+
 type ErrorWithCode = {
     statusCode?: number
     statusMessage?: string
     code?: string
     name?: string
-    dependencyFailure?: "network" | "timeout"
     cause?: {
         code?: string
     }
+}
+
+// The non-enumerable details this module puts on the errors it creates, for server-side checks only.
+type UpstreamDetails = {
+    upstreamMessage?: unknown
+    dependencyFailure?: unknown
 }
 
 // Public Medusa content that is the same for every shopper (blog, homepage content): a CDN may keep it briefly.
@@ -48,7 +55,7 @@ export function getMedusaUrl(event: H3Event, path: string) {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`
 
     if (!baseUrl) {
-        throw serverFailure("Medusa URL is not configured", undefined, 500)
+        throw serverFailure(500, "Medusa URL is not configured")
     }
 
     if (baseUrl.endsWith("/store") && normalizedPath.startsWith("/store/")) {
@@ -147,6 +154,22 @@ function isHandledError(error: unknown): error is ErrorWithCode {
     return typeof error === "object" && error !== null && ("statusCode" in error || "statusMessage" in error)
 }
 
+function upstreamDetails(error: unknown): UpstreamDetails {
+    return typeof error === "object" && error !== null ? error : {}
+}
+
+// Medusa's own text for a failed request (createMedusaError). Never send it to the browser.
+export function getUpstreamMessage(error: unknown): string | undefined {
+    const { upstreamMessage } = upstreamDetails(error)
+    return typeof upstreamMessage === "string" ? upstreamMessage : undefined
+}
+
+// Why a request never reached Medusa (toUpstreamError), or undefined when it did or the error is another kind.
+export function getDependencyFailure(error: unknown): DependencyFailure | undefined {
+    const { dependencyFailure } = upstreamDetails(error)
+    return dependencyFailure === "network" || dependencyFailure === "timeout" ? dependencyFailure : undefined
+}
+
 // A failure to reach Medusa or a bug in the route. The shopper gets generic copy; the route's own
 // description of what failed goes to the server log.
 export function toUpstreamError(error: unknown, logMessage: string) {
@@ -159,15 +182,16 @@ export function toUpstreamError(error: unknown, logMessage: string) {
 
     const isTimeout = typedError.name === "AbortError" || (code !== undefined && TIMEOUT_ERROR_CODES.has(code))
     if (isTimeout || (code !== undefined && NETWORK_ERROR_CODES.has(code))) {
-        const dependencyError = createError({ statusCode: 503, statusMessage: API_ERROR_MESSAGES.unavailable }) as ErrorWithCode
+        const dependencyError = createError({ statusCode: 503, statusMessage: API_ERROR_MESSAGES.unavailable })
+        const dependencyFailure: DependencyFailure = isTimeout ? "timeout" : "network"
         Object.defineProperty(dependencyError, "dependencyFailure", {
-            value: isTimeout ? "timeout" : "network",
+            value: dependencyFailure,
             enumerable: false
         })
         return dependencyError
     }
 
-    return serverFailure(logMessage, error, 500)
+    return serverFailure(500, logMessage, error)
 }
 
 // Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message and worded
@@ -183,12 +207,10 @@ const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
     [/gift card(\s*\([^)]*\))? not found$/i, "We couldn't find a gift card with that code. Check the code and try again."]
 ]
 
-const PAYMENT_REFUSAL_MESSAGE = "Your payment wasn't approved. Please check your payment details or try another method."
-
 function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string | undefined {
     // Medusa's payment error types are payment_authorization_error and payment_requires_more_error.
     if (payload.type?.startsWith("payment_")) {
-        return PAYMENT_REFUSAL_MESSAGE
+        return API_ERROR_MESSAGES.paymentDeclined
     }
 
     return MEDUSA_REFUSALS.find(([pattern]) => pattern.test(upstreamMessage))?.[1]
@@ -197,7 +219,7 @@ function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): stri
 // An H3 error for a failed Medusa request: a known refusal becomes customer copy; anything else is logged and
 // gets generic copy, so the page shows its own fallback. Medusa's own text stays on the error as the non-enumerable
 // upstreamMessage, for server-side checks only.
-export function createMedusaError(status: number, payload: ErrorPayload = {}) {
+export function createMedusaError(status: number, payload: ErrorPayload) {
     const upstreamMessage = payload.message || payload.error || payload.details || String(status)
     const customerMessage = status < 500 ? toCustomerMessage(payload, upstreamMessage) : undefined
 
@@ -207,7 +229,7 @@ export function createMedusaError(status: number, payload: ErrorPayload = {}) {
 
     const error = customerMessage
         ? customerError(status, customerMessage)
-        : createError({ statusCode: status >= 500 ? 502 : status, statusMessage: API_ERROR_MESSAGES.generic })
+        : genericError(status >= 500 ? 502 : status)
 
     Object.defineProperty(error, "upstreamMessage", {
         value: upstreamMessage,
@@ -221,7 +243,7 @@ export async function assertMedusaResponse(response: Response) {
         return response
     }
 
-    throw createMedusaError(response.status, (await safeJson<ErrorPayload>(response)) ?? undefined)
+    throw createMedusaError(response.status, (await safeJson<ErrorPayload>(response)) ?? {})
 }
 
 export async function fetchMedusaResponse(event: H3Event, path: string, options: MedusaRequestOptions = {}) {
@@ -241,7 +263,7 @@ export async function fetchMedusaJson<T>(event: H3Event, path: string, options: 
 
     const payload = await safeJson<T>(response)
     if (payload === null) {
-        throw serverFailure(`Medusa returned an unreadable response for ${path}`)
+        throw serverFailure(502, `Medusa returned an unreadable response for ${path}`)
     }
 
     return payload

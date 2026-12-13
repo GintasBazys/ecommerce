@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({
+const { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({
+    assertMedusaResponse: vi.fn(async (response: Response) => {
+        if (!response.ok) {
+            throw Object.assign(new Error("Medusa request failed"), { statusCode: response.status })
+        }
+        return response
+    }),
     fetchMedusaJson: vi.fn(),
     fetchMedusaResponse: vi.fn()
 }))
@@ -8,12 +14,7 @@ const { fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({
 vi.mock("../../../../server/utils/medusa-proxy", () => ({
     fetchMedusaJson,
     fetchMedusaResponse,
-    assertMedusaResponse: async (response: Response, message: string) => {
-        if (!response.ok) {
-            throw Object.assign(new Error(message), { statusCode: response.status })
-        }
-        return response
-    },
+    assertMedusaResponse,
     safeJson: (response: Response) => response.json(),
     forwardSetCookies: vi.fn(),
     getIncomingCookie: () => "",
@@ -43,17 +44,21 @@ describe("account registration", () => {
         vi.stubGlobal("readBody", async () => body)
         vi.stubGlobal("getHeader", () => undefined)
 
-        fetchMedusaJson.mockImplementation(async (_event: unknown, path: string) => {
-            if (path === "/auth/customer/emailpass") {return { token: "login-token" }}
-            if (path === "/store/customers/me") {return { customer: { id: "cus_1" } }}
-            return { customer: { id: "cus_1" } }
-        })
+        fetchMedusaJson.mockResolvedValue({ customer: { id: "cus_1" } })
     })
 
+    // Answers the identity registration with `registerResponse`, the password login with `loginResponse`,
+    // and every other Medusa call with 200.
+    function mockMedusa(registerResponse: () => Response, loginResponse = () => json(200, { token: "login-token" })) {
+        fetchMedusaResponse.mockImplementation(async (_event: unknown, path: string) => {
+            if (path === "/auth/customer/emailpass/register") {return registerResponse()}
+            if (path === "/auth/customer/emailpass") {return loginResponse()}
+            return json(200, {})
+        })
+    }
+
     it("registers the identity first and creates the customer with its token", async () => {
-        fetchMedusaResponse.mockImplementation(async (_event: unknown, path: string) =>
-            path === "/auth/customer/emailpass/register" ? json(200, { token: "registration-token" }) : json(200, {})
-        )
+        mockMedusa(() => json(200, { token: "registration-token" }))
 
         await expect(register()).resolves.toEqual({ success: true, customer: { id: "cus_1" } })
 
@@ -68,42 +73,46 @@ describe("account registration", () => {
     })
 
     it("uses a login token when the email already has a password identity", async () => {
-        fetchMedusaResponse.mockImplementation(async (_event: unknown, path: string) =>
-            path === "/auth/customer/emailpass/register" ? json(401, { message: "Identity with email already exists" }) : json(200, {})
-        )
+        mockMedusa(() => json(401, { message: "Identity with email already exists" }))
 
         await expect(register()).resolves.toMatchObject({ success: true })
 
         const createCall = fetchMedusaJson.mock.calls.find((call) => call[1] === "/store/customers")
         expect(createCall?.[2].headers).toEqual({ Authorization: "Bearer login-token" })
+        // The expected 401 is not turned into (and logged as) a Medusa failure.
+        expect(assertMedusaResponse.mock.calls.some(([response]) => response.status === 401)).toBe(false)
     })
 
     it("reports the email as taken when the existing identity has another password", async () => {
-        fetchMedusaResponse.mockResolvedValue(json(401, { message: "Identity with email already exists" }))
-        fetchMedusaJson.mockRejectedValueOnce(Object.assign(new Error("Invalid email or password"), { statusCode: 401 }))
+        mockMedusa(
+            () => json(401, { message: "Identity with email already exists" }),
+            () => json(401, { message: "Invalid email or password" })
+        )
 
         await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })
+        // Neither expected 401 is turned into (and logged as) a Medusa failure.
+        expect(assertMedusaResponse.mock.calls.some(([response]) => response.status === 401)).toBe(false)
         expect(fetchMedusaJson.mock.calls.some((call) => call[1] === "/store/customers")).toBe(false)
     })
 
     it("reports the email as taken when the identity already has a customer", async () => {
         const payload = Buffer.from(JSON.stringify({ actor_id: "cus_existing", actor_type: "customer" })).toString("base64url")
-        fetchMedusaResponse.mockResolvedValue(json(401, { message: "Identity with email already exists" }))
-        fetchMedusaJson.mockResolvedValueOnce({ token: `header.${payload}.signature` })
+        mockMedusa(
+            () => json(401, { message: "Identity with email already exists" }),
+            () => json(200, { token: `header.${payload}.signature` })
+        )
 
         await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })
         expect(fetchMedusaJson.mock.calls.some((call) => call[1] === "/store/customers")).toBe(false)
     })
 
     it("reports the email as taken when a customer with an account already uses it", async () => {
-        fetchMedusaResponse.mockImplementation(async (_event: unknown, path: string) =>
-            path === "/auth/customer/emailpass/register" ? json(200, { token: "registration-token" }) : json(200, {})
-        )
+        mockMedusa(() => json(200, { token: "registration-token" }))
         fetchMedusaJson.mockImplementation(async (_event: unknown, path: string) => {
             if (path === "/store/customers") {
                 throw Object.assign(new Error("Medusa request failed"), { statusCode: 422 })
             }
-            return { token: "login-token" }
+            return { customer: { id: "cus_1" } }
         })
 
         await expect(register()).rejects.toMatchObject({ statusCode: 409, data: { code: "email_taken" } })

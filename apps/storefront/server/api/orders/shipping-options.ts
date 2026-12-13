@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     )
 
     if (!Array.isArray(data.shipping_options)) {
-        throw serverFailure("Medusa returned no shipping options list")
+        throw serverFailure(502, "Medusa returned no shipping options list")
     }
 
     return data.shipping_options

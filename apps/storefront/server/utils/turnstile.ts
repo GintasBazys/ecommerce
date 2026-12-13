@@ -45,7 +45,7 @@ function getTurnstilePolicy(event: H3Event): TurnstilePolicy {
     const isProduction = process.env.NODE_ENV === "production"
 
     if (isProduction && hostnames.size === 0) {
-        throw serverFailure("Turnstile hostname check is not configured. Set NUXT_TURNSTILE_HOSTNAMES or NUXT_PUBLIC_SITE_URL.", undefined, 500)
+        throw serverFailure(500, "Turnstile hostname check is not configured. Set NUXT_TURNSTILE_HOSTNAMES or NUXT_PUBLIC_SITE_URL.")
     }
 
     return { hostnames, allowTestKeys: !isProduction }
@@ -92,7 +92,7 @@ async function verifyTurnstileToken(event: H3Event, token: string, action: strin
     const turnstileSecretKey = getTurnstileSecretKey(event)
 
     if (!turnstileSecretKey) {
-        throw serverFailure("Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server.", undefined, 500)
+        throw serverFailure(500, "Turnstile secret key is missing. Set NUXT_TURNSTILE_SECRET_KEY and restart the Nuxt server.")
     }
 
     const policy = getTurnstilePolicy(event)

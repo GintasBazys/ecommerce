@@ -7,7 +7,8 @@ const { fetchMedusaResponse, fetchMedusaJson } = vi.hoisted(() => ({
     fetchMedusaJson: vi.fn()
 }))
 
-vi.mock('../../../../server/utils/medusa-proxy', () => ({
+vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
+    getUpstreamMessage: (await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()).getUpstreamMessage,
     fetchMedusaResponse,
     fetchMedusaJson,
     assertMedusaResponse: vi.fn(),
@@ -58,6 +59,8 @@ describe('server cart utilities', () => {
                 upstreamMessage: 'The payment session cannot be cleared',
             })
         ).toBe(true)
+        // statusMessage is the storefront's own copy, never Medusa's text.
+        expect(isPoisonedPaymentSessionError({ statusMessage: 'payment session' })).toBe(false)
     })
 
     it('creates a cart with all valid items and the country in one request', async () => {

@@ -1,7 +1,7 @@
 import type { H3Event } from "h3"
 
 import { serverFailure, customerError } from "#server/utils/errors"
-import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
 
 const CART_NOT_FOUND_MESSAGE = "We couldn't find your cart. Please refresh the page and try again."
@@ -40,11 +40,6 @@ const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 export type RecoverableCartItem = NonNullable<StoreCartLike["items"]>[number]
 
-type ErrorWithUpstreamData = {
-    statusMessage?: string
-    upstreamMessage?: string
-}
-
 type RecoveryResponse = {
     success: true
     cart: StoreCartLike
@@ -61,15 +56,9 @@ type RecoverPoisonedCartOptions = {
     preservedMessage: string
 }
 
-export function isPoisonedPaymentSessionError(error: unknown): error is { statusMessage?: string } {
-    if (typeof error !== "object" || error === null) {
-        return false
-    }
-
-    const typedError = error as ErrorWithUpstreamData
-    const message = typedError.upstreamMessage || typedError.statusMessage || ""
-
-    return message.toLowerCase().includes("payment session")
+// Medusa refuses to change a cart whose payment session it cannot clear; the line-item routes then rebuild the cart.
+export function isPoisonedPaymentSessionError(error: unknown): boolean {
+    return getUpstreamMessage(error)?.toLowerCase().includes("payment session") ?? false
 }
 
 export function getSessionCartId(event: H3Event) {
@@ -172,7 +161,7 @@ export async function createCartWithItems(
     const cartId = (await safeJson<CartResponse>(response))?.cart?.id
 
     if (!cartId) {
-        throw serverFailure("Medusa returned a cart without an id")
+        throw serverFailure(502, "Medusa returned a cart without an id")
     }
 
     return retrieveExpandedCart(event, cartId, requestOptions)

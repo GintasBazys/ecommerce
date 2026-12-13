@@ -2,7 +2,7 @@ import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
 
 import type { CustomerDTO } from "@medusajs/types"
 
-import { tokenHasCustomer } from "#server/utils/auth-token"
+import { fetchPasswordLoginToken, tokenHasCustomer } from "#server/utils/auth-token"
 import { customerError } from "#server/utils/errors"
 import {
     assertMedusaResponse,
@@ -15,17 +15,13 @@ import {
     toUpstreamError
 } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
-import { API_ERROR_CODES, getApiErrorStatus } from "~~/shared/api-errors"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { isValidEmail, toPassword, toTrimmedString } from "~~/shared/validation"
 
 type LoginBody = {
     email?: string
     password?: string
     turnstileToken?: string
-}
-
-type AuthTokenResponse = {
-    token?: string
 }
 
 type CustomerResponse = {
@@ -35,11 +31,6 @@ type CustomerResponse = {
 const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
 const PASSWORD_SETUP_REQUIRED_MESSAGE =
     "Password sign-in isn't set up for this email yet. Reset your password to add it to your account, or create an account to finish signing up."
-
-// Medusa answers a wrong email or password with 401.
-function isInvalidCredentialsError(error: unknown): boolean {
-    return getApiErrorStatus(error) === 401
-}
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<LoginBody>(event)
@@ -58,20 +49,16 @@ export default defineEventHandler(async (event) => {
     await requireTurnstile(event, body?.turnstileToken, "login")
 
     try {
-        const tokenData = await fetchMedusaJson<AuthTokenResponse>(event, "/auth/customer/emailpass", {
-            method: "POST",
-            includePublishableKey: false,
-            body: JSON.stringify({ email, password })
-        })
+        const authToken = await fetchPasswordLoginToken(event, email, password)
 
-        if (!tokenData.token) {
+        if (!authToken) {
             throw customerError(401, INVALID_CREDENTIALS_MESSAGE, API_ERROR_CODES.invalidCredentials)
         }
 
         // The password is right but the login has no customer: a sign-up that stopped before the
         // customer was created, or a password added to an email whose account came from Google or
         // Facebook sign-in. A password reset links the latter (backend: linkEmailpassIdentityToCustomer).
-        if (!tokenHasCustomer(tokenData.token)) {
+        if (!tokenHasCustomer(authToken)) {
             throw customerError(403, PASSWORD_SETUP_REQUIRED_MESSAGE, API_ERROR_CODES.passwordSetupRequired)
         }
 
@@ -81,7 +68,7 @@ export default defineEventHandler(async (event) => {
             includePublishableKey: false,
             cookie: incomingCookie,
             headers: {
-                Authorization: `Bearer ${tokenData.token}`
+                Authorization: `Bearer ${authToken}`
             }
         })
 
@@ -114,10 +101,6 @@ export default defineEventHandler(async (event) => {
             customer: customerData.customer ?? null
         }
     } catch (error: unknown) {
-        if (isInvalidCredentialsError(error)) {
-            throw customerError(401, INVALID_CREDENTIALS_MESSAGE, API_ERROR_CODES.invalidCredentials)
-        }
-
         throw toUpstreamError(error, "Login failed")
     }
 })

@@ -42,17 +42,15 @@ export default defineEventHandler(async (event) => {
             body: JSON.stringify({ email, password })
         })
 
-        if (!response.ok) {
-            if (response.status === 401) {
-                throw customerError(401, "This reset link has expired or has already been used. Please request a new password reset email.")
-            }
-
-            if (response.status < 500) {
-                throw customerError(400, "We couldn't reset your password. Please request a new reset email and try again.")
-            }
-
-            await assertMedusaResponse(response)
+        if (response.status === 401) {
+            throw customerError(401, "This reset link has expired or has already been used. Please request a new password reset email.")
         }
+
+        if (!response.ok && response.status < 500) {
+            throw customerError(400, "We couldn't reset your password. Please request a new reset email and try again.")
+        }
+
+        await assertMedusaResponse(response)
 
         const result = await safeJson<ResetPasswordResponse>(response)
 
