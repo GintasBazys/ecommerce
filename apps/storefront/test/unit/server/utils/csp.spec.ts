@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertPagesAreNotCached, createCspHeaders, createCspNonce, type CspConfig } from '../../../../server/utils/csp'
+import { createCspHeaders, createCspNonce, type CspConfig } from '../../../../server/utils/csp'
 
 const SENTRY_REPORT_URI = 'https://o1.ingest.de.sentry.io/api/42/security/?sentry_key=pub'
 
@@ -61,13 +59,6 @@ describe('CSP headers', () => {
         expect(policy.get('frame-ancestors')).toEqual(["'self'"])
     })
 
-    it("allows @nuxt/image's inline error handler by its hash", () => {
-        const handler = "this.setAttribute('data-error', 1)"
-        const hash = `'sha256-${createHash('sha256').update(handler).digest('base64')}'`
-
-        expect(policyOf().get('script-src')).toEqual(expect.arrayContaining(["'unsafe-hashes'", hash]))
-    })
-
     it('uses the nonce it is given', () => {
         const cspHeaders = createCspHeaders(baseConfig)
 
@@ -109,8 +100,9 @@ describe('CSP headers', () => {
         expect(headers['Reporting-Endpoints']).toBe(`csp-endpoint="${SENTRY_REPORT_URI}"`)
     })
 
-    it.each([true, '', 0, 'false', undefined])('stays report-only when NUXT_CSP_REPORT_ONLY is %j', (reportOnly) => {
-        expect(headersFor({ reportOnly })['Content-Security-Policy']).toBeUndefined()
+    it('stays report-only unless NUXT_CSP_REPORT_ONLY is false', () => {
+        expect(headersFor({ reportOnly: true })['Content-Security-Policy']).toBeUndefined()
+        expect(policyOf().get('script-src')).not.toContain("'unsafe-hashes'")
     })
 
     it('enforces the policy on false but keeps Trusted Types report-only', () => {
@@ -146,36 +138,5 @@ describe('CSP headers', () => {
 
         expect(Object.keys(headers)).toEqual(['Content-Security-Policy-Report-Only'])
         expect(headers['Content-Security-Policy-Report-Only']).not.toContain('report-')
-    })
-})
-
-describe('page caching guard', () => {
-    it('accepts the route rules the storefront has', () => {
-        expect(() =>
-            assertPagesAreNotCached({
-                '/__nuxt_error': { cache: false },
-                '/lt/**': { redirect: { to: '/', statusCode: 301 } },
-                '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
-            })
-        ).not.toThrow()
-    })
-
-    it.each([
-        ['/', { swr: 600 }],
-        ['/blog/**', { isr: true }],
-        ['/about', { prerender: true }],
-        ['/category/**', { cache: { maxAge: 60 } }],
-    ])('refuses to cache the page %s', (path, rules) => {
-        expect(() => assertPagesAreNotCached({ [path]: rules })).toThrow(`Route rule "${path}"`)
-    })
-
-    it('leaves assets, API routes and files alone', () => {
-        expect(() =>
-            assertPagesAreNotCached({
-                '/api/categories/navigation': { swr: 60 },
-                '/_ipx/**': { cache: { maxAge: 60 } },
-                '/sitemap.xml': { prerender: true },
-            })
-        ).not.toThrow()
     })
 })

@@ -16,6 +16,9 @@ const resolvedFormat = computed<string | undefined>(() => {
 
     return "webp"
 })
+// NuxtImg renders an inline onerror handler during SSR to notice images that fail before hydration. The
+// Content-Security-Policy blocks inline handlers, so it is left out; HomeCategoryTiles, the one listener
+// that needs those failures, checks its images itself on mount.
 </script>
 
 <template>
@@ -32,6 +35,7 @@ const resolvedFormat = computed<string | undefined>(() => {
         :decoding="decoding"
         :fetchpriority="fetchpriority"
         :preload="preload"
+        :onerror="undefined"
         v-bind="$attrs"
     />
 </template>

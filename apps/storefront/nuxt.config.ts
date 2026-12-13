@@ -1,5 +1,7 @@
 import tailwindcss from "@tailwindcss/vite"
 
+import { assertRouteRulesSupportCsp } from "./server/utils/csp-route-rules"
+
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
 // production backend or file storage host.
 const imageDomains = [
@@ -174,6 +176,14 @@ export default defineNuxtConfig({
 
     sourcemap: {
         client: "hidden"
+    },
+
+    hooks: {
+        // The first hook that sees the final route rules, including those Nuxt and modules add while
+        // Nitro starts. Fails the build on rules the per-request CSP nonce cannot support.
+        "nitro:build:before"(nitro) {
+            assertRouteRulesSupportCsp(nitro.options.routeRules)
+        }
     },
 
     // The storefront used to serve Lithuanian pages under /lt with translated slugs; send those URLs home.

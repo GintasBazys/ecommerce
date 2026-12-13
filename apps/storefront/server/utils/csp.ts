@@ -4,15 +4,17 @@ import { randomBytes } from "node:crypto"
 // the page's script tags through unhead (app/plugins/csp-nonce.server.ts).
 //
 // Scripts are allowed by a per-request nonce plus 'strict-dynamic': Nuxt's inline scripts carry the
-// nonce, and every script they load in turn (Nuxt chunks, Stripe.js, Turnstile, PostHog, Sentry,
-// Cloudflare's challenge script) is trusted through them, so no script host needs listing.
+// nonce, and every script they load in turn (Nuxt chunks, Stripe.js, Turnstile, PostHog, Sentry) is
+// trusted through them, so no script host needs listing. Cloudflare's JavaScript detections script is
+// different: the edge inserts it into the HTML, so it only runs if Cloudflare copies the nonce from
+// this header onto it, which Cloudflare documents for nonce-based policies.
 // `https:` and 'unsafe-inline' are ignored by browsers that understand nonces and only keep older
 // browsers working. Styles allow 'unsafe-inline' because Vue, useHead and the payment and challenge
 // widgets set inline styles; style-src is not part of what makes a CSP effective against XSS.
 
 export type CspConfig = {
-    // Only `false` enforces the policy (NUXT_CSP_REPORT_ONLY=false); anything else keeps it report-only.
-    reportOnly: unknown
+    // NUXT_CSP_REPORT_ONLY=false enforces the policy.
+    reportOnly: boolean
     // Where browsers send violation reports (NUXT_CSP_REPORT_URI); empty uses Sentry's security endpoint.
     reportUri: string
     medusaUrl: string | undefined
@@ -35,11 +37,6 @@ const THIRD_PARTY_SOURCES = {
         "https://*.stripe.com"
     ]
 }
-
-// @nuxt/image renders `onerror="this.setAttribute('data-error', 1)"` on every <img> during SSR, so it
-// can still emit `error` for images that failed before hydration. Allowed by hash, as inline handlers
-// need 'unsafe-hashes'; a test pins the hash to the handler text.
-const NUXT_IMG_ERROR_HANDLER_HASH = "'sha256-bwK6T5wZVTANitXbrTsel7kl/PyCjCd/Dq5Qoz3imjM='"
 
 const TRUSTED_TYPES = "require-trusted-types-for 'script'"
 const REPORT_GROUP = "csp-endpoint"
@@ -140,7 +137,7 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
     return (nonce) => {
         const policy = [
             "default-src 'self'",
-            `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-hashes' ${NUXT_IMG_ERROR_HANDLER_HASH} https: 'unsafe-inline'`,
+            `script-src 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
             ...otherDirectives
         ]
         // Trusted Types is always report-only: Vue's v-html, useHead's JSON-LD and the third-party
@@ -157,19 +154,5 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
         }
 
         return headers
-    }
-}
-
-// The nonce changes with every response, so server-rendered HTML must never be cached and served again.
-// Throws when a route rule would cache or prerender a page. Assets, API routes and files are left alone.
-export function assertPagesAreNotCached(routeRules: Record<string, Record<string, unknown>>): void {
-    for (const [path, rules] of Object.entries(routeRules)) {
-        const isPage = !/^\/(?:_nuxt|_ipx|api|__[^/]*)(?:\/|$)/.test(path) && !/\.[a-z0-9]+$/i.test(path)
-
-        for (const key of ["cache", "swr", "isr", "prerender"]) {
-            if (isPage && rules[key]) {
-                throw new Error(`Route rule "${path}" sets ${key}, which would serve one CSP nonce to many visitors.`)
-            }
-        }
     }
 }
