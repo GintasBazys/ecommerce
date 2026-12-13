@@ -59,7 +59,7 @@ describe("buildOrderPlacedEmail", () => {
     expect(email?.data).toMatchObject({
       order: { id: "order_1", display_id: 1042, currency_code: "eur", created_at: "2026-12-01T09:00:00.000Z" },
       customer_name: "Ada",
-      totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, total: 133.99 },
+      totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, gift_cards: 0, store_credit: 0, total: 133.99 },
       shipping_method: "Standard delivery",
     })
     expect(email?.data.items[0]).toEqual({

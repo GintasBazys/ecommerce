@@ -11,6 +11,7 @@ import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
+import { getCreditRows } from "~/utils/cartCredits"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 import { toQuantity } from "~~/shared/returns"
 
@@ -83,6 +84,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
     }
 
     rows.push({ label: "Tax", amount: Number(order.tax_total || 0) })
+    rows.push(...getCreditRows(order).map(({ label, amount }) => ({ label, amount: -amount })))
     return rows
 })
 </script>

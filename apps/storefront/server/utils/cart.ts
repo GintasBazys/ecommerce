@@ -28,7 +28,8 @@ type CartUpdatePayload = {
     shipping_address?: CartAddress
 }
 
-const CART_FIELDS = "+items.*,+shipping_methods.*"
+// Gift card codes come from the loyalty plugin (backend medusa-config.ts); the cart page lists them to remove.
+export const CART_FIELDS = "+items.*,+shipping_methods.*,+gift_cards.code"
 const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 export type RecoverableCartItem = NonNullable<StoreCartLike["items"]>[number]

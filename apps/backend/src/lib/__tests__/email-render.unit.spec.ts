@@ -51,6 +51,10 @@ describe("email templates", () => {
     expect(await subject(Templates.RETURN_LABEL, preview.previewReturn)).toBe("Your return label is ready (order #1042)")
     expect(await subject(Templates.RETURN_DECLINED, preview.previewReturn)).toBe("About your return request (order #1042)")
     expect(await subject(Templates.ORDER_REFUNDED, preview.previewRefund)).toBe("Your refund for order #1042 is on its way")
+    expect(await subject(Templates.GIFT_CARD, preview.previewGiftCard)).toBe("Your 2 Medusa Commerce gift cards")
+    expect(await subject(Templates.GIFT_CARD, { ...preview.previewGiftCard, gift_cards: preview.previewGiftCard.gift_cards.slice(0, 1) })).toBe(
+      "Your €50.00 Medusa Commerce gift card"
+    )
     expect(await subject(Templates.PASSWORD_RESET, preview.previewPasswordReset)).toBe("Reset your Medusa Commerce password")
     expect(await subject(Templates.CUSTOMER_WELCOME, preview.previewCustomerWelcome)).toBe("Welcome to Medusa Commerce")
     expect(await subject(Templates.BACK_IN_STOCK, { ...preview.previewBackInStock, product_title: "Linen Pants" })).toBe(

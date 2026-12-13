@@ -43,6 +43,14 @@ module.exports = defineConfig({
             ttl: 7 * 24 * 60 * 60 * 1000, // 7 days
         },
     },
+    plugins: [
+        // Gift cards (a card per unit bought of an is_giftcard product, created when the order is placed)
+        // and customer store credit, both applied to carts as credit lines.
+        {
+            resolve: "@medusajs/loyalty-plugin",
+            options: {},
+        },
+    ],
     modules: [
         {
             resolve: "@medusajs/medusa/file",

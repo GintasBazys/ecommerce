@@ -235,6 +235,9 @@ importers:
       '@medusajs/js-sdk':
         specifier: 2.23.2
         version: 2.23.2
+      '@medusajs/loyalty-plugin':
+        specifier: 2.23.2
+        version: 2.23.2(f8524e11118996ccdfc96d198a6cb644)
       '@medusajs/medusa':
         specifier: 2.23.2
         version: 2.23.2(6f6324a4f5225cd47d45dab67e879147)
@@ -2230,6 +2233,42 @@ packages:
     resolution: {integrity: sha512-ztCwnUZdILZIL6km0chTx5Vz0nJlS+NrdiJheuqEPYgAdlYPwTtaxmHHVGQl5jz+3yvaHpHoMT85U5JsM4y9jg==}
     peerDependencies:
       '@medusajs/framework': 2.23.2
+
+  '@medusajs/loyalty-plugin@2.23.2':
+    resolution: {integrity: sha512-lFRfiPMDjYnfJMC1NTtuyN3QT6usYfKqnynSH28vMihYSguU/QdmZbJ87EmTSNjXSwdjBN7mdNkOhOlH2csVuQ==}
+    engines: {node: '>=22.22.0'}
+    peerDependencies:
+      '@medusajs/admin-sdk': 2.23.2
+      '@medusajs/cli': 2.23.2
+      '@medusajs/dashboard': 2.23.2
+      '@medusajs/framework': 2.23.2
+      '@medusajs/icons': 2.23.2
+      '@medusajs/medusa': 2.23.2
+      '@medusajs/test-utils': 2.23.2
+      '@medusajs/ui': 4.3.2
+      '@tanstack/react-table': ^9.3.1
+      react: ^19.3.1
+      react-dom: ^19.3.1
+      react-router-dom: ^6.30.4 || ^7.0.0
+    peerDependenciesMeta:
+      '@medusajs/admin-sdk':
+        optional: true
+      '@medusajs/cli':
+        optional: true
+      '@medusajs/dashboard':
+        optional: true
+      '@medusajs/icons':
+        optional: true
+      '@medusajs/test-utils':
+        optional: true
+      '@medusajs/ui':
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      react-router-dom:
+        optional: true
 
   '@medusajs/medusa@2.23.2':
     resolution: {integrity: sha512-8M8BeZGejfxx7F6x1OnOOPjqzvYaJXfFo7zEBADfJu/TeQRrj7gf1C8j7FUwAmtb6HR6KKZL1Rz6c2IBZnYLSw==}
@@ -13435,6 +13474,22 @@ snapshots:
   '@medusajs/locking@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(zod@4.6.7))':
     dependencies:
       '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(zod@4.6.7)
+
+  '@medusajs/loyalty-plugin@2.23.2(f8524e11118996ccdfc96d198a6cb644)':
+    dependencies:
+      '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(zod@4.6.7)
+      '@medusajs/medusa': 2.23.2(6f6324a4f5225cd47d45dab67e879147)
+      '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    optionalDependencies:
+      '@medusajs/admin-sdk': 2.23.2
+      '@medusajs/cli': 2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@medusajs/dashboard': 2.23.2(@sinclair/typebox@0.34.52)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv@8.20.0)(typescript@6.0.3)
+      '@medusajs/icons': 2.23.2(react@19.3.1)
+      '@medusajs/test-utils': 2.23.2(@medusajs/core-flows@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(zod@4.6.7)))(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(zod@4.6.7))(@medusajs/medusa@2.23.2)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@medusajs/ui': 4.3.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-router-dom: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@medusajs/medusa@2.23.2(6f6324a4f5225cd47d45dab67e879147)':
     dependencies:

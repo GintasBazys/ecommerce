@@ -46,7 +46,7 @@ async function handleSubscribe(e: Event): Promise<void> {
 
 <template>
     <form class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-xl sm:p-5" @submit="handleSubscribe">
-        <div class="grid gap-4 xl:grid-cols-2 xl:items-end">
+        <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
             <div>
                 <p class="text-label-eyebrow tracking-label font-bold text-amber-100 uppercase">Newsletter</p>
 

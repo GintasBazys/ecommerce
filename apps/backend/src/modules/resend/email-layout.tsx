@@ -321,7 +321,7 @@ export function Totals({ title, rows }: { title?: string; rows: TotalRow[] }) {
   )
 }
 
-// Subtotal, shipping, discount, tax and total of an order.
+// Subtotal, shipping, discount, tax, gift cards, store credit and total of an order.
 export function orderTotalRows(totals: EmailTotals, currencyCode: string): TotalRow[] {
   const price = (amount: number) => formatPrice(amount, currencyCode)
   return [
@@ -329,6 +329,8 @@ export function orderTotalRows(totals: EmailTotals, currencyCode: string): Total
     { label: "Shipping", value: totals.shipping > 0 ? price(totals.shipping) : "Free" },
     ...(totals.discount > 0 ? [{ label: "Discount", value: `−${price(totals.discount)}` }] : []),
     ...(totals.tax > 0 ? [{ label: "Tax", value: price(totals.tax) }] : []),
+    ...(totals.gift_cards > 0 ? [{ label: "Gift cards", value: `−${price(totals.gift_cards)}` }] : []),
+    ...(totals.store_credit > 0 ? [{ label: "Store credit", value: `−${price(totals.store_credit)}` }] : []),
     { label: "Total", value: price(totals.total), strong: true },
   ]
 }

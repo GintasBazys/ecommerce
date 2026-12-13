@@ -20,6 +20,7 @@ import {
   recipient,
   toEmailOrder,
 } from "./email-query"
+import { CREDIT_LINE_FIELDS, type CreditLineQueryResult, creditTotals } from "./credit-lines"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 import { isHttpUrl } from "./http-url"
 
@@ -60,6 +61,7 @@ export type OrderEmailQueryResult = Omit<EmailOrderQueryResult, "shipping_addres
   discount_subtotal?: Nullable<BigNumberValue>
   tax_total?: Nullable<BigNumberValue>
   total?: Nullable<BigNumberValue>
+  credit_lines?: Nullable<CreditLineQueryResult[]>
   items?: Nullable<Nullable<OrderItemQueryResult>[]>
   shipping_address?: Nullable<AddressQueryResult>
   shipping_methods?: Nullable<Nullable<{ name?: Nullable<string> }>[]>
@@ -75,6 +77,7 @@ export const ORDER_EMAIL_FIELDS = [
   "discount_subtotal",
   "tax_total",
   "total",
+  ...CREDIT_LINE_FIELDS,
   "items.id",
   "items.title",
   "items.product_title",
@@ -141,6 +144,7 @@ const toTotals = (order: OrderEmailQueryResult): EmailTotals => ({
   shipping: toNumber(order.shipping_subtotal),
   discount: toNumber(order.discount_subtotal),
   tax: toNumber(order.tax_total),
+  ...creditTotals(order.credit_lines),
   total: toNumber(order.total),
 })
 

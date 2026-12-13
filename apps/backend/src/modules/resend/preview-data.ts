@@ -2,6 +2,7 @@ import type {
   BackInStockEmailProps,
   CustomerWelcomeEmailProps,
   FulfillmentEmailProps,
+  GiftCardEmailProps,
   OrderCanceledEmailProps,
   OrderPlacedEmailProps,
   PasswordResetEmailProps,
@@ -45,7 +46,7 @@ export const previewOrderPlaced: OrderPlacedEmailProps = {
   order,
   customer_name: "Alex",
   items: pricedItems,
-  totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, total: 133.99 },
+  totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, gift_cards: 0, store_credit: 0, total: 133.99 },
   shipping_address: shippingAddress,
   shipping_method: "Standard delivery",
 }
@@ -115,4 +116,13 @@ export const previewRefund: RefundEmailProps = {
   customer_name: "Ada",
   refund: { amount: 50, created_at: "2026-12-09T17:35:27.000Z", reason: "Return" },
   refunded_total: 50,
+}
+
+export const previewGiftCard: GiftCardEmailProps = {
+  order: { id: order.id, display_id: order.display_id, currency_code: order.currency_code },
+  customer_name: "Ada",
+  gift_cards: [
+    { code: "GIFT-7KQ2-M9XD-4TPA-HW3C", value: 50, currency_code: "eur", expires_at: null },
+    { code: "GIFT-R8NB-2VFE-6YJS-QC5L", value: 25, currency_code: "eur", expires_at: "2027-12-12T00:00:00.000Z" },
+  ],
 }

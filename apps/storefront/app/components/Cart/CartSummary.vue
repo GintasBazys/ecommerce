@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { PromotionSummary } from "~/types/checkout"
 
-// The cart's order summary: totals, the checkout button and a collapsible promo code field.
+// The cart's order summary: totals, the checkout button and a collapsible promo code field. The default
+// slot goes below the promo field (the cart page puts the gift card field there).
 const props = defineProps<{
     subtotal: string
     discount: string | null
+    // Gift cards and store credit, as formatted amounts taken off the total.
+    credits: { label: string; value: string }[]
     tax: string
     total: string
     isSaving: boolean
@@ -63,6 +66,10 @@ function onPromoToggle(event: Event): void {
             <div class="flex items-center justify-between gap-3">
                 <dt class="text-slate-600">Tax</dt>
                 <dd class="font-semibold text-slate-950">{{ tax }}</dd>
+            </div>
+            <div v-for="credit in credits" :key="credit.label" class="flex items-center justify-between gap-3">
+                <dt class="text-slate-600">{{ credit.label }}</dt>
+                <dd class="font-semibold text-emerald-700">−{{ credit.value }}</dd>
             </div>
             <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
                 <dt class="text-base font-bold text-slate-950">Total</dt>
@@ -147,5 +154,7 @@ function onPromoToggle(event: Event): void {
             </form>
             <p v-if="couponError" :id="`${couponInputId}-error`" class="mt-2 text-sm text-rose-700" role="alert">{{ couponError }}</p>
         </details>
+
+        <slot />
     </section>
 </template>

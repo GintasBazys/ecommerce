@@ -60,7 +60,8 @@ export function parseOrderIdParam(param: unknown): string {
 export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown): Promise<OrderDTO> {
     const id = parseOrderIdParam(idParam)
     const [order, hasAccess, customer] = await Promise.all([
-        fetchStoreOrder(event, id),
+        // Gift cards and store credit (loyalty plugin) are credit lines; the order page and invoice list them.
+        fetchStoreOrder(event, id, "+credit_line_total,*credit_lines"),
         hasOrderAccess(event, id),
         fetchCurrentCustomer(event)
     ])

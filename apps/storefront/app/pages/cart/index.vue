@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { PromotionSummary } from "~/types/checkout"
+import type { CreditRow } from "~/utils/cartCredits"
 
+import CartGiftCards from "~/components/Cart/CartGiftCards.vue"
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
 import CartSummary from "~/components/Cart/CartSummary.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
+import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
@@ -43,15 +46,23 @@ const totalAmount = computed<number>(() => Math.max(0, Number(cart.value?.total 
 const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
 const displayDiscount = computed<string | null>(() => (discountAmount.value > 0 ? formatPrice(discountAmount.value, currencyCode.value) : null))
 const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))
+const giftCardCodes = computed<string[]>(() => getGiftCardCodes(cart.value))
+// Gift cards, and store credit applied at checkout when the shopper comes back to the cart.
+const creditRows = computed<CreditRow[]>(() => getCreditRows(cart.value))
+const displayCredits = computed<{ label: string; value: string }[]>(() =>
+    creditRows.value.map(({ label, amount }) => ({ label, value: formatPrice(amount, currencyCode.value) }))
+)
 const displayTotal = computed<string>(() => formatPrice(totalAmount.value, currencyCode.value))
 
-const isCheckoutDisabled = computed<boolean>(() => !hasCartItems.value || hasPendingChanges.value || totalAmount.value <= 0)
+// A zero total is payable only when gift cards or store credit cover it: checkout then skips the card payment.
+const isTotalPayable = computed<boolean>(() => totalAmount.value > 0 || creditRows.value.length > 0)
+const isCheckoutDisabled = computed<boolean>(() => !hasCartItems.value || hasPendingChanges.value || !isTotalPayable.value)
 const checkoutHint = computed<string | null>(() => {
     if (hasPendingChanges.value) {
         return "Saving your cart..."
     }
 
-    return hasCartItems.value && totalAmount.value <= 0 ? "Your cart total must be greater than zero." : null
+    return hasCartItems.value && !isTotalPayable.value ? "Your cart total must be greater than zero." : null
 })
 const isCouponDisabled = computed<boolean>(() => hasPendingChanges.value || isApplyingCoupon.value || !couponCode.value.trim())
 
@@ -167,6 +178,7 @@ function getPromotionValue(promo: PromotionSummary): string {
                         v-model:coupon-code="couponCode"
                         :subtotal="displaySubtotal"
                         :discount="displayDiscount"
+                        :credits="displayCredits"
                         :tax="displayTax"
                         :total="displayTotal"
                         :is-saving="hasPendingChanges"
@@ -179,7 +191,9 @@ function getPromotionValue(promo: PromotionSummary): string {
                         :promotion-value="getPromotionValue"
                         @submit="applyCoupon"
                         @remove-promotion="removePromotion"
-                    />
+                    >
+                        <CartGiftCards :cart-id="cart?.id ?? null" :codes="giftCardCodes" :disabled="hasPendingChanges" />
+                    </CartSummary>
                 </aside>
             </div>
 

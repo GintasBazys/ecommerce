@@ -27,6 +27,8 @@ export interface ShippingOption {
     name: string
     calculated_price?: { calculated_amount: number }
     prices: Price[]
+    // "email-delivery" for gift cards (shared/shipping.ts).
+    type?: { code?: string | null } | null
 }
 
 // /api/search: one page of ranked products, with facets and the price span of the matches.

@@ -195,6 +195,7 @@ export const useRegionStore = defineStore("regionStore", () => {
 
     return {
         regionStoreId,
+        selectedRegion,
         selectedCountryCode,
         regions,
         status,

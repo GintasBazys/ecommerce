@@ -16,6 +16,7 @@ import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
+import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
@@ -93,6 +94,7 @@ const identity = useCheckoutIdentity({
     errorMessage,
     isSubmitting
 })
+const storeCredit = useCheckoutStoreCredit({ cartStore, checkoutCart, currencyCode, isAuthenticated })
 const payment = useCheckoutPayment({
     cartStore,
     cart,
@@ -103,7 +105,8 @@ const payment = useCheckoutPayment({
     currencyCode,
     errorMessage,
     guestCheckoutEmailCookie: identity.guestCheckoutEmailCookie,
-    hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity
+    hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity,
+    storeCredit
 })
 
 function deriveInitialStep(): CheckoutStep {
@@ -200,9 +203,7 @@ onMounted(async () => {
         })
 
         if (currentStep.value === "payment" && addressCompleted.value) {
-            await payment.loadShippingOptions()
-            await nextTick()
-            await payment.refreshCheckout()
+            await payment.preparePaymentStep()
         }
     } catch (error) {
         console.error("Checkout boot failed:", error)
@@ -235,8 +236,7 @@ watch(
 
         if (!cartId || !hasAddress) {
             payment.clearPaymentState()
-            payment.shippingOptions.value = []
-            payment.selectedShippingOptionId.value = null
+            payment.resetShippingOptions()
             return
         }
 
@@ -250,18 +250,14 @@ watch(
 
 watch(payment.selectedShippingOptionId, payment.scheduleRefresh)
 watch(cartFingerprint, payment.scheduleRefresh)
+watch(storeCredit.useStoreCredit, payment.scheduleRefresh)
 watch(currentStep, async (step) => {
     if (step !== "payment" || !addressCompleted.value || !payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
         return
     }
 
     await nextTick()
-
-    if (!payment.shippingOptions.value.length) {
-        await payment.loadShippingOptions()
-    }
-
-    await payment.refreshCheckout()
+    await payment.preparePaymentStep()
 })
 </script>
 
@@ -360,11 +356,16 @@ watch(currentStep, async (step) => {
 
                     <CheckoutPaymentStep
                         v-model:selected-shipping-option-id="payment.selectedShippingOptionId.value"
+                        v-model:use-store-credit="storeCredit.useStoreCredit.value"
                         :current-step="currentStep"
                         :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
                         :is-shipping-loading="payment.isShippingLoading.value"
                         :shipping-options="payment.shippingOptions.value"
+                        :email-delivery-label="payment.emailDeliveryLabel.value"
+                        :is-email-delivery-missing="payment.isEmailDeliveryMissing.value"
                         :client-secret-value="payment.clientSecretValue.value"
+                        :is-payment-required="payment.isPaymentRequired.value"
+                        :store-credit-label="storeCredit.balanceLabel.value"
                         :is-payment-initializing="payment.isPaymentInitializing.value"
                         :is-loading="payment.isLoading.value"
                         :is-redirecting-to-order="payment.isRedirectingToOrder.value"

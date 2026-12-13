@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { BigNumberValue } from "@medusajs/types"
 import type { CheckoutCart } from "~/types/checkout"
+import type { CreditRow } from "~/utils/cartCredits"
 
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
+import { getCreditRows } from "~/utils/cartCredits"
 import { getCartLineAmounts } from "~/utils/cartLineAmounts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
@@ -23,6 +25,7 @@ const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => s
 const itemLabel = computed<string>(() => `${itemCount.value} ${itemCount.value === 1 ? "item" : "items"}`)
 const discountTotal = computed<number>(() => Number(props.cart.discount_total || 0))
 const hasShippingMethod = computed<boolean>(() => Boolean(props.cart.shipping_methods?.length))
+const creditRows = computed<CreditRow[]>(() => getCreditRows(props.cart))
 
 function price(amount: BigNumberValue | null | undefined): string {
     return formatPrice(Number(amount || 0), currencyCode.value)
@@ -101,6 +104,10 @@ function price(amount: BigNumberValue | null | undefined): string {
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-slate-600">Tax</dt>
                     <dd class="font-semibold text-slate-950">{{ price(cart.tax_total) }}</dd>
+                </div>
+                <div v-for="row in creditRows" :key="row.label" class="flex items-center justify-between gap-3">
+                    <dt class="text-slate-600">{{ row.label }}</dt>
+                    <dd class="font-semibold text-emerald-700">−{{ price(row.amount) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
                     <dt class="text-base font-bold text-slate-950">Total</dt>

@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { getCreditRows } from "~/utils/cartCredits"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
@@ -79,7 +80,12 @@ const totals = computed<{ label: string; value: string; tone?: "discount" }[]>((
         { label: "Subtotal", value: formatPrice(Number(current.subtotal || 0), currencyCode.value) },
         ...(discount > 0 ? [{ label: "Discount", value: `−${formatPrice(discount, currencyCode.value)}`, tone: "discount" as const }] : []),
         { label: "Shipping", value: formatPrice(Number(current.shipping_total || 0), currencyCode.value) },
-        { label: "Tax", value: formatPrice(Number(current.tax_total || 0), currencyCode.value) }
+        { label: "Tax", value: formatPrice(Number(current.tax_total || 0), currencyCode.value) },
+        ...getCreditRows(current).map(({ label, amount }) => ({
+            label,
+            value: `−${formatPrice(amount, currencyCode.value)}`,
+            tone: "discount" as const
+        }))
     ]
 })
 

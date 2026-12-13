@@ -1,4 +1,4 @@
-import { createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { CART_FIELDS, createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
 import { fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
 
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
             return { cart, regionId }
         }
 
-        const existingCartResponse = await fetchMedusaResponse(event, `/store/carts/${cartId}?fields=%2Bitems.*,%2Bshipping_methods.*`, {
+        const existingCartResponse = await fetchMedusaResponse(event, `/store/carts/${cartId}?fields=${encodeURIComponent(CART_FIELDS)}`, {
             method: "GET"
         })
 

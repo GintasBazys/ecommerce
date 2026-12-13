@@ -26,6 +26,9 @@ export type EmailTotals = {
   shipping: number
   discount: number
   tax: number
+  // Paid with gift cards and store credit; the total is what is left after them.
+  gift_cards: number
+  store_credit: number
   total: number
 }
 
@@ -96,3 +99,8 @@ export type RefundEmailProps = {
 export type CustomerWelcomeEmailProps = { first_name?: string | null }
 export type PasswordResetEmailProps = { reset_url: string }
 export type BackInStockEmailProps = { product_title: string; variant_title: string; product_url: string }
+
+// A gift card bought on an order (the loyalty plugin creates one per unit), as its email lists it.
+export type EmailGiftCard = { code: string; value: number; currency_code: string; expires_at: string | null }
+
+export type GiftCardEmailProps = { order: EmailOrder; customer_name: string; gift_cards: EmailGiftCard[] }

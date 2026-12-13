@@ -16,7 +16,7 @@
     "scripts": {
         "build": "medusa build",
         "lint": "medusa lint",
-        "seed": "medusa exec ./src/scripts/seed-catalog.ts && medusa exec ./src/scripts/seed-home-content.ts && medusa exec ./src/scripts/seed-blog.ts && medusa exec ./src/scripts/seed-returns.ts",
+        "seed": "medusa exec ./src/scripts/seed-catalog.ts && medusa exec ./src/scripts/seed-home-content.ts && medusa exec ./src/scripts/seed-blog.ts && medusa exec ./src/scripts/seed-returns.ts && medusa exec ./src/scripts/seed-gift-cards.ts",
         "start": "medusa start",
         "dev": "medusa develop",
         "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
@@ -41,6 +41,7 @@
         "@medusajs/framework": "2.23.2",
         "@medusajs/icons": "2.23.2",
         "@medusajs/js-sdk": "2.23.2",
+        "@medusajs/loyalty-plugin": "2.23.2",
         "@medusajs/medusa": "2.23.2",
         "@medusajs/translation": "2.23.2",
         "@medusajs/ui": "4.3.2",
