@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { FieldProps } from "~/types/forms"
+// Relative path: the SFC compiler resolves defineProps types itself and does not know the `~` alias.
+import type { FieldProps } from "../../types/forms"
 
 import FormField from "~/components/Forms/FormField.vue"
 import { useFieldAttrs } from "~/composables/forms/useFieldAttrs"

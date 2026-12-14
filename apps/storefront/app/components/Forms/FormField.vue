@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { FieldProps } from "~/types/forms"
+// Relative path: the SFC compiler resolves defineProps types itself and does not know the `~` alias.
+import type { FieldProps } from "../../types/forms"
 
 // The label, hint and error around one form control. The default slot renders the control and receives
 // `{ id, describedBy, invalid }` to bind as `:id`, `:aria-describedby` and `:aria-invalid`, so every
