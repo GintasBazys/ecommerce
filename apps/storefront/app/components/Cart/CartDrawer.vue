@@ -22,8 +22,9 @@ const unregisterAfterEach = router.afterEach(() => {
 
 onBeforeUnmount(unregisterAfterEach)
 
-const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
-const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))
+// Amounts include tax, like the line prices above them, so the subtotal matches what the lines add up to.
+const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.item_total || 0), currencyCode.value))
+const displayTax = computed<string>(() => formatPrice(Number(cart.value?.item_tax_total || 0), currencyCode.value))
 
 function closeDrawer(): void {
     openCartDrawer.value = false
@@ -83,17 +84,13 @@ function closeDrawer(): void {
             </div>
 
             <footer v-if="items.length" class="shrink-0 border-t border-slate-200 bg-white p-4 sm:px-5">
-                <dl class="grid gap-1.5 text-sm" aria-live="polite" aria-atomic="true">
-                    <div class="flex items-center justify-between gap-2">
+                <div aria-live="polite" aria-atomic="true" :class="hasPendingChanges ? 'opacity-50' : ''">
+                    <dl class="flex items-center justify-between gap-2 text-sm">
                         <dt class="text-ink-muted">Subtotal</dt>
-                        <dd class="font-bold text-ink-primary" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displaySubtotal }}</dd>
-                    </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <dt class="text-ink-muted">Tax</dt>
-                        <dd class="font-semibold text-ink-primary" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displayTax }}</dd>
-                    </div>
-                </dl>
-                <p class="mt-1.5 text-xs text-ink-subtle">Shipping is calculated at checkout.</p>
+                        <dd class="text-base font-bold text-ink-primary">{{ displaySubtotal }}</dd>
+                    </dl>
+                    <p class="mt-1 text-xs text-ink-subtle">Incl. {{ displayTax }} tax. Shipping is calculated at checkout.</p>
+                </div>
 
                 <div class="mt-4 grid gap-2">
                     <NuxtLink v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLink>

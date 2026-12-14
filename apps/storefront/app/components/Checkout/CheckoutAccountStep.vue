@@ -44,9 +44,9 @@ const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChalleng
 const registerChallenge = useTemplateRef<TurnstileChallengeInstance>("registerChallenge")
 
 const tabs: { value: AuthTab; label: string }[] = [
+    { value: "guest", label: "Guest checkout" },
     { value: "login", label: "Sign in" },
-    { value: "register", label: "Register" },
-    { value: "guest", label: "Guest" }
+    { value: "register", label: "Register" }
 ]
 
 // The checkout's identity logic runs the security checks for the login and register forms rendered here.

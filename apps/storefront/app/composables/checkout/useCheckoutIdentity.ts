@@ -22,7 +22,8 @@ export function useCheckoutIdentity(options: {
     errorMessage: ShallowRef<string | null>
     isSubmitting: ShallowRef<boolean>
 }) {
-    const authTab = shallowRef<"login" | "register" | "guest">("login")
+    // Guest comes first: requiring an account is a common reason shoppers leave checkout.
+    const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
     const hasExplicitGuestIdentity = shallowRef<boolean>(false)
     const guestCheckoutEmailCookie = useCookie<string | null>("checkout_guest_email", { sameSite: "lax", path: "/" })
@@ -73,7 +74,7 @@ export function useCheckoutIdentity(options: {
 
     function returnToAccountOptions(): void {
         options.errorMessage.value = null
-        authTab.value = "login"
+        authTab.value = "guest"
         isEditingIdentity.value = true
         hasExplicitGuestIdentity.value = false
         guestCheckoutEmailCookie.value = null

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { PromotionSummary } from "~/types/checkout"
 import type { CreditRow } from "~/utils/cartCredits"
 
 import CartGiftCards from "~/components/Cart/CartGiftCards.vue"
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
+import CartPromoCodes from "~/components/Cart/CartPromoCodes.vue"
 import CartSummary from "~/components/Cart/CartSummary.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
@@ -13,7 +13,6 @@ import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
 import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
-import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({ layout: "checkout" })
 
@@ -29,9 +28,6 @@ const lines = useCartLineEditing()
 const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
 
 const isCartLoading = ref<boolean>(!cart.value)
-const isApplyingCoupon = ref<boolean>(false)
-const couponCode = ref<string>("")
-const couponError = ref<string | null>(null)
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: "Home", to: "/" }, { label: "Shopping cart" }]
 
@@ -44,9 +40,11 @@ const shippingAmount = computed<number>(() => Number(cart.value?.shipping_total 
 const discountAmount = computed<number>(() => Number(cart.value?.discount_total || 0))
 // Shipping is chosen at checkout, so it is left out of the cart total.
 const totalAmount = computed<number>(() => Math.max(0, Number(cart.value?.total || 0) - shippingAmount.value))
-const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.subtotal || 0), currencyCode.value))
+// Amounts include tax, like the line prices: the subtotal is the items before discounts, and the tax note
+// covers the items only because shipping is left out until checkout.
+const displaySubtotal = computed<string>(() => formatPrice(Number(cart.value?.original_item_total || 0), currencyCode.value))
 const displayDiscount = computed<string | null>(() => (discountAmount.value > 0 ? formatPrice(discountAmount.value, currencyCode.value) : null))
-const displayTax = computed<string>(() => formatPrice(Number(cart.value?.tax_total || 0), currencyCode.value))
+const displayTax = computed<string>(() => formatPrice(Number(cart.value?.item_tax_total || 0), currencyCode.value))
 const giftCardCodes = computed<string[]>(() => getGiftCardCodes(cart.value))
 // Gift cards, and store credit applied at checkout when the shopper comes back to the cart.
 const creditRows = computed<CreditRow[]>(() => getCreditRows(cart.value))
@@ -65,7 +63,6 @@ const checkoutHint = computed<string | null>(() => {
 
     return hasCartItems.value && !isTotalPayable.value ? "Your cart total must be greater than zero." : null
 })
-const isCouponDisabled = computed<boolean>(() => hasPendingChanges.value || isApplyingCoupon.value || !couponCode.value.trim())
 
 onMounted(async () => {
     if (!cart.value) {
@@ -74,51 +71,6 @@ onMounted(async () => {
     isCartLoading.value = false
 })
 
-async function applyCoupon(): Promise<void> {
-    const promoCode = couponCode.value.trim()
-
-    if (!cart.value?.id || isCouponDisabled.value) {
-        return
-    }
-
-    isApplyingCoupon.value = true
-    couponError.value = null
-    try {
-        await $fetch("/api/cart/apply-promotion", {
-            method: "POST",
-            body: { cartId: cart.value.id, promoCode }
-        })
-        await loadCart()
-        couponCode.value = ""
-    } catch (err) {
-        console.error("Coupon application error:", err)
-        couponError.value = getApiErrorMessage(err, "Could not apply this promo code. Check the code and try again.")
-    } finally {
-        isApplyingCoupon.value = false
-    }
-}
-
-async function removePromotion(promoCode: string): Promise<void> {
-    if (!cart.value?.id) {
-        return
-    }
-
-    try {
-        await $fetch("/api/cart/remove-promotion", {
-            method: "DELETE",
-            body: { cartId: cart.value.id, promo_codes: [promoCode] }
-        })
-        await loadCart()
-        couponError.value = null
-    } catch (err) {
-        console.error("Failed to remove promotion:", err)
-        couponError.value = getApiErrorMessage(err, "Could not remove this promotion. Please try again.")
-    }
-}
-
-function getPromotionValue(promo: PromotionSummary): string {
-    return formatPrice(Number(promo.application_method?.value ?? 0), currencyCode.value)
-}
 </script>
 
 <template>
@@ -176,7 +128,6 @@ function getPromotionValue(promo: PromotionSummary): string {
 
                 <aside>
                     <CartSummary
-                        v-model:coupon-code="couponCode"
                         :subtotal="displaySubtotal"
                         :discount="displayDiscount"
                         :credits="displayCredits"
@@ -185,14 +136,8 @@ function getPromotionValue(promo: PromotionSummary): string {
                         :is-saving="hasPendingChanges"
                         :is-checkout-disabled="isCheckoutDisabled"
                         :checkout-hint="checkoutHint"
-                        :is-applying-coupon="isApplyingCoupon"
-                        :is-coupon-disabled="isCouponDisabled"
-                        :coupon-error="couponError"
-                        :promotions="cart?.promotions || []"
-                        :promotion-value="getPromotionValue"
-                        @submit="applyCoupon"
-                        @remove-promotion="removePromotion"
                     >
+                        <CartPromoCodes :cart-id="cart?.id ?? null" :promotions="cart?.promotions || []" :currency-code="currencyCode" :disabled="hasPendingChanges" />
                         <CartGiftCards :cart-id="cart?.id ?? null" :codes="giftCardCodes" :disabled="hasPendingChanges" />
                     </CartSummary>
                 </aside>

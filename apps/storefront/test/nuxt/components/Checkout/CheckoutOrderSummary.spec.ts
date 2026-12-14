@@ -12,7 +12,8 @@ function baseProps(cartOverrides: Record<string, unknown> = {}, props: Record<st
     const cart = {
         id: "cart_1",
         currency_code: "eur",
-        subtotal: 2000,
+        subtotal: 1650,
+        original_item_total: 2000,
         discount_total: 0,
         shipping_total: 0,
         shipping_methods: [],
@@ -44,6 +45,24 @@ describe("CheckoutOrderSummary", () => {
 
         expect(wrapper.text()).toContain("Discount")
         expect(wrapper.text()).not.toContain("Calculated at the next step")
+    })
+
+    it("shows amounts with tax included, like the line prices", async () => {
+        const wrapper = trackWrapper(await mountSuspended(CheckoutOrderSummary, { props: baseProps({ tax_total: 350 }) }))
+
+        const rows = Object.fromEntries(wrapper.findAll("dl > div").map((row) => [row.get("dt").text(), row.get("dd").text()]))
+        expect(rows.Subtotal).toBe("€2,000.00")
+        expect(rows.Total).toBe("€2,000.00")
+        expect(rows).not.toHaveProperty("Tax")
+        expect(wrapper.text()).toContain("Incl. €350.00 tax")
+    })
+
+    it("offers promo code and gift card fields for shoppers who skip the cart page", async () => {
+        const wrapper = trackWrapper(await mountSuspended(CheckoutOrderSummary, { props: baseProps({}, { disabled: true }) }))
+
+        const summaries = wrapper.findAll("details > summary").map((summary) => summary.text())
+        expect(summaries).toEqual(["Promo code", "Gift card"])
+        expect(wrapper.findAll('form button[type="submit"]').every((button) => button.attributes("disabled") !== undefined)).toBe(true)
     })
 
     it("collapses on mobile behind a toggle that shows the total", async () => {
