@@ -90,6 +90,8 @@ export default defineNuxtConfig({
     site: {
         url: process.env.NUXT_PUBLIC_SITE_URL || process.env.SITE_URL || "",
         name: process.env.SITE_NAME || "Medusa Commerce",
+        // Production default. Staging and preview servers set NUXT_SITE_INDEXABLE=false at runtime, which
+        // overrides this and makes robots.txt disallow everything and pages send noindex.
         indexable: true
     },
 

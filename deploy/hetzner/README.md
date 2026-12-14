@@ -43,7 +43,7 @@ As root:
 
 ```bash
 apt update && apt upgrade -y
-apt install -y ca-certificates cifs-utils curl rsync unattended-upgrades
+apt install -y age ca-certificates cifs-utils curl rsync unattended-upgrades
 curl -fsSL https://get.docker.com | sh
 
 # A user for deploys, allowed to run Docker.
@@ -91,6 +91,7 @@ chmod 600 .env backend.env storefront.env
 - `STOREFRONT_PROXY_SECRET` (backend) and `NUXT_STOREFRONT_PROXY_SECRET` (storefront) must be the same value.
 - `NUXT_ORDER_ACCESS_SECRET` is required; the storefront does not start without it.
 - `NUXT_PUBLIC_PUBLISHABLE_KEY` comes from the Medusa admin (Settings > Publishable API keys) after the first start.
+- A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
 
 ## 5. GitHub repository settings
 
@@ -136,16 +137,19 @@ crontab -e   # add: 15 3 * * * /opt/ecommerce/backup.sh >> /var/log/ecommerce-ba
 /opt/ecommerce/backup.sh   # run once to check
 ```
 
-Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. Uploaded files are already on the box; its snapshots protect them against deletion.
+Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. Uploaded files are already on the box; its snapshots protect them against deletion.
 
 ### Restore
 
 ```bash
 # Database (stop the apps first so nothing writes during the restore):
 docker compose stop medusa storefront
+# Encrypted dumps: decrypt first, with the private key copied to the server only for the restore.
+age -d -i backup-key.txt backups/db/db-<stamp>.dump.age > backups/db/db-<stamp>.dump && shred -u backup-key.txt
 docker compose cp backups/db/db-<stamp>.dump postgres:/tmp/restore.dump
 docker compose exec postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" /tmp/restore.dump'
 docker compose up -d
+rm -f backups/db/db-<stamp>.dump   # when it was decrypted above: do not leave a plain copy behind
 ```
 
 Uploads: restore files from a Storage Box snapshot (Hetzner Console > Storage Box > Snapshots, or copy from the read-only `.zfs/snapshot/` directory over SFTP).
