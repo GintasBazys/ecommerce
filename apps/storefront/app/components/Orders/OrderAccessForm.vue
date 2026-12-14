@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
@@ -44,20 +45,7 @@ async function handleSubmit(): Promise<void> {
 
 <template>
     <form class="mt-5 grid max-w-md gap-3" novalidate @submit.prevent="handleSubmit">
-        <div>
-            <label for="order-access-email" class="ui-label">Email used at checkout</label>
-            <input
-                id="order-access-email"
-                v-model.trim="email"
-                type="email"
-                autocomplete="email"
-                required
-                class="ui-field"
-                :aria-invalid="Boolean(error) || undefined"
-                :aria-describedby="error ? 'order-access-error' : undefined"
-            />
-            <p v-if="error" id="order-access-error" class="mt-1.5 text-sm text-danger-700" role="alert">{{ error }}</p>
-        </div>
+        <BaseInput id="order-access-email" v-model.trim="email" label="Email used at checkout" type="email" autocomplete="email" required :error="error" announce-error />
 
         <TurnstileChallenge ref="challenge" action="order_access" />
 

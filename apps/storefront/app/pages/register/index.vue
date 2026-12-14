@@ -2,6 +2,7 @@
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
@@ -113,76 +114,59 @@ async function handleRegister(event: Event): Promise<void> {
     <AuthPage title="Create an account" intro="Save your details for faster checkout and keep track of your orders.">
         <form class="grid gap-4" novalidate @submit.prevent="handleRegister">
             <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="register-first-name" class="ui-label">First name</label>
-                    <input
-                        id="register-first-name"
-                        v-model.trim="firstName"
-                        name="firstName"
-                        type="text"
-                        autocomplete="given-name"
-                        class="ui-field"
-                        :aria-invalid="Boolean(formErrors.firstName) || undefined"
-                        :aria-describedby="formErrors.firstName ? 'register-first-name-error' : undefined"
-                        required
-                    />
-                    <p v-if="formErrors.firstName" id="register-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ formErrors.firstName }}</p>
-                </div>
-                <div>
-                    <label for="register-last-name" class="ui-label">Last name</label>
-                    <input
-                        id="register-last-name"
-                        v-model.trim="lastName"
-                        name="lastName"
-                        type="text"
-                        autocomplete="family-name"
-                        class="ui-field"
-                        :aria-invalid="Boolean(formErrors.lastName) || undefined"
-                        :aria-describedby="formErrors.lastName ? 'register-last-name-error' : undefined"
-                        required
-                    />
-                    <p v-if="formErrors.lastName" id="register-last-name-error" class="mt-1.5 text-sm text-danger-700">{{ formErrors.lastName }}</p>
-                </div>
-            </div>
-
-            <div>
-                <label for="register-email" class="ui-label">Email</label>
-                <input
-                    id="register-email"
-                    v-model.trim="email"
-                    name="email"
-                    type="email"
-                    inputmode="email"
-                    autocomplete="email"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    class="ui-field"
-                    :aria-invalid="Boolean(formErrors.email) || undefined"
-                    :aria-describedby="formErrors.email ? 'register-email-error' : undefined"
+                <BaseInput
+                    id="register-first-name"
+                    v-model.trim="firstName"
+                    label="First name"
+                    name="firstName"
+                    type="text"
+                    autocomplete="given-name"
+                    :error="formErrors.firstName"
                     required
                 />
-                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-danger-700">
+                <BaseInput
+                    id="register-last-name"
+                    v-model.trim="lastName"
+                    label="Last name"
+                    name="lastName"
+                    type="text"
+                    autocomplete="family-name"
+                    :error="formErrors.lastName"
+                    required
+                />
+            </div>
+
+            <BaseInput
+                id="register-email"
+                v-model.trim="email"
+                label="Email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck="false"
+                :error="formErrors.email"
+                required
+            >
+                <template #error>
                     {{ formErrors.email }}
                     <template v-if="emailTaken">
                         <NuxtLink to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLink>.
                     </template>
-                </p>
-            </div>
+                </template>
+            </BaseInput>
 
-            <div>
-                <label for="register-password" class="ui-label">Password</label>
-                <PasswordInput
-                    id="register-password"
-                    v-model="password"
-                    name="password"
-                    autocomplete="new-password"
-                    :invalid="Boolean(formErrors.password)"
-                    :aria-describedby="formErrors.password ? 'register-password-hint register-password-error' : 'register-password-hint'"
-                    required
-                />
-                <p id="register-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-danger-700">{{ formErrors.password }}</p>
-            </div>
+            <PasswordInput
+                id="register-password"
+                v-model="password"
+                label="Password"
+                name="password"
+                autocomplete="new-password"
+                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :error="formErrors.password"
+                required
+            />
 
             <TurnstileChallenge ref="challenge" action="register" />
 

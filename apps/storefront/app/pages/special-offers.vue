@@ -4,6 +4,7 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import ProductGrid from "~/components/Shared/ProductGrid.vue"
@@ -131,13 +132,7 @@ useHead(() => ({
 
             <div v-else-if="error && !isLoading" class="rounded-2xl border border-danger-200 bg-danger-50 p-6 text-danger-800" role="alert">
                 <p>{{ regionMessages.offersError }}</p>
-                <button
-                    type="button"
-                    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-danger-800 px-5 text-sm font-semibold text-white hover:bg-danger-900 focus-visible:ring-2 focus-visible:ring-danger-800 focus-visible:ring-offset-2 focus-visible:outline-hidden"
-                    @click="refresh()"
-                >
-                    {{ regionMessages.offersRetry }}
-                </button>
+                <BaseButton variant="primary" class="mt-4" @click="refresh()">{{ regionMessages.offersRetry }}</BaseButton>
             </div>
 
             <template v-else-if="isLoading || products.length">

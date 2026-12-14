@@ -3,8 +3,10 @@ import type { AuthTab, GuestErrors, LoginErrors, RegisterErrors } from "~/types/
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import { PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 // Step 1: sign in, create an account or continue as a guest. The form values are v-models bound to the
@@ -80,67 +82,47 @@ defineExpose({ loginChallenge, registerChallenge })
         </div>
 
         <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
-            <div>
-                <label for="checkout-guest-email" class="ui-label">Email</label>
-                <input
-                    id="checkout-guest-email"
-                    v-model.trim="guestEmail"
+            <BaseInput
+                id="checkout-guest-email"
+                v-model.trim="guestEmail"
+                label="Email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
+                :hint="guestErrors.email ? '' : 'We send the order confirmation to this address.'"
+                :error="guestErrors.email"
+            />
+
+            <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting">
+                {{ isSubmitting ? "Continuing..." : "Continue" }}
+            </BaseButton>
+        </form>
+
+        <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
+            <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
+                <BaseInput
+                    id="checkout-login-email"
+                    v-model.trim="loginEmail"
+                    label="Email"
                     name="email"
                     type="email"
                     autocomplete="email"
                     inputmode="email"
                     autocapitalize="none"
                     spellcheck="false"
-                    class="ui-field"
-                    :aria-invalid="guestErrors.email ? 'true' : undefined"
-                    :aria-describedby="guestErrors.email ? 'checkout-guest-email-error' : 'checkout-guest-email-hint'"
+                    :error="loginErrors.email"
                 />
-                <p v-if="guestErrors.email" id="checkout-guest-email-error" class="mt-1.5 text-sm text-danger-700">{{ guestErrors.email }}</p>
-                <p v-else id="checkout-guest-email-hint" class="mt-1.5 text-sm text-ink-subtle">We send the order confirmation to this address.</p>
-            </div>
 
-            <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting">
-                {{ isSubmitting ? "Continuing..." : "Continue" }}
-            </button>
-        </form>
-
-        <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
-            <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
-                <div>
-                    <label for="checkout-login-email" class="ui-label">Email</label>
-                    <input
-                        id="checkout-login-email"
-                        v-model.trim="loginEmail"
-                        name="email"
-                        type="email"
-                        autocomplete="email"
-                        inputmode="email"
-                        autocapitalize="none"
-                        spellcheck="false"
-                        class="ui-field"
-                        :aria-invalid="loginErrors.email ? 'true' : undefined"
-                        :aria-describedby="loginErrors.email ? 'checkout-login-email-error' : undefined"
-                    />
-                    <p v-if="loginErrors.email" id="checkout-login-email-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.email }}</p>
-                </div>
-
-                <div>
-                    <label for="checkout-login-password" class="ui-label">Password</label>
-                    <PasswordInput
-                        id="checkout-login-password"
-                        v-model="loginPassword"
-                        name="password"
-                        :invalid="Boolean(loginErrors.password)"
-                        :aria-describedby="loginErrors.password ? 'checkout-login-password-error' : undefined"
-                    />
-                    <p v-if="loginErrors.password" id="checkout-login-password-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.password }}</p>
-                </div>
+                <PasswordInput id="checkout-login-password" v-model="loginPassword" label="Password" name="password" :error="loginErrors.password" />
 
                 <TurnstileChallenge ref="loginChallenge" action="login" />
 
-                <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
+                <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
                     {{ isSubmitting || isAuthLoading ? "Signing in..." : "Sign in and continue" }}
-                </button>
+                </BaseButton>
             </form>
 
             <p class="relative text-center text-sm text-ink-subtle">
@@ -149,86 +131,67 @@ defineExpose({ loginChallenge, registerChallenge })
             </p>
 
             <div class="grid gap-2 sm:grid-cols-2">
-                <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'google')">
+                <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'google')">
                     <img src="/images/google_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
                     Continue with Google
-                </button>
-                <button type="button" class="ui-btn-secondary min-h-11 gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
+                </BaseButton>
+                <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
                     <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
                     Continue with Facebook
-                </button>
+                </BaseButton>
             </div>
         </div>
 
         <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-register')">
             <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="checkout-first-name" class="ui-label">First name</label>
-                    <input
-                        id="checkout-first-name"
-                        v-model="regFirstName"
-                        name="given-name"
-                        type="text"
-                        autocomplete="given-name"
-                        class="ui-field"
-                        :aria-invalid="registerErrors.first_name ? 'true' : undefined"
-                        :aria-describedby="registerErrors.first_name ? 'checkout-first-name-error' : undefined"
-                    />
-                    <p v-if="registerErrors.first_name" id="checkout-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.first_name }}</p>
-                </div>
-                <div>
-                    <label for="checkout-last-name" class="ui-label">Last name</label>
-                    <input
-                        id="checkout-last-name"
-                        v-model="regLastName"
-                        name="family-name"
-                        type="text"
-                        autocomplete="family-name"
-                        class="ui-field"
-                        :aria-invalid="registerErrors.last_name ? 'true' : undefined"
-                        :aria-describedby="registerErrors.last_name ? 'checkout-last-name-error' : undefined"
-                    />
-                    <p v-if="registerErrors.last_name" id="checkout-last-name-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.last_name }}</p>
-                </div>
+                <BaseInput
+                    id="checkout-first-name"
+                    v-model="regFirstName"
+                    label="First name"
+                    name="given-name"
+                    type="text"
+                    autocomplete="given-name"
+                    :error="registerErrors.first_name"
+                />
+                <BaseInput
+                    id="checkout-last-name"
+                    v-model="regLastName"
+                    label="Last name"
+                    name="family-name"
+                    type="text"
+                    autocomplete="family-name"
+                    :error="registerErrors.last_name"
+                />
             </div>
 
-            <div>
-                <label for="checkout-register-email" class="ui-label">Email</label>
-                <input
-                    id="checkout-register-email"
-                    v-model.trim="regEmail"
-                    name="email"
-                    type="email"
-                    autocomplete="email"
-                    inputmode="email"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    class="ui-field"
-                    :aria-invalid="registerErrors.email ? 'true' : undefined"
-                    :aria-describedby="registerErrors.email ? 'checkout-register-email-error' : undefined"
-                />
-                <p v-if="registerErrors.email" id="checkout-register-email-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.email }}</p>
-            </div>
+            <BaseInput
+                id="checkout-register-email"
+                v-model.trim="regEmail"
+                label="Email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
+                :error="registerErrors.email"
+            />
 
-            <div>
-                <label for="checkout-register-password" class="ui-label">Password</label>
-                <PasswordInput
-                    id="checkout-register-password"
-                    v-model="regPassword"
-                    name="new-password"
-                    autocomplete="new-password"
-                    :invalid="Boolean(registerErrors.password)"
-                    :aria-describedby="registerErrors.password ? 'checkout-register-password-hint checkout-register-password-error' : 'checkout-register-password-hint'"
-                />
-                <p id="checkout-register-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="registerErrors.password" id="checkout-register-password-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.password }}</p>
-            </div>
+            <PasswordInput
+                id="checkout-register-password"
+                v-model="regPassword"
+                label="Password"
+                name="new-password"
+                autocomplete="new-password"
+                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :error="registerErrors.password"
+            />
 
             <TurnstileChallenge ref="registerChallenge" action="register" />
 
-            <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
+            <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
                 {{ isSubmitting || isAuthLoading ? "Creating account..." : "Create account and continue" }}
-            </button>
+            </BaseButton>
         </form>
     </CheckoutStepPanel>
 </template>

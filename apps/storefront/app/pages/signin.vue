@@ -2,6 +2,7 @@
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
@@ -149,49 +150,43 @@ async function handleReset(event: Event): Promise<void> {
                     {{ loginErrors.email }}
                 </p>
 
-                <div>
-                    <label for="signin-email" class="ui-label">Email</label>
-                    <input
-                        id="signin-email"
-                        v-model.trim="loginEmail"
-                        name="email"
-                        type="email"
-                        inputmode="email"
-                        autocomplete="email"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        class="ui-field"
-                        :aria-invalid="Boolean(loginErrors.email) || undefined"
-                        :aria-describedby="loginErrors.email ? (sharedLoginError ? 'signin-credentials-error' : 'signin-email-error') : undefined"
-                        required
-                    />
-                    <p v-if="loginErrors.email && !sharedLoginError" id="signin-email-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.email }}</p>
-                </div>
+                <!-- One credentials error is shown above both fields; each field then points at it instead of repeating it. -->
+                <BaseInput
+                    id="signin-email"
+                    v-model.trim="loginEmail"
+                    label="Email"
+                    name="email"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    :error="sharedLoginError ? '' : loginErrors.email"
+                    :invalid="Boolean(loginErrors.email)"
+                    :aria-describedby="sharedLoginError && loginErrors.email ? 'signin-credentials-error' : undefined"
+                    required
+                />
 
-                <div>
-                    <div class="mb-1.5 flex items-center justify-between gap-3">
-                        <label for="signin-password" class="text-sm font-semibold text-ink-primary">Password</label>
+                <PasswordInput
+                    id="signin-password"
+                    v-model="loginPassword"
+                    label="Password"
+                    name="password"
+                    autocomplete="current-password"
+                    :error="sharedLoginError ? '' : loginErrors.password"
+                    :invalid="Boolean(loginErrors.password)"
+                    :aria-describedby="sharedLoginError && loginErrors.password ? 'signin-credentials-error' : undefined"
+                    required
+                >
+                    <template #label-action>
                         <BaseButton
-                            type="button"
-                            class="rounded text-sm font-semibold text-accent-900 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                            class="text-accent-900 focus-visible:ring-focus rounded text-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-hidden"
                             @click="showResetDialog = true"
                         >
                             Forgot password?
                         </BaseButton>
-                    </div>
-                    <PasswordInput
-                        id="signin-password"
-                        v-model="loginPassword"
-                        name="password"
-                        autocomplete="current-password"
-                        :invalid="Boolean(loginErrors.password)"
-                        :aria-describedby="loginErrors.password ? (sharedLoginError ? 'signin-credentials-error' : 'signin-password-error') : undefined"
-                        required
-                    />
-                    <p v-if="loginErrors.password && !sharedLoginError" id="signin-password-error" class="mt-1.5 text-sm text-danger-700">
-                        {{ loginErrors.password }}
-                    </p>
-                </div>
+                    </template>
+                </PasswordInput>
 
                 <TurnstileChallenge ref="loginChallenge" action="login" />
 
@@ -249,24 +244,19 @@ async function handleReset(event: Event): Promise<void> {
             </p>
 
             <form class="mt-5 grid gap-4" novalidate @submit.prevent="handleReset">
-                <div>
-                    <label for="reset-email" class="ui-label">Email</label>
-                    <input
-                        id="reset-email"
-                        v-model.trim="resetEmail"
-                        type="email"
-                        inputmode="email"
-                        autocomplete="email"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        data-autofocus
-                        class="ui-field"
-                        :aria-invalid="Boolean(resetEmailError) || undefined"
-                        :aria-describedby="resetEmailError ? 'reset-email-error' : undefined"
-                        required
-                    />
-                    <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-danger-700">{{ resetEmailError }}</p>
-                </div>
+                <BaseInput
+                    id="reset-email"
+                    v-model.trim="resetEmail"
+                    label="Email"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-autofocus
+                    :error="resetEmailError"
+                    required
+                />
 
                 <TurnstileChallenge ref="resetChallenge" action="password_reset" />
 

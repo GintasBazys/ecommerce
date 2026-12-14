@@ -12,7 +12,7 @@ defineOptions({
     inheritAttrs: false
 })
 
-type ButtonVariant = "plain" | "primary" | "secondary" | "accent"
+type ButtonVariant = "plain" | "primary" | "secondary" | "accent" | "danger"
 type ButtonSize = "none" | "icon"
 type ButtonType = "button" | "submit" | "reset"
 
@@ -40,7 +40,8 @@ const variantClasses: Record<ButtonVariant, string> = {
     plain: "",
     primary: "ui-btn-primary",
     secondary: "ui-btn-secondary",
-    accent: "ui-btn-accent"
+    accent: "ui-btn-accent",
+    danger: "ui-btn-danger"
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

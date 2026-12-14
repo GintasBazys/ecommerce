@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useMediaQuery } from "@vueuse/core"
 
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 
 // The listing filters below the lg breakpoint, where the sidebar is hidden; the panel goes in the default slot.
@@ -49,8 +50,8 @@ watch(isDesktop, (desktop) => {
             </div>
 
             <div class="sticky bottom-0 grid grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                <button type="button" class="ui-btn-secondary" :disabled="!activeFilterCount" @click="emit('clearAll')">Clear all</button>
-                <button type="button" class="ui-btn-primary" @click="close">Show {{ countLabel }}</button>
+                <BaseButton variant="secondary" :disabled="!activeFilterCount" @click="emit('clearAll')">Clear all</BaseButton>
+                <BaseButton variant="primary" @click="close">Show {{ countLabel }}</BaseButton>
             </div>
         </template>
     </BaseModal>

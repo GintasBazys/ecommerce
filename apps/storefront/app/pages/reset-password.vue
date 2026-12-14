@@ -91,19 +91,15 @@ onBeforeUnmount(() => {
                 Account: <span class="font-semibold text-ink-primary">{{ email }}</span>
             </p>
 
-            <div>
-                <label for="reset-password" class="ui-label">New password</label>
-                <PasswordInput
-                    id="reset-password"
-                    v-model="password"
-                    autocomplete="new-password"
-                    :invalid="Boolean(passwordError)"
-                    :aria-describedby="passwordError ? 'reset-password-hint reset-password-error' : 'reset-password-hint'"
-                    required
-                />
-                <p id="reset-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-danger-700">{{ passwordError }}</p>
-            </div>
+            <PasswordInput
+                id="reset-password"
+                v-model="password"
+                label="New password"
+                autocomplete="new-password"
+                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :error="passwordError"
+                required
+            />
 
             <TurnstileChallenge ref="challenge" action="password_update" />
 

@@ -27,14 +27,16 @@ describe('BaseButton', () => {
         expect(button.text()).toBe('Add to cart')
     })
 
-    it('applies primary, secondary, and accent variant classes', async () => {
+    it('applies primary, secondary, accent and danger variant classes', async () => {
         const primary = await mountButton({ variant: 'primary' })
         const secondary = await mountButton({ variant: 'secondary' })
         const accent = await mountButton({ variant: 'accent' })
+        const danger = await mountButton({ variant: 'danger' })
 
         expect(primary.get('button').classes()).toContain('ui-btn-primary')
         expect(secondary.get('button').classes()).toContain('ui-btn-secondary')
         expect(accent.get('button').classes()).toContain('ui-btn-accent')
+        expect(danger.get('button').classes()).toContain('ui-btn-danger')
     })
 
     it('merges variant classes with parent layout classes', async () => {

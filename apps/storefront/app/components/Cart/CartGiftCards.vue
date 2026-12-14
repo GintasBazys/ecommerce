@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import { getApiErrorMessage } from "~~/shared/api-errors"
 
 // Gift cards on the cart (backend loyalty plugin): the applied codes, each removable, and a collapsible
@@ -113,9 +114,9 @@ async function remove(giftCardCode: string): Promise<void> {
                 :aria-invalid="error ? 'true' : undefined"
                 :aria-describedby="error ? `${inputId}-error` : undefined"
             />
-            <button type="submit" class="ui-btn-secondary min-h-11 rounded-xl px-4" :disabled="isApplyDisabled">
+            <BaseButton type="submit" variant="secondary" class="min-h-11 rounded-xl px-4" :disabled="isApplyDisabled">
                 {{ isApplying ? "Applying..." : "Apply" }}
-            </button>
+            </BaseButton>
         </form>
         <p v-if="error" :id="`${inputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ error }}</p>
     </details>

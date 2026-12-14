@@ -2,6 +2,7 @@
 import type { Review } from "@/types/interfaces"
 
 import { formatDate } from "@/utils/formatDate"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import StarRating from "~/components/Shared/StarRating.vue"
 
 // Rating summary (average, count, and the star breakdown when every review is loaded) beside the reviews.
@@ -71,7 +72,7 @@ const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? 
                     </li>
                 </ul>
 
-                <button v-if="canWrite" type="button" class="ui-btn-secondary w-full" @click="emit('open-review')">Write a review</button>
+                <BaseButton v-if="canWrite" variant="secondary" class="w-full" @click="emit('open-review')">Write a review</BaseButton>
                 <p v-else class="text-sm text-ink-muted">
                     <NuxtLink to="/signin" class="font-semibold text-ink-primary underline underline-offset-2">Sign in</NuxtLink>
                     to write a review.
