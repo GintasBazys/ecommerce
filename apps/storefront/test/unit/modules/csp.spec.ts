@@ -39,4 +39,13 @@ describe('assertRouteRulesSupportCsp', () => {
             })
         ).not.toThrow()
     })
+
+    it('leaves public asset folders alone, but not the site root', () => {
+        const fontsRule = { cache: { maxAge: 31536000 }, headers: { 'cache-control': 'public, max-age=31536000, immutable' } }
+
+        // @nuxt/fonts serves its downloaded fonts as a public asset folder at /_fonts.
+        expect(() => assertRouteRulesSupportCsp({ '/_fonts/**': fontsRule }, ['/', '/_fonts'])).not.toThrow()
+        expect(() => assertRouteRulesSupportCsp({ '/_fontsale': fontsRule }, ['/_fonts'])).toThrow('Route rule "/_fontsale"')
+        expect(() => assertRouteRulesSupportCsp({ '/**': fontsRule }, ['/'])).toThrow('Route rule "/**"')
+    })
 })

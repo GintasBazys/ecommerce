@@ -8,14 +8,18 @@ import type { NitroRouteConfig } from "nitropack/types"
 // Build-time side of the storefront's Content-Security-Policy (server/plugins/csp.ts): its runtime config
 // defaults, and a check that fails the build on page route rules the per-request nonce cannot support.
 
-// Route rules that would break the nonce on pages. Assets, API routes and files are left alone.
+// Route rules that would break the nonce on pages. Assets, API routes and files are left alone, including
+// every public asset folder (assetBaseURLs, such as @nuxt/fonts' /_fonts), which is served before any page renders.
 // - cache, swr, isr, prerender, or a Cache-Control that is not private or no-store, would let one nonce
 //   reach many visitors; so would a CDN-only cache header.
 // - ssr: false renders the SPA shell without the app, so app/plugins/csp-nonce.server.ts never stamps the
 //   nonce on its scripts.
-export function assertRouteRulesSupportCsp(routeRules: Record<string, NitroRouteConfig | undefined>): void {
+export function assertRouteRulesSupportCsp(routeRules: Record<string, NitroRouteConfig | undefined>, assetBaseURLs: string[] = []): void {
+    const assetPrefixes = assetBaseURLs.map((baseURL) => `/${baseURL.replace(/^\/+|\/+$/g, "")}`).filter((prefix) => prefix !== "/")
+    const isAssetPath = (path: string): boolean => assetPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+
     for (const [path, rules = {}] of Object.entries(routeRules)) {
-        if (/^\/(?:_nuxt|_ipx|api|__[^/]*)(?:\/|$)/.test(path) || /\.[a-z0-9]+$/i.test(path)) {
+        if (/^\/(?:_nuxt|_ipx|api|__[^/]*)(?:\/|$)/.test(path) || /\.[a-z0-9]+$/i.test(path) || isAssetPath(path)) {
             continue
         }
 
@@ -49,7 +53,10 @@ export default defineNuxtModule({
         // The first hook that sees the route rules Nuxt and modules add while Nitro starts. Nuxt's payload
         // rules (`*/_payload.json`) come later; they copy page rules and are files, so the check skips them.
         nuxt.hook("nitro:build:before", (nitro) => {
-            assertRouteRulesSupportCsp(nitro.options.routeRules)
+            assertRouteRulesSupportCsp(
+                nitro.options.routeRules,
+                nitro.options.publicAssets.map((asset) => asset.baseURL ?? "")
+            )
         })
     }
 })
