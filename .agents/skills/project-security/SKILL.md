@@ -14,7 +14,6 @@ description: Covers secrets and env files, untrusted input, runtime configuratio
 
 - Real env files (`apps/*/.env`, `.env.production`, `.env.local`, `apps/storefront/.env.sentry-build-plugin`) are ignored by the root `.gitignore` at any depth and denied to Claude in `.claude/settings.json`. Never read, print, or commit them. Add new variables to the app's `.env.example` with placeholder values.
 - Docker builds use the repository root as context. Each `apps/<app>/Dockerfile.dockerignore` is an allow-list that keeps env files, `node_modules`, and the other app out of the build context. Images receive configuration only at runtime through Compose `env_file` or the hosting provider. Never `COPY` an env file or pass a secret as a build argument; the Stripe *public* key is the only build argument.
-- `render.yaml` marks secrets `sync: false` or `generateValue: true`; keep new secrets out of the blueprint's values.
 - Keep `.gitignore` aligned with generated outputs and local-only artifacts.
 
 ## Storefront boundaries (`apps/storefront/`)

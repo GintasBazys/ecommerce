@@ -80,19 +80,11 @@ Notes:
 
 ### File storage
 
-Uploads use Medusa's local file provider: files are written to `static/` and served at `<MEDUSA_BACKEND_URL>/static`. In production that directory must be persistent storage: on Hetzner it is the Storage Box mount (`deploy/hetzner/`), on Render a persistent disk (`render.yaml`).
+Uploads use Medusa's local file provider: files are written to `static/` and served at `<MEDUSA_BACKEND_URL>/static`. In production that directory must be persistent storage: on Hetzner it is the Storage Box mount (`deploy/hetzner/`).
 
 ### Hetzner checklist
 
 For production on Hetzner (storefront, Medusa, Postgres, Redis and Caddy on one server, backups to a Storage Box), use [`deploy/hetzner/`](../../deploy/hetzner/README.md).
-
-### Render checklist
-
-Render-specific steps are still available in [`docs/deploy/render.md`](docs/deploy/render.md).
-
-### Render Blueprint
-
-This repo also includes a sample [`render.yaml`](render.yaml) Blueprint for creating the web service and a Render Key Value instance in Render.
 
 ## What is Medusa
 

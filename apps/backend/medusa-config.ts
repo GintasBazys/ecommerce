@@ -56,7 +56,7 @@ module.exports = defineConfig({
             resolve: "@medusajs/medusa/file",
             options: {
                 // Uploads are written to ./static and served at <backend URL>/static. In production that
-                // directory is persistent storage: the Hetzner Storage Box mount or a Render disk.
+                // directory is persistent storage: the Hetzner Storage Box mount.
                 providers: [
                     {
                         resolve: "@medusajs/medusa/file-local",
