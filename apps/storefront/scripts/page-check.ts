@@ -7,7 +7,8 @@
 // Sign-in credentials come from PAGE_CHECK_* variables in apps/storefront/.env (see .env.example), which the
 // script loads itself, so the values never have to be typed in a command or shown in its output.
 // Exit codes: 0 all pages passed, 1 a page failed, 2 the check could not run (bad arguments, servers down,
-// missing credentials, failed sign-in). Page problems are collected, never thrown, so anything thrown means 2.
+// missing credentials, failed sign-in). Page problems are collected, never thrown, so anything thrown means 2;
+// the site root is opened before any page is checked, so a server that is down is a setup failure.
 
 import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -29,18 +30,20 @@ type SignIn = {
     hint: string
 }
 
-type Login = { form: SignIn; email: string; password: string }
+type Login = { form: SignIn; url: URL; email: string; password: string }
 
 type RoleConfig = {
     site: "storefront" | "admin"
     defaultPaths: readonly string[]
-    // Adds pages found on the site itself to the default run.
+    // Adds pages found on the site itself to the default run, starting from the page already open on the site root.
     discoverPaths?: (page: Page, root: URL) => Promise<string[]>
     signIn?: SignIn
 }
 
-type Findings = { errors: string[]; warnings: string[] }
+type Findings = Record<Severity, string[]>
 type PageResult = Findings & { url: string; viewport: ViewportName; status: number | null; seconds: number }
+// What stays the same for every page of a run. loginPath is set for signed-in runs.
+type Run = { firstParty: Set<string>; loginPath: string | null }
 
 const STOREFRONT_ROOT = resolve(import.meta.dirname, "..")
 const OUTPUT_DIR = join(STOREFRONT_ROOT, ".page-check")
@@ -172,7 +175,6 @@ async function discoverCatalogPaths(page: Page, root: URL) {
         return page.locator(`a[href^="${prefix}"]`).first().getAttribute("href", { timeout: 2_000 }).catch(() => null)
     }
 
-    await page.goto(root.href)
     const category = await firstLink("/category/")
 
     if (!category) {
@@ -185,16 +187,14 @@ async function discoverCatalogPaths(page: Page, root: URL) {
     return product ? [category, product] : [category]
 }
 
-async function signIn(page: Page, root: URL, { form, email, password }: Login) {
-    const loginPath = new URL(pageUrl(form.loginPath, root)).pathname
-
+async function signIn(page: Page, { form, url, email, password }: Login) {
     try {
-        await page.goto(pageUrl(form.loginPath, root))
+        await page.goto(url.href)
         await form.ready?.(page)
         await page.locator(form.emailField).fill(email)
         await page.locator(form.passwordField).fill(password)
         await page.locator(form.passwordField).press("Enter")
-        await page.waitForURL((url) => url.pathname !== loginPath, { timeout: LOGIN_TIMEOUT_MS })
+        await page.waitForURL((current) => current.pathname !== url.pathname, { timeout: LOGIN_TIMEOUT_MS })
     } catch (error) {
         // Keep what the login page showed, so a failed sign-in can be diagnosed without rerunning it headed.
         const screenshot = join(OUTPUT_DIR, "sign-in-failed.png")
@@ -211,10 +211,10 @@ async function signIn(page: Page, root: URL, { form, email, password }: Login) {
 // warnings rank one level lower than errors, except Vue warnings (hydration mismatches, missing props), which point
 // at real bugs; so third-party console warnings are dropped.
 function watchPage(page: Page, firstParty: Set<string>): Findings {
-    const findings: Findings = { errors: [], warnings: [] }
+    const findings: Findings = { error: [], warning: [] }
     const add = (severity: Severity | null, message: string) => {
         if (severity) {
-            findings[severity === "error" ? "errors" : "warnings"].push(message)
+            findings[severity].push(message)
         }
     }
     const severityFor = (resource: string): Severity | null => {
@@ -274,11 +274,10 @@ function watchPage(page: Page, firstParty: Set<string>): Findings {
     return findings
 }
 
-// loginUrl is set for signed-in runs: ending up on the login page means the session was lost, which would
-// otherwise pass silently while screenshotting the sign-in form.
-async function checkPage(context: BrowserContext, url: string, viewport: ViewportName, firstParty: Set<string>, loginUrl: string | null): Promise<PageResult> {
+async function checkPage(context: BrowserContext, url: string, viewport: ViewportName, run: Run): Promise<PageResult> {
     const page = await context.newPage()
-    const { errors, warnings } = watchPage(page, firstParty)
+    const findings = watchPage(page, run.firstParty)
+    const { error: errors, warning: warnings } = findings
     const started = performance.now()
     let status: number | null = null
 
@@ -294,7 +293,9 @@ async function checkPage(context: BrowserContext, url: string, viewport: Viewpor
         errors.push(`page responded with HTTP ${status}`)
     }
 
-    if (loginUrl && new URL(page.url()).pathname === new URL(loginUrl).pathname) {
+    // In a signed-in run, ending up on the login page means the session was lost, which would otherwise pass
+    // silently while screenshotting the sign-in form.
+    if (run.loginPath && new URL(page.url()).pathname === run.loginPath) {
         errors.push(`sent to the login page (${page.url()}): the signed-in session was lost`)
     } else if (page.url() !== url) {
         warnings.push(`ended on ${page.url()}`)
@@ -309,7 +310,7 @@ async function checkPage(context: BrowserContext, url: string, viewport: Viewpor
     await page.screenshot({ path: join(OUTPUT_DIR, `${viewport}-${slugFor(url)}.png`), fullPage: true }).catch(() => warnings.push("screenshot failed"))
     await page.close()
 
-    return { url, viewport, status, seconds: (performance.now() - started) / 1000, errors, warnings }
+    return { url, viewport, status, seconds: (performance.now() - started) / 1000, ...findings }
 }
 
 function parseOptions() {
@@ -357,12 +358,16 @@ async function main() {
     }
     const role: RoleConfig = ROLES[options.role]
     const root = roots[role.site]
-    const firstParty = new Set([roots.storefront.origin, roots.admin.origin])
     // Everything that can be wrong with the input is checked before a browser starts.
     const login: Login | null = role.signIn
-        ? { form: role.signIn, email: requireEnv(`${role.signIn.envPrefix}_EMAIL`), password: requireEnv(`${role.signIn.envPrefix}_PASSWORD`) }
+        ? {
+              form: role.signIn,
+              url: new URL(pageUrl(role.signIn.loginPath, root)),
+              email: requireEnv(`${role.signIn.envPrefix}_EMAIL`),
+              password: requireEnv(`${role.signIn.envPrefix}_PASSWORD`)
+          }
         : null
-    const loginUrl = login && pageUrl(login.form.loginPath, root)
+    const run: Run = { firstParty: new Set([roots.storefront.origin, roots.admin.origin]), loginPath: login?.url.pathname ?? null }
     const requestedUrls = options.paths.map((path) => pageUrl(path, root))
 
     rmSync(OUTPUT_DIR, { recursive: true, force: true })
@@ -381,12 +386,15 @@ async function main() {
         }
 
         const setupPage = await setup.newPage()
+        // Fails the run (exit 2) when the server is down, before any page is checked.
+        await setupPage.goto(root.href)
+        const discovered = requestedUrls.length ? [] : ((await role.discoverPaths?.(setupPage, root)) ?? [])
 
         if (login) {
-            await signIn(setupPage, root, login)
+            await signIn(setupPage, login)
         }
 
-        const urls = requestedUrls.length ? requestedUrls : [...role.defaultPaths, ...((await role.discoverPaths?.(setupPage, root)) ?? [])].map((path) => pageUrl(path, root))
+        const urls = requestedUrls.length ? requestedUrls : [...role.defaultPaths, ...discovered].map((path) => pageUrl(path, root))
         const storageState = await setup.storageState()
         await setup.close()
 
@@ -394,12 +402,12 @@ async function main() {
             const context = await browser.newContext({ ...VIEWPORTS[viewport], storageState })
 
             for (const url of urls) {
-                const result = await checkPage(context, url, viewport, firstParty, loginUrl)
+                const result = await checkPage(context, url, viewport, run)
                 results.push(result)
 
-                log(`${result.errors.length ? "FAIL" : "ok  "} [${viewport}] ${url} (HTTP ${result.status ?? "-"}, ${result.seconds.toFixed(1)}s)`)
+                log(`${result.error.length ? "FAIL" : "ok  "} [${viewport}] ${url} (HTTP ${result.status ?? "-"}, ${result.seconds.toFixed(1)}s)`)
 
-                for (const line of [...result.errors, ...result.warnings.map((warning) => `(warning) ${warning}`)]) {
+                for (const line of [...result.error, ...result.warning.map((warning) => `(warning) ${warning}`)]) {
                     log(`       ${line}`)
                 }
             }
@@ -410,7 +418,7 @@ async function main() {
         await browser.close()
     }
 
-    const failed = results.filter((result) => result.errors.length).length
+    const failed = results.filter((result) => result.error.length).length
     log()
     log(`${results.length - failed}/${results.length} page checks passed. Screenshots: ${OUTPUT_DIR}`)
     process.exitCode = failed ? 1 : 0
