@@ -32,15 +32,15 @@ function closeDrawer(): void {
 <template>
     <!-- The layout mounts the drawer only while it is open. -->
     <BaseModal v-model="openCartDrawer" mobile-mode="drawer" :title-id="titleId" :show-close-button="false">
-        <div class="flex h-full min-h-0 flex-col bg-slate-50">
+        <div class="flex h-full min-h-0 flex-col bg-surface-soft">
             <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
-                <h2 :id="titleId" class="text-lg font-bold text-slate-950">
-                    Cart <span v-if="itemCount" class="font-normal text-slate-500">({{ itemCount }})</span>
+                <h2 :id="titleId" class="text-lg font-bold text-ink-primary">
+                    Cart <span v-if="itemCount" class="font-normal text-ink-subtle">({{ itemCount }})</span>
                 </h2>
                 <button
                     data-autofocus
                     type="button"
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary transition hover:bg-slate-100 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                     aria-label="Close cart"
                     @click="closeDrawer"
                 >
@@ -75,8 +75,8 @@ function closeDrawer(): void {
                 </ul>
 
                 <section v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
-                    <h3 class="text-base font-bold text-slate-950">Your cart is empty</h3>
-                    <p class="mt-1 text-sm text-slate-600">Products you add to your cart will appear here.</p>
+                    <h3 class="text-base font-bold text-ink-primary">Your cart is empty</h3>
+                    <p class="mt-1 text-sm text-ink-muted">Products you add to your cart will appear here.</p>
                     <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Browse products</NuxtLink>
                 </section>
             </div>
@@ -84,15 +84,15 @@ function closeDrawer(): void {
             <footer v-if="items.length" class="shrink-0 border-t border-slate-200 bg-white p-4 sm:px-5">
                 <dl class="grid gap-1.5 text-sm" aria-live="polite" aria-atomic="true">
                     <div class="flex items-center justify-between gap-2">
-                        <dt class="text-slate-600">Subtotal</dt>
-                        <dd class="font-bold text-slate-950" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displaySubtotal }}</dd>
+                        <dt class="text-ink-muted">Subtotal</dt>
+                        <dd class="font-bold text-ink-primary" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displaySubtotal }}</dd>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <dt class="text-slate-600">Tax</dt>
-                        <dd class="font-semibold text-slate-950" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displayTax }}</dd>
+                        <dt class="text-ink-muted">Tax</dt>
+                        <dd class="font-semibold text-ink-primary" :class="hasPendingChanges ? 'opacity-50' : ''">{{ displayTax }}</dd>
                     </div>
                 </dl>
-                <p class="mt-1.5 text-xs text-slate-500">Shipping is calculated at checkout.</p>
+                <p class="mt-1.5 text-xs text-ink-subtle">Shipping is calculated at checkout.</p>
 
                 <div class="mt-4 grid gap-2">
                     <NuxtLink v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLink>

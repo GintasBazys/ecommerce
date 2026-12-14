@@ -88,21 +88,21 @@ function isStepComplete(index: number): boolean {
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="order-tracker-heading">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 id="order-tracker-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Order #{{ displayOrderNumber }}</h2>
-                <p class="mt-1 text-sm text-slate-600">
+                <h2 id="order-tracker-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Order #{{ displayOrderNumber }}</h2>
+                <p class="mt-1 text-sm text-ink-muted">
                     Placed {{ placedDate || "date unavailable" }} · {{ order.shipping_method || "Shipping method pending" }}
                 </p>
             </div>
             <p
                 class="rounded-full px-3 py-1 text-sm font-semibold"
-                :class="isCanceled ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-900'"
+                :class="isCanceled ? 'bg-danger-50 text-danger-700' : 'bg-accent-50 text-accent-900'"
                 role="status"
             >
                 {{ latestStatus }}
             </p>
         </div>
 
-        <p v-if="isCanceled" class="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p v-if="isCanceled" class="mt-5 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
             This order has been canceled. Contact us if you have questions about it.
         </p>
 
@@ -116,12 +116,12 @@ function isStepComplete(index: number): boolean {
                 <span
                     v-if="index < trackingSteps.length - 1"
                     class="absolute top-9 left-4 h-[calc(100%-1.25rem)] w-0.5 md:top-4 md:left-9 md:h-0.5 md:w-[calc(100%-1.75rem)]"
-                    :class="isStepComplete(index + 1) ? 'bg-amber-500' : 'bg-slate-200'"
+                    :class="isStepComplete(index + 1) ? 'bg-accent-500' : 'bg-slate-200'"
                     aria-hidden="true"
                 ></span>
                 <span
                     class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
-                    :class="isStepComplete(index) ? 'border-amber-500 bg-amber-500 text-slate-950' : 'border-slate-200 bg-white text-slate-400'"
+                    :class="isStepComplete(index) ? 'border-accent-500 bg-accent-500 text-ink-primary' : 'border-slate-200 bg-white text-slate-400'"
                 >
                     <svg v-if="step.icon === 'receipt'" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <path d="M7 4h10v16l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V4Z" stroke-linejoin="round" />
@@ -145,35 +145,35 @@ function isStepComplete(index: number): boolean {
                     </svg>
                 </span>
                 <div class="pb-1 md:mt-3">
-                    <p class="text-sm font-semibold" :class="isStepComplete(index) ? 'text-slate-950' : 'text-slate-500'">
+                    <p class="text-sm font-semibold" :class="isStepComplete(index) ? 'text-ink-primary' : 'text-ink-subtle'">
                         {{ step.label }}
                         <span class="sr-only">{{ isStepComplete(index) ? "(done)" : "(pending)" }}</span>
                     </p>
-                    <p class="mt-0.5 text-xs leading-5 text-slate-500">{{ step.description }}</p>
+                    <p class="mt-0.5 text-xs leading-5 text-ink-subtle">{{ step.description }}</p>
                 </div>
             </li>
         </ol>
 
         <dl class="mt-6 grid gap-3 border-t border-slate-200 pt-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-slate-500">Order status</dt>
-                <dd class="font-semibold text-slate-950">{{ orderStatusLabel }}</dd>
+                <dt class="text-ink-subtle">Order status</dt>
+                <dd class="font-semibold text-ink-primary">{{ orderStatusLabel }}</dd>
             </div>
             <div>
-                <dt class="text-slate-500">Payment</dt>
-                <dd class="font-semibold text-slate-950">{{ paymentStatusLabel }}</dd>
+                <dt class="text-ink-subtle">Payment</dt>
+                <dd class="font-semibold text-ink-primary">{{ paymentStatusLabel }}</dd>
             </div>
             <div>
-                <dt class="text-slate-500">Fulfillment</dt>
-                <dd class="font-semibold text-slate-950">{{ fulfillmentStatusLabel }}</dd>
+                <dt class="text-ink-subtle">Fulfillment</dt>
+                <dd class="font-semibold text-ink-primary">{{ fulfillmentStatusLabel }}</dd>
             </div>
         </dl>
 
-        <p v-if="showReturnHint" class="mt-5 border-t border-slate-200 pt-5 text-sm leading-6 text-slate-600">
+        <p v-if="showReturnHint" class="mt-5 border-t border-slate-200 pt-5 text-sm leading-6 text-ink-muted">
             Want to return something?
-            <NuxtLink :to="accountOrderPath" class="font-semibold text-slate-950 underline underline-offset-2">Sign in to open this order</NuxtLink>
+            <NuxtLink :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">Sign in to open this order</NuxtLink>
             and request a return. Checked out as a guest?
-            <NuxtLink to="/register" class="font-semibold text-slate-950 underline underline-offset-2">Create an account</NuxtLink>
+            <NuxtLink to="/register" class="font-semibold text-ink-primary underline underline-offset-2">Create an account</NuxtLink>
             with the email you ordered with, then come back to this page and use the sign-in link.
         </p>
     </section>

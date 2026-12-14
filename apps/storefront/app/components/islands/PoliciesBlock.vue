@@ -34,13 +34,13 @@ const policies: PolicyItem[] = [
                 <li v-for="policy in policies" :key="policy.title">
                     <NuxtLink
                         :to="policy.to"
-                        class="group flex items-start gap-3 rounded-2xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                        class="group flex items-start gap-3 rounded-2xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                         :aria-label="`${policy.title}: ${policy.action}`"
                     >
                         <img :src="policy.icon" alt="" class="h-10 w-10 shrink-0" loading="lazy" width="40" height="40" />
                         <span class="min-w-0">
-                            <span class="block text-sm font-semibold text-slate-950">{{ policy.title }}</span>
-                            <span class="mt-0.5 block text-sm leading-5 text-slate-600">{{ policy.description }}</span>
+                            <span class="block text-sm font-semibold text-ink-primary">{{ policy.title }}</span>
+                            <span class="mt-0.5 block text-sm leading-5 text-ink-muted">{{ policy.description }}</span>
                         </span>
                     </NuxtLink>
                 </li>

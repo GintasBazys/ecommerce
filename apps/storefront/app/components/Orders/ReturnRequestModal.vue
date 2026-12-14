@@ -130,16 +130,16 @@ async function submit(event: Event): Promise<void> {
         content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-6 sm:pb-6"
     >
         <div class="pr-12">
-            <h2 :id="titleId" class="text-xl font-bold text-slate-950 sm:text-2xl">Request a return</h2>
-            <p :id="descriptionId" class="mt-1 text-sm leading-6 text-slate-600">
+            <h2 :id="titleId" class="text-xl font-bold text-ink-primary sm:text-2xl">Request a return</h2>
+            <p :id="descriptionId" class="mt-1 text-sm leading-6 text-ink-muted">
                 Choose the items to send back. You can return unused items within {{ RETURN_WINDOW_DAYS }} days of delivery. We'll email
                 your return label once we've reviewed the request; then send the parcel within {{ RETURN_SHIP_BY_DAYS }} days.
-                <NuxtLink to="/returns" class="font-semibold text-slate-950 underline underline-offset-2">Return policy</NuxtLink>
+                <NuxtLink to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Return policy</NuxtLink>
             </p>
         </div>
 
         <form class="mt-5 grid gap-4" novalidate @submit.prevent="submit">
-            <p v-if="!returnableItems.length" class="text-sm leading-6 text-slate-600">
+            <p v-if="!returnableItems.length" class="text-sm leading-6 text-ink-muted">
                 No items from this order can be returned right now.
             </p>
 
@@ -149,13 +149,13 @@ async function submit(event: Event): Promise<void> {
                     v-for="item in returnableItems"
                     :key="item.id"
                     class="rounded-2xl border p-4 transition"
-                    :class="choices[item.id]?.selected ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'"
+                    :class="choices[item.id]?.selected ? 'border-accent-300 bg-accent-50/40' : 'border-slate-200'"
                 >
                     <label class="flex min-h-11 cursor-pointer items-center gap-3">
                         <input
                             v-model="choices[item.id]!.selected"
                             type="checkbox"
-                            class="h-5 w-5 shrink-0 rounded accent-amber-600"
+                            class="h-5 w-5 shrink-0 rounded accent-accent-600"
                             :data-autofocus="item.id === returnableItems[0]?.id ? '' : undefined"
                         />
                         <NuxtImage
@@ -166,9 +166,9 @@ async function submit(event: Event): Promise<void> {
                             class="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
                         />
                         <span class="min-w-0">
-                            <span class="block font-semibold wrap-break-word text-slate-950">{{ item.title }}</span>
-                            <span v-if="item.variant_title" class="block text-sm text-slate-600">{{ item.variant_title }}</span>
-                            <span class="block text-xs text-slate-500">
+                            <span class="block font-semibold wrap-break-word text-ink-primary">{{ item.title }}</span>
+                            <span v-if="item.variant_title" class="block text-sm text-ink-muted">{{ item.variant_title }}</span>
+                            <span class="block text-xs text-ink-subtle">
                                 Up to {{ item.returnable_quantity }} · Return by {{ formatDate(item.window_ends_at) }}
                             </span>
                         </span>
@@ -176,11 +176,11 @@ async function submit(event: Event): Promise<void> {
 
                     <div v-if="choices[item.id]?.selected" class="mt-4 grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                         <label class="grid gap-1.5">
-                            <span class="text-sm font-semibold text-slate-950">Quantity<span class="sr-only"> of {{ item.title }}</span></span>
+                            <span class="text-sm font-semibold text-ink-primary">Quantity<span class="sr-only"> of {{ item.title }}</span></span>
                             <BaseSelect v-model="choices[item.id]!.quantity" :options="quantityOptions(item)" :disabled="item.returnable_quantity === 1" />
                         </label>
                         <label class="grid gap-1.5">
-                            <span class="text-sm font-semibold text-slate-950">Reason<span class="sr-only"> for returning {{ item.title }}</span></span>
+                            <span class="text-sm font-semibold text-ink-primary">Reason<span class="sr-only"> for returning {{ item.title }}</span></span>
                             <BaseSelect
                                 v-model="choices[item.id]!.reasonId"
                                 :options="reasonOptions"
@@ -188,13 +188,13 @@ async function submit(event: Event): Promise<void> {
                                 :aria-describedby="reasonMissing(item.id) ? `return-reason-error-${item.id}` : undefined"
                                 required
                             />
-                            <span v-if="reasonMissing(item.id)" :id="`return-reason-error-${item.id}`" class="text-sm text-rose-700">
+                            <span v-if="reasonMissing(item.id)" :id="`return-reason-error-${item.id}`" class="text-sm text-danger-700">
                                 Choose a reason.
                             </span>
                         </label>
                         <label class="grid gap-1.5 sm:col-span-2">
-                            <span class="text-sm font-semibold text-slate-950">
-                                Note<span class="sr-only"> about {{ item.title }}</span> <span class="font-normal text-slate-500">(optional)</span>
+                            <span class="text-sm font-semibold text-ink-primary">
+                                Note<span class="sr-only"> about {{ item.title }}</span> <span class="font-normal text-ink-subtle">(optional)</span>
                             </span>
                             <textarea v-model="choices[item.id]!.note" rows="2" :maxlength="MAX_RETURN_NOTE_LENGTH" class="ui-field py-2"></textarea>
                         </label>
@@ -203,10 +203,10 @@ async function submit(event: Event): Promise<void> {
             </fieldset>
 
             <div v-if="otherItems.length" class="grid gap-2">
-                <h3 class="text-sm font-semibold text-slate-950">Not available for return</h3>
-                <ul class="grid gap-1 text-sm text-slate-600">
+                <h3 class="text-sm font-semibold text-ink-primary">Not available for return</h3>
+                <ul class="grid gap-1 text-sm text-ink-muted">
                     <li v-for="item in otherItems" :key="item.id">
-                        <span class="text-slate-950">{{ item.title }}</span>
+                        <span class="text-ink-primary">{{ item.title }}</span>
                         <span v-if="item.variant_title"> ({{ item.variant_title }})</span>
                         – {{ unavailableReason(item) }}
                     </li>

@@ -38,7 +38,7 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
         </ul>
 
         <template v-else-if="availableItems.length">
-            <p class="text-sm text-slate-600">
+            <p class="text-sm text-ink-muted">
                 {{ availableItems.length === 1 ? "1 saved product" : `${availableItems.length} saved products` }}. Use the heart on a product to
                 remove it.
             </p>
@@ -50,8 +50,8 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
         </template>
 
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-wishlist-title">
-            <h2 id="empty-wishlist-title" class="text-xl font-bold text-slate-950">Your wishlist is empty</h2>
-            <p class="mt-2 text-sm leading-6 text-slate-600">Use the heart on any product to save it here.</p>
+            <h2 id="empty-wishlist-title" class="text-xl font-bold text-ink-primary">Your wishlist is empty</h2>
+            <p class="mt-2 text-sm leading-6 text-ink-muted">Use the heart on any product to save it here.</p>
             <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLink>
         </section>
     </div>

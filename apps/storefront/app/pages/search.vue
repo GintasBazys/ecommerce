@@ -82,7 +82,7 @@ useScrollToListStart(productsStartRef, [currentPage])
 
 <template>
     <NotFoundPageContent v-if="isPageOutOfRange" :requested-path="route.fullPath" />
-    <div v-else class="bg-slate-50 pb-16">
+    <div v-else class="bg-surface-soft pb-16">
         <DefineFiltersPanel>
             <CategoryFiltersPanel
                 v-model:selected-child-category-ids="selectedCategoryIds"
@@ -99,7 +99,7 @@ useScrollToListStart(productsStartRef, [currentPage])
 
         <div class="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 lg:pt-6">
             <header class="border-b border-slate-200 pb-4">
-                <h1 class="truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+                <h1 class="truncate text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
                     <template v-if="queryText">Results for “{{ queryText }}”</template>
                     <template v-else>Search products</template>
                 </h1>
@@ -109,8 +109,8 @@ useScrollToListStart(productsStartRef, [currentPage])
             <p class="sr-only" aria-live="polite">{{ noMatches ? "No products found." : "" }}</p>
 
             <div v-if="!hasValidQuery" class="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
-                <h2 class="text-lg font-semibold text-slate-950">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
+                <h2 class="text-lg font-semibold text-ink-primary">{{ queryText ? "Search term is too short." : "Start with a search term." }}</h2>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">Enter at least {{ MIN_SEARCH_LENGTH }} characters to search by product name, details, or SKU.</p>
                 <form class="mt-5 flex gap-2" role="search" @submit.prevent="submitQuery(searchInput)">
                     <label class="min-w-0 flex-1">
                         <span class="sr-only">Search products</span>
@@ -120,7 +120,7 @@ useScrollToListStart(productsStartRef, [currentPage])
                             type="search"
                             autocomplete="off"
                             placeholder="Search products…"
-                            class="h-11 w-full rounded-full border-2 border-slate-200 bg-white px-4 text-slate-900 focus:border-amber-500 focus:outline-hidden"
+                            class="h-11 w-full rounded-full border-2 border-slate-200 bg-white px-4 text-ink-primary focus:border-accent-500 focus:outline-hidden"
                         />
                     </label>
                     <BaseButton type="submit" variant="accent" class="min-h-11 px-5" :disabled="searchInput.trim().length < MIN_SEARCH_LENGTH">Search</BaseButton>
@@ -128,15 +128,15 @@ useScrollToListStart(productsStartRef, [currentPage])
             </div>
 
             <div v-else-if="noMatches" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
-                <h2 class="text-lg font-semibold text-slate-950">No products found.</h2>
-                <p class="max-w-xl text-sm leading-6 text-slate-600">Check the spelling, or try a different product name, category, or SKU.</p>
+                <h2 class="text-lg font-semibold text-ink-primary">No products found.</h2>
+                <p class="max-w-xl text-sm leading-6 text-ink-muted">Check the spelling, or try a different product name, category, or SKU.</p>
                 <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
             </div>
 
             <div v-else class="mt-2 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
                 <!-- Not sticky: a long filter list scrolls with the page instead of being cut off at the viewport. -->
                 <aside v-if="showRefinement" class="hidden lg:block" aria-labelledby="desktop-search-filter-title">
-                    <h2 id="desktop-search-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-slate-950">Filters</h2>
+                    <h2 id="desktop-search-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-ink-primary">Filters</h2>
                     <FiltersPanel />
                 </aside>
 
@@ -158,8 +158,8 @@ useScrollToListStart(productsStartRef, [currentPage])
                     />
 
                     <template v-if="hasResults">
-                        <AppPagination class="mt-10" label="Search results pagination" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
-                        <p class="mt-3 text-center text-sm text-slate-500">{{ paginationLabel }}</p>
+                        <AppPagination class="mt-10" label="Search results pagination" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                        <p class="mt-3 text-center text-sm text-ink-subtle">{{ paginationLabel }}</p>
                     </template>
                 </div>
             </div>

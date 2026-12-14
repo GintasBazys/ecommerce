@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { BlogPostSummary } from "~~/shared/blog"
 
+
 import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
+import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import { blogPostPath } from "~~/shared/blog"
 
 // The newest post on the first page of a listing: image beside a larger headline.
@@ -33,20 +35,20 @@ const articleHref = computed<string>(() => blogPostPath(article.slug))
 
         <div class="flex flex-col gap-3 p-5 sm:p-6">
             <p class="flex flex-wrap items-center gap-2">
-                <span class="text-label-xs tracking-label-tight rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-900 uppercase">Latest</span>
-                <span v-if="article.category" class="text-label-xs tracking-label-tight font-bold text-amber-800 uppercase">
+                <BaseBadge>Latest</BaseBadge>
+                <span v-if="article.category" class="ui-eyebrow">
                     {{ article.category.name }}
                 </span>
             </p>
-            <h2 class="text-xl leading-tight font-bold tracking-tight text-pretty text-slate-950 group-hover:text-amber-900 sm:text-2xl">
+            <h2 class="text-xl leading-tight font-bold tracking-tight text-pretty text-ink-primary group-hover:text-accent-900 sm:text-2xl">
                 <NuxtLink
                     :to="articleHref"
-                    class="after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-amber-300"
+                    class="after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                 >
                     {{ article.title }}
                 </NuxtLink>
             </h2>
-            <p v-if="article.excerpt" class="line-clamp-3 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">{{ article.excerpt }}</p>
+            <p v-if="article.excerpt" class="line-clamp-3 text-sm leading-6 text-ink-muted sm:text-base sm:leading-7">{{ article.excerpt }}</p>
             <BlogMeta class="mt-auto" :published-at="article.publishedAt" :reading-minutes="article.readingMinutes" :author="article.author" />
         </div>
     </article>

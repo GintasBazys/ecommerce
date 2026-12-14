@@ -14,7 +14,7 @@ defineProps<{
             <li v-for="banner in banners.slice(0, 3)" :key="banner.id">
                 <NuxtLink
                     :to="banner.link_url"
-                    class="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-card focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-card focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     <NuxtImage
                         :src="banner.image_url"
@@ -26,8 +26,8 @@ defineProps<{
                         class="aspect-2/1 w-full object-cover"
                     />
                     <span class="block px-4 py-3">
-                        <span class="block font-semibold text-slate-950 group-hover:text-amber-900">{{ banner.title }}</span>
-                        <span v-if="banner.subtitle" class="mt-0.5 block text-sm text-slate-600">{{ banner.subtitle }}</span>
+                        <span class="block font-semibold text-ink-primary group-hover:text-accent-900">{{ banner.title }}</span>
+                        <span v-if="banner.subtitle" class="mt-0.5 block text-sm text-ink-muted">{{ banner.subtitle }}</span>
                     </span>
                 </NuxtLink>
             </li>

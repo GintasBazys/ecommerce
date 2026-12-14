@@ -33,7 +33,7 @@ function isChecked(event: Event): boolean {
 <template>
     <ul class="grid gap-0.5">
         <li v-for="item in visibleItems" :key="item.id">
-            <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-1 text-sm text-slate-700 hover:text-slate-950">
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-1 text-sm text-ink-secondary hover:text-ink-primary">
                 <input
                     :checked="selectedIds.includes(item.id)"
                     type="checkbox"
@@ -41,14 +41,14 @@ function isChecked(event: Event): boolean {
                     @change="toggleItem(item.id, isChecked($event))"
                 />
                 <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-                <span class="text-xs text-slate-500">{{ item.count }}</span>
+                <span class="text-xs text-ink-subtle">{{ item.count }}</span>
             </label>
         </li>
     </ul>
     <button
         v-if="hiddenCount > 0 || showAll"
         type="button"
-        class="mt-1 min-h-10 px-1 text-sm font-semibold text-slate-700 underline underline-offset-4 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+        class="mt-1 min-h-10 px-1 text-sm font-semibold text-ink-secondary underline underline-offset-4 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
         :aria-expanded="showAll"
         @click="showAll = !showAll"
     >

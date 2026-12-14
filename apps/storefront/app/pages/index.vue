@@ -57,7 +57,7 @@ useStructuredData(
 </script>
 
 <template>
-    <div class="bg-slate-50">
+    <div class="bg-surface-soft">
         <h1 v-if="!homeContent.seo" class="sr-only">{{ fallbackHeading }}</h1>
         <HomeHero :slides="homeContent.hero" :side-banners="homeContent.hero_side" />
         <HomeUspStrip />

@@ -15,7 +15,7 @@ const contentId = useId()
         <h3>
             <button
                 type="button"
-                class="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-sm font-semibold text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                class="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-sm font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 :aria-expanded="open"
                 :aria-controls="contentId"
                 @click="open = !open"
@@ -24,7 +24,7 @@ const contentId = useId()
                 <svg
                     viewBox="0 0 20 20"
                     fill="none"
-                    class="h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none"
+                    class="h-4 w-4 shrink-0 text-ink-subtle transition-transform motion-reduce:transition-none"
                     :class="open ? 'rotate-180' : ''"
                     stroke="currentColor"
                     stroke-width="1.8"

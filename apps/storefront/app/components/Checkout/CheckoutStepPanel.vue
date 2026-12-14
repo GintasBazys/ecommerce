@@ -36,7 +36,7 @@ watch(
     <section
         ref="panelRef"
         class="scroll-mt-[calc(var(--site-header-offset,64px)+1rem)] rounded-2xl border border-slate-200"
-        :class="state === 'upcoming' ? 'bg-slate-50' : 'bg-white'"
+        :class="state === 'upcoming' ? 'bg-surface-soft' : 'bg-white'"
         :aria-labelledby="headingId"
         :aria-current="state === 'current' ? 'step' : undefined"
     >
@@ -45,8 +45,8 @@ watch(
                 class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"
                 :class="{
                     'bg-slate-950 text-white': state === 'current',
-                    'bg-emerald-600 text-white': state === 'complete',
-                    'border border-slate-300 text-slate-500': state === 'upcoming'
+                    'bg-success-600 text-white': state === 'complete',
+                    'border border-slate-300 text-ink-subtle': state === 'upcoming'
                 }"
                 aria-hidden="true"
             >
@@ -57,11 +57,11 @@ watch(
             </span>
 
             <div class="min-w-0 flex-1">
-                <h2 :id="headingId" ref="headingRef" tabindex="-1" class="text-base font-bold outline-hidden sm:text-lg" :class="state === 'upcoming' ? 'text-slate-500' : 'text-slate-950'">
+                <h2 :id="headingId" ref="headingRef" tabindex="-1" class="text-base font-bold outline-hidden sm:text-lg" :class="state === 'upcoming' ? 'text-ink-subtle' : 'text-ink-primary'">
                     <span class="sr-only">Step {{ step }}: </span>{{ title }}
                     <span v-if="state === 'complete'" class="sr-only"> (completed)</span>
                 </h2>
-                <div v-if="state === 'complete' && $slots.summary" class="mt-0.5 text-sm text-slate-600">
+                <div v-if="state === 'complete' && $slots.summary" class="mt-0.5 text-sm text-ink-muted">
                     <slot name="summary" />
                 </div>
             </div>
@@ -69,7 +69,7 @@ watch(
             <button
                 v-if="state === 'complete' && editable"
                 type="button"
-                class="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-slate-950 underline underline-offset-2 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                class="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-ink-primary underline underline-offset-2 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 @click="emit('edit')"
             >
                 Edit<span v-if="editLabel" class="sr-only"> {{ editLabel }}</span>

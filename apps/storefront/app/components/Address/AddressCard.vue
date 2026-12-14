@@ -62,8 +62,8 @@ function confirmDelete(): void {
 <template>
     <article class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4">
         <div class="flex flex-wrap items-center gap-2">
-            <h3 class="min-w-0 text-base font-bold wrap-break-word text-slate-950">{{ recipientName }}</h3>
-            <span v-if="address.address_name" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            <h3 class="min-w-0 text-base font-bold wrap-break-word text-ink-primary">{{ recipientName }}</h3>
+            <span v-if="address.address_name" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-ink-secondary">
                 {{ address.address_name }}
             </span>
         </div>
@@ -71,17 +71,17 @@ function confirmDelete(): void {
         <address class="mt-2 not-italic">
             <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 text-sm leading-6">
                 <template v-for="row in addressRows" :key="row.label">
-                    <dt class="text-slate-500">{{ row.label }}</dt>
+                    <dt class="text-ink-subtle">{{ row.label }}</dt>
                     <dd class="wrap-break-word" :class="row.value ? 'text-slate-800' : 'text-slate-400'">{{ row.value || "Not added" }}</dd>
                 </template>
             </dl>
         </address>
 
-        <p v-if="!address.address_1" class="mt-2 text-sm text-rose-700">Address details are incomplete. Edit this address before using it at checkout.</p>
+        <p v-if="!address.address_1" class="mt-2 text-sm text-danger-700">Address details are incomplete. Edit this address before using it at checkout.</p>
 
         <div class="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-2">
             <ul v-if="defaultBadges.length" class="flex flex-wrap gap-1.5" aria-label="Defaults">
-                <li v-for="badge in defaultBadges" :key="badge" class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                <li v-for="badge in defaultBadges" :key="badge" class="rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-900">
                     {{ badge }}
                 </li>
             </ul>
@@ -89,7 +89,7 @@ function confirmDelete(): void {
             <div class="-mr-2 ml-auto flex">
                 <button
                     type="button"
-                    class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                     :aria-label="`Edit ${addressLabel}`"
                     @click="emit('edit', address)"
                 >
@@ -97,7 +97,7 @@ function confirmDelete(): void {
                 </button>
                 <button
                     type="button"
-                    class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-rose-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-60"
+                    class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-danger-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-60"
                     :aria-label="`Delete ${addressLabel}`"
                     :disabled="deleting"
                     @click="confirmOpen = true"
@@ -115,15 +115,15 @@ function confirmDelete(): void {
             size="sm"
             content-class="p-5 sm:p-6"
         >
-            <h2 :id="confirmTitleId" class="pr-12 text-xl font-bold text-slate-950">Delete this address?</h2>
-            <p :id="confirmDescriptionId" class="mt-2 text-sm leading-6 text-slate-600">
+            <h2 :id="confirmTitleId" class="pr-12 text-xl font-bold text-ink-primary">Delete this address?</h2>
+            <p :id="confirmDescriptionId" class="mt-2 text-sm leading-6 text-ink-muted">
                 {{ [recipientName, ...addressLines].join(", ") }} will be removed from your saved addresses.
             </p>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
                 <BaseButton type="button" variant="secondary" data-autofocus @click="confirmOpen = false">Cancel</BaseButton>
                 <button
                     type="button"
-                    class="inline-flex min-h-11 items-center justify-center rounded-full bg-rose-700 px-5 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:outline-hidden"
+                    class="inline-flex min-h-11 items-center justify-center rounded-full bg-danger-700 px-5 text-sm font-semibold text-white transition hover:bg-danger-800 focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:outline-hidden"
                     @click="confirmDelete"
                 >
                     Delete address

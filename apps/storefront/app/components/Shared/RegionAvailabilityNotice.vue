@@ -26,7 +26,7 @@ const statusMessage = computed<string>(() => {
     <section
         v-if="isVisible"
         aria-labelledby="region-availability-title"
-        class="border-y border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"
+        class="border-y border-accent-300 bg-accent-50 px-4 py-3 text-accent-950"
     >
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:px-2">
             <div>
@@ -41,7 +41,7 @@ const statusMessage = computed<string>(() => {
             <button
                 id="region-availability-retry"
                 type="button"
-                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-amber-950 px-5 text-sm font-semibold text-white transition hover:bg-amber-900 focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 focus-visible:ring-offset-amber-50 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent-950 px-5 text-sm font-semibold text-white transition hover:bg-accent-900 focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-50 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                 :disabled="isRetrying"
                 :aria-busy="isRetrying || undefined"
                 @click="retry"

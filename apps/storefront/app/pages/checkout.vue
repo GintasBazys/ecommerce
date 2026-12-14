@@ -263,11 +263,11 @@ watch(currentStep, async (step) => {
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-16">
+    <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader title="Checkout">
-                <NuxtLink to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline">
+                <NuxtLink to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline">
                     <span aria-hidden="true">←</span> Back to cart
                 </NuxtLink>
             </PageHeader>
@@ -277,8 +277,8 @@ watch(currentStep, async (step) => {
                 class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
                 aria-labelledby="checkout-region-error-title"
             >
-                <h2 id="checkout-region-error-title" class="text-xl font-bold text-slate-950">{{ regionMessages.checkoutTitle }}</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">{{ regionMessages.description }}</p>
+                <h2 id="checkout-region-error-title" class="text-xl font-bold text-ink-primary">{{ regionMessages.checkoutTitle }}</h2>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">{{ regionMessages.description }}</p>
                 <button type="button" class="ui-btn-accent mt-5 px-6" :disabled="isRetryingRegion" @click="retryRegion">
                     {{ isRetryingRegion ? "Trying again..." : "Try again" }}
                 </button>

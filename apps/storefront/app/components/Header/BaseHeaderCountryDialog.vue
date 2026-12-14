@@ -74,8 +74,8 @@ function save(): void {
 <template>
     <BaseModal v-model="dialogModel" :title-id="titleId" :description-id="descriptionId" close-label="Close country selection" size="sm" mobile-mode="sheet">
         <div class="p-6 sm:p-7">
-            <h2 :id="titleId" class="pr-10 text-xl font-semibold tracking-tight text-slate-950">Choose your shipping country</h2>
-            <p :id="descriptionId" class="mt-3 text-sm leading-6 text-slate-600">
+            <h2 :id="titleId" class="pr-10 text-xl font-semibold tracking-tight text-ink-primary">Choose your shipping country</h2>
+            <p :id="descriptionId" class="mt-3 text-sm leading-6 text-ink-muted">
                 Prices, taxes and delivery options are shown for the country you ship to.
             </p>
 
@@ -85,11 +85,11 @@ function save(): void {
                     <label v-for="country in quickPicks" :key="country.value" class="cursor-pointer">
                         <input v-model="draftCountry" type="radio" name="shipping-country" :value="country.value" class="peer sr-only" />
                         <span
-                            class="inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300"
+                            class="inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition peer-focus-visible:ring-2 peer-focus-visible:ring-focus"
                             :class="
                                 draftCountry === country.value
-                                    ? 'border-slate-900 bg-white text-slate-950 ring-1 ring-slate-900'
-                                    : 'border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                                    ? 'border-slate-900 bg-white text-ink-primary ring-1 ring-slate-900'
+                                    : 'border-slate-300 text-ink-muted hover:border-slate-400 hover:text-ink-primary'
                             "
                         >
                             {{ country.title }}
@@ -104,8 +104,7 @@ function save(): void {
             </label>
 
             <div class="mt-7 flex justify-end">
-                <BaseButton type="button" variant="accent" class="min-h-11 px-8" :disabled="saving || !draftCountry" @click="save">
-                    <span v-if="saving" class="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-950/35 border-t-slate-950"></span>
+                <BaseButton type="button" variant="accent" class="min-h-11 px-8" :disabled="!draftCountry" :loading="saving" @click="save">
                     Save
                 </BaseButton>
             </div>

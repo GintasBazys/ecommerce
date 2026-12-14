@@ -61,7 +61,7 @@ describe('AppSnackbar', () => {
         expect(snackbar.getAttribute('aria-live')).toBe('polite')
         expect(snackbar.textContent).toContain('Success')
         expect(snackbar.textContent).toContain('Your account is ready.')
-        expect(snackbar.className).toContain('border-l-emerald-400')
+        expect(snackbar.className).toContain('border-l-success-400')
     })
 
     it('renders errors as assertive action-needed notifications', async () => {
@@ -74,7 +74,7 @@ describe('AppSnackbar', () => {
         expect(snackbar.getAttribute('aria-live')).toBe('assertive')
         expect(snackbar.textContent).toContain('Action needed')
         expect(snackbar.textContent).toContain('Email or password is incorrect')
-        expect(snackbar.className).toContain('border-l-rose-400')
+        expect(snackbar.className).toContain('border-l-danger-400')
     })
 
     it('can be dismissed by the user', async () => {

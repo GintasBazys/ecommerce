@@ -67,10 +67,10 @@ async function remove(giftCardCode: string): Promise<void> {
 <template>
     <details class="group mt-4 border-t border-slate-200 pt-4" :open="isOpen" @toggle="onToggle">
         <summary
-            class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
+            class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
         >
             Gift card
-            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </summary>
@@ -79,12 +79,12 @@ async function remove(giftCardCode: string): Promise<void> {
             <li
                 v-for="giftCardCode in codes"
                 :key="giftCardCode"
-                class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 py-1 pr-1 pl-3 text-sm text-emerald-900"
+                class="inline-flex items-center gap-1 rounded-lg border border-success-200 bg-success-50 py-1 pr-1 pl-3 text-sm text-success-900"
             >
                 <span class="font-semibold break-all">{{ giftCardCode }}</span>
                 <button
                     type="button"
-                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-hidden disabled:opacity-50"
+                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-success-300 focus-visible:outline-hidden disabled:opacity-50"
                     :aria-label="`Remove gift card ${giftCardCode}`"
                     :disabled="disabled || removingCode !== null"
                     @click="remove(giftCardCode)"
@@ -117,6 +117,6 @@ async function remove(giftCardCode: string): Promise<void> {
                 {{ isApplying ? "Applying..." : "Apply" }}
             </button>
         </form>
-        <p v-if="error" :id="`${inputId}-error`" class="mt-2 text-sm text-rose-700" role="alert">{{ error }}</p>
+        <p v-if="error" :id="`${inputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ error }}</p>
     </details>
 </template>

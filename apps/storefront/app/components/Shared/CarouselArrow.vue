@@ -10,7 +10,7 @@ defineProps<{
 <template>
     <button
         type="button"
-        class="absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-md ring-1 ring-slate-200 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:inline-flex"
+        class="absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-panel ring-1 ring-slate-200 transition hover:bg-white focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:inline-flex"
         :aria-controls="controls"
         :aria-label="label"
     >

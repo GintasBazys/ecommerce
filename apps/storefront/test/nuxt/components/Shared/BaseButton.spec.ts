@@ -77,6 +77,21 @@ describe('BaseButton', () => {
         expect(loading.get('button').attributes('aria-busy')).toBe('true')
     })
 
+    it('shows a spinner only while loading', async () => {
+        const idle = await mountButton({ variant: 'accent' })
+        const loading = await mountButton({ variant: 'accent', loading: true })
+
+        expect(idle.find('.animate-spin').exists()).toBe(false)
+        expect(loading.find('.animate-spin').exists()).toBe(true)
+        expect(loading.text()).toBe('Add to cart')
+    })
+
+    it('applies size classes on styled variants', async () => {
+        const wrapper = await mountButton({ variant: 'primary', size: 'lg' })
+
+        expect(wrapper.get('button').classes()).toEqual(expect.arrayContaining(['ui-btn-primary', 'min-h-12', 'text-base']))
+    })
+
     it('exposes focus for drawer and modal focus management', async () => {
         const wrapper = await mountButton()
         const button = wrapper.get('button').element as HTMLButtonElement

@@ -30,7 +30,7 @@ useHead({
         :message="messages.notFound"
     >
         <template #details>
-            <p class="mx-auto mt-4 max-w-full truncate rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-600">
+            <p class="mx-auto mt-4 max-w-full truncate rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-ink-muted">
                 {{ requestedPath }}
             </p>
         </template>

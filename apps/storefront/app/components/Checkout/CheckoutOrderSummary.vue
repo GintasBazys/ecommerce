@@ -37,21 +37,21 @@ function price(amount: BigNumberValue | null | undefined): string {
         <button
             v-if="collapsible"
             type="button"
-            class="flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+            class="flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
             :aria-expanded="isOpen ? 'true' : 'false'"
             :aria-controls="panelId"
             @click="isOpen = !isOpen"
         >
-            <span class="flex items-center gap-2 text-sm font-semibold text-slate-950">
+            <span class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
                 {{ isOpen ? "Hide order summary" : "Show order summary" }}
-                <span class="font-normal text-slate-500">({{ itemLabel }})</span>
-                <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-500 transition-transform" :class="isOpen ? 'rotate-180' : ''" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <span class="font-normal text-ink-subtle">({{ itemLabel }})</span>
+                <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform" :class="isOpen ? 'rotate-180' : ''" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
             </span>
-            <strong class="text-base font-bold text-slate-950" aria-live="polite">{{ price(cart.total) }}</strong>
+            <strong class="text-base font-bold text-ink-primary" aria-live="polite">{{ price(cart.total) }}</strong>
         </button>
-        <h2 v-else class="px-5 pt-5 text-lg font-bold text-slate-950 sm:px-6 sm:pt-6">Order summary</h2>
+        <h2 v-else class="px-5 pt-5 text-lg font-bold text-ink-primary sm:px-6 sm:pt-6">Order summary</h2>
 
         <div v-show="!collapsible || isOpen" :id="panelId" class="px-5 pb-5 sm:px-6 sm:pb-6" :class="collapsible ? 'border-t border-slate-200 pt-4' : 'pt-4'">
             <ul class="-mt-2 grid max-h-80 gap-4 overflow-y-auto pt-2 pr-2">
@@ -62,7 +62,7 @@ function price(amount: BigNumberValue | null | undefined): string {
                             alt=""
                             width="64"
                             height="64"
-                            class="h-16 w-16 rounded-xl border border-slate-200 bg-slate-50 object-cover"
+                            class="h-16 w-16 rounded-xl border border-slate-200 bg-surface-soft object-cover"
                             loading="lazy"
                         />
                         <span
@@ -73,11 +73,11 @@ function price(amount: BigNumberValue | null | undefined): string {
                         </span>
                     </div>
                     <div class="min-w-0 flex-1 text-sm">
-                        <p class="line-clamp-2 font-semibold text-slate-950">{{ item.product_title }}</p>
-                        <p v-if="item.variant_title" class="text-slate-600">{{ item.variant_title }}</p>
+                        <p class="line-clamp-2 font-semibold text-ink-primary">{{ item.product_title }}</p>
+                        <p v-if="item.variant_title" class="text-ink-muted">{{ item.variant_title }}</p>
                         <p class="sr-only">Quantity {{ item.quantity }}</p>
                     </div>
-                    <div class="shrink-0 text-sm text-slate-950">
+                    <div class="shrink-0 text-sm text-ink-primary">
                         <TaxedLinePrice
                             v-bind="getCartLineAmounts(item)"
                             :currency-code="currencyCode"
@@ -89,29 +89,29 @@ function price(amount: BigNumberValue | null | undefined): string {
 
             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                 <div class="flex items-center justify-between gap-3">
-                    <dt class="text-slate-600">Subtotal</dt>
-                    <dd class="font-semibold text-slate-950">{{ price(cart.subtotal) }}</dd>
+                    <dt class="text-ink-muted">Subtotal</dt>
+                    <dd class="font-semibold text-ink-primary">{{ price(cart.subtotal) }}</dd>
                 </div>
                 <div v-if="discountTotal > 0" class="flex items-center justify-between gap-3">
-                    <dt class="text-slate-600">Discount</dt>
-                    <dd class="font-semibold text-emerald-700">−{{ price(discountTotal) }}</dd>
+                    <dt class="text-ink-muted">Discount</dt>
+                    <dd class="font-semibold text-success-700">−{{ price(discountTotal) }}</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
-                    <dt class="text-slate-600">Shipping</dt>
-                    <dd v-if="hasShippingMethod" class="font-semibold text-slate-950">{{ price(cart.shipping_total) }}</dd>
-                    <dd v-else class="text-slate-600">Calculated at the next step</dd>
+                    <dt class="text-ink-muted">Shipping</dt>
+                    <dd v-if="hasShippingMethod" class="font-semibold text-ink-primary">{{ price(cart.shipping_total) }}</dd>
+                    <dd v-else class="text-ink-muted">Calculated at the next step</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
-                    <dt class="text-slate-600">Tax</dt>
-                    <dd class="font-semibold text-slate-950">{{ price(cart.tax_total) }}</dd>
+                    <dt class="text-ink-muted">Tax</dt>
+                    <dd class="font-semibold text-ink-primary">{{ price(cart.tax_total) }}</dd>
                 </div>
                 <div v-for="row in creditRows" :key="row.label" class="flex items-center justify-between gap-3">
-                    <dt class="text-slate-600">{{ row.label }}</dt>
-                    <dd class="font-semibold text-emerald-700">−{{ price(row.amount) }}</dd>
+                    <dt class="text-ink-muted">{{ row.label }}</dt>
+                    <dd class="font-semibold text-success-700">−{{ price(row.amount) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
-                    <dt class="text-base font-bold text-slate-950">Total</dt>
-                    <dd class="text-xl font-bold text-slate-950">{{ price(cart.total) }}</dd>
+                    <dt class="text-base font-bold text-ink-primary">Total</dt>
+                    <dd class="text-xl font-bold text-ink-primary">{{ price(cart.total) }}</dd>
                 </div>
             </dl>
         </div>

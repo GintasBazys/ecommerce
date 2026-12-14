@@ -21,13 +21,14 @@ const gradientId = useId()
         <svg v-for="star in 5" :key="star" viewBox="0 0 20 20" :class="sizeClass" aria-hidden="true">
             <defs v-if="fill(star) === 'half'">
                 <linearGradient :id="`${gradientId}-${star}`">
-                    <stop offset="50%" stop-color="#f59e0b" />
-                    <stop offset="50%" stop-color="#e2e8f0" />
+                    <stop offset="50%" stop-color="currentColor" class="text-accent-500" />
+                    <stop offset="50%" stop-color="currentColor" class="text-slate-200" />
                 </linearGradient>
             </defs>
             <path
                 :d="STAR"
-                :fill="fill(star) === 'full' ? '#f59e0b' : fill(star) === 'half' ? `url(#${gradientId}-${star})` : '#e2e8f0'"
+                :fill="fill(star) === 'half' ? `url(#${gradientId}-${star})` : 'currentColor'"
+                :class="fill(star) === 'full' ? 'text-accent-500' : 'text-slate-200'"
             />
         </svg>
     </span>

@@ -83,7 +83,7 @@ const paymentDisabledReason = computed<string | null>(() => {
     <CheckoutStepPanel :step="3" title="Shipping and payment" :state="isOpen ? 'current' : 'upcoming'">
         <div class="grid gap-6">
             <fieldset>
-                <legend class="mb-3 text-base font-bold text-slate-950">Shipping method</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">Shipping method</legend>
 
                 <div v-if="isShippingLoading" class="grid gap-2" role="status">
                     <span class="sr-only">Loading shipping methods...</span>
@@ -95,8 +95,8 @@ const paymentDisabledReason = computed<string | null>(() => {
                     <label
                         v-for="option in shippingOptions"
                         :key="option.id"
-                        class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition focus-within:ring-2 focus-within:ring-amber-300 motion-reduce:transition-none"
-                        :class="selectedShippingOptionId === option.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
+                        class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition focus-within:ring-2 focus-within:ring-focus motion-reduce:transition-none"
+                        :class="selectedShippingOptionId === option.id ? 'border-slate-950 bg-surface-soft' : 'border-slate-200 hover:border-slate-400'"
                     >
                         <input
                             v-model="selectedShippingOptionId"
@@ -105,41 +105,41 @@ const paymentDisabledReason = computed<string | null>(() => {
                             :value="option.id"
                             class="h-4 w-4 shrink-0 accent-slate-950"
                         />
-                        <span class="min-w-0 flex-1 font-semibold text-slate-950">{{ getShippingOptionLabel(option) }}</span>
+                        <span class="min-w-0 flex-1 font-semibold text-ink-primary">{{ getShippingOptionLabel(option) }}</span>
                     </label>
                 </div>
 
-                <p v-else-if="!emailDeliveryLabel" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                <p v-else-if="!emailDeliveryLabel" class="rounded-xl border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
                     No shipping methods are available for this address.
                 </p>
 
                 <p
                     v-if="!isShippingLoading && emailDeliveryLabel"
-                    class="mt-2 flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700"
+                    class="mt-2 flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-secondary"
                 >
-                    <span class="font-semibold text-slate-950">Gift cards:</span>
+                    <span class="font-semibold text-ink-primary">Gift cards:</span>
                     <span>{{ emailDeliveryLabel }}, codes sent to your email</span>
                 </p>
             </fieldset>
 
             <div>
-                <h3 class="mb-3 text-base font-bold text-slate-950">Payment</h3>
+                <h3 class="mb-3 text-base font-bold text-ink-primary">Payment</h3>
                 <label
                     v-if="storeCreditLabel"
-                    class="mb-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 has-checked:border-amber-400 has-checked:bg-amber-50"
+                    class="mb-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-ink-secondary has-checked:border-accent-400 has-checked:bg-accent-50"
                 >
                     <input
                         v-model="useStoreCredit"
                         type="checkbox"
-                        class="size-4 accent-amber-500"
+                        class="size-4 accent-accent-500"
                         :disabled="isPaymentInitializing || isLoading || isRedirectingToOrder"
                     />
                     <span>
-                        <span class="font-semibold text-slate-950">Use store credit</span>
-                        <span class="text-slate-600"> ({{ storeCreditLabel }} available)</span>
+                        <span class="font-semibold text-ink-primary">Use store credit</span>
+                        <span class="text-ink-muted"> ({{ storeCreditLabel }} available)</span>
                     </span>
                 </label>
-                <p v-if="!isPaymentRequired" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                <p v-if="!isPaymentRequired" class="rounded-xl border border-slate-200 bg-surface-soft p-4 text-sm text-ink-secondary">
                     Your gift cards or store credit cover this order, so there is nothing to pay.
                 </p>
                 <div v-else class="min-h-24 rounded-xl border border-slate-200 p-4">
@@ -153,7 +153,7 @@ const paymentDisabledReason = computed<string | null>(() => {
             </div>
 
             <div class="grid gap-3">
-                <p v-if="paymentDisabledReason" id="payment-disabled-reason" class="text-sm text-amber-900" role="status">
+                <p v-if="paymentDisabledReason" id="payment-disabled-reason" class="text-sm text-accent-900" role="status">
                     {{ paymentDisabledReason }}
                 </p>
 
@@ -167,19 +167,19 @@ const paymentDisabledReason = computed<string | null>(() => {
                     {{ placeOrderLabel }}
                 </button>
 
-                <ul class="grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+                <ul class="grid gap-2 text-sm text-ink-muted sm:grid-cols-2">
                     <li class="flex items-center gap-2">
-                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V6z" />
                             <path d="m9.5 12 1.7 1.7 3.3-3.4" />
                         </svg>
                         Secure checkout
                     </li>
                     <li class="flex items-center gap-2">
-                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                         </svg>
-                        <span>30-day returns · <NuxtLink to="/returns" class="font-semibold text-slate-950 underline underline-offset-2">Details</NuxtLink></span>
+                        <span>30-day returns · <NuxtLink to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLink></span>
                     </li>
                 </ul>
             </div>

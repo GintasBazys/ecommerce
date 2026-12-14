@@ -48,7 +48,7 @@ defineProps<{
                 <li v-for="link in childLinks" :key="link.id">
                     <NuxtLink
                         :to="link.to"
-                        class="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-amber-300 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                        class="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-ink-secondary transition hover:border-accent-300 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                     >
                         {{ link.label }}
                     </NuxtLink>

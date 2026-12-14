@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { CustomerAddressDTO } from "@medusajs/types"
 
-import AccountPagination from "~/components/Account/AccountPagination.vue"
 import AddressCard from "~/components/Address/AddressCard.vue"
 import AddressForm from "~/components/Address/AddressForm.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import AppPagination from "~/components/Shared/AppPagination.vue"
 import { getApiErrorMessage } from "~~/shared/api-errors"
 
 definePageMeta({
@@ -130,7 +130,7 @@ function onEdit(address: CustomerAddressDTO): void {
             <li>
                 <button
                     type="button"
-                    class="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 text-sm font-semibold text-slate-800 transition hover:border-amber-400 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none"
+                    class="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 text-sm font-semibold text-slate-800 transition hover:border-accent-400 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     @click="showAdd = true"
                 >
                     <span class="text-2xl leading-none text-slate-400" aria-hidden="true">+</span>
@@ -139,9 +139,9 @@ function onEdit(address: CustomerAddressDTO): void {
             </li>
         </ul>
 
-        <p v-if="!loading && !addresses.length && !error" class="text-sm text-slate-600">No saved addresses yet.</p>
+        <p v-if="!loading && !addresses.length && !error" class="text-sm text-ink-muted">No saved addresses yet.</p>
 
-        <AccountPagination v-model="page" :total-pages="totalPages" label="Address pages" />
+        <AppPagination v-model:page="page" :total-pages="totalPages" label="Address pages" />
 
         <AddressForm v-model="showAdd" title="Add address" :address="{}" @save="createAddress" />
         <AddressForm v-model="showEdit" title="Edit address" :address="editAddr" @save="updateAddress" />

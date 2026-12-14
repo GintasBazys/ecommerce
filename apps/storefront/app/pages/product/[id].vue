@@ -185,7 +185,7 @@ onUnmounted(() => {
 
     <NotFoundPageContent v-else-if="productNotFound" :requested-path="route.path" />
 
-    <div v-else-if="product" class="bg-slate-50 pb-24 md:pb-8">
+    <div v-else-if="product" class="bg-surface-soft pb-24 md:pb-8">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
@@ -253,13 +253,13 @@ onUnmounted(() => {
 
         <div
             v-if="showStickyPurchase"
-            class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] md:hidden"
+            class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-sticky md:hidden"
         >
             <div class="flex items-center gap-3">
                 <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold text-slate-950">{{ productTitle }}</p>
-                    <p class="truncate text-sm text-slate-600">
-                        <span :class="isOnSale ? 'font-semibold text-rose-700' : ''">{{ displayPrice }}</span>
+                    <p class="truncate text-sm font-semibold text-ink-primary">{{ productTitle }}</p>
+                    <p class="truncate text-sm text-ink-muted">
+                        <span :class="isOnSale ? 'font-semibold text-danger-700' : ''">{{ displayPrice }}</span>
                         <template v-if="selectedVariant?.title && productVariants.length > 1"> · {{ selectedVariant.title }}</template>
                     </p>
                 </div>
@@ -278,7 +278,7 @@ onUnmounted(() => {
             size="md"
             content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-7 sm:pb-7"
         >
-            <p v-if="submitError" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700" role="alert">
+            <p v-if="submitError" class="mb-4 rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm leading-6 text-danger-700" role="alert">
                 {{ submitError }}
             </p>
             <ProductReview

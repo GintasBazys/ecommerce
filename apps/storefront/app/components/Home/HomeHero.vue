@@ -157,7 +157,7 @@ const trackStyle = computed(() => ({
                     >
                         <NuxtLink
                             :to="slide.link_url"
-                            class="block focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden focus-visible:ring-inset"
+                            class="block focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-hidden focus-visible:ring-inset"
                         >
                             <picture>
                                 <source
@@ -204,7 +204,7 @@ const trackStyle = computed(() => ({
                         @click="showSlide(index)"
                     >
                         <span
-                            class="block h-2.5 rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-amber-300"
+                            class="block h-2.5 rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-focus"
                             :class="index === activeIndex ? 'w-6 bg-white' : 'w-2.5 bg-white/60 group-hover:bg-white/80'"
                         ></span>
                     </button>
@@ -221,7 +221,7 @@ const trackStyle = computed(() => ({
                 v-for="banner in visibleSideBanners"
                 :key="banner.id"
                 :to="banner.link_url"
-                class="block overflow-hidden rounded-3xl bg-slate-100 focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                class="block overflow-hidden rounded-3xl bg-slate-100 focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-hidden"
             >
                 <NuxtImage
                     :src="banner.image_url"

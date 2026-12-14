@@ -48,7 +48,7 @@ describe("account orders page", () => {
         expect(rows[0]?.text()).toContain("#1043")
         expect(rows[0]?.text()).toContain("Shipped")
         expect(rows[0]?.findAll("td")[2]?.text()).toBe("3")
-        expect(rows[1]?.get("span.bg-rose-50").text()).toBe("Canceled")
+        expect(rows[1]?.get("span.bg-danger-50").text()).toBe("Canceled")
         expect(rows[0]?.get('a[href="/account/orders/order_02"]').attributes("aria-label")).toBe("View order #1043")
 
         // The stacked mobile list links to the same orders.

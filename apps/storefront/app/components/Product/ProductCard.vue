@@ -2,6 +2,7 @@
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
@@ -83,9 +84,9 @@ async function addToCart(): Promise<void> {
 
 <template>
     <article
-        class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-card focus-within:border-amber-300"
+        class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300 hover:shadow-card focus-within:border-accent-300"
     >
-        <div class="relative aspect-square overflow-hidden bg-slate-50">
+        <div class="relative aspect-square overflow-hidden bg-surface-soft">
             <NuxtImage
                 :src="productImage"
                 :alt="product.title || 'Product image'"
@@ -100,26 +101,26 @@ async function addToCart(): Promise<void> {
 
             <span
                 v-if="discountPercent"
-                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-rose-600 px-2 py-1 text-sm leading-none font-bold text-white"
+                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-sm leading-none font-bold text-white"
             >
                 −{{ discountPercent }}%
             </span>
             <span
                 v-else-if="isOnSale"
-                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-rose-600 px-2 py-1 text-xs leading-none font-bold text-white uppercase"
+                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-xs leading-none font-bold text-white uppercase"
             >
                 Sale
             </span>
 
             <BaseButton
                 type="button"
-                class="absolute top-2 right-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
-                :class="isWishlistSaved ? 'text-rose-600' : ''"
+                class="absolute top-2 right-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-ink-secondary shadow-sm transition hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
+                :class="isWishlistSaved ? 'text-danger-600' : ''"
                 :aria-label="product.title ? `${wishlistLabel}: ${product.title}` : wishlistLabel"
                 :disabled="isWishlistLoading"
                 @click="toggleWishlist"
             >
-                <span v-if="isWishlistLoading" class="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-rose-500"></span>
+                <BaseSpinner v-if="isWishlistLoading" class="text-danger-500" />
                 <svg v-else viewBox="0 0 24 24" class="h-5 w-5" :fill="isWishlistSaved ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path
                         d="M12 20.2S4.5 15.7 4.5 9.4A4.4 4.4 0 0 1 12 6.2a4.4 4.4 0 0 1 7.5 3.2c0 6.3-7.5 10.8-7.5 10.8Z"
@@ -133,8 +134,8 @@ async function addToCart(): Promise<void> {
         <div class="flex flex-1 flex-col gap-2 p-3">
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span class="sr-only">{{ priceLabel }}</span>
-                <span class="text-xl leading-tight font-bold" :class="isOnSale ? 'text-rose-600' : 'text-slate-950'" aria-hidden="true">{{ displayPrice }}</span>
-                <del v-if="isOnSale && originalPrice" class="text-sm text-slate-500" aria-hidden="true">{{ originalPrice }}</del>
+                <span class="text-xl leading-tight font-bold" :class="isOnSale ? 'text-danger-600' : 'text-ink-primary'" aria-hidden="true">{{ displayPrice }}</span>
+                <del v-if="isOnSale && originalPrice" class="text-sm text-ink-subtle" aria-hidden="true">{{ originalPrice }}</del>
             </div>
 
             <!-- One link per card: its ::after stretches over the whole card, so the image is clickable too.
@@ -143,16 +144,16 @@ async function addToCart(): Promise<void> {
                 :to="productHref"
                 class="text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-hidden"
             >
-                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-slate-900 group-hover:text-amber-900">
+                <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-ink-primary group-hover:text-accent-900">
                     {{ product.title }}
                 </h3>
             </NuxtLink>
 
-            <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-slate-500" data-testid="product-card-summary">
+            <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-ink-subtle" data-testid="product-card-summary">
                 {{ productSummary }}
             </p>
 
-            <div v-if="averageRating" class="flex items-center gap-1 text-amber-500">
+            <div v-if="averageRating" class="flex items-center gap-1 text-accent-500">
                 <span class="flex items-center" aria-hidden="true">
                     <svg
                         v-for="i in 5"
@@ -171,8 +172,8 @@ async function addToCart(): Promise<void> {
                 <span class="sr-only">{{ ratingLabel }}</span>
             </div>
 
-            <p class="flex items-center gap-1.5 text-xs" :class="canAddSelectedVariantToCart ? 'text-emerald-700' : 'text-slate-500'">
-                <span class="h-1.5 w-1.5 rounded-full" :class="canAddSelectedVariantToCart ? 'bg-emerald-500' : 'bg-slate-400'" aria-hidden="true"></span>
+            <p class="flex items-center gap-1.5 text-xs" :class="canAddSelectedVariantToCart ? 'text-success-700' : 'text-ink-subtle'">
+                <span class="h-1.5 w-1.5 rounded-full" :class="canAddSelectedVariantToCart ? 'bg-success-500' : 'bg-slate-400'" aria-hidden="true"></span>
                 {{ stockLabel }}
                 <span class="sr-only">· {{ variantLabel }} · {{ taxLabel }}</span>
             </p>
@@ -181,17 +182,17 @@ async function addToCart(): Promise<void> {
                 <BaseButton
                     type="button"
                     variant="accent"
-                    class="min-h-10 w-full px-3 text-sm disabled:bg-slate-100 disabled:text-slate-500"
-                    :disabled="adding || !canAddSelectedVariantToCart"
+                    class="min-h-10 w-full px-3 text-sm disabled:bg-slate-100 disabled:text-ink-subtle"
+                    :disabled="!canAddSelectedVariantToCart"
+                    :loading="adding"
                     @click="addToCart"
                 >
-                    <span v-if="adding" class="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-slate-950/35 border-t-slate-950"></span>
-                    <svg v-else-if="canAddSelectedVariantToCart" viewBox="0 0 24 24" fill="none" class="mr-1.5 h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg v-if="!adding && canAddSelectedVariantToCart" viewBox="0 0 24 24" fill="none" class="mr-1.5 h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 4h2l1.2 9.2a2 2 0 0 0 2 1.8h7.7a2 2 0 0 0 2-1.5L20 7H7" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                     {{ canAddSelectedVariantToCart ? "Add to cart" : "Unavailable" }}
                 </BaseButton>
-                <p v-if="errorMessage" class="mt-1 text-xs leading-5 text-rose-700" role="alert">{{ errorMessage }}</p>
+                <p v-if="errorMessage" class="mt-1 text-xs leading-5 text-danger-700" role="alert">{{ errorMessage }}</p>
             </div>
         </div>
     </article>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// An inline message box: rose for errors (announced as alerts), amber for
-// notices, emerald for confirmations. `dismissible` adds a close button that emits `dismiss`.
+// An inline message box: danger for errors (announced as alerts), warning for
+// notices, success for confirmations. `dismissible` adds a close button that emits `dismiss`.
 type AlertTone = "error" | "warning" | "success"
 
 const { tone = "error", dismissible = false, dismissLabel = "Dismiss message" } = defineProps<{
@@ -12,9 +12,9 @@ const { tone = "error", dismissible = false, dismissLabel = "Dismiss message" } 
 const emit = defineEmits<{ dismiss: [] }>()
 
 const TONE_CLASSES: Record<AlertTone, { box: string; focus: string }> = {
-    error: { box: "border-rose-200 bg-rose-50 text-rose-700", focus: "focus-visible:ring-rose-300" },
-    warning: { box: "border-amber-200 bg-amber-50 text-amber-950", focus: "focus-visible:ring-amber-300" },
-    success: { box: "border-emerald-200 bg-emerald-50 text-emerald-800", focus: "focus-visible:ring-emerald-300" }
+    error: { box: "border-danger-200 bg-danger-50 text-danger-700", focus: "focus-visible:ring-danger-300" },
+    warning: { box: "border-warning-200 bg-warning-50 text-warning-950", focus: "focus-visible:ring-focus" },
+    success: { box: "border-success-200 bg-success-50 text-success-800", focus: "focus-visible:ring-success-300" }
 }
 </script>
 

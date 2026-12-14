@@ -6,26 +6,26 @@ const { snackbar, closeSnackbar } = useSnackbar()
 
 const toneClasses = computed<string>(() => {
     if (snackbar.value.tone === "success") {
-        return "border-l-emerald-400 text-emerald-200"
+        return "border-l-success-400 text-success-200"
     }
 
     if (snackbar.value.tone === "error") {
-        return "border-l-rose-400 text-rose-200"
+        return "border-l-danger-400 text-danger-200"
     }
 
-    return "border-l-amber-300 text-amber-100"
+    return "border-l-accent-300 text-accent-100"
 })
 
 const iconClasses = computed<string>(() => {
     if (snackbar.value.tone === "success") {
-        return "bg-emerald-400 text-slate-950"
+        return "bg-success-400 text-ink-primary"
     }
 
     if (snackbar.value.tone === "error") {
-        return "bg-rose-400 text-white"
+        return "bg-danger-400 text-white"
     }
 
-    return "bg-amber-300 text-slate-950"
+    return "bg-accent-300 text-ink-primary"
 })
 
 const ariaRole = computed<"status" | "alert">(() => (snackbar.value.tone === "error" ? "alert" : "status"))
@@ -47,13 +47,13 @@ const eyebrowText = computed<string>(() =>
         >
             <div v-if="snackbar.visible" class="pointer-events-none fixed inset-x-0 top-4 z-100 flex justify-center px-3 sm:top-5 sm:px-4">
                 <section
-                    class="pointer-events-auto flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-white/10 border-l-4 bg-slate-950/96 px-4 py-4 text-white shadow-2xl ring-1 ring-slate-900/30 backdrop-blur-xl sm:px-5"
+                    class="pointer-events-auto flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-white/10 border-l-4 bg-slate-950/96 px-4 py-4 text-white shadow-elevated ring-1 ring-slate-900/30 backdrop-blur-xl sm:px-5"
                     :class="toneClasses"
                     :role="ariaRole"
                     :aria-live="ariaLive"
                 >
                     <span
-                        class="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-lg sm:h-11 sm:w-11"
+                        class="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-panel sm:h-11 sm:w-11"
                         :class="iconClasses"
                         aria-hidden="true"
                     >
@@ -81,7 +81,7 @@ const eyebrowText = computed<string>(() =>
                     </span>
 
                     <div class="min-w-0 flex-1 pt-0.5">
-                        <p class="text-label-2xs tracking-label font-bold uppercase opacity-75">
+                        <p class="text-label-xs tracking-label font-bold uppercase opacity-75">
                             {{ eyebrowText }}
                         </p>
                         <p class="mt-1 text-base leading-6 font-semibold text-white sm:text-lg sm:leading-7">

@@ -38,12 +38,12 @@ const introText = computed<string>(() => intro ?? page.intro)
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-16">
+    <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
             <PageHeader :title="page.title" :intro="introText">
-                <p v-if="updated" class="text-sm text-slate-500">Last updated {{ updated }}</p>
+                <p v-if="updated" class="text-sm text-ink-subtle">Last updated {{ updated }}</p>
                 <div v-if="$slots.actions" class="mt-2 flex flex-wrap gap-3">
                     <slot name="actions" />
                 </div>
@@ -56,10 +56,10 @@ const introText = computed<string>(() => intro ?? page.intro)
 
                 <aside v-if="hasAside" class="grid content-start gap-5 lg:sticky lg:top-44 lg:self-start">
                     <nav v-if="sections.length" class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:block" aria-label="On this page">
-                        <p class="text-xs font-bold tracking-wider text-slate-500 uppercase">On this page</p>
+                        <p class="text-xs font-bold tracking-wider text-ink-subtle uppercase">On this page</p>
                         <ol class="mt-3 grid gap-1 text-sm">
                             <li v-for="section in sections" :key="section.id">
-                                <a :href="`#${section.id}`" class="block rounded-md py-1 text-slate-700 hover:text-amber-900 hover:underline">
+                                <a :href="`#${section.id}`" class="block rounded-md py-1 text-ink-secondary hover:text-accent-900 hover:underline">
                                     {{ section.label }}
                                 </a>
                             </li>

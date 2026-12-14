@@ -81,7 +81,7 @@ async function onSubmit(): Promise<void> {
 <template>
     <div class="grid max-w-3xl gap-6">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="personal-details-heading">
-            <h2 id="personal-details-heading" class="text-lg font-bold text-slate-950">Personal details</h2>
+            <h2 id="personal-details-heading" class="text-lg font-bold text-ink-primary">Personal details</h2>
 
             <AlertMessage
                 v-if="feedback.visible"
@@ -96,7 +96,7 @@ async function onSubmit(): Promise<void> {
             <form class="mt-4 grid gap-4" novalidate @submit.prevent="onSubmit">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-slate-950">First name</span>
+                        <span class="text-sm font-semibold text-ink-primary">First name</span>
                         <input
                             id="profile-first-name"
                             v-model="customerData.first_name"
@@ -107,11 +107,11 @@ async function onSubmit(): Promise<void> {
                             :aria-describedby="fieldErrors.first_name ? 'profile-first-name-error' : undefined"
                             @input="clearFieldError('first_name')"
                         />
-                        <span v-if="fieldErrors.first_name" id="profile-first-name-error" class="text-sm text-rose-700">{{ fieldErrors.first_name }}</span>
+                        <span v-if="fieldErrors.first_name" id="profile-first-name-error" class="text-sm text-danger-700">{{ fieldErrors.first_name }}</span>
                     </label>
 
                     <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-slate-950">Last name</span>
+                        <span class="text-sm font-semibold text-ink-primary">Last name</span>
                         <input
                             id="profile-last-name"
                             v-model="customerData.last_name"
@@ -122,16 +122,16 @@ async function onSubmit(): Promise<void> {
                             :aria-describedby="fieldErrors.last_name ? 'profile-last-name-error' : undefined"
                             @input="clearFieldError('last_name')"
                         />
-                        <span v-if="fieldErrors.last_name" id="profile-last-name-error" class="text-sm text-rose-700">{{ fieldErrors.last_name }}</span>
+                        <span v-if="fieldErrors.last_name" id="profile-last-name-error" class="text-sm text-danger-700">{{ fieldErrors.last_name }}</span>
                     </label>
 
                     <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-slate-950">Phone <span class="font-normal text-slate-500">(optional)</span></span>
+                        <span class="text-sm font-semibold text-ink-primary">Phone <span class="font-normal text-ink-subtle">(optional)</span></span>
                         <input id="profile-phone" v-model="customerData.phone" type="tel" autocomplete="tel" class="ui-field" />
                     </label>
 
                     <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-slate-950">Company <span class="font-normal text-slate-500">(optional)</span></span>
+                        <span class="text-sm font-semibold text-ink-primary">Company <span class="font-normal text-ink-subtle">(optional)</span></span>
                         <input id="profile-company" v-model="customerData.company_name" type="text" autocomplete="organization" class="ui-field" />
                     </label>
                 </div>
@@ -145,9 +145,9 @@ async function onSubmit(): Promise<void> {
         </section>
 
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="email-heading">
-            <h2 id="email-heading" class="text-lg font-bold text-slate-950">Email</h2>
-            <p class="mt-2 text-sm font-semibold wrap-break-word text-slate-950">{{ customer?.email }}</p>
-            <p class="mt-1 text-sm leading-6 text-slate-600">You sign in with this email, and order updates are sent to it. It cannot be changed here.</p>
+            <h2 id="email-heading" class="text-lg font-bold text-ink-primary">Email</h2>
+            <p class="mt-2 text-sm font-semibold wrap-break-word text-ink-primary">{{ customer?.email }}</p>
+            <p class="mt-1 text-sm leading-6 text-ink-muted">You sign in with this email, and order updates are sent to it. It cannot be changed here.</p>
         </section>
     </div>
 </template>

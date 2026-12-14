@@ -114,7 +114,7 @@ async function handleRegister(event: Event): Promise<void> {
         <form class="grid gap-4" novalidate @submit.prevent="handleRegister">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="register-first-name" class="mb-1.5 block text-sm font-semibold text-slate-950">First name</label>
+                    <label for="register-first-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">First name</label>
                     <input
                         id="register-first-name"
                         v-model.trim="firstName"
@@ -126,10 +126,10 @@ async function handleRegister(event: Event): Promise<void> {
                         :aria-describedby="formErrors.firstName ? 'register-first-name-error' : undefined"
                         required
                     />
-                    <p v-if="formErrors.firstName" id="register-first-name-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.firstName }}</p>
+                    <p v-if="formErrors.firstName" id="register-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ formErrors.firstName }}</p>
                 </div>
                 <div>
-                    <label for="register-last-name" class="mb-1.5 block text-sm font-semibold text-slate-950">Last name</label>
+                    <label for="register-last-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">Last name</label>
                     <input
                         id="register-last-name"
                         v-model.trim="lastName"
@@ -141,12 +141,12 @@ async function handleRegister(event: Event): Promise<void> {
                         :aria-describedby="formErrors.lastName ? 'register-last-name-error' : undefined"
                         required
                     />
-                    <p v-if="formErrors.lastName" id="register-last-name-error" class="mt-1.5 text-sm text-rose-700">{{ formErrors.lastName }}</p>
+                    <p v-if="formErrors.lastName" id="register-last-name-error" class="mt-1.5 text-sm text-danger-700">{{ formErrors.lastName }}</p>
                 </div>
             </div>
 
             <div>
-                <label for="register-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <label for="register-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                 <input
                     id="register-email"
                     v-model.trim="email"
@@ -161,7 +161,7 @@ async function handleRegister(event: Event): Promise<void> {
                     :aria-describedby="formErrors.email ? 'register-email-error' : undefined"
                     required
                 />
-                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-rose-700">
+                <p v-if="formErrors.email" id="register-email-error" class="mt-1.5 text-sm text-danger-700">
                     {{ formErrors.email }}
                     <template v-if="emailTaken">
                         <NuxtLink to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLink>.
@@ -170,7 +170,7 @@ async function handleRegister(event: Event): Promise<void> {
             </div>
 
             <div>
-                <label for="register-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                <label for="register-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
                 <PasswordInput
                     id="register-password"
                     v-model="password"
@@ -180,8 +180,8 @@ async function handleRegister(event: Event): Promise<void> {
                     :aria-describedby="formErrors.password ? 'register-password-hint register-password-error' : 'register-password-hint'"
                     required
                 />
-                <p id="register-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-rose-700">{{ formErrors.password }}</p>
+                <p id="register-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
+                <p v-if="formErrors.password" id="register-password-error" class="mt-1 text-sm text-danger-700">{{ formErrors.password }}</p>
             </div>
 
             <TurnstileChallenge ref="challenge" action="register" />
@@ -190,15 +190,15 @@ async function handleRegister(event: Event): Promise<void> {
                 {{ isLoading ? "Creating account…" : "Create account" }}
             </BaseButton>
 
-            <p class="text-xs leading-5 text-slate-500">
+            <p class="text-xs leading-5 text-ink-subtle">
                 Read how we use your details in our
-                <NuxtLink to="/privacy" class="font-semibold text-slate-700 underline">Privacy Policy</NuxtLink>.
+                <NuxtLink to="/privacy" class="font-semibold text-ink-secondary underline">Privacy Policy</NuxtLink>.
             </p>
         </form>
 
         <template #footer>
             Already have an account?
-            <NuxtLink to="/signin" class="font-semibold text-amber-900 hover:underline">Sign in</NuxtLink>
+            <NuxtLink to="/signin" class="font-semibold text-accent-900 hover:underline">Sign in</NuxtLink>
         </template>
     </AuthPage>
 </template>

@@ -79,7 +79,7 @@ function applyPreset(preset: PricePreset): void {
 <template>
     <div class="grid gap-3">
         <div class="grid grid-cols-2 gap-2">
-            <label class="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
+            <label class="grid min-w-0 gap-1 text-xs font-medium text-ink-muted">
                 Min ({{ bounds.currencyCode }})
                 <input
                     :value="price.min ?? ''"
@@ -91,7 +91,7 @@ function applyPreset(preset: PricePreset): void {
                     @change="commitInput($event, 'min')"
                 />
             </label>
-            <label class="grid min-w-0 gap-1 text-xs font-medium text-slate-600">
+            <label class="grid min-w-0 gap-1 text-xs font-medium text-ink-muted">
                 Max ({{ bounds.currencyCode }})
                 <input
                     :value="price.max ?? ''"
@@ -109,8 +109,8 @@ function applyPreset(preset: PricePreset): void {
             <li v-for="preset in pricePresets" :key="preset.id">
                 <button
                     type="button"
-                    class="inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
-                    :class="isPresetSelected(preset) ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'"
+                    class="inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                    :class="isPresetSelected(preset) ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-white text-ink-secondary hover:border-slate-400'"
                     :aria-pressed="isPresetSelected(preset)"
                     @click="applyPreset(preset)"
                 >

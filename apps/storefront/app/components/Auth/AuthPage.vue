@@ -10,7 +10,7 @@ const { title, intro = "" } = defineProps<{
 </script>
 
 <template>
-    <div class="bg-slate-50 px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
+    <div class="bg-surface-soft px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
         <div class="mx-auto w-full" :class="$slots.aside ? 'max-w-4xl' : 'max-w-md'">
             <PageHeader :title="title" :intro="intro" />
 
@@ -19,7 +19,7 @@ const { title, intro = "" } = defineProps<{
                     <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                         <slot />
                     </div>
-                    <p v-if="$slots.footer" class="mt-5 text-center text-sm text-slate-600">
+                    <p v-if="$slots.footer" class="mt-5 text-center text-sm text-ink-muted">
                         <slot name="footer" />
                     </p>
                 </div>

@@ -38,22 +38,22 @@ const articleHref = computed<string>(() => blogPostPath(article.slug))
         </div>
 
         <div class="grid min-w-0 gap-1">
-            <p v-if="article.category" class="text-label-xs tracking-label-tight font-bold text-amber-800 uppercase">
+            <p v-if="article.category" class="ui-eyebrow">
                 {{ article.category.name }}
             </p>
             <component
                 :is="headingLevel"
-                class="font-semibold text-pretty text-slate-950 group-hover:text-amber-900"
+                class="font-semibold text-pretty text-ink-primary group-hover:text-accent-900"
                 :class="size === 'sm' ? 'line-clamp-2 text-sm leading-5' : 'line-clamp-2 text-base leading-6 sm:text-lg'"
             >
                 <NuxtLink
                     :to="articleHref"
-                    class="rounded-sm after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-xl after:focus-visible:ring-2 after:focus-visible:ring-amber-300"
+                    class="rounded-sm after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                 >
                     {{ article.title }}
                 </NuxtLink>
             </component>
-            <p v-if="size === 'md' && article.excerpt" class="line-clamp-2 hidden text-sm leading-6 text-slate-600 sm:block">
+            <p v-if="size === 'md' && article.excerpt" class="line-clamp-2 hidden text-sm leading-6 text-ink-muted sm:block">
                 {{ article.excerpt }}
             </p>
             <BlogMeta :published-at="article.publishedAt" :reading-minutes="article.readingMinutes" />

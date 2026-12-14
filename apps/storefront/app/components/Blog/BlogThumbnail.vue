@@ -42,11 +42,11 @@ const initial = computed<string>(() => (label || alt).trim().charAt(0).toUpperCa
     />
     <div
         v-else
-        class="flex h-full w-full items-center justify-center bg-linear-to-br from-amber-50 via-white to-slate-100"
+        class="flex h-full w-full items-center justify-center bg-linear-to-br from-accent-50 via-white to-slate-100"
         :role="decorative ? undefined : 'img'"
         :aria-label="decorative ? undefined : alt"
         :aria-hidden="decorative || undefined"
     >
-        <span class="font-serif text-4xl font-bold text-amber-800/40 select-none" aria-hidden="true">{{ initial }}</span>
+        <span class="font-serif text-4xl font-bold text-accent-800/40 select-none" aria-hidden="true">{{ initial }}</span>
     </div>
 </template>

@@ -145,12 +145,12 @@ async function handleReset(event: Event): Promise<void> {
     <div>
         <AuthPage title="Sign in" intro="Welcome back. Sign in to check out faster and see your orders.">
             <form class="grid gap-4" novalidate @submit.prevent="handleLogin">
-                <p v-if="sharedLoginError" id="signin-credentials-error" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+                <p v-if="sharedLoginError" id="signin-credentials-error" class="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
                     {{ loginErrors.email }}
                 </p>
 
                 <div>
-                    <label for="signin-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                    <label for="signin-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                     <input
                         id="signin-email"
                         v-model.trim="loginEmail"
@@ -165,15 +165,15 @@ async function handleReset(event: Event): Promise<void> {
                         :aria-describedby="loginErrors.email ? (sharedLoginError ? 'signin-credentials-error' : 'signin-email-error') : undefined"
                         required
                     />
-                    <p v-if="loginErrors.email && !sharedLoginError" id="signin-email-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.email }}</p>
+                    <p v-if="loginErrors.email && !sharedLoginError" id="signin-email-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.email }}</p>
                 </div>
 
                 <div>
                     <div class="mb-1.5 flex items-center justify-between gap-3">
-                        <label for="signin-password" class="text-sm font-semibold text-slate-950">Password</label>
+                        <label for="signin-password" class="text-sm font-semibold text-ink-primary">Password</label>
                         <BaseButton
                             type="button"
-                            class="rounded text-sm font-semibold text-amber-900 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                            class="rounded text-sm font-semibold text-accent-900 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                             @click="showResetDialog = true"
                         >
                             Forgot password?
@@ -188,7 +188,7 @@ async function handleReset(event: Event): Promise<void> {
                         :aria-describedby="loginErrors.password ? (sharedLoginError ? 'signin-credentials-error' : 'signin-password-error') : undefined"
                         required
                     />
-                    <p v-if="loginErrors.password && !sharedLoginError" id="signin-password-error" class="mt-1.5 text-sm text-rose-700">
+                    <p v-if="loginErrors.password && !sharedLoginError" id="signin-password-error" class="mt-1.5 text-sm text-danger-700">
                         {{ loginErrors.password }}
                     </p>
                 </div>
@@ -200,7 +200,7 @@ async function handleReset(event: Event): Promise<void> {
                 </BaseButton>
             </form>
 
-            <div class="relative my-6 text-center text-sm text-slate-500">
+            <div class="relative my-6 text-center text-sm text-ink-subtle">
                 <span class="absolute inset-x-0 top-1/2 border-t border-slate-200" aria-hidden="true"></span>
                 <span class="relative bg-white px-3">or</span>
             </div>
@@ -217,20 +217,20 @@ async function handleReset(event: Event): Promise<void> {
             </div>
 
             <template #aside>
-                <h2 class="text-lg font-bold text-slate-950">New customer?</h2>
-                <p class="mt-1 text-sm leading-6 text-slate-600">Create an account in a minute and get:</p>
-                <ul class="mt-4 grid gap-2.5 text-sm text-slate-700">
+                <h2 class="text-lg font-bold text-ink-primary">New customer?</h2>
+                <p class="mt-1 text-sm leading-6 text-ink-muted">Create an account in a minute and get:</p>
+                <ul class="mt-4 grid gap-2.5 text-sm text-ink-secondary">
                     <li v-for="benefit in accountBenefits" :key="benefit" class="flex gap-2.5">
-                        <svg viewBox="0 0 20 20" fill="none" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none" class="mt-0.5 h-4 w-4 shrink-0 text-accent-600" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                             <path d="m4.5 10.5 3.5 3.5 7.5-8" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                         {{ benefit }}
                     </li>
                 </ul>
                 <NuxtLink to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLink>
-                <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
+                <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-ink-muted">
                     Checking on an order?
-                    <NuxtLink to="/order-status" class="font-semibold text-amber-900 hover:underline">Track it without signing in</NuxtLink>
+                    <NuxtLink to="/order-status" class="font-semibold text-accent-900 hover:underline">Track it without signing in</NuxtLink>
                 </p>
             </template>
         </AuthPage>
@@ -243,14 +243,14 @@ async function handleReset(event: Event): Promise<void> {
             size="sm"
             content-class="p-5 sm:p-7"
         >
-            <h2 :id="resetPasswordTitleId" class="pr-10 text-xl font-bold tracking-tight text-slate-950">Reset your password</h2>
-            <p :id="resetPasswordDescriptionId" class="mt-2 text-sm leading-6 text-slate-600">
+            <h2 :id="resetPasswordTitleId" class="pr-10 text-xl font-bold tracking-tight text-ink-primary">Reset your password</h2>
+            <p :id="resetPasswordDescriptionId" class="mt-2 text-sm leading-6 text-ink-muted">
                 Enter the email address you use to sign in and we will send you a link to choose a new password.
             </p>
 
             <form class="mt-5 grid gap-4" novalidate @submit.prevent="handleReset">
                 <div>
-                    <label for="reset-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                    <label for="reset-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                     <input
                         id="reset-email"
                         v-model.trim="resetEmail"
@@ -265,7 +265,7 @@ async function handleReset(event: Event): Promise<void> {
                         :aria-describedby="resetEmailError ? 'reset-email-error' : undefined"
                         required
                     />
-                    <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-rose-700">{{ resetEmailError }}</p>
+                    <p v-if="resetEmailError" id="reset-email-error" class="mt-1.5 text-sm text-danger-700">{{ resetEmailError }}</p>
                 </div>
 
                 <TurnstileChallenge ref="resetChallenge" action="password_reset" />

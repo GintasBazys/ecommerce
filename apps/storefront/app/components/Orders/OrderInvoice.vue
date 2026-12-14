@@ -117,7 +117,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
 
     <div v-else class="grid gap-6">
         <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p class="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+            <p class="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
                 <span>Placed {{ formatDate(order.created_at) || "date unavailable" }}</span>
                 <OrderStatusBadge :order="order" />
             </p>
@@ -129,7 +129,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
                 <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary bg-white px-5">Track order</NuxtLink>
                 <NuxtLink
                     to="/account/orders"
-                    class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     <span aria-hidden="true">←</span> Back to orders
                 </NuxtLink>
@@ -149,7 +149,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
                 <OrderReturnsList v-if="returns" :order-id="order.id" :returns="returns.returns" @changed="emit('returnsChanged')" />
 
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-items-heading">
-                    <h2 id="order-items-heading" class="text-lg font-bold text-slate-950">Items</h2>
+                    <h2 id="order-items-heading" class="text-lg font-bold text-ink-primary">Items</h2>
                     <ul class="mt-2 divide-y divide-slate-200">
                         <li v-for="item in order.items" :key="item.id" class="flex gap-4 py-4 last:pb-0">
                             <NuxtImage
@@ -161,48 +161,48 @@ const summaryRows = computed<SummaryRow[]>(() => {
                             />
                             <div class="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4 gap-y-1">
                                 <div class="min-w-0">
-                                    <p class="font-semibold wrap-break-word text-slate-950">{{ item.product_title || item.title }}</p>
-                                    <p v-if="item.variant_title" class="text-sm text-slate-600">{{ item.variant_title }}</p>
-                                    <p class="text-sm text-slate-600">{{ item.quantity }} × {{ price(Number(item.unit_price || 0)) }}</p>
-                                    <p v-if="detailQuantity(item, 'return_requested_quantity') > 0" class="text-sm font-medium text-amber-800">
+                                    <p class="font-semibold wrap-break-word text-ink-primary">{{ item.product_title || item.title }}</p>
+                                    <p v-if="item.variant_title" class="text-sm text-ink-muted">{{ item.variant_title }}</p>
+                                    <p class="text-sm text-ink-muted">{{ item.quantity }} × {{ price(Number(item.unit_price || 0)) }}</p>
+                                    <p v-if="detailQuantity(item, 'return_requested_quantity') > 0" class="text-sm font-medium text-accent-800">
                                         Return requested × {{ detailQuantity(item, "return_requested_quantity") }}
                                     </p>
-                                    <p v-if="detailQuantity(item, 'return_received_quantity') > 0" class="text-sm font-medium text-emerald-700">
+                                    <p v-if="detailQuantity(item, 'return_received_quantity') > 0" class="text-sm font-medium text-success-700">
                                         Returned × {{ detailQuantity(item, "return_received_quantity") }}
                                     </p>
                                 </div>
-                                <p class="font-semibold text-slate-950">{{ price(Number(item.total || 0)) }}</p>
+                                <p class="font-semibold text-ink-primary">{{ price(Number(item.total || 0)) }}</p>
                             </div>
                         </li>
                     </ul>
                 </section>
 
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-details-heading">
-                    <h2 id="order-details-heading" class="text-lg font-bold text-slate-950">Shipping and payment</h2>
+                    <h2 id="order-details-heading" class="text-lg font-bold text-ink-primary">Shipping and payment</h2>
                     <dl class="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                         <div>
-                            <dt class="text-slate-600">Shipping address</dt>
-                            <dd class="mt-1 text-slate-950">
+                            <dt class="text-ink-muted">Shipping address</dt>
+                            <dd class="mt-1 text-ink-primary">
                                 <span v-for="line in shippingAddressLines" :key="line" class="block wrap-break-word">{{ line }}</span>
                                 <span v-if="!shippingAddressLines.length">Not available</span>
                             </dd>
                         </div>
                         <div class="grid content-start gap-4">
                             <div>
-                                <dt class="text-slate-600">Email</dt>
-                                <dd class="mt-1 wrap-break-word text-slate-950">{{ order.email }}</dd>
+                                <dt class="text-ink-muted">Email</dt>
+                                <dd class="mt-1 wrap-break-word text-ink-primary">{{ order.email }}</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-600">Shipping method</dt>
-                                <dd class="mt-1 text-slate-950">{{ order.shipping_methods?.[0]?.name || "Not available" }}</dd>
+                                <dt class="text-ink-muted">Shipping method</dt>
+                                <dd class="mt-1 text-ink-primary">{{ order.shipping_methods?.[0]?.name || "Not available" }}</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-600">Payment</dt>
-                                <dd class="mt-1 text-slate-950">{{ formatPaymentStatus(order.payment_status) }}</dd>
+                                <dt class="text-ink-muted">Payment</dt>
+                                <dd class="mt-1 text-ink-primary">{{ formatPaymentStatus(order.payment_status) }}</dd>
                             </div>
                             <div>
-                                <dt class="text-slate-600">Fulfillment</dt>
-                                <dd class="mt-1 text-slate-950">{{ formatFulfillmentStatus(order.fulfillment_status) }}</dd>
+                                <dt class="text-ink-muted">Fulfillment</dt>
+                                <dd class="mt-1 text-ink-primary">{{ formatFulfillmentStatus(order.fulfillment_status) }}</dd>
                             </div>
                         </div>
                     </dl>
@@ -211,19 +211,19 @@ const summaryRows = computed<SummaryRow[]>(() => {
 
             <aside class="lg:sticky lg:top-6">
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-totals-heading">
-                    <h2 id="order-totals-heading" class="text-lg font-bold text-slate-950">Summary</h2>
+                    <h2 id="order-totals-heading" class="text-lg font-bold text-ink-primary">Summary</h2>
                     <dl class="mt-4 grid gap-3 text-sm">
                         <div v-for="row in summaryRows" :key="row.label" class="flex justify-between gap-4">
-                            <dt class="text-slate-600">{{ row.label }}</dt>
-                            <dd class="text-slate-950" :class="row.amount < 0 ? 'text-emerald-700' : ''">{{ price(row.amount) }}</dd>
+                            <dt class="text-ink-muted">{{ row.label }}</dt>
+                            <dd class="text-ink-primary" :class="row.amount < 0 ? 'text-success-700' : ''">{{ price(row.amount) }}</dd>
                         </div>
                         <div class="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base">
-                            <dt class="font-bold text-slate-950">Total</dt>
-                            <dd class="font-bold text-slate-950">{{ price(Number(order.total || 0)) }}</dd>
+                            <dt class="font-bold text-ink-primary">Total</dt>
+                            <dd class="font-bold text-ink-primary">{{ price(Number(order.total || 0)) }}</dd>
                         </div>
                         <div v-if="refundedAmount > 0" class="flex justify-between gap-4">
-                            <dt class="text-slate-600">Refunded</dt>
-                            <dd class="text-emerald-700">{{ price(-refundedAmount) }}</dd>
+                            <dt class="text-ink-muted">Refunded</dt>
+                            <dd class="text-success-700">{{ price(-refundedAmount) }}</dd>
                         </div>
                     </dl>
                 </section>

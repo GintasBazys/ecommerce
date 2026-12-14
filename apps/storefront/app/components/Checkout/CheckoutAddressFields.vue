@@ -81,12 +81,12 @@ function onInput(field: EditableAddressField, event: Event): void {
 
 <template>
     <fieldset class="grid gap-4">
-        <legend :class="hideTitle ? 'sr-only' : 'mb-4 text-base font-bold text-slate-950'">{{ title }}</legend>
+        <legend :class="hideTitle ? 'sr-only' : 'mb-4 text-base font-bold text-ink-primary'">{{ title }}</legend>
 
         <div v-for="(row, index) in rows" :key="index" class="grid gap-4" :class="rowColumns[row.length]">
             <label v-for="input in row" :key="input.field" class="grid gap-1.5">
-                <span class="text-sm font-semibold text-slate-950">
-                    {{ input.label }}<span v-if="input.optional" class="font-normal text-slate-500"> (optional)</span>
+                <span class="text-sm font-semibold text-ink-primary">
+                    {{ input.label }}<span v-if="input.optional" class="font-normal text-ink-subtle"> (optional)</span>
                 </span>
                 <BaseSelect
                     v-if="input.field === 'country_code'"
@@ -111,7 +111,7 @@ function onInput(field: EditableAddressField, event: Event): void {
                     :aria-describedby="fieldErrorDescription(input.field)"
                     @input="onInput(input.field, $event)"
                 />
-                <span v-if="fieldError(input.field)" :id="fieldErrorId(input.field)" class="block text-sm text-rose-700">{{ fieldError(input.field) }}</span>
+                <span v-if="fieldError(input.field)" :id="fieldErrorId(input.field)" class="block text-sm text-danger-700">{{ fieldError(input.field) }}</span>
             </label>
         </div>
     </fieldset>

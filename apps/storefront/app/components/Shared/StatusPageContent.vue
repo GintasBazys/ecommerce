@@ -20,11 +20,11 @@ const helpLinks = computed(() => [
 </script>
 
 <template>
-    <div class="bg-slate-50 px-4 py-12 sm:px-6 sm:py-16">
+    <div class="bg-surface-soft px-4 py-12 sm:px-6 sm:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            <p class="text-sm font-bold tracking-wider text-amber-700 uppercase">Error {{ status }}</p>
-            <h1 class="mt-2 text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">{{ title }}</h1>
-            <p class="mx-auto mt-3 max-w-xl text-base leading-7 text-slate-600">{{ message }}</p>
+            <p class="text-sm font-bold tracking-wider text-accent-700 uppercase">Error {{ status }}</p>
+            <h1 class="mt-2 text-3xl leading-tight font-bold tracking-tight text-ink-primary sm:text-4xl">{{ title }}</h1>
+            <p class="mx-auto mt-3 max-w-xl text-base leading-7 text-ink-muted">{{ message }}</p>
             <slot name="details" />
 
             <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
@@ -34,10 +34,10 @@ const helpLinks = computed(() => [
             </div>
 
             <nav class="mt-10 border-t border-slate-200 pt-6" aria-label="Help">
-                <p class="text-sm font-semibold text-slate-950">Looking for help?</p>
+                <p class="text-sm font-semibold text-ink-primary">Looking for help?</p>
                 <ul class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
                     <li v-for="link in helpLinks" :key="link.label">
-                        <NuxtLink :to="link.to" class="text-slate-600 hover:text-amber-900 hover:underline">{{ link.label }}</NuxtLink>
+                        <NuxtLink :to="link.to" class="text-ink-muted hover:text-accent-900 hover:underline">{{ link.label }}</NuxtLink>
                     </li>
                 </ul>
             </nav>

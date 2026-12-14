@@ -49,7 +49,7 @@ const inStockOnly = defineModel<boolean>("inStockOnly", { default: false })
         </CategoryFilterSection>
 
         <CategoryFilterSection title="Availability">
-            <label class="flex min-h-10 cursor-pointer items-center gap-3 px-1 text-sm text-slate-700 hover:text-slate-950">
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 px-1 text-sm text-ink-secondary hover:text-ink-primary">
                 <input v-model="inStockOnly" type="checkbox" class="h-4.5 w-4.5 shrink-0 rounded border-slate-300 accent-slate-900" />
                 In stock only
             </label>

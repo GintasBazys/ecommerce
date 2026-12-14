@@ -62,7 +62,7 @@ defineExpose({ loginChallenge, registerChallenge })
     >
         <template #summary>
             <span class="block">{{ isGuestIdentity ? "Guest checkout" : "Signed in" }}</span>
-            <span class="block wrap-anywhere text-slate-950">{{ checkoutIdentity }}</span>
+            <span class="block wrap-anywhere text-ink-primary">{{ checkoutIdentity }}</span>
         </template>
 
         <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="How to continue">
@@ -70,8 +70,8 @@ defineExpose({ loginChallenge, registerChallenge })
                 v-for="tab in tabs"
                 :key="tab.value"
                 type="button"
-                class="min-h-10 rounded-lg px-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
-                :class="authTab === tab.value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600 hover:text-slate-950'"
+                class="min-h-10 rounded-lg px-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                :class="authTab === tab.value ? 'bg-white text-ink-primary shadow-sm' : 'text-ink-muted hover:text-ink-primary'"
                 :aria-pressed="authTab === tab.value"
                 @click="authTab = tab.value"
             >
@@ -81,7 +81,7 @@ defineExpose({ loginChallenge, registerChallenge })
 
         <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
             <div>
-                <label for="checkout-guest-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <label for="checkout-guest-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                 <input
                     id="checkout-guest-email"
                     v-model.trim="guestEmail"
@@ -95,8 +95,8 @@ defineExpose({ loginChallenge, registerChallenge })
                     :aria-invalid="guestErrors.email ? 'true' : undefined"
                     :aria-describedby="guestErrors.email ? 'checkout-guest-email-error' : 'checkout-guest-email-hint'"
                 />
-                <p v-if="guestErrors.email" id="checkout-guest-email-error" class="mt-1.5 text-sm text-rose-700">{{ guestErrors.email }}</p>
-                <p v-else id="checkout-guest-email-hint" class="mt-1.5 text-sm text-slate-500">We send the order confirmation to this address.</p>
+                <p v-if="guestErrors.email" id="checkout-guest-email-error" class="mt-1.5 text-sm text-danger-700">{{ guestErrors.email }}</p>
+                <p v-else id="checkout-guest-email-hint" class="mt-1.5 text-sm text-ink-subtle">We send the order confirmation to this address.</p>
             </div>
 
             <button type="submit" class="ui-btn-accent h-12 w-full text-base" :disabled="isSubmitting">
@@ -107,7 +107,7 @@ defineExpose({ loginChallenge, registerChallenge })
         <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
             <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
                 <div>
-                    <label for="checkout-login-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                    <label for="checkout-login-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                     <input
                         id="checkout-login-email"
                         v-model.trim="loginEmail"
@@ -121,11 +121,11 @@ defineExpose({ loginChallenge, registerChallenge })
                         :aria-invalid="loginErrors.email ? 'true' : undefined"
                         :aria-describedby="loginErrors.email ? 'checkout-login-email-error' : undefined"
                     />
-                    <p v-if="loginErrors.email" id="checkout-login-email-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.email }}</p>
+                    <p v-if="loginErrors.email" id="checkout-login-email-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.email }}</p>
                 </div>
 
                 <div>
-                    <label for="checkout-login-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                    <label for="checkout-login-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
                     <PasswordInput
                         id="checkout-login-password"
                         v-model="loginPassword"
@@ -133,7 +133,7 @@ defineExpose({ loginChallenge, registerChallenge })
                         :invalid="Boolean(loginErrors.password)"
                         :aria-describedby="loginErrors.password ? 'checkout-login-password-error' : undefined"
                     />
-                    <p v-if="loginErrors.password" id="checkout-login-password-error" class="mt-1.5 text-sm text-rose-700">{{ loginErrors.password }}</p>
+                    <p v-if="loginErrors.password" id="checkout-login-password-error" class="mt-1.5 text-sm text-danger-700">{{ loginErrors.password }}</p>
                 </div>
 
                 <TurnstileChallenge ref="loginChallenge" action="login" />
@@ -143,7 +143,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 </button>
             </form>
 
-            <p class="relative text-center text-sm text-slate-500">
+            <p class="relative text-center text-sm text-ink-subtle">
                 <span class="absolute inset-x-0 top-1/2 h-px bg-slate-200" aria-hidden="true"></span>
                 <span class="relative bg-white px-3">or</span>
             </p>
@@ -163,7 +163,7 @@ defineExpose({ loginChallenge, registerChallenge })
         <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-register')">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="checkout-first-name" class="mb-1.5 block text-sm font-semibold text-slate-950">First name</label>
+                    <label for="checkout-first-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">First name</label>
                     <input
                         id="checkout-first-name"
                         v-model="regFirstName"
@@ -174,10 +174,10 @@ defineExpose({ loginChallenge, registerChallenge })
                         :aria-invalid="registerErrors.first_name ? 'true' : undefined"
                         :aria-describedby="registerErrors.first_name ? 'checkout-first-name-error' : undefined"
                     />
-                    <p v-if="registerErrors.first_name" id="checkout-first-name-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.first_name }}</p>
+                    <p v-if="registerErrors.first_name" id="checkout-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.first_name }}</p>
                 </div>
                 <div>
-                    <label for="checkout-last-name" class="mb-1.5 block text-sm font-semibold text-slate-950">Last name</label>
+                    <label for="checkout-last-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">Last name</label>
                     <input
                         id="checkout-last-name"
                         v-model="regLastName"
@@ -188,12 +188,12 @@ defineExpose({ loginChallenge, registerChallenge })
                         :aria-invalid="registerErrors.last_name ? 'true' : undefined"
                         :aria-describedby="registerErrors.last_name ? 'checkout-last-name-error' : undefined"
                     />
-                    <p v-if="registerErrors.last_name" id="checkout-last-name-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.last_name }}</p>
+                    <p v-if="registerErrors.last_name" id="checkout-last-name-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.last_name }}</p>
                 </div>
             </div>
 
             <div>
-                <label for="checkout-register-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email</label>
+                <label for="checkout-register-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
                 <input
                     id="checkout-register-email"
                     v-model.trim="regEmail"
@@ -207,11 +207,11 @@ defineExpose({ loginChallenge, registerChallenge })
                     :aria-invalid="registerErrors.email ? 'true' : undefined"
                     :aria-describedby="registerErrors.email ? 'checkout-register-email-error' : undefined"
                 />
-                <p v-if="registerErrors.email" id="checkout-register-email-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.email }}</p>
+                <p v-if="registerErrors.email" id="checkout-register-email-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.email }}</p>
             </div>
 
             <div>
-                <label for="checkout-register-password" class="mb-1.5 block text-sm font-semibold text-slate-950">Password</label>
+                <label for="checkout-register-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
                 <PasswordInput
                     id="checkout-register-password"
                     v-model="regPassword"
@@ -220,8 +220,8 @@ defineExpose({ loginChallenge, registerChallenge })
                     :invalid="Boolean(registerErrors.password)"
                     :aria-describedby="registerErrors.password ? 'checkout-register-password-hint checkout-register-password-error' : 'checkout-register-password-hint'"
                 />
-                <p id="checkout-register-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="registerErrors.password" id="checkout-register-password-error" class="mt-1.5 text-sm text-rose-700">{{ registerErrors.password }}</p>
+                <p id="checkout-register-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
+                <p v-if="registerErrors.password" id="checkout-register-password-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.password }}</p>
             </div>
 
             <TurnstileChallenge ref="registerChallenge" action="register" />

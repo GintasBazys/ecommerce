@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ContactFormErrors, ContactFormState } from "~/types/contact"
 
+import BaseInput from "~/components/Forms/BaseInput.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
@@ -88,92 +90,57 @@ onMounted(() => {
         <input type="hidden" name="_next" :value="formSubmitSuccessRedirect" />
 
         <div class="grid gap-5 md:grid-cols-2">
-            <div class="md:col-span-2">
-                <label for="contact-subject" class="mb-2 block text-sm font-semibold text-slate-900">Subject</label>
-                <input
-                    id="contact-subject"
-                    v-model="form.subject"
-                    name="subject"
-                    type="text"
-                    placeholder="Example: Order update"
-                    class="focus:border-brand-500 focus:ring-brand-100 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2"
-                    :class="{ 'border-red-300 focus:border-red-400 focus:ring-red-100': !!formErrors.subject }"
-                    :aria-invalid="!!formErrors.subject"
-                    :aria-describedby="formErrors.subject ? 'contact-subject-error' : undefined"
-                    required
-                />
-                <p v-if="formErrors.subject" id="contact-subject-error" class="mt-2 text-sm text-red-600">{{ formErrors.subject }}</p>
-            </div>
-
-            <div>
-                <label for="contact-email" class="mb-2 block text-sm font-semibold text-slate-900">Email</label>
-                <input
-                    id="contact-email"
-                    v-model.trim="form.email"
-                    name="email"
-                    type="email"
-                    placeholder="name@example.com"
-                    class="focus:border-brand-500 focus:ring-brand-100 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2"
-                    :class="{ 'border-red-300 focus:border-red-400 focus:ring-red-100': !!formErrors.email }"
-                    :aria-invalid="!!formErrors.email"
-                    :aria-describedby="formErrors.email ? 'contact-email-error' : undefined"
-                    required
-                />
-                <p v-if="formErrors.email" id="contact-email-error" class="mt-2 text-sm text-red-600">{{ formErrors.email }}</p>
-            </div>
-
-            <div>
-                <label for="contact-phone" class="mb-2 block text-sm font-semibold text-slate-900">Phone number</label>
-                <input
-                    id="contact-phone"
-                    v-model="form.phone"
-                    name="phone"
-                    type="tel"
-                    placeholder="+370"
-                    class="focus:border-brand-500 focus:ring-brand-100 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2"
-                />
-            </div>
-
-            <div class="md:col-span-2">
-                <label for="contact-order-number" class="mb-2 block text-sm font-semibold text-slate-900">Order number</label>
-                <input
-                    id="contact-order-number"
-                    v-model="form.orderNumber"
-                    name="orderNumber"
-                    type="text"
-                    placeholder="Optional"
-                    class="focus:border-brand-500 focus:ring-brand-100 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2"
-                />
-            </div>
-
-            <div class="md:col-span-2">
-                <label for="contact-message" class="mb-2 block text-sm font-semibold text-slate-900">Message</label>
-                <textarea
-                    id="contact-message"
-                    v-model="form.message"
-                    name="message"
-                    rows="6"
-                    placeholder="How can we help? Include any useful order or product details."
-                    class="focus:border-brand-500 focus:ring-brand-100 w-full rounded-card-sm border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2"
-                    :class="{ 'border-red-300 focus:border-red-400 focus:ring-red-100': !!formErrors.message }"
-                    :aria-invalid="!!formErrors.message"
-                    :aria-describedby="formErrors.message ? 'contact-message-error' : undefined"
-                    required
-                ></textarea>
-                <p v-if="formErrors.message" id="contact-message-error" class="mt-2 text-sm text-red-600">{{ formErrors.message }}</p>
-            </div>
+            <BaseInput
+                id="contact-subject"
+                v-model="form.subject"
+                class="md:col-span-2"
+                label="Subject"
+                name="subject"
+                type="text"
+                placeholder="Example: Order update"
+                :error="formErrors.subject"
+                required
+            />
+            <BaseInput
+                id="contact-email"
+                v-model.trim="form.email"
+                label="Email"
+                name="email"
+                type="email"
+                placeholder="name@example.com"
+                :error="formErrors.email"
+                required
+            />
+            <BaseInput id="contact-phone" v-model="form.phone" label="Phone number" name="phone" type="tel" placeholder="+370" />
+            <BaseInput
+                id="contact-order-number"
+                v-model="form.orderNumber"
+                class="md:col-span-2"
+                label="Order number"
+                name="orderNumber"
+                type="text"
+                placeholder="Optional"
+            />
+            <BaseInput
+                id="contact-message"
+                v-model="form.message"
+                class="md:col-span-2"
+                label="Message"
+                name="message"
+                multiline
+                rows="6"
+                placeholder="How can we help? Include any useful order or product details."
+                :error="formErrors.message"
+                required
+            />
         </div>
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm leading-6 text-slate-600">We use your details only to reply to your message.</p>
+            <p class="text-sm leading-6 text-ink-muted">We use your details only to reply to your message.</p>
             <BaseButton type="submit" variant="primary" class="px-7">Send message</BaseButton>
         </div>
 
-        <div v-if="errorMessage" class="rounded-card-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-            {{ errorMessage }}
-        </div>
-        <div v-if="successMessage" class="rounded-card-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" aria-live="polite">
-            {{ successMessage }}
-        </div>
+        <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>
+        <AlertMessage v-if="successMessage" tone="success">{{ successMessage }}</AlertMessage>
     </form>
 </template>

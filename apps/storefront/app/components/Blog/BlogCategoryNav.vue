@@ -38,11 +38,11 @@ const items = computed<CategoryNavItem[]>(() => [
                 <NuxtLink
                     :to="item.to"
                     :aria-current="item.active ? 'page' : undefined"
-                    class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap transition focus-visible:text-amber-900 focus-visible:outline-hidden"
-                    :class="item.active ? 'border-amber-600 text-slate-950' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900'"
+                    class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap transition focus-visible:text-accent-900 focus-visible:outline-hidden"
+                    :class="item.active ? 'border-accent-600 text-ink-primary' : 'border-transparent text-ink-subtle hover:border-slate-300 hover:text-ink-primary'"
                 >
                     {{ item.label }}
-                    <span v-if="item.count" class="rounded-full bg-slate-100 px-1.5 text-xs font-medium text-slate-500">{{ item.count }}</span>
+                    <span v-if="item.count" class="rounded-full bg-slate-100 px-1.5 text-xs font-medium text-ink-subtle">{{ item.count }}</span>
                 </NuxtLink>
             </li>
         </ul>

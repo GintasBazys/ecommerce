@@ -45,7 +45,7 @@ async function handleSubmit(): Promise<void> {
 <template>
     <form class="mt-5 grid max-w-md gap-3" novalidate @submit.prevent="handleSubmit">
         <div>
-            <label for="order-access-email" class="mb-1.5 block text-sm font-semibold text-slate-950">Email used at checkout</label>
+            <label for="order-access-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email used at checkout</label>
             <input
                 id="order-access-email"
                 v-model.trim="email"
@@ -56,7 +56,7 @@ async function handleSubmit(): Promise<void> {
                 :aria-invalid="Boolean(error) || undefined"
                 :aria-describedby="error ? 'order-access-error' : undefined"
             />
-            <p v-if="error" id="order-access-error" class="mt-1.5 text-sm text-rose-700" role="alert">{{ error }}</p>
+            <p v-if="error" id="order-access-error" class="mt-1.5 text-sm text-danger-700" role="alert">{{ error }}</p>
         </div>
 
         <TurnstileChallenge ref="challenge" action="order_access" />

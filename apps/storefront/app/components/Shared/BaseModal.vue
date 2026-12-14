@@ -72,12 +72,12 @@ const overlayClass = computed<string>(() => {
 
 const panelBaseClass = computed<string>(() => {
     if (props.mobileMode === "drawer") {
-        return `relative flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl ${sizeClass.value}`
+        return `relative flex h-full w-full flex-col overflow-hidden bg-white shadow-elevated ${sizeClass.value}`
     }
 
     const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
 
-    return `relative flex max-h-full min-h-0 w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl ${radius} ${sizeClass.value}`
+    return `relative flex max-h-full min-h-0 w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-elevated ${radius} ${sizeClass.value}`
 })
 
 function close(): void {
@@ -117,7 +117,7 @@ useBodyScrollLock(model)
                 <BaseButton
                     v-if="showCloseButton"
                     type="button"
-                    class="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden motion-reduce:transition-none"
+                    class="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-ink-subtle transition hover:border-slate-300 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     :aria-label="closeLabel"
                     @click="close"
                 >

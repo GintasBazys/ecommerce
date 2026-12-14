@@ -42,6 +42,6 @@ const hasTax = computed<boolean>(() => props.amountWithTax > props.amountWithout
 <template>
     <div class="grid justify-items-end gap-0.5">
         <strong class="font-bold text-inherit">{{ displayPrice }}</strong>
-        <span v-if="showTaxLabel && hasTax && taxLabel" class="text-xs leading-5 text-slate-500">{{ taxLabel }}</span>
+        <span v-if="showTaxLabel && hasTax && taxLabel" class="text-xs leading-5 text-ink-subtle">{{ taxLabel }}</span>
     </div>
 </template>

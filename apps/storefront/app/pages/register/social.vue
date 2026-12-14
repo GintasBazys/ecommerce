@@ -349,9 +349,9 @@ onMounted(() => {
     <AuthPage :title="statusTitle" :intro="statusText">
         <div v-if="isLoading" aria-live="polite">
             <div class="h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Signing in" :aria-valuetext="loadingMessage">
-                <div class="h-full w-3/5 animate-pulse rounded-full bg-amber-500"></div>
+                <div class="h-full w-3/5 animate-pulse rounded-full bg-accent-500"></div>
             </div>
-            <p class="mt-3 text-sm text-slate-600">{{ loadingMessage }}</p>
+            <p class="mt-3 text-sm text-ink-muted">{{ loadingMessage }}</p>
         </div>
 
         <div v-else-if="stage === 'error'" class="grid gap-3">

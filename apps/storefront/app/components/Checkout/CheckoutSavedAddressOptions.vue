@@ -27,8 +27,8 @@ function getLines(address: CustomerAddressDTO): string[] {
         <label
             v-for="address in addresses"
             :key="address.id"
-            class="flex cursor-pointer gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-amber-300 motion-reduce:transition-none"
-            :class="selectedId === address.id ? 'border-slate-950 bg-slate-50' : 'border-slate-200 hover:border-slate-400'"
+            class="flex cursor-pointer gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-focus motion-reduce:transition-none"
+            :class="selectedId === address.id ? 'border-slate-950 bg-surface-soft' : 'border-slate-200 hover:border-slate-400'"
         >
             <input
                 type="radio"
@@ -39,8 +39,8 @@ function getLines(address: CustomerAddressDTO): string[] {
                 @change="selectedId = address.id"
             />
             <span class="grid gap-1 text-sm">
-                <span class="font-semibold text-slate-950">{{ getTitle(address) }}</span>
-                <span class="grid text-slate-600">
+                <span class="font-semibold text-ink-primary">{{ getTitle(address) }}</span>
+                <span class="grid text-ink-muted">
                     <span v-for="line in getLines(address)" :key="line">{{ line }}</span>
                 </span>
             </span>
