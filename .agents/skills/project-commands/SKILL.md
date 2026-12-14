@@ -18,7 +18,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Lint both apps | `pnpm run lint` |
 | Type-check both apps | `pnpm run type-check` |
 | Run all tests once | `pnpm run test` |
-| Local page check with screenshots (dev servers running) | `pnpm check:pages [paths…] [--as customer\|admin] [--viewport desktop\|mobile]` |
+| Local page check with screenshots (dev servers running; options in `pnpm check:pages --help`) | `pnpm check:pages [paths…]` |
 | Build both apps | `pnpm run build` |
 | Version packages (changesets) | `pnpm run version-packages` |
 

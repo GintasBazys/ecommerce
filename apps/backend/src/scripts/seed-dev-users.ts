@@ -29,7 +29,7 @@ const ACCOUNTS = {
 
 type Role = keyof typeof ACCOUNTS;
 
-const isRole = (value: string | undefined): value is Role => value === "customer" || value === "admin";
+const isRole = (value: string | undefined): value is Role => value !== undefined && Object.keys(ACCOUNTS).includes(value);
 
 export default async function seedDevUsers({ container, args }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
