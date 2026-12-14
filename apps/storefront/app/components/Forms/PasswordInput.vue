@@ -47,7 +47,7 @@ function toggleVisible(): void {
         />
         <button
             type="button"
-            class="absolute inset-y-1 right-1 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+            class="absolute inset-y-1 right-1 rounded-lg px-3 text-sm font-semibold text-ink-muted hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
             :aria-controls="id"
             @click="toggleVisible"
         >

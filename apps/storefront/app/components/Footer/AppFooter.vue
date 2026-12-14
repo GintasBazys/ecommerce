@@ -99,13 +99,13 @@ function isExternal(to: string): boolean {
                 <div class="flex flex-wrap gap-3">
                     <NuxtLink
                         :to="`mailto:${SUPPORT_EMAIL}`"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Email</span> {{ SUPPORT_EMAIL }}
                     </NuxtLink>
                     <NuxtLink
                         :to="SUPPORT_PHONE_HREF"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-amber-200/60 hover:bg-white/5"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Phone</span> {{ SUPPORT_PHONE }}
                     </NuxtLink>
@@ -117,13 +117,13 @@ function isExternal(to: string): boolean {
                     <h2 class="text-sm font-bold tracking-wide text-white uppercase">
                         <button
                             type="button"
-                            class="flex w-full items-center justify-between text-left uppercase focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden md:hidden"
+                            class="flex w-full items-center justify-between text-left uppercase focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden md:hidden"
                             :aria-expanded="expandedMobileSections[section.key] ? 'true' : 'false'"
                             :aria-controls="`${sectionIdPrefix}-${section.key}`"
                             @click="toggleMobileSection(section.key)"
                         >
                             {{ section.title }}
-                            <span class="text-amber-300/95" aria-hidden="true">{{ expandedMobileSections[section.key] ? "-" : "+" }}</span>
+                            <span class="text-accent-300/95" aria-hidden="true">{{ expandedMobileSections[section.key] ? "-" : "+" }}</span>
                         </button>
                         <span class="hidden md:inline">{{ section.title }}</span>
                     </h2>

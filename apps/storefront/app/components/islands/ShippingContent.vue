@@ -44,7 +44,7 @@ const page = INFO_PAGES.shipping
             <div class="overflow-x-auto">
                 <table class="w-full min-w-120 border-collapse text-left text-sm">
                     <thead>
-                        <tr class="border-b border-slate-300 text-slate-950">
+                        <tr class="border-b border-slate-300 text-ink-primary">
                             <th scope="col" class="py-2 pr-4 font-semibold">Option</th>
                             <th scope="col" class="py-2 pr-4 font-semibold">Delivery time</th>
                             <th scope="col" class="py-2 font-semibold">Notes</th>
@@ -52,14 +52,14 @@ const page = INFO_PAGES.shipping
                     </thead>
                     <tbody>
                         <tr v-for="option in deliveryOptions" :key="option.name" class="border-b border-slate-200 align-top">
-                            <th scope="row" class="py-3 pr-4 font-semibold text-slate-950">{{ option.name }}</th>
-                            <td class="py-3 pr-4 text-slate-700">{{ option.time }}</td>
-                            <td class="py-3 text-slate-600">{{ option.note }}</td>
+                            <th scope="row" class="py-3 pr-4 font-semibold text-ink-primary">{{ option.name }}</th>
+                            <td class="py-3 pr-4 text-ink-secondary">{{ option.time }}</td>
+                            <td class="py-3 text-ink-muted">{{ option.note }}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <p class="mt-4 text-sm leading-6 text-slate-600">
+            <p class="mt-4 text-sm leading-6 text-ink-muted">
                 Shipping costs are calculated at checkout from your destination, the parcel and the delivery option you choose. You see the
                 final price before you pay.
             </p>
@@ -79,12 +79,12 @@ const page = INFO_PAGES.shipping
                 <li
                     v-for="method in paymentMethods"
                     :key="method"
-                    class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-800"
+                    class="rounded-lg border border-slate-200 bg-surface-soft px-3 py-1.5 text-sm font-semibold text-slate-800"
                 >
                     {{ method }}
                 </li>
             </ul>
-            <p class="mt-4 text-base leading-7 text-slate-700">
+            <p class="mt-4 text-base leading-7 text-ink-secondary">
                 Payments are handled by trusted payment providers using industry-standard security. We never store your full card details.
                 Your order is confirmed by email once the payment is approved.
             </p>
@@ -92,9 +92,9 @@ const page = INFO_PAGES.shipping
 
         <InfoSection id="shipping-questions" title="Common questions">
             <InfoQuestionList :items="questions" />
-            <p class="mt-4 text-sm text-slate-600">
+            <p class="mt-4 text-sm text-ink-muted">
                 Need to send something back?
-                <NuxtLink to="/returns" class="font-semibold text-amber-900 hover:underline">Read our returns policy</NuxtLink>
+                <NuxtLink to="/returns" class="font-semibold text-accent-900 hover:underline">Read our returns policy</NuxtLink>
             </p>
         </InfoSection>
     </InfoPage>

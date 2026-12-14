@@ -126,7 +126,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 </script>
 
 <template>
-    <div v-if="post" class="bg-slate-50 pb-16">
+    <div v-if="post" class="bg-surface-soft pb-16">
         <article class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-6" />
 
@@ -134,28 +134,28 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                 <NuxtLink
                     v-if="post.category && categoryPath"
                     :to="categoryPath"
-                    class="text-label-sm tracking-label-tight mb-3 inline-flex font-bold text-amber-800 uppercase hover:text-amber-900 hover:underline"
+                    class="ui-eyebrow text-label-sm mb-3 inline-flex hover:text-accent-900 hover:underline"
                 >
                     {{ post.category.name }}
                 </NuxtLink>
-                <h1 class="text-3xl leading-tight font-bold tracking-tight text-balance text-slate-950 sm:text-4xl lg:text-5xl">
+                <h1 class="text-3xl leading-tight font-bold tracking-tight text-balance text-ink-primary sm:text-4xl lg:text-5xl">
                     {{ post.title }}
                 </h1>
-                <p v-if="post.excerpt" class="mt-4 text-lg leading-8 text-slate-600">{{ post.excerpt }}</p>
+                <p v-if="post.excerpt" class="mt-4 text-lg leading-8 text-ink-muted">{{ post.excerpt }}</p>
 
                 <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
                     <span
                         v-if="post.author"
-                        class="flex size-9 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-900"
+                        class="flex size-9 items-center justify-center rounded-full bg-accent-100 text-sm font-bold text-accent-900"
                         aria-hidden="true"
                     >
                         {{ post.author.charAt(0) }}
                     </span>
                     <div class="grid gap-0.5">
-                        <span v-if="post.author" class="text-sm font-semibold text-slate-900">{{ post.author }}</span>
+                        <span v-if="post.author" class="text-sm font-semibold text-ink-primary">{{ post.author }}</span>
                         <BlogMeta :published-at="post.publishedAt" :reading-minutes="post.readingMinutes" />
                     </div>
-                    <span v-if="updatedAt" class="text-xs text-slate-500">
+                    <span v-if="updatedAt" class="text-xs text-ink-subtle">
                         Updated <time :datetime="updatedAt">{{ formatDate(updatedAt) }}</time>
                     </span>
                 </div>
@@ -178,21 +178,21 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
                     <!-- eslint-disable vue/no-v-html -->
                     <!-- Blog HTML is sanitized by the backend blog workflows on every save; sanitizeBlogHtml adds a best-effort second pass on tags. -->
-                    <div v-if="post.html" class="richtext max-w-[68ch]" v-html="post.html"></div>
+                    <div v-if="post.html" class="richtext max-w-measure" v-html="post.html"></div>
                     <!-- eslint-enable vue/no-v-html -->
-                    <p v-else class="text-sm text-slate-600">This article does not have content yet.</p>
+                    <p v-else class="text-sm text-ink-muted">This article does not have content yet.</p>
 
-                    <footer class="mt-10 flex max-w-[68ch] flex-wrap items-center gap-3 border-t border-slate-200 pt-6 text-sm">
+                    <footer class="mt-10 flex max-w-measure flex-wrap items-center gap-3 border-t border-slate-200 pt-6 text-sm">
                         <template v-if="post.category && categoryPath">
-                            <span class="text-slate-500">Filed under</span>
+                            <span class="text-ink-subtle">Filed under</span>
                             <NuxtLink
                                 :to="categoryPath"
-                                class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-semibold text-amber-900 hover:border-amber-300"
+                                class="rounded-full border border-accent-200 bg-accent-50 px-3 py-1 font-semibold text-accent-900 hover:border-accent-300"
                             >
                                 {{ post.category.name }}
                             </NuxtLink>
                         </template>
-                        <NuxtLink :to="BLOG_PATH" class="ml-auto font-semibold text-slate-700 hover:text-amber-900">
+                        <NuxtLink :to="BLOG_PATH" class="ml-auto font-semibold text-ink-secondary hover:text-accent-900">
                             <span aria-hidden="true">←</span> All articles
                         </NuxtLink>
                     </footer>
@@ -202,9 +202,9 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                     <div class="sticky top-6 grid gap-6">
                         <BlogToc v-if="showToc" :items="post.toc" variant="rail" />
 
-                        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                            <p class="text-base font-bold text-slate-950">Shop the store</p>
-                            <p class="mt-1 text-sm leading-6 text-slate-600">Tees, sweatshirts, pants and merch with delivery across the EU.</p>
+                        <div class="rounded-2xl border border-accent-200 bg-accent-50 p-5">
+                            <p class="text-base font-bold text-ink-primary">Shop the store</p>
+                            <p class="mt-1 text-sm leading-6 text-ink-muted">Tees, sweatshirts, pants and merch with delivery across the EU.</p>
                             <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLink>
                         </div>
                     </div>
@@ -214,8 +214,8 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
         <section v-if="relatedPosts.length" class="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6" aria-labelledby="blog-related-heading">
             <div class="mb-4 flex items-end justify-between gap-4 border-t border-slate-200 pt-8">
-                <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Keep reading</h2>
-                <NuxtLink :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-amber-900 hover:underline">
+                <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Keep reading</h2>
+                <NuxtLink :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-900 hover:underline">
                     All articles <span aria-hidden="true">→</span>
                 </NuxtLink>
             </div>

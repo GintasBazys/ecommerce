@@ -49,7 +49,7 @@ describe("HomeLatestPosts", () => {
         expect(wrapper.text()).toContain("3 min read")
         // A post without an image gets a placeholder instead of a broken image. Its title is the link right
         // beside it, so the placeholder is hidden from screen readers rather than announcing the title twice.
-        expect(wrapper.find('[aria-hidden="true"][class*="from-amber-50"]').exists()).toBe(true)
+        expect(wrapper.find('[aria-hidden="true"][class*="from-accent-50"]').exists()).toBe(true)
         expect(wrapper.find('[role="img"][aria-label="Second"]').exists()).toBe(false)
     })
 

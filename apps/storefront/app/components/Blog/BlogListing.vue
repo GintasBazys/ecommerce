@@ -177,7 +177,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-16">
+    <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
@@ -188,13 +188,13 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                 <BlogCategoryNav :categories="categories" :active-slug="categorySlug" />
             </div>
 
-            <div v-if="error" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600" role="alert">
+            <div v-if="error" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-ink-muted" role="alert">
                 Something went wrong while loading articles. Please try again.
             </div>
 
-            <div v-else-if="!posts.length" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600">
+            <div v-else-if="!posts.length" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-ink-muted">
                 No articles here yet.
-                <NuxtLink v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-amber-900 hover:underline">See all articles</NuxtLink>
+                <NuxtLink v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-accent-900 hover:underline">See all articles</NuxtLink>
             </div>
 
             <template v-else>
@@ -213,7 +213,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                 </section>
 
                 <section v-if="listPosts.length" :aria-labelledby="showFeatured ? 'blog-more-heading' : undefined">
-                    <h2 v-if="showFeatured" id="blog-more-heading" class="mb-4 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+                    <h2 v-if="showFeatured" id="blog-more-heading" class="mb-4 text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">
                         More articles
                     </h2>
                     <ul class="grid gap-x-10 md:grid-cols-2" role="list">
@@ -223,7 +223,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                     </ul>
                 </section>
 
-                <AppPagination label="Blog pagination" class="mt-10" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                <AppPagination label="Blog pagination" class="mt-10" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
             </template>
         </div>
     </div>

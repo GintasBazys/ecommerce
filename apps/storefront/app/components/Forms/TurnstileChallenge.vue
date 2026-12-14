@@ -159,6 +159,6 @@ defineExpose<TurnstileChallengeInstance>({ getToken, reset, showVerificationFail
     <div v-if="siteKey || error">
         <!-- Reserves the widget's 65px height so the form does not jump when Cloudflare's iframe appears. -->
         <div v-if="siteKey" ref="container" class="min-h-[65px] w-full"></div>
-        <p v-if="error" class="mt-1.5 text-sm text-rose-700" role="alert">{{ error }}</p>
+        <p v-if="error" class="mt-1.5 text-sm text-danger-700" role="alert">{{ error }}</p>
     </div>
 </template>

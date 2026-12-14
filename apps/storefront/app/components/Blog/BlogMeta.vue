@@ -20,7 +20,7 @@ const parts = computed<string[]>(() => [author ? `By ${author}` : "", readingMin
 <template>
     <p
         class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5"
-        :class="tone === 'inverse' ? 'text-white/80' : 'text-slate-500'"
+        :class="tone === 'inverse' ? 'text-white/80' : 'text-ink-subtle'"
     >
         <time v-if="dateLabel && publishedAt" :datetime="publishedAt">{{ dateLabel }}</time>
         <template v-for="part in parts" :key="part">

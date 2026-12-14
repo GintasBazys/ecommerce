@@ -48,32 +48,32 @@ function onPromoToggle(event: Event): void {
 
 <template>
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="cart-summary-title">
-        <h2 id="cart-summary-title" class="text-lg font-bold text-slate-950">Order summary</h2>
+        <h2 id="cart-summary-title" class="text-lg font-bold text-ink-primary">Order summary</h2>
 
         <dl class="mt-4 grid gap-2.5 text-sm">
             <div class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Subtotal</dt>
-                <dd class="font-semibold text-slate-950">{{ subtotal }}</dd>
+                <dt class="text-ink-muted">Subtotal</dt>
+                <dd class="font-semibold text-ink-primary">{{ subtotal }}</dd>
             </div>
             <div v-if="discount" class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Discount</dt>
-                <dd class="font-semibold text-emerald-700">−{{ discount }}</dd>
+                <dt class="text-ink-muted">Discount</dt>
+                <dd class="font-semibold text-success-700">−{{ discount }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Shipping</dt>
-                <dd class="text-slate-600">Calculated at checkout</dd>
+                <dt class="text-ink-muted">Shipping</dt>
+                <dd class="text-ink-muted">Calculated at checkout</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">Tax</dt>
-                <dd class="font-semibold text-slate-950">{{ tax }}</dd>
+                <dt class="text-ink-muted">Tax</dt>
+                <dd class="font-semibold text-ink-primary">{{ tax }}</dd>
             </div>
             <div v-for="credit in credits" :key="credit.label" class="flex items-center justify-between gap-3">
-                <dt class="text-slate-600">{{ credit.label }}</dt>
-                <dd class="font-semibold text-emerald-700">−{{ credit.value }}</dd>
+                <dt class="text-ink-muted">{{ credit.label }}</dt>
+                <dd class="font-semibold text-success-700">−{{ credit.value }}</dd>
             </div>
             <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
-                <dt class="text-base font-bold text-slate-950">Total</dt>
-                <dd class="text-xl font-bold text-slate-950">
+                <dt class="text-base font-bold text-ink-primary">Total</dt>
+                <dd class="text-xl font-bold text-ink-primary">
                     <span v-if="isSaving" class="sr-only">Updating total. </span>
                     <span :class="isSaving ? 'opacity-50' : ''">{{ total }}</span>
                 </dd>
@@ -96,21 +96,21 @@ function onPromoToggle(event: Event): void {
         >
             Checkout
         </button>
-        <p v-if="checkoutHint" :id="checkoutHintId" class="mt-2 text-center text-sm text-slate-600" role="status">{{ checkoutHint }}</p>
+        <p v-if="checkoutHint" :id="checkoutHintId" class="mt-2 text-center text-sm text-ink-muted" role="status">{{ checkoutHint }}</p>
 
         <div v-if="promotions.length" class="mt-5 flex flex-wrap gap-2">
             <span
                 v-for="promo in promotions"
                 :key="promo.id"
-                class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 py-1 pr-1 pl-3 text-sm text-emerald-900"
+                class="inline-flex items-center gap-1 rounded-lg border border-success-200 bg-success-50 py-1 pr-1 pl-3 text-sm text-success-900"
             >
                 <span class="font-semibold">{{ promo.code }}</span>
-                <span class="text-emerald-800">({{ promotionValue(promo) }})</span>
+                <span class="text-success-800">({{ promotionValue(promo) }})</span>
                 <!-- Promotions are removed by code; automatic ones without a code stay applied. -->
                 <button
                     v-if="promo.code"
                     type="button"
-                    class="inline-flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-hidden"
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-success-300 focus-visible:outline-hidden"
                     :aria-label="`Remove promotion ${promo.code}`"
                     @click="emit('removePromotion', promo.code)"
                 >
@@ -125,10 +125,10 @@ function onPromoToggle(event: Event): void {
 
         <details class="group mt-5 border-t border-slate-200 pt-4" :open="isPromoOpen" @toggle="onPromoToggle">
             <summary
-                class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
+                class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
             >
                 Promo code
-                <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
             </summary>
@@ -152,7 +152,7 @@ function onPromoToggle(event: Event): void {
                     {{ isApplyingCoupon ? "Applying..." : "Apply" }}
                 </button>
             </form>
-            <p v-if="couponError" :id="`${couponInputId}-error`" class="mt-2 text-sm text-rose-700" role="alert">{{ couponError }}</p>
+            <p v-if="couponError" :id="`${couponInputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ couponError }}</p>
         </details>
 
         <slot />

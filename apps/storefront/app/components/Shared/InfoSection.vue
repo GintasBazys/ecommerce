@@ -8,7 +8,7 @@ const { id, title } = defineProps<{
 
 <template>
     <section :id="id" class="scroll-mt-44 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" :aria-labelledby="`${id}-heading`">
-        <h2 :id="`${id}-heading`" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{{ title }}</h2>
+        <h2 :id="`${id}-heading`" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">{{ title }}</h2>
         <div class="mt-4">
             <slot />
         </div>

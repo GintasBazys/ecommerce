@@ -35,15 +35,15 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <p class="text-sm font-semibold text-slate-900">Notify me when {{ variantTitle }} is back in stock</p>
-        <p v-if="success" class="mt-3 text-sm text-slate-700" role="status">You're on the list. We'll send one email when this option is available.</p>
+    <div class="rounded-lg border border-slate-200 bg-surface-soft p-4">
+        <p class="text-sm font-semibold text-ink-primary">Notify me when {{ variantTitle }} is back in stock</p>
+        <p v-if="success" class="mt-3 text-sm text-ink-secondary" role="status">You're on the list. We'll send one email when this option is available.</p>
         <form v-else class="mt-3 grid gap-3" @submit.prevent="submit">
-            <label for="restock-email" class="text-sm font-medium text-slate-700">Email address</label>
-            <input id="restock-email" v-model="email" type="email" autocomplete="email" required maxlength="254" :aria-invalid="error ? 'true' : undefined" :aria-describedby="error ? 'restock-email-error' : undefined" class="min-h-12 w-full rounded-card-sm border border-slate-300 bg-white px-3 text-slate-900 focus-visible:ring-2 focus-visible:ring-amber-300" />
+            <label for="restock-email" class="text-sm font-medium text-ink-secondary">Email address</label>
+            <input id="restock-email" v-model="email" type="email" autocomplete="email" required maxlength="254" :aria-invalid="error ? 'true' : undefined" :aria-describedby="error ? 'restock-email-error' : undefined" class="ui-field rounded-2xl" />
             <TurnstileChallenge ref="challenge" action="restock" />
-            <p v-if="error" id="restock-email-error" class="text-sm text-rose-700" role="alert">{{ error }}</p>
-            <BaseButton type="submit" variant="accent" class="min-h-12 px-5" :disabled="pending">{{ pending ? "Submitting..." : "Notify me" }}</BaseButton>
+            <p v-if="error" id="restock-email-error" class="text-sm text-danger-700" role="alert">{{ error }}</p>
+            <BaseButton type="submit" variant="accent" class="min-h-12 px-5" :loading="pending">{{ pending ? "Submitting..." : "Notify me" }}</BaseButton>
         </form>
     </div>
 </template>

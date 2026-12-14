@@ -33,7 +33,7 @@ useStructuredData(() => [organizationSchema.value, websiteSchema.value], "global
 <template>
     <a
         :href="`#${MAIN_CONTENT_ID}`"
-        class="sr-only z-110 rounded-full bg-white text-sm font-semibold text-slate-950 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:px-5 focus:py-3 focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+        class="sr-only z-110 rounded-full bg-white text-sm font-semibold text-ink-primary shadow-panel focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:px-5 focus:py-3 focus:ring-2 focus:ring-focus focus:outline-hidden"
     >
         Skip to main content
     </a>

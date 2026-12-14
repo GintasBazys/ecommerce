@@ -38,14 +38,14 @@ const page = INFO_PAGES.about
 
         <ul class="grid gap-3 sm:grid-cols-3" aria-label="Key facts">
             <li v-for="fact in facts" :key="fact.value" class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
-                <p class="text-lg font-bold text-slate-950">{{ fact.value }}</p>
-                <p class="text-sm text-slate-600">{{ fact.label }}</p>
+                <p class="text-lg font-bold text-ink-primary">{{ fact.value }}</p>
+                <p class="text-sm text-ink-muted">{{ fact.label }}</p>
             </li>
         </ul>
 
         <InfoSection id="who-we-are" title="Who we are">
             <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start">
-                <div class="grid gap-4 text-base leading-7 text-slate-700">
+                <div class="grid gap-4 text-base leading-7 text-ink-secondary">
                     <p>
                         Since 2012 we have sold a curated range of products online, with one goal: make shopping straightforward. That means
                         fewer, better products, honest information and a checkout without surprises.
@@ -73,9 +73,9 @@ const page = INFO_PAGES.about
 
         <InfoSection id="how-we-work" title="How we work">
             <ul class="grid gap-5 sm:grid-cols-3">
-                <li v-for="principle in principles" :key="principle.title" class="border-t-2 border-amber-500 pt-3">
-                    <h3 class="font-semibold text-slate-950">{{ principle.title }}</h3>
-                    <p class="mt-1 text-sm leading-6 text-slate-600">{{ principle.text }}</p>
+                <li v-for="principle in principles" :key="principle.title" class="border-t-2 border-accent-500 pt-3">
+                    <h3 class="font-semibold text-ink-primary">{{ principle.title }}</h3>
+                    <p class="mt-1 text-sm leading-6 text-ink-muted">{{ principle.text }}</p>
                 </li>
             </ul>
         </InfoSection>

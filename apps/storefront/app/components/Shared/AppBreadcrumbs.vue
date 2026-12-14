@@ -18,7 +18,7 @@ withDefaults(
         :class="
             tone === 'inverse'
                 ? 'border-white/15 bg-white/10 text-white/75'
-                : 'border-slate-200 bg-white/80 text-slate-500 shadow-lg'
+                : 'border-slate-200 bg-white/80 text-ink-subtle shadow-panel'
         "
         aria-label="Breadcrumb"
     >
@@ -27,11 +27,11 @@ withDefaults(
                 v-if="item.to && index < items.length - 1"
                 :to="item.to"
                 class="transition"
-                :class="tone === 'inverse' ? 'text-white/85 hover:text-white' : 'hover:text-brand-700 text-slate-600'"
+                :class="tone === 'inverse' ? 'text-white/85 hover:text-white' : 'hover:text-ink-primary text-ink-muted'"
             >
                 {{ item.label }}
             </NuxtLink>
-            <span v-else :class="tone === 'inverse' ? 'font-semibold text-white' : 'font-semibold text-slate-900'">{{ item.label }}</span>
+            <span v-else :class="tone === 'inverse' ? 'font-semibold text-white' : 'font-semibold text-ink-primary'">{{ item.label }}</span>
             <span
                 v-if="index < items.length - 1"
                 aria-hidden="true"

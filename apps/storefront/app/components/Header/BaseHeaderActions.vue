@@ -23,7 +23,7 @@ const cartLabel = computed<string>(() => linkLabel("Cart", props.itemCount))
 const iconLinkClass =
     "group relative inline-flex rounded-full focus-visible:outline-hidden"
 const iconClass =
-    "shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition group-hover:border-amber-200 group-hover:text-amber-900 group-focus-visible:ring-2 group-focus-visible:ring-amber-300"
+    "shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-ink-secondary transition group-hover:border-accent-200 group-hover:text-accent-900 group-focus-visible:ring-2 group-focus-visible:ring-focus"
 </script>
 
 <template>
@@ -40,7 +40,7 @@ const iconClass =
             </span>
             <span
                 v-if="wishlistCount"
-                class="bg-rose-500 text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-white ring-2 ring-white"
+                class="bg-danger-500 text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-white ring-2 ring-white"
                 aria-hidden="true"
             >
                 {{ formatBadgeCount(wishlistCount) }}
@@ -57,7 +57,7 @@ const iconClass =
             </span>
             <span
                 v-if="itemCount"
-                class="bg-accent-500 text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-slate-950 ring-2 ring-white"
+                class="bg-accent-cta text-label-xs absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 font-semibold text-ink-primary ring-2 ring-white"
                 aria-hidden="true"
             >
                 {{ formatBadgeCount(itemCount) }}
@@ -65,7 +65,7 @@ const iconClass =
         </NuxtLink>
 
         <NuxtLink
-            class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden xl:inline-flex"
+            class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-ink-secondary transition hover:border-accent-200 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden xl:inline-flex"
             :to="isAuthenticated ? '/account' : '/signin'"
         >
             {{ isAuthenticated ? "Profile" : "Sign in" }}
@@ -73,7 +73,7 @@ const iconClass =
 
         <BaseButton
             type="button"
-            class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-slate-700 transition hover:border-amber-200 hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden lg:hidden"
+            class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-ink-secondary transition hover:border-accent-200 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden lg:hidden"
             aria-haspopup="dialog"
             @click="emit('menu')"
         >

@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from "vue"
 
+import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
+
+// The storefront's button. `variant` picks a shared ui-btn-* style (plain leaves styling to the caller),
+// `size="icon"` makes a square 44px icon button (the default `none` keeps the variant's own sizing; adjust
+// height or padding with classes), and `loading` disables the button, sets aria-busy and shows a spinner: before the label, or
+// in place of the icon on `size="icon"`.
+
 defineOptions({
     inheritAttrs: false
 })
 
 type ButtonVariant = "plain" | "primary" | "secondary" | "accent"
-type ButtonSize = "none" | "sm" | "md" | "lg" | "icon"
+type ButtonSize = "none" | "icon"
 type ButtonType = "button" | "submit" | "reset"
 
 const props = withDefaults(
@@ -16,7 +23,6 @@ const props = withDefaults(
         type?: ButtonType
         disabled?: boolean
         loading?: boolean
-        block?: boolean
     }>(),
     {
         variant: "plain",
@@ -24,7 +30,6 @@ const props = withDefaults(
         type: "button",
         disabled: false,
         loading: false,
-        block: false
     }
 )
 
@@ -40,16 +45,12 @@ const variantClasses: Record<ButtonVariant, string> = {
 
 const sizeClasses: Record<ButtonSize, string> = {
     none: "",
-    sm: "min-h-10 px-4 text-sm",
-    md: "min-h-11 px-5 text-sm",
-    lg: "min-h-12 px-6 text-base",
     icon: "min-h-11 min-w-11 px-0"
 }
 
 const buttonClasses = computed(() => [
     variantClasses[props.variant],
-    props.variant === "plain" ? sizeClasses[props.size] : "",
-    props.block ? "w-full" : "",
+    sizeClasses[props.size],
     attrs.class
 ])
 const buttonAttrs = computed(() => {
@@ -70,6 +71,7 @@ defineExpose({
 
 <template>
     <button ref="buttonRef" :type="type" :disabled="isDisabled" :aria-busy="loading || undefined" :class="buttonClasses" v-bind="buttonAttrs">
-        <slot />
+        <BaseSpinner v-if="loading" :class="{ 'mr-2': size !== 'icon' }" />
+        <slot v-if="!loading || size !== 'icon'" />
     </button>
 </template>

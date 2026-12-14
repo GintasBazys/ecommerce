@@ -43,13 +43,13 @@ const leadHref = computed<string>(() => (leadPost.value ? blogPostPath(leadPost.
                 <div
                     class="absolute inset-x-0 bottom-0 grid gap-2 bg-linear-to-t from-slate-950/85 via-slate-950/55 to-transparent p-5 pt-16 sm:p-6 sm:pt-20"
                 >
-                    <p v-if="leadPost.category" class="text-label-xs tracking-label-tight font-bold text-amber-200 uppercase">
+                    <p v-if="leadPost.category" class="ui-eyebrow text-accent-200">
                         {{ leadPost.category.name }}
                     </p>
                     <h3 class="text-xl leading-tight font-bold text-balance text-white sm:text-2xl">
                         <NuxtLink
                             :to="leadHref"
-                            class="after:absolute after:inset-0 group-hover:underline focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-amber-300"
+                            class="after:absolute after:inset-0 group-hover:underline focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                         >
                             {{ leadPost.title }}
                         </NuxtLink>

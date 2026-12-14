@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
+import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { MIN_SEARCH_LENGTH, useProductSearch } from "~/composables/shared/useProductSearch"
 
@@ -68,15 +70,11 @@ async function submitSearch(): Promise<void> {
         content-class="min-h-0"
     >
         <div class="border-b border-slate-200/80 px-4 py-4 md:px-6">
-            <div class="mb-4 h-px w-full bg-linear-to-r from-slate-400/0 via-amber-500/45 to-slate-400/0"></div>
+            <div class="mb-4 h-px w-full bg-linear-to-r from-slate-400/0 via-accent-500/45 to-slate-400/0"></div>
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <p
-                        class="text-label-2xs tracking-label inline-flex rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 font-semibold text-amber-900 uppercase"
-                    >
-                        Search
-                    </p>
-                    <h2 :id="searchTitleId" class="mt-3 text-lg font-semibold tracking-tight text-slate-950">Search products</h2>
+                    <BaseBadge as="p">Search</BaseBadge>
+                    <h2 :id="searchTitleId" class="mt-3 text-lg font-semibold tracking-tight text-ink-primary">Search products</h2>
                 </div>
             </div>
         </div>
@@ -91,7 +89,7 @@ async function submitSearch(): Promise<void> {
                         name="q"
                         type="search"
                         autocomplete="off"
-                        class="ui-input shadow-card rounded-2xl border-slate-300 bg-linear-to-b from-white to-slate-50 text-slate-900"
+                        class="ui-field shadow-card min-h-11 rounded-2xl bg-linear-to-b from-white to-surface-soft"
                         placeholder="Search by product name…"
                     />
                 </label>
@@ -104,7 +102,7 @@ async function submitSearch(): Promise<void> {
                     View results
                 </BaseButton>
             </form>
-            <p class="mt-2 text-sm text-slate-600" aria-live="polite">
+            <p class="mt-2 text-sm text-ink-muted" aria-live="polite">
                 <span v-if="normalizedQuery.length < MIN_SEARCH_LENGTH">Type at least {{ MIN_SEARCH_LENGTH }} characters</span>
                 <span v-else-if="loading">Searching…</span>
                 <span v-else-if="error">{{ error }}</span>
@@ -115,13 +113,14 @@ async function submitSearch(): Promise<void> {
         </div>
 
         <div class="px-4 py-3 md:px-6 md:py-4">
-            <div v-if="loading" class="flex items-center justify-center py-12" role="status" aria-live="polite">
-                <span class="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-amber-700"></span>
+            <!-- Visual only: the status line above announces "Searching…". -->
+            <div v-if="loading" class="flex items-center justify-center py-12">
+                <BaseSpinner size="lg" class="text-accent-700" />
             </div>
 
             <div
                 v-else-if="hasSearched && !results.length"
-                class="shadow-card rounded-3xl border border-white/80 bg-white/80 px-4 py-8 text-center text-sm text-slate-600"
+                class="shadow-card rounded-3xl border border-white/80 bg-white/80 px-4 py-8 text-center text-sm text-ink-muted"
             >
                 No products found.
             </div>
@@ -129,7 +128,7 @@ async function submitSearch(): Promise<void> {
             <ul v-if="results.length" class="grid gap-2">
                 <li v-for="product in results" :key="product.id">
                     <NuxtLink
-                        class="shadow-card flex items-center gap-3 rounded-2xl border border-transparent bg-white/72 px-3 py-3 transition hover:border-amber-200 hover:bg-white"
+                        class="shadow-card flex items-center gap-3 rounded-2xl border border-transparent bg-white/72 px-3 py-3 transition hover:border-accent-200 hover:bg-white"
                         :to="getProductPath(product.handle)"
                         @click="closeSearchDialog"
                     >
@@ -141,10 +140,10 @@ async function submitSearch(): Promise<void> {
                             class="h-20 w-20 rounded-xl bg-slate-100 object-cover"
                         />
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-semibold text-slate-950">{{ product.title }}</p>
-                            <p class="truncate text-xs font-medium tracking-wide text-slate-600">{{ getProductMeta(product) }}</p>
+                            <p class="truncate text-sm font-semibold text-ink-primary">{{ product.title }}</p>
+                            <p class="truncate text-xs font-medium tracking-wide text-ink-muted">{{ getProductMeta(product) }}</p>
                         </div>
-                        <span class="text-xs font-semibold tracking-widest text-amber-900">Open</span>
+                        <span class="text-xs font-semibold tracking-widest text-accent-900">Open</span>
                     </NuxtLink>
                 </li>
             </ul>

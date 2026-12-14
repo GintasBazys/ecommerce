@@ -125,7 +125,7 @@ function formatAddressLines(address: OrderAddress): string[] {
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-16">
+    <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <div v-if="pending" role="status">
                 <span class="sr-only">Loading your order details...</span>
@@ -141,8 +141,8 @@ function formatAddressLines(address: OrderAddress): string[] {
             </div>
 
             <section v-else-if="needsEmailConfirmation" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="order-access-title">
-                <h1 id="order-access-title" class="text-2xl font-bold tracking-tight text-slate-950">Confirm your email to see this order</h1>
-                <p class="mt-2 text-sm leading-6 text-slate-600">
+                <h1 id="order-access-title" class="text-2xl font-bold tracking-tight text-ink-primary">Confirm your email to see this order</h1>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">
                     For your privacy, order details are only shown to the person who placed the order. Enter the email you used at
                     checkout, or sign in to your account.
                 </p>
@@ -150,8 +150,8 @@ function formatAddressLines(address: OrderAddress): string[] {
             </section>
 
             <section v-else-if="error || !order" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="order-error-title">
-                <h1 id="order-error-title" class="text-2xl font-bold tracking-tight text-slate-950">We could not load this order</h1>
-                <p class="mt-2 text-sm leading-6 text-slate-600">
+                <h1 id="order-error-title" class="text-2xl font-bold tracking-tight text-ink-primary">We could not load this order</h1>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">
                     If you just placed it, your confirmation email has the order details. You can also look up its status with the
                     order ID.
                 </p>
@@ -163,15 +163,15 @@ function formatAddressLines(address: OrderAddress): string[] {
 
             <template v-else>
                 <header class="mb-6 grid gap-2 sm:mb-8">
-                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-success-100 text-success-700" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" stroke="currentColor" stroke-width="2.2">
                             <path d="m5 12.5 4.2 4.2L19 7" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </span>
-                    <h1 class="text-3xl leading-tight font-bold tracking-tight text-slate-950 sm:text-4xl">Order #{{ order.display_id }} confirmed</h1>
-                    <p class="max-w-2xl text-base leading-7 text-slate-600">
+                    <h1 class="text-3xl leading-tight font-bold tracking-tight text-ink-primary sm:text-4xl">Order #{{ order.display_id }} confirmed</h1>
+                    <p class="max-w-2xl text-base leading-7 text-ink-muted">
                         Thank you for your order.
-                        <template v-if="orderEmail">A confirmation has been sent to <span class="font-semibold break-all text-slate-950">{{ orderEmail }}</span>.</template>
+                        <template v-if="orderEmail">A confirmation has been sent to <span class="font-semibold break-all text-ink-primary">{{ orderEmail }}</span>.</template>
                     </p>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <NuxtLink to="/" class="ui-btn-accent px-6">Continue shopping</NuxtLink>
@@ -183,8 +183,8 @@ function formatAddressLines(address: OrderAddress): string[] {
                 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
                     <div class="grid min-w-0 gap-6">
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-items-title">
-                            <h2 id="order-items-title" class="text-lg font-bold text-slate-950">
-                                Items <span class="font-normal text-slate-500">({{ orderItems.length }})</span>
+                            <h2 id="order-items-title" class="text-lg font-bold text-ink-primary">
+                                Items <span class="font-normal text-ink-subtle">({{ orderItems.length }})</span>
                             </h2>
                             <ul class="mt-4 divide-y divide-slate-200">
                                 <li v-for="item in orderItems" :key="item.id" class="flex gap-3 py-4 first:pt-0 last:pb-0 sm:gap-4">
@@ -193,17 +193,17 @@ function formatAddressLines(address: OrderAddress): string[] {
                                         alt=""
                                         width="80"
                                         height="80"
-                                        class="h-20 w-20 shrink-0 rounded-xl border border-slate-200 bg-slate-50 object-cover"
+                                        class="h-20 w-20 shrink-0 rounded-xl border border-slate-200 bg-surface-soft object-cover"
                                         loading="lazy"
                                     />
                                     <div class="min-w-0 flex-1 text-sm">
-                                        <p class="font-semibold text-slate-950 sm:text-base">{{ item.product_title }}</p>
-                                        <p v-if="item.variant_title" class="mt-0.5 text-slate-600">{{ item.variant_title }}</p>
-                                        <p class="mt-0.5 text-slate-500">
+                                        <p class="font-semibold text-ink-primary sm:text-base">{{ item.product_title }}</p>
+                                        <p v-if="item.variant_title" class="mt-0.5 text-ink-muted">{{ item.variant_title }}</p>
+                                        <p class="mt-0.5 text-ink-subtle">
                                             {{ item.quantity }} × {{ formatPrice(Number(item.unit_price || 0), currencyCode) }}
                                         </p>
                                     </div>
-                                    <p class="shrink-0 text-sm font-bold text-slate-950 sm:text-base">
+                                    <p class="shrink-0 text-sm font-bold text-ink-primary sm:text-base">
                                         {{ formatPrice(Number(item.total ?? item.unit_price ?? 0), currencyCode) }}
                                     </p>
                                 </li>
@@ -211,27 +211,27 @@ function formatAddressLines(address: OrderAddress): string[] {
                         </section>
 
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-delivery-title">
-                            <h2 id="order-delivery-title" class="text-lg font-bold text-slate-950">Delivery and billing</h2>
+                            <h2 id="order-delivery-title" class="text-lg font-bold text-ink-primary">Delivery and billing</h2>
                             <dl class="mt-4 grid gap-5 text-sm sm:grid-cols-2">
                                 <div>
-                                    <dt class="font-semibold text-slate-950">Shipping address</dt>
-                                    <dd class="mt-1 grid text-slate-600">
+                                    <dt class="font-semibold text-ink-primary">Shipping address</dt>
+                                    <dd class="mt-1 grid text-ink-muted">
                                         <span v-for="line in formatAddressLines(order.shipping_address)" :key="`shipping-${line}`">{{ line }}</span>
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt class="font-semibold text-slate-950">Billing address</dt>
-                                    <dd class="mt-1 grid text-slate-600">
+                                    <dt class="font-semibold text-ink-primary">Billing address</dt>
+                                    <dd class="mt-1 grid text-ink-muted">
                                         <span v-for="line in formatAddressLines(order.billing_address)" :key="`billing-${line}`">{{ line }}</span>
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt class="font-semibold text-slate-950">Shipping method</dt>
-                                    <dd class="mt-1 text-slate-600">{{ shippingMethod?.name || "Not available" }}</dd>
+                                    <dt class="font-semibold text-ink-primary">Shipping method</dt>
+                                    <dd class="mt-1 text-ink-muted">{{ shippingMethod?.name || "Not available" }}</dd>
                                 </div>
                                 <div v-if="orderEmail">
-                                    <dt class="font-semibold text-slate-950">Contact email</dt>
-                                    <dd class="mt-1 break-all text-slate-600">{{ orderEmail }}</dd>
+                                    <dt class="font-semibold text-ink-primary">Contact email</dt>
+                                    <dd class="mt-1 break-all text-ink-muted">{{ orderEmail }}</dd>
                                 </div>
                             </dl>
                         </section>
@@ -239,30 +239,30 @@ function formatAddressLines(address: OrderAddress): string[] {
 
                     <aside class="grid gap-6">
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-summary-title">
-                            <h2 id="order-summary-title" class="text-lg font-bold text-slate-950">Order summary</h2>
+                            <h2 id="order-summary-title" class="text-lg font-bold text-ink-primary">Order summary</h2>
                             <dl class="mt-4 grid gap-2.5 text-sm">
                                 <div v-for="row in totals" :key="row.label" class="flex items-center justify-between gap-3">
-                                    <dt class="text-slate-600">{{ row.label }}</dt>
-                                    <dd class="font-semibold" :class="row.tone === 'discount' ? 'text-emerald-700' : 'text-slate-950'">{{ row.value }}</dd>
+                                    <dt class="text-ink-muted">{{ row.label }}</dt>
+                                    <dd class="font-semibold" :class="row.tone === 'discount' ? 'text-success-700' : 'text-ink-primary'">{{ row.value }}</dd>
                                 </div>
                                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5">
-                                    <dt class="text-base font-bold text-slate-950">Total</dt>
-                                    <dd class="text-xl font-bold text-slate-950">{{ formatPrice(Number(order.total || 0), currencyCode) }}</dd>
+                                    <dt class="text-base font-bold text-ink-primary">Total</dt>
+                                    <dd class="text-xl font-bold text-ink-primary">{{ formatPrice(Number(order.total || 0), currencyCode) }}</dd>
                                 </div>
                                 <div class="flex items-center justify-between gap-3">
-                                    <dt class="text-slate-600">Paid</dt>
-                                    <dd class="font-semibold text-slate-950">{{ formatPrice(Number(order.summary?.paid_total || 0), currencyCode) }}</dd>
+                                    <dt class="text-ink-muted">Paid</dt>
+                                    <dd class="font-semibold text-ink-primary">{{ formatPrice(Number(order.summary?.paid_total || 0), currencyCode) }}</dd>
                                 </div>
                             </dl>
 
                             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                                 <div v-for="fact in supportFacts" :key="fact.label" class="flex items-center justify-between gap-3">
-                                    <dt class="text-slate-600">{{ fact.label }}</dt>
-                                    <dd class="text-right font-semibold text-slate-950">{{ fact.value }}</dd>
+                                    <dt class="text-ink-muted">{{ fact.label }}</dt>
+                                    <dd class="text-right font-semibold text-ink-primary">{{ fact.value }}</dd>
                                 </div>
                             </dl>
 
-                            <NuxtLink to="/account/orders" class="mt-5 inline-block text-sm font-semibold text-slate-950 underline underline-offset-2 hover:text-amber-900">
+                            <NuxtLink to="/account/orders" class="mt-5 inline-block text-sm font-semibold text-ink-primary underline underline-offset-2 hover:text-accent-900">
                                 View your orders
                             </NuxtLink>
                         </section>

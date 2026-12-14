@@ -75,11 +75,11 @@ const quickLinks = [
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="recent-orders-heading">
             <div class="flex items-center justify-between gap-3">
-                <h2 id="recent-orders-heading" class="text-lg font-bold text-slate-950">Recent orders</h2>
+                <h2 id="recent-orders-heading" class="text-lg font-bold text-ink-primary">Recent orders</h2>
                 <NuxtLink
                     v-if="totalOrders > 0"
                     to="/account/orders"
-                    class="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     All orders ({{ totalOrders }})
                 </NuxtLink>
@@ -101,11 +101,11 @@ const quickLinks = [
                 <li v-for="order in recentOrders" :key="order.id">
                     <NuxtLink
                         :to="getAccountOrderPath(order.id)"
-                        class="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none"
+                        class="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     >
                         <span class="grid gap-0.5">
-                            <span class="text-sm font-semibold text-slate-950">Order #{{ order.display_id }}</span>
-                            <span class="text-sm text-slate-600">
+                            <span class="text-sm font-semibold text-ink-primary">Order #{{ order.display_id }}</span>
+                            <span class="text-sm text-ink-muted">
                                 {{ formatDate(order.created_at) }} · {{ formatPrice(Number(order.total || 0), order.currency_code) }}
                             </span>
                         </span>
@@ -115,29 +115,29 @@ const quickLinks = [
             </ul>
 
             <div v-else class="mt-3">
-                <p class="text-sm text-slate-600">You have not placed any orders yet.</p>
+                <p class="text-sm text-ink-muted">You have not placed any orders yet.</p>
                 <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Start shopping</NuxtLink>
             </div>
         </section>
 
         <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
             <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="default-address-heading">
-                <h2 id="default-address-heading" class="text-lg font-bold text-slate-950">Default address</h2>
+                <h2 id="default-address-heading" class="text-lg font-bold text-ink-primary">Default address</h2>
 
                 <div v-if="addressPending" class="mt-3 grid gap-2" aria-hidden="true">
                     <div v-for="row in 3" :key="row" class="h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
                 </div>
-                <p v-else-if="addressError" class="mt-2 text-sm text-rose-700">Could not load your addresses.</p>
-                <address v-else-if="defaultAddress" class="mt-2 text-sm leading-6 text-slate-700 not-italic">
+                <p v-else-if="addressError" class="mt-2 text-sm text-danger-700">Could not load your addresses.</p>
+                <address v-else-if="defaultAddress" class="mt-2 text-sm leading-6 text-ink-secondary not-italic">
                     <span v-for="line in defaultAddressLines" :key="line" class="block">{{ line }}</span>
                 </address>
-                <p v-else class="mt-2 text-sm text-slate-600">
+                <p v-else class="mt-2 text-sm text-ink-muted">
                     {{ addressCount ? `${addressCount} saved, none set as default.` : "No saved addresses yet." }}
                 </p>
 
                 <NuxtLink
                     to="/account/address"
-                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     Manage addresses
                 </NuxtLink>
@@ -148,31 +148,31 @@ const quickLinks = [
                 class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
                 aria-labelledby="store-credit-heading"
             >
-                <h2 id="store-credit-heading" class="text-lg font-bold text-slate-950">Store credit</h2>
-                <p class="mt-2 text-2xl font-bold text-slate-950">{{ formatPrice(storeCreditBalance, storeCreditCurrency) }}</p>
-                <p class="mt-1 text-sm text-slate-600">Use it on your next order at checkout.</p>
+                <h2 id="store-credit-heading" class="text-lg font-bold text-ink-primary">Store credit</h2>
+                <p class="mt-2 text-2xl font-bold text-ink-primary">{{ formatPrice(storeCreditBalance, storeCreditCurrency) }}</p>
+                <p class="mt-1 text-sm text-ink-muted">Use it on your next order at checkout.</p>
             </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="wishlist-summary-heading">
-                <h2 id="wishlist-summary-heading" class="text-lg font-bold text-slate-950">Wishlist</h2>
-                <p class="mt-2 text-sm text-slate-600">
+                <h2 id="wishlist-summary-heading" class="text-lg font-bold text-ink-primary">Wishlist</h2>
+                <p class="mt-2 text-sm text-ink-muted">
                     {{ wishlistCount === 1 ? "1 saved product" : `${wishlistCount} saved products` }}
                 </p>
                 <NuxtLink
                     to="/account/wishlist"
-                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-slate-950 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     View wishlist
                 </NuxtLink>
             </section>
 
             <nav class="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2 sm:p-6 xl:col-span-1" aria-labelledby="quick-links-heading">
-                <h2 id="quick-links-heading" class="text-lg font-bold text-slate-950">Quick links</h2>
+                <h2 id="quick-links-heading" class="text-lg font-bold text-ink-primary">Quick links</h2>
                 <ul class="mt-2 grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1">
                     <li v-for="link in quickLinks" :key="link.to">
                         <NuxtLink
                             :to="link.to"
-                            class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:text-slate-950 hover:underline focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                            class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-secondary hover:text-ink-primary hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                         >
                             {{ link.label }} <span aria-hidden="true">→</span>
                         </NuxtLink>

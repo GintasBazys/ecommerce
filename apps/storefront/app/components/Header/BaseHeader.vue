@@ -156,11 +156,11 @@ function closeDrawer(): void {
                     />
                     <button
                         type="button"
-                        class="flex h-11 w-full items-center gap-3 rounded-full border-2 border-slate-200 bg-white px-4 text-left text-base text-slate-500 shadow-sm transition hover:border-slate-300 focus-visible:border-amber-500 focus-visible:outline-hidden lg:hidden"
+                        class="flex h-11 w-full items-center gap-3 rounded-full border-2 border-slate-200 bg-white px-4 text-left text-base text-ink-subtle shadow-sm transition hover:border-slate-300 focus-visible:border-accent-500 focus-visible:outline-hidden lg:hidden"
                         aria-haspopup="dialog"
                         @click="openSearchDialog"
                     >
-                        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-slate-700" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5 shrink-0 text-ink-secondary" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="11" cy="11" r="7" />
                             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
                         </svg>
@@ -182,29 +182,29 @@ function closeDrawer(): void {
                     <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
 
                     <nav class="flex items-center gap-5" aria-label="Main navigation">
-                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" :to="ALL_PRODUCTS_URL_HANDLE">
+                        <NuxtLink class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="ALL_PRODUCTS_URL_HANDLE">
                             All products
                         </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-rose-600 transition hover:text-rose-700" to="/special-offers">
+                        <NuxtLink class="text-sm font-semibold text-danger-600 transition hover:text-danger-700" to="/special-offers">
                             Special offers
                         </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-slate-700 transition hover:text-amber-900" to="/blog">
+                        <NuxtLink class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" to="/blog">
                             Blog
                         </NuxtLink>
                     </nav>
 
                     <div class="ml-auto flex items-center gap-4 text-sm">
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/shipping">Delivery</NuxtLink>
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/returns">Returns</NuxtLink>
-                        <NuxtLink class="hidden text-slate-600 transition hover:text-amber-900 xl:inline" to="/contact">Contact</NuxtLink>
+                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/shipping">Delivery</NuxtLink>
+                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/returns">Returns</NuxtLink>
+                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/contact">Contact</NuxtLink>
                         <button
                             type="button"
-                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-slate-700 transition hover:text-amber-900 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                            class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-ink-secondary transition hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                             aria-haspopup="dialog"
                             :disabled="selectionLoading"
                             @click="countryDialog = true"
                         >
-                            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-500" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                                 <path
                                     d="M10 18c3.866-3.588 5.8-6.422 5.8-8.5A5.8 5.8 0 1 0 4.2 9.5C4.2 11.578 6.134 14.412 10 18Z"
                                     stroke-linecap="round"
@@ -212,7 +212,7 @@ function closeDrawer(): void {
                                 />
                                 <circle cx="10" cy="9" r="2" />
                             </svg>
-                            <span class="whitespace-nowrap text-slate-500">Ship to</span>
+                            <span class="whitespace-nowrap text-ink-subtle">Ship to</span>
                             <span class="font-semibold whitespace-nowrap underline decoration-slate-300 underline-offset-4">{{ selectedCountryLabel }}</span>
                         </button>
                     </div>

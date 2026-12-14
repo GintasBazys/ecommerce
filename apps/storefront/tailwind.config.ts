@@ -1,70 +1,65 @@
 import type { Config } from "tailwindcss"
 
+// Design tokens. Semantic scales alias Tailwind's palette through its CSS variables, so a
+// rename here recolours the whole storefront. See .agents/skills/project-conventions/design-system.md.
+const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const
+
+function paletteAlias(palette: string): Record<string, string> {
+    return Object.fromEntries(SCALE_STEPS.map((step) => [step, `var(--color-${palette}-${step})`]))
+}
+
 export default <Partial<Config>>{
     content: ["./app/components/**/*.{vue,js,ts}", "./app/layouts/**/*.vue", "./app/pages/**/*.vue", "./app/app.vue"],
     theme: {
         extend: {
             colors: {
+                // Primary actions: the near-black slate of the header, footer and primary buttons.
                 brand: {
-                    50: "#edf4ff",
-                    100: "#d7e6ff",
-                    300: "#82b2ff",
-                    500: "#2563eb",
-                    700: "#1743a3",
-                    900: "#0b1d4f"
+                    DEFAULT: "var(--color-slate-950)",
+                    hover: "var(--color-slate-800)",
+                    soft: "var(--color-slate-100)"
                 },
+                // Gold accents: tints, links, badges, markers. `cta` is the muted gold of accent buttons.
                 accent: {
-                    50: "#fbf6ed",
-                    100: "#f5e8d2",
-                    300: "#e8c98d",
-                    400: "#d8b57a",
-                    500: "#cda45e",
-                    700: "#8a6a2f",
-                    900: "#4a320d"
+                    ...paletteAlias("amber"),
+                    cta: "#cda45e",
+                    "cta-hover": "#d8b57a"
                 },
-                focus: {
-                    DEFAULT: "#e8c98d",
-                    inverse: "#d7e6ff"
-                },
+                danger: paletteAlias("rose"),
+                success: paletteAlias("emerald"),
+                warning: paletteAlias("amber"),
+                focus: "var(--color-amber-300)",
                 surface: {
-                    soft: "#f8fafc",
-                    raised: "#ffffff"
+                    soft: "var(--color-slate-50)"
                 },
+                // Text on light surfaces, from strongest to weakest.
                 ink: {
-                    primary: "#0f172a",
-                    muted: "#475569"
+                    primary: "var(--color-slate-950)",
+                    secondary: "var(--color-slate-700)",
+                    muted: "var(--color-slate-600)",
+                    subtle: "var(--color-slate-500)"
                 }
             },
             fontFamily: {
                 sans: ["Archivo", "sans-serif"]
             },
             fontSize: {
-                "label-2xs": ["0.7rem", { lineHeight: "0.98rem" }],
                 "label-xs": ["0.72rem", { lineHeight: "1rem" }],
-                "label-eyebrow-sm": ["0.73rem", { lineHeight: "1.02rem" }],
-                "label-eyebrow": ["0.74rem", { lineHeight: "1.04rem" }],
                 "label-sm": ["0.78rem", { lineHeight: "1.1rem" }]
             },
             letterSpacing: {
                 label: "0.14em",
                 "label-tight": "0.12em"
             },
-            borderRadius: {
-                "card-sm": "1.15rem",
-                card: "1.35rem",
-                panel: "1.75rem"
-            },
             boxShadow: {
-                card: "0 10px 26px rgba(8, 27, 90, 0.05)",
-                panel: "0 18px 48px rgba(8, 27, 90, 0.08)",
-                elevated: "0 22px 54px rgba(8, 27, 90, 0.12)"
+                card: "0 10px 26px rgba(2, 6, 23, 0.05)",
+                panel: "0 18px 48px rgba(2, 6, 23, 0.08)",
+                elevated: "0 22px 54px rgba(2, 6, 23, 0.14)",
+                sticky: "0 -4px 16px rgba(2, 6, 23, 0.08)"
             },
-            gridTemplateColumns: {
-                checkout: "minmax(0, 1fr) 24rem"
+            maxWidth: {
+                measure: "68ch"
             },
-            maxHeight: {
-                "screen-sticky-header": "calc(100vh - 6rem)"
-            }
         }
     }
 }

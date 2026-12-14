@@ -36,7 +36,7 @@ function onChange(event: Event): void {
     >
         <button
             type="button"
-            class="h-full w-10 rounded-l-lg text-lg text-slate-700 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
+            class="h-full w-10 rounded-l-lg text-lg text-ink-secondary hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="quantity <= min"
             :aria-label="`Decrease quantity${suffix}`"
             @click="quantity = clamp(quantity - 1)"
@@ -49,13 +49,13 @@ function onChange(event: Event): void {
             inputmode="numeric"
             :min="min"
             :max="Number.isFinite(max) ? max : undefined"
-            class="h-full w-10 [appearance:textfield] border-0 bg-transparent p-0 text-center text-base font-semibold text-slate-950 outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300 sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            class="h-full w-10 [appearance:textfield] border-0 bg-transparent p-0 text-center text-base font-semibold text-ink-primary outline-hidden focus-visible:ring-2 focus-visible:ring-focus sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             :aria-label="`Quantity${suffix}`"
             @change="onChange"
         />
         <button
             type="button"
-            class="h-full w-10 rounded-r-lg text-lg text-slate-700 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
+            class="h-full w-10 rounded-r-lg text-lg text-ink-secondary hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="quantity >= max"
             :aria-label="`Increase quantity${suffix}`"
             @click="quantity = clamp(quantity + 1)"

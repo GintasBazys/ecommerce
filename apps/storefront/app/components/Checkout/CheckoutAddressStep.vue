@@ -72,7 +72,7 @@ const deliverySummary = computed<string>(() => {
 
         <form v-else class="grid gap-6" novalidate @submit.prevent="emit('submit')">
             <fieldset v-if="savedAddressesError || savedAddresses.length" class="grid gap-3">
-                <legend class="mb-3 text-base font-bold text-slate-950">Saved addresses</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">Saved addresses</legend>
 
                 <AlertMessage v-if="savedAddressesError">{{ savedAddressesError }}</AlertMessage>
 
@@ -96,13 +96,13 @@ const deliverySummary = computed<string>(() => {
                 @update:field="emit('update:billingField', $event)"
             />
 
-            <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-950">
+            <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-ink-primary">
                 <input v-model="useSeparateShipping" type="checkbox" class="h-4 w-4 shrink-0 accent-slate-950" />
                 Ship to a different address
             </label>
 
             <fieldset v-if="useSeparateShipping && savedAddresses.length" class="grid gap-3">
-                <legend class="mb-3 text-base font-bold text-slate-950">Saved delivery addresses</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">Saved delivery addresses</legend>
                 <CheckoutSavedAddressOptions
                     :model-value="selectedShippingSavedAddressId"
                     :addresses="savedAddresses"

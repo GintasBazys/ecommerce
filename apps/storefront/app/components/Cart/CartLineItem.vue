@@ -38,7 +38,7 @@ const unitPrice = computed<string>(() => formatPrice(getCartLineAmounts(props.it
 <template>
     <li class="flex gap-3 py-4 first:pt-0 last:pb-0 sm:gap-4">
         <div
-            class="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+            class="shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-surface-soft"
             :class="compact ? 'h-20 w-20' : 'h-20 w-20 sm:h-24 sm:w-24'"
         >
             <NuxtImage
@@ -58,16 +58,16 @@ const unitPrice = computed<string>(() => formatPrice(getCartLineAmounts(props.it
                     <NuxtLink
                         v-if="productUrl"
                         :to="productUrl"
-                        class="line-clamp-2 text-sm leading-5 font-semibold text-slate-950 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden sm:text-base sm:leading-6"
+                        class="line-clamp-2 text-sm leading-5 font-semibold text-ink-primary hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:text-base sm:leading-6"
                     >
                         {{ title }}
                     </NuxtLink>
-                    <p v-else class="line-clamp-2 text-sm leading-5 font-semibold text-slate-950 sm:text-base sm:leading-6">{{ title }}</p>
-                    <p v-if="variantTitle" class="mt-0.5 text-sm text-slate-600">{{ variantTitle }}</p>
-                    <p v-if="!compact" class="mt-0.5 text-sm text-slate-500">{{ unitPrice }} each</p>
+                    <p v-else class="line-clamp-2 text-sm leading-5 font-semibold text-ink-primary sm:text-base sm:leading-6">{{ title }}</p>
+                    <p v-if="variantTitle" class="mt-0.5 text-sm text-ink-muted">{{ variantTitle }}</p>
+                    <p v-if="!compact" class="mt-0.5 text-sm text-ink-subtle">{{ unitPrice }} each</p>
                 </div>
 
-                <div class="shrink-0 text-right text-sm text-slate-950 sm:text-base" aria-live="polite" aria-atomic="true">
+                <div class="shrink-0 text-right text-sm text-ink-primary sm:text-base" aria-live="polite" aria-atomic="true">
                     <span class="sr-only">Line total for {{ title }}: </span>
                     <TaxedLinePrice v-bind="amounts" :currency-code="currencyCode" />
                 </div>
@@ -76,12 +76,12 @@ const unitPrice = computed<string>(() => formatPrice(getCartLineAmounts(props.it
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <QuantityStepper :model-value="quantity" :label="title" @update:model-value="emit('update:quantity', $event)" />
-                    <span v-if="saving" class="text-xs text-slate-500" role="status">Saving…</span>
+                    <span v-if="saving" class="text-xs text-ink-subtle" role="status">Saving…</span>
                 </div>
 
                 <button
                     type="button"
-                    class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-hidden"
+                    class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-muted transition hover:bg-danger-50 hover:text-danger-700 focus-visible:ring-2 focus-visible:ring-danger-200 focus-visible:outline-hidden"
                     :aria-label="`Remove ${title} from cart`"
                     @click="emit('remove')"
                 >

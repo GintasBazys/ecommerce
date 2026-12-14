@@ -21,41 +21,41 @@
 }
 
 @layer components {
+    /* Buttons. Prefer <BaseButton variant="…">; use these classes directly on links styled as buttons. */
     .ui-btn-primary {
-        @apply bg-brand-700 hover:bg-brand-900 focus-visible:ring-brand-300 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply bg-brand hover:bg-brand-hover focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .ui-btn-secondary {
-        @apply hover:border-brand-300 hover:text-brand-700 focus-visible:ring-brand-300 inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply hover:border-accent-300 hover:text-ink-primary focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .ui-btn-accent {
-        @apply bg-accent-500 hover:bg-accent-400 focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-slate-950 transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply bg-accent-cta hover:bg-accent-cta-hover focus-visible:ring-focus text-ink-primary inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
     }
 
-    .ui-badge-brand {
-        @apply border-brand-100 bg-brand-50 text-label-sm tracking-label text-brand-700 inline-flex min-h-9 items-center rounded-full border px-4 py-2 font-bold uppercase;
+    /* Red discount label on product cards, the gallery and the buy box ("Sale", "−20%"). */
+    .ui-sale-badge {
+        @apply bg-danger-600 inline-flex items-center rounded-lg px-2 py-1 text-sm leading-none font-bold text-white;
     }
 
-    .ui-badge-accent {
-        @apply text-label-sm tracking-label inline-flex min-h-9 items-center rounded-full border border-amber-200/70 bg-amber-50 px-4 py-2 font-bold text-amber-900 uppercase;
+    /* Small uppercase kicker above a heading. */
+    .ui-eyebrow {
+        @apply text-label-xs tracking-label-tight text-accent-800 font-bold uppercase;
     }
 
-    /* Text field for account and form pages; aria-invalid turns it red. */
+    /* Form field label (and fieldset legend). */
+    .ui-label {
+        @apply text-ink-primary mb-1.5 block text-sm font-semibold;
+    }
+
+    /* The one text field style (inputs, textareas). Prefer <BaseInput>; aria-invalid turns it red. */
     .ui-field {
-        @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 aria-invalid:border-rose-400 aria-invalid:focus:ring-rose-100 sm:text-sm;
-    }
-
-    .ui-input {
-        @apply focus:border-brand-500 focus:ring-brand-100 h-11 w-full rounded-full border border-slate-300 bg-white px-4 text-sm text-slate-800 outline-hidden transition placeholder:text-slate-500 focus:ring-2;
-    }
-
-    .ui-input-accent {
-        @apply focus:border-accent-400 focus:ring-accent-100 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-500 focus:ring-2;
+        @apply focus:border-accent-400 focus:ring-accent-100 aria-invalid:border-danger-400 aria-invalid:focus:ring-danger-100 text-ink-primary min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-hidden transition placeholder:text-slate-400 focus:ring-2 sm:text-sm;
     }
 
     .richtext {
-        @apply text-base leading-8 text-slate-700;
+        @apply text-base leading-8 text-ink-secondary;
     }
 
     .richtext > :first-child {
@@ -65,7 +65,7 @@
     .richtext h2,
     .richtext h3,
     .richtext h4 {
-        @apply mt-9 mb-3 scroll-mt-44 font-bold tracking-tight text-slate-950;
+        @apply mt-9 mb-3 scroll-mt-44 font-bold tracking-tight text-ink-primary;
     }
 
     .richtext h2 {
@@ -81,11 +81,11 @@
     }
 
     .richtext a {
-        @apply font-medium text-amber-800 underline decoration-amber-300 decoration-2 underline-offset-2;
+        @apply font-medium text-accent-800 underline decoration-accent-300 decoration-2 underline-offset-2;
     }
 
     .richtext a:hover {
-        @apply text-amber-900 decoration-amber-600;
+        @apply text-accent-900 decoration-accent-600;
     }
 
     .richtext p {
@@ -97,16 +97,16 @@
     }
 
     .richtext li::marker {
-        @apply text-amber-600;
+        @apply text-accent-600;
     }
 
     .richtext blockquote {
-        @apply my-6 border-l-4 border-amber-400 pl-5 text-lg text-slate-800 italic;
+        @apply my-6 border-l-4 border-accent-400 pl-5 text-lg text-ink-primary italic;
     }
 
     .richtext p,
     .richtext li {
-        @apply text-base leading-8 text-slate-700;
+        @apply text-base leading-8 text-ink-secondary;
     }
 
     .richtext img {
@@ -127,7 +127,7 @@
     }
 
     .richtext strong {
-        @apply font-semibold text-slate-950;
+        @apply font-semibold text-ink-primary;
     }
 
     .richtext table {
@@ -135,10 +135,10 @@
     }
 
     .richtext th {
-        @apply border-b border-slate-300 py-2 pr-4 font-semibold text-slate-950;
+        @apply border-b border-slate-300 py-2 pr-4 font-semibold text-ink-primary;
     }
 
     .richtext td {
-        @apply border-b border-slate-200 py-2.5 pr-4 align-top leading-6 text-slate-700;
+        @apply border-b border-slate-200 py-2.5 pr-4 align-top leading-6 text-ink-secondary;
     }
 }

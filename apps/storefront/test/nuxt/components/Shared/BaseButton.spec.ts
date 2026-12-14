@@ -77,6 +77,23 @@ describe('BaseButton', () => {
         expect(loading.get('button').attributes('aria-busy')).toBe('true')
     })
 
+    it('shows a spinner only while loading', async () => {
+        const idle = await mountButton({ variant: 'accent' })
+        const loading = await mountButton({ variant: 'accent', loading: true })
+
+        expect(idle.find('.animate-spin').exists()).toBe(false)
+        expect(loading.find('.animate-spin').exists()).toBe(true)
+        expect(loading.text()).toBe('Add to cart')
+    })
+
+    it('replaces the icon with the spinner on loading icon buttons', async () => {
+        const wrapper = await mountButton({ size: 'icon', loading: true, 'aria-label': 'Save to wishlist' }, '<svg data-icon />')
+
+        expect(wrapper.get('button').classes()).toContain('min-w-11')
+        expect(wrapper.find('.animate-spin').exists()).toBe(true)
+        expect(wrapper.find('[data-icon]').exists()).toBe(false)
+    })
+
     it('exposes focus for drawer and modal focus management', async () => {
         const wrapper = await mountButton()
         const button = wrapper.get('button').element as HTMLButtonElement

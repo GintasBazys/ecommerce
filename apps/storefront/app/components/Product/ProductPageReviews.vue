@@ -48,32 +48,32 @@ const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? 
 
 <template>
     <section id="reviews" class="scroll-mt-44 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8" aria-labelledby="product-reviews-heading">
-        <h2 id="product-reviews-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Customer reviews</h2>
+        <h2 id="product-reviews-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Customer reviews</h2>
 
         <div class="mt-5 grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
             <div class="grid content-start gap-4">
                 <div v-if="loading" class="h-10 w-40 animate-pulse rounded bg-slate-200" aria-hidden="true"></div>
                 <div v-else-if="averageRating" class="flex items-center gap-3">
-                    <span class="text-4xl leading-none font-bold text-slate-950">{{ averageRating.toFixed(1) }}</span>
+                    <span class="text-4xl leading-none font-bold text-ink-primary">{{ averageRating.toFixed(1) }}</span>
                     <span class="grid gap-1">
                         <StarRating :rating="averageRating" size="md" />
-                        <span class="text-sm text-slate-600">{{ countLabel }}</span>
+                        <span class="text-sm text-ink-muted">{{ countLabel }}</span>
                     </span>
                 </div>
 
                 <ul v-if="breakdown.length" class="grid gap-1.5 text-sm" aria-label="Rating breakdown">
                     <li v-for="row in breakdown" :key="row.stars" class="grid grid-cols-[3.5rem_minmax(0,1fr)_2rem] items-center gap-2">
-                        <span class="text-slate-600">{{ row.stars }} star</span>
+                        <span class="text-ink-muted">{{ row.stars }} star</span>
                         <span class="h-2 overflow-hidden rounded-full bg-slate-100">
-                            <span class="block h-full rounded-full bg-amber-500" :style="{ width: `${row.percent}%` }"></span>
+                            <span class="block h-full rounded-full bg-accent-500" :style="{ width: `${row.percent}%` }"></span>
                         </span>
-                        <span class="text-right text-slate-500">{{ row.count }}</span>
+                        <span class="text-right text-ink-subtle">{{ row.count }}</span>
                     </li>
                 </ul>
 
                 <button v-if="canWrite" type="button" class="ui-btn-secondary w-full" @click="emit('open-review')">Write a review</button>
-                <p v-else class="text-sm text-slate-600">
-                    <NuxtLink to="/signin" class="font-semibold text-slate-950 underline underline-offset-2">Sign in</NuxtLink>
+                <p v-else class="text-sm text-ink-muted">
+                    <NuxtLink to="/signin" class="font-semibold text-ink-primary underline underline-offset-2">Sign in</NuxtLink>
                     to write a review.
                 </p>
             </div>
@@ -86,14 +86,14 @@ const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? 
                 <li v-for="item in items" :key="item.id" class="py-5 first:pt-5 lg:first:pt-0">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <StarRating :rating="item.rating" />
-                        <span v-if="item.date" class="text-sm text-slate-500">{{ item.date }}</span>
+                        <span v-if="item.date" class="text-sm text-ink-subtle">{{ item.date }}</span>
                     </div>
-                    <h3 v-if="item.title" class="mt-2 text-base font-semibold text-slate-950">{{ item.title }}</h3>
-                    <p v-if="item.content" class="mt-1 text-sm leading-6 whitespace-pre-line text-slate-700">{{ item.content }}</p>
-                    <p class="mt-2 text-sm text-slate-500">{{ item.author }}</p>
+                    <h3 v-if="item.title" class="mt-2 text-base font-semibold text-ink-primary">{{ item.title }}</h3>
+                    <p v-if="item.content" class="mt-1 text-sm leading-6 whitespace-pre-line text-ink-secondary">{{ item.content }}</p>
+                    <p class="mt-2 text-sm text-ink-subtle">{{ item.author }}</p>
                 </li>
             </ul>
-            <p v-else class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
+            <p v-else class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-ink-muted">
                 No reviews yet. Bought this product? Tell other customers what you think.
             </p>
         </div>

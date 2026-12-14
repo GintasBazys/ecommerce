@@ -103,7 +103,7 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-50 pb-16">
+    <div class="min-h-screen bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader :title="pageTitle" />
@@ -111,8 +111,8 @@ async function handleLogout(): Promise<void> {
             <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
                 <aside class="min-w-0 lg:sticky lg:top-6 lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-3">
                     <div class="hidden border-b border-slate-200 px-3 pt-2 pb-4 lg:block">
-                        <p class="truncate text-sm font-semibold text-slate-950">{{ customerFullName }}</p>
-                        <p v-if="customerEmail" class="truncate text-sm text-slate-600">{{ customerEmail }}</p>
+                        <p class="truncate text-sm font-semibold text-ink-primary">{{ customerFullName }}</p>
+                        <p v-if="customerEmail" class="truncate text-sm text-ink-muted">{{ customerEmail }}</p>
                     </div>
 
                     <!-- Below lg the links wrap as pills above the page content, so every section stays visible
@@ -123,18 +123,18 @@ async function handleLogout(): Promise<void> {
                                 <li v-for="item in accountNav" :key="item.to">
                                     <NuxtLink
                                         :to="item.to"
-                                        class="flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none lg:rounded-xl lg:border-0 lg:px-3"
+                                        class="flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none lg:rounded-xl lg:border-0 lg:px-3"
                                         :class="
                                             isActivePath(item.to)
-                                                ? 'border-amber-300 bg-amber-50 text-slate-950'
-                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950'
+                                                ? 'border-accent-300 bg-accent-50 text-ink-primary'
+                                                : 'border-slate-200 bg-white text-ink-secondary hover:bg-slate-50 hover:text-ink-primary'
                                         "
                                         :aria-current="isActivePath(item.to) ? 'page' : undefined"
                                     >
                                         <svg
                                             viewBox="0 0 24 24"
                                             class="h-4.5 w-4.5 shrink-0"
-                                            :class="isActivePath(item.to) ? 'text-amber-700' : 'text-slate-400'"
+                                            :class="isActivePath(item.to) ? 'text-accent-700' : 'text-slate-400'"
                                             fill="none"
                                             stroke="currentColor"
                                             stroke-width="1.8"
@@ -151,7 +151,7 @@ async function handleLogout(): Promise<void> {
                         <div class="lg:mt-3 lg:border-t lg:border-slate-200 lg:pt-3">
                             <button
                                 type="button"
-                                class="inline-flex min-h-11 items-center gap-2.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap text-slate-600 transition hover:bg-slate-50 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none lg:flex lg:w-full lg:rounded-xl lg:px-3"
+                                class="inline-flex min-h-11 items-center gap-2.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap text-ink-muted transition hover:bg-slate-50 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none lg:flex lg:w-full lg:rounded-xl lg:px-3"
                                 @click="handleLogout"
                             >
                                 <svg viewBox="0 0 24 24" class="h-4.5 w-4.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

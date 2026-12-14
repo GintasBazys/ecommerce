@@ -45,22 +45,22 @@ const specs = computed<SpecRow[]>(() => {
 
 <template>
     <section v-if="paragraphs.length || specs.length" id="details" class="scroll-mt-44 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8" aria-labelledby="product-details-heading">
-        <h2 id="product-details-heading" class="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Product details</h2>
+        <h2 id="product-details-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Product details</h2>
 
         <div class="mt-6 grid gap-6 lg:gap-10" :class="paragraphs.length && specs.length ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''">
             <div v-if="paragraphs.length">
-                <h3 class="text-base font-semibold text-slate-950">Description</h3>
-                <div class="mt-3 grid gap-4 text-base leading-7 text-slate-700">
+                <h3 class="text-base font-semibold text-ink-primary">Description</h3>
+                <div class="mt-3 grid gap-4 text-base leading-7 text-ink-secondary">
                     <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
                 </div>
             </div>
 
-            <div v-if="specs.length" class="rounded-xl bg-slate-50 px-5 pt-4 pb-1 ring-1 ring-slate-200/80">
-                <h3 class="text-base font-semibold text-slate-950">Specifications</h3>
+            <div v-if="specs.length" class="rounded-xl bg-surface-soft px-5 pt-4 pb-1 ring-1 ring-slate-200/80">
+                <h3 class="text-base font-semibold text-ink-primary">Specifications</h3>
                 <dl class="mt-2 divide-y divide-slate-200 text-sm">
                     <div v-for="row in specs" :key="row.label" class="flex items-baseline justify-between gap-6 py-3">
-                        <dt class="shrink-0 text-slate-500">{{ row.label }}</dt>
-                        <dd class="text-right font-medium break-words text-slate-950">{{ row.value }}</dd>
+                        <dt class="shrink-0 text-ink-subtle">{{ row.label }}</dt>
+                        <dd class="text-right font-medium break-words text-ink-primary">{{ row.value }}</dd>
                     </div>
                 </dl>
             </div>

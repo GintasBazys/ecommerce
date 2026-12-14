@@ -82,17 +82,17 @@ onBeforeUnmount(() => {
 
 <template>
     <AuthPage title="Choose a new password" intro="Enter a new password for your account. You will sign in with it next.">
-        <div v-if="successMessage" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+        <div v-if="successMessage" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800" role="status">
             {{ successMessage }}
         </div>
 
         <form v-else class="grid gap-4" novalidate @submit.prevent="handleSubmit">
-            <p v-if="email" class="text-sm text-slate-600">
-                Account: <span class="font-semibold text-slate-950">{{ email }}</span>
+            <p v-if="email" class="text-sm text-ink-muted">
+                Account: <span class="font-semibold text-ink-primary">{{ email }}</span>
             </p>
 
             <div>
-                <label for="reset-password" class="mb-1.5 block text-sm font-semibold text-slate-950">New password</label>
+                <label for="reset-password" class="ui-label">New password</label>
                 <PasswordInput
                     id="reset-password"
                     v-model="password"
@@ -101,23 +101,23 @@ onBeforeUnmount(() => {
                     :aria-describedby="passwordError ? 'reset-password-hint reset-password-error' : 'reset-password-hint'"
                     required
                 />
-                <p id="reset-password-hint" class="mt-1.5 text-sm text-slate-500">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
-                <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-rose-700">{{ passwordError }}</p>
+                <p id="reset-password-hint" class="mt-1.5 text-sm text-ink-subtle">{{ PASSWORD_REQUIREMENTS_HINT }}</p>
+                <p v-if="passwordError" id="reset-password-error" class="mt-1 text-sm text-danger-700">{{ passwordError }}</p>
             </div>
 
             <TurnstileChallenge ref="challenge" action="password_update" />
 
-            <p v-if="errorMessage" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+            <p v-if="errorMessage" class="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
                 {{ errorMessage }}
             </p>
 
-            <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="isLoading">
+            <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="isLoading">
                 {{ isLoading ? "Saving…" : "Save new password" }}
             </BaseButton>
         </form>
 
         <template #footer>
-            <NuxtLink to="/signin" class="font-semibold text-amber-900 hover:underline">Back to sign in</NuxtLink>
+            <NuxtLink to="/signin" class="font-semibold text-accent-900 hover:underline">Back to sign in</NuxtLink>
         </template>
     </AuthPage>
 </template>

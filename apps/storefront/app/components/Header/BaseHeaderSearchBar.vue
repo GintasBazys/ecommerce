@@ -93,13 +93,13 @@ function onFocusOut(event: FocusEvent): void {
                 :aria-controls="listboxId"
                 :aria-activedescendant="activeOptionId"
                 placeholder="Search products, brands and categories…"
-                class="h-11 w-full rounded-full border-2 border-slate-200 bg-white pr-14 pl-5 text-base text-slate-900 shadow-sm transition placeholder:text-slate-500 hover:border-slate-300 focus:border-amber-500 focus:outline-hidden"
+                class="h-11 w-full rounded-full border-2 border-slate-200 bg-white pr-14 pl-5 text-base text-ink-primary shadow-sm transition placeholder:text-ink-subtle hover:border-slate-300 focus:border-accent-500 focus:outline-hidden"
                 @focus="open = true"
                 @keydown="onKeydown"
             />
             <button
                 type="submit"
-                class="bg-accent-500 absolute right-1 inline-flex h-9 w-12 items-center justify-center rounded-full text-slate-950 transition hover:bg-amber-500 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                class="bg-accent-cta absolute right-1 inline-flex h-9 w-12 items-center justify-center rounded-full text-ink-primary transition hover:bg-accent-cta-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
             >
                 <span class="sr-only">Show search results</span>
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -111,9 +111,9 @@ function onFocusOut(event: FocusEvent): void {
 
         <div
             v-show="panelVisible"
-            class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-elevated"
         >
-            <p class="border-b border-slate-100 px-4 py-2 text-sm text-slate-600" aria-live="polite">
+            <p class="border-b border-slate-100 px-4 py-2 text-sm text-ink-muted" aria-live="polite">
                 <span v-if="loading">Searching…</span>
                 <span v-else-if="error">{{ error }}</span>
                 <span v-else-if="hasSearched && !results.length">No products found.</span>
@@ -131,7 +131,7 @@ function onFocusOut(event: FocusEvent): void {
                         :to="getProductPath(product.handle)"
                         tabindex="-1"
                         class="flex items-center gap-3 px-4 py-2 transition hover:bg-slate-50"
-                        :class="index === activeIndex ? 'bg-amber-50' : ''"
+                        :class="index === activeIndex ? 'bg-accent-50' : ''"
                         @click="close"
                     >
                         <NuxtImage
@@ -142,8 +142,8 @@ function onFocusOut(event: FocusEvent): void {
                             class="h-14 w-14 shrink-0 rounded-xl bg-slate-100 object-cover"
                         />
                         <span class="min-w-0">
-                            <span class="block truncate text-sm font-semibold text-slate-950">{{ product.title }}</span>
-                            <span class="block truncate text-xs text-slate-600">{{ getProductMeta(product) }}</span>
+                            <span class="block truncate text-sm font-semibold text-ink-primary">{{ product.title }}</span>
+                            <span class="block truncate text-xs text-ink-muted">{{ getProductMeta(product) }}</span>
                         </span>
                     </NuxtLink>
                 </li>
@@ -151,7 +151,7 @@ function onFocusOut(event: FocusEvent): void {
             <NuxtLink
                 v-if="canSubmit && results.length"
                 :to="resultsLocation"
-                class="block border-t border-slate-100 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-slate-50"
+                class="block border-t border-slate-100 px-4 py-3 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                 @click="close"
             >
                 See all results for “{{ normalizedQuery }}”

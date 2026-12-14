@@ -24,13 +24,13 @@ const refundLabel = computed<string>(() =>
     <span class="inline-flex flex-wrap items-center gap-2">
         <span
             class="inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap"
-            :class="isCanceled ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-900'"
+            :class="isCanceled ? 'bg-danger-50 text-danger-700' : 'bg-accent-50 text-accent-900'"
         >
             {{ label }}
         </span>
         <span
             v-if="refundLabel"
-            class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold whitespace-nowrap text-emerald-800"
+            class="inline-flex items-center rounded-full bg-success-50 px-3 py-1 text-sm font-semibold whitespace-nowrap text-success-800"
         >
             {{ refundLabel }}
         </span>

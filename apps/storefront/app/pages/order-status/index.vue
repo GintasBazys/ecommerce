@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { PublicOrderStatus } from "@/types/order-status"
 
+
 import PublicOrderStatusTracker from "@/components/Orders/PublicOrderStatusTracker.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
@@ -45,7 +47,7 @@ const page = INFO_PAGES.orderStatus
     <InfoPage :page="page">
         <InfoSection id="find-order" title="Find your order">
             <form novalidate @submit.prevent="lookupOrder">
-                <label for="public-order-id" class="text-sm font-semibold text-slate-950">Order ID</label>
+                <label for="public-order-id" class="text-sm font-semibold text-ink-primary">Order ID</label>
                 <div class="mt-2 flex flex-col gap-3 sm:flex-row">
                     <input
                         id="public-order-id"
@@ -54,7 +56,7 @@ const page = INFO_PAGES.orderStatus
                         autocomplete="off"
                         spellcheck="false"
                         placeholder="order_…"
-                        class="ui-input h-12 min-h-12 w-full appearance-none text-base sm:w-auto sm:flex-1 sm:text-sm"
+                        class="ui-field appearance-none rounded-full sm:w-auto sm:flex-1"
                         :aria-invalid="Boolean(errorMessage)"
                         :aria-describedby="errorMessage ? 'order-status-help order-status-error' : 'order-status-help'"
                     />
@@ -62,20 +64,20 @@ const page = INFO_PAGES.orderStatus
                         {{ isLoading ? "Checking…" : "Track order" }}
                     </BaseButton>
                 </div>
-                <p id="order-status-help" class="mt-2 text-sm text-slate-500">
+                <p id="order-status-help" class="mt-2 text-sm text-ink-subtle">
                     You'll find it in your order confirmation email. Signed in? Your orders are also listed in your account.
                 </p>
-                <p v-if="errorMessage" id="order-status-error" class="mt-3 text-sm font-medium text-rose-700" role="alert">
+                <p v-if="errorMessage" id="order-status-error" class="mt-3 text-sm font-medium text-danger-700" role="alert">
                     {{ errorMessage }}
                 </p>
             </form>
-            <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-500">
+            <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-ink-subtle">
                 For your privacy, this page shows the order's status only, not its contents, address or payment details.
             </p>
         </InfoSection>
 
-        <div v-if="isLoading" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600" aria-live="polite">
-            <span class="inline-flex h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-amber-500" aria-hidden="true"></span>
+        <div v-if="isLoading" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-ink-muted" aria-live="polite">
+            <BaseSpinner size="md" class="text-accent-500" />
             Checking order status…
         </div>
 

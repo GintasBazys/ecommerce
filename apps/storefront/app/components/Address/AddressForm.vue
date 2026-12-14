@@ -203,8 +203,8 @@ function save(): void {
         content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-6 sm:pb-6"
     >
         <div class="pr-12">
-            <h2 :id="addressTitleId" class="text-xl font-bold text-slate-950 sm:text-2xl">{{ title }}</h2>
-            <p :id="addressDescriptionId" class="mt-1 text-sm leading-6 text-slate-600">Saved addresses can be selected at checkout.</p>
+            <h2 :id="addressTitleId" class="text-xl font-bold text-ink-primary sm:text-2xl">{{ title }}</h2>
+            <p :id="addressDescriptionId" class="mt-1 text-sm leading-6 text-ink-muted">Saved addresses can be selected at checkout.</p>
         </div>
 
         <form class="mt-5 grid gap-4" novalidate @submit.prevent="save">
@@ -220,35 +220,35 @@ function save(): void {
                 @update:field="updateField"
             />
 
-            <p v-if="isRegionLoading" class="text-sm leading-6 text-slate-500" role="status">
+            <p v-if="isRegionLoading" class="text-sm leading-6 text-ink-subtle" role="status">
                 {{ regionMessages.loadingCountries }}
             </p>
             <div v-else-if="isRegionError" class="grid justify-items-start gap-2" role="status">
-                <p class="text-sm leading-6 text-rose-700">{{ regionMessages.deliveryCountries }}</p>
-                <BaseButton type="button" variant="secondary" :disabled="isRetryingRegion" @click="retryRegion">
+                <p class="text-sm leading-6 text-danger-700">{{ regionMessages.deliveryCountries }}</p>
+                <BaseButton type="button" variant="secondary" :loading="isRetryingRegion" @click="retryRegion">
                     {{ isRetryingRegion ? regionMessages.tryingAgain : regionMessages.retry }}
                 </BaseButton>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <label class="grid gap-1.5">
-                    <span class="text-sm font-semibold text-slate-950">Company <span class="font-normal text-slate-500">(optional)</span></span>
+                    <span class="text-sm font-semibold text-ink-primary">Company <span class="font-normal text-ink-subtle">(optional)</span></span>
                     <input id="address-company" v-model="local.company" type="text" autocomplete="section-account organization" class="ui-field" />
                 </label>
                 <label class="grid gap-1.5">
-                    <span class="text-sm font-semibold text-slate-950">Label <span class="font-normal text-slate-500">(optional, e.g. Home)</span></span>
+                    <span class="text-sm font-semibold text-ink-primary">Label <span class="font-normal text-ink-subtle">(optional, e.g. Home)</span></span>
                     <input id="address-label" v-model="local.address_name" type="text" autocomplete="off" class="ui-field" />
                 </label>
             </div>
 
             <fieldset class="grid gap-1">
-                <legend class="mb-1 text-sm font-semibold text-slate-950">Use as default</legend>
-                <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
-                    <input v-model="local.is_default_shipping" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-amber-600" />
+                <legend class="mb-1 text-sm font-semibold text-ink-primary">Use as default</legend>
+                <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-secondary">
+                    <input v-model="local.is_default_shipping" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-accent-600" />
                     Default shipping address
                 </label>
-                <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
-                    <input v-model="local.is_default_billing" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-amber-600" />
+                <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-secondary">
+                    <input v-model="local.is_default_billing" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-accent-600" />
                     Default billing address
                 </label>
             </fieldset>

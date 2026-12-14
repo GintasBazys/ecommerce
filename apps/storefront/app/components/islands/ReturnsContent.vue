@@ -63,8 +63,8 @@ const page = INFO_PAGES.returns
         <InfoSection id="return-policy" title="Return policy">
             <dl class="divide-y divide-slate-200 border-y border-slate-200 text-sm sm:text-base">
                 <div v-for="row in policy" :key="row.label" class="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
-                    <dt class="font-semibold text-slate-950">{{ row.label }}</dt>
-                    <dd class="text-slate-700">{{ row.value }}</dd>
+                    <dt class="font-semibold text-ink-primary">{{ row.label }}</dt>
+                    <dd class="text-ink-secondary">{{ row.value }}</dd>
                 </div>
             </dl>
         </InfoSection>
@@ -73,18 +73,18 @@ const page = INFO_PAGES.returns
             <ol class="grid gap-4">
                 <li v-for="(step, index) in steps" :key="step.title" class="flex gap-4">
                     <span
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-900"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-bold text-accent-900"
                         aria-hidden="true"
                     >
                         {{ index + 1 }}
                     </span>
                     <div>
-                        <h3 class="font-semibold text-slate-950">{{ step.title }}</h3>
-                        <p class="mt-0.5 text-base leading-7 text-slate-600">{{ step.detail }}</p>
+                        <h3 class="font-semibold text-ink-primary">{{ step.title }}</h3>
+                        <p class="mt-0.5 text-base leading-7 text-ink-muted">{{ step.detail }}</p>
                         <NuxtLink
                             v-if="step.link"
                             :to="step.link.to"
-                            class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-slate-950 underline underline-offset-2"
+                            class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-ink-primary underline underline-offset-2"
                         >
                             {{ step.link.label }}
                         </NuxtLink>
@@ -94,8 +94,8 @@ const page = INFO_PAGES.returns
         </InfoSection>
 
         <InfoSection id="damaged-items" title="Damaged or wrong items">
-            <p class="text-base leading-7 text-slate-700">
-                If an item arrives damaged, defective or not as ordered, contact us within <strong class="text-slate-950">48 hours</strong> of
+            <p class="text-base leading-7 text-ink-secondary">
+                If an item arrives damaged, defective or not as ordered, contact us within <strong class="text-ink-primary">48 hours</strong> of
                 delivery. Include your order number and a few photos of the issue, and we will arrange a replacement, return or refund.
             </p>
         </InfoSection>

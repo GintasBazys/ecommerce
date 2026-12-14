@@ -30,10 +30,10 @@ watch(isDesktop, (desktop) => {
     <BaseModal v-model="isOpen" :title-id="titleId" :show-close-button="false" mobile-mode="drawer" size="sm">
         <template #default="{ close }">
             <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-                <h2 :id="titleId" class="text-base font-bold text-slate-950">Filters</h2>
+                <h2 :id="titleId" class="text-base font-bold text-ink-primary">Filters</h2>
                 <button
                     type="button"
-                    class="inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
+                    class="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-secondary hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                     aria-label="Close filters"
                     @click="close"
                 >

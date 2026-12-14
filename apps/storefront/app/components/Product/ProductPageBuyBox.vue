@@ -65,52 +65,52 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
 <template>
     <div class="grid content-start gap-5">
         <div>
-            <NuxtLink v-if="category" :to="category.to" class="text-sm font-semibold text-amber-900 hover:underline">{{ category.name }}</NuxtLink>
-            <h1 class="mt-1 text-2xl leading-tight font-bold tracking-tight text-slate-950 sm:text-3xl">{{ title }}</h1>
-            <p v-if="subtitle" class="mt-1 text-base text-slate-600">{{ subtitle }}</p>
+            <NuxtLink v-if="category" :to="category.to" class="text-sm font-semibold text-accent-900 hover:underline">{{ category.name }}</NuxtLink>
+            <h1 class="mt-1 text-2xl leading-tight font-bold tracking-tight text-ink-primary sm:text-3xl">{{ title }}</h1>
+            <p v-if="subtitle" class="mt-1 text-base text-ink-muted">{{ subtitle }}</p>
 
             <span v-if="ratingLoading" class="mt-2 block h-5 w-36 animate-pulse rounded bg-slate-200" aria-hidden="true"></span>
-            <a v-else-if="rating" href="#reviews" class="mt-2 inline-flex items-center gap-2 text-sm text-slate-700 hover:underline">
+            <a v-else-if="rating" href="#reviews" class="mt-2 inline-flex items-center gap-2 text-sm text-ink-secondary hover:underline">
                 <StarRating :rating="rating" />
-                <span><span class="font-semibold text-slate-950">{{ rating.toFixed(1) }}</span> · {{ reviewLabel }}</span>
+                <span><span class="font-semibold text-ink-primary">{{ rating.toFixed(1) }}</span> · {{ reviewLabel }}</span>
             </a>
-            <a v-else href="#reviews" class="mt-2 inline-block text-sm text-slate-600 underline-offset-2 hover:underline">No reviews yet</a>
+            <a v-else href="#reviews" class="mt-2 inline-block text-sm text-ink-muted underline-offset-2 hover:underline">No reviews yet</a>
         </div>
 
         <div v-if="displayPrice">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="text-3xl leading-none font-bold" :class="isOnSale ? 'text-rose-700' : 'text-slate-950'">{{ displayPrice }}</span>
+                <span class="text-3xl leading-none font-bold" :class="isOnSale ? 'text-danger-700' : 'text-ink-primary'">{{ displayPrice }}</span>
                 <template v-if="isOnSale && originalPrice">
-                    <del class="text-lg text-slate-500"><span class="sr-only">Original price </span>{{ originalPrice }}</del>
-                    <span v-if="discountPercent" class="rounded-lg bg-rose-600 px-2 py-1 text-sm leading-none font-bold text-white">−{{ discountPercent }}%</span>
+                    <del class="text-lg text-ink-subtle"><span class="sr-only">Original price </span>{{ originalPrice }}</del>
+                    <span v-if="discountPercent" class="ui-sale-badge">−{{ discountPercent }}%</span>
                 </template>
             </div>
-            <p v-if="taxLabel" class="mt-1.5 text-sm text-slate-500">{{ taxLabel }}</p>
+            <p v-if="taxLabel" class="mt-1.5 text-sm text-ink-subtle">{{ taxLabel }}</p>
         </div>
-        <p v-else class="text-base font-semibold text-slate-700">Price unavailable in your region</p>
+        <p v-else class="text-base font-semibold text-ink-secondary">Price unavailable in your region</p>
 
-        <p v-if="summary" class="text-sm leading-6 text-slate-700">
+        <p v-if="summary" class="text-sm leading-6 text-ink-secondary">
             <span class="line-clamp-3">{{ summary }}</span>
-            <a href="#details" class="mt-1 inline-block font-semibold text-slate-950 underline underline-offset-2">Product details</a>
+            <a href="#details" class="mt-1 inline-block font-semibold text-ink-primary underline underline-offset-2">Product details</a>
         </p>
 
         <div v-if="showOptions" class="grid gap-4">
             <fieldset v-for="group in optionGroups" :key="group.id">
-                <legend class="text-sm text-slate-700">
-                    {{ group.title }}: <span class="font-semibold text-slate-950">{{ group.selectedValue || "Choose" }}</span>
+                <legend class="text-sm text-ink-secondary">
+                    {{ group.title }}: <span class="font-semibold text-ink-primary">{{ group.selectedValue || "Choose" }}</span>
                 </legend>
                 <div class="mt-2 flex flex-wrap gap-2">
                     <button
                         v-for="option in group.values"
                         :key="option.value"
                         type="button"
-                        class="min-h-11 min-w-12 rounded-lg border px-3 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden motion-reduce:transition-none"
+                        class="min-h-11 min-w-12 rounded-lg border px-3 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                         :class="
                             option.selected
                                 ? 'border-slate-950 bg-slate-950 text-white'
                                 : option.available
-                                    ? 'border-slate-300 bg-white text-slate-900 hover:border-slate-950'
-                                    : 'border-slate-200 bg-slate-50 text-slate-400 line-through hover:border-slate-400'
+                                    ? 'border-slate-300 bg-white text-ink-primary hover:border-slate-950'
+                                    : 'border-slate-200 bg-surface-soft text-slate-400 line-through hover:border-slate-400'
                         "
                         :aria-pressed="option.selected"
                         :aria-label="option.available ? option.value : `${option.value}, out of stock`"
@@ -122,8 +122,8 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
             </fieldset>
         </div>
 
-        <p class="flex items-center gap-2 text-sm font-semibold" :class="inStock ? (lowStockCount ? 'text-amber-800' : 'text-emerald-700') : 'text-slate-600'">
-            <span class="h-2 w-2 rounded-full" :class="inStock ? (lowStockCount ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-slate-400'" aria-hidden="true"></span>
+        <p class="flex items-center gap-2 text-sm font-semibold" :class="inStock ? (lowStockCount ? 'text-accent-800' : 'text-success-700') : 'text-ink-muted'">
+            <span class="h-2 w-2 rounded-full" :class="inStock ? (lowStockCount ? 'bg-accent-500' : 'bg-success-500') : 'bg-slate-400'" aria-hidden="true"></span>
             {{ stockLabel }}
         </p>
 
@@ -132,17 +132,17 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                 <div class="inline-flex h-12 items-center rounded-lg border border-slate-300 bg-white" role="group" aria-label="Quantity">
                     <button
                         type="button"
-                        class="h-full w-10 text-lg text-slate-700 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="h-full w-10 text-lg text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="quantity <= 1"
                         aria-label="Decrease quantity"
                         @click="quantity -= 1"
                     >
                         −
                     </button>
-                    <span class="w-8 text-center text-base font-semibold text-slate-950" aria-live="polite">{{ quantity }}</span>
+                    <span class="w-8 text-center text-base font-semibold text-ink-primary" aria-live="polite">{{ quantity }}</span>
                     <button
                         type="button"
-                        class="h-full w-10 text-lg text-slate-700 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                        class="h-full w-10 text-lg text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="quantity >= maxStock"
                         aria-label="Increase quantity"
                         @click="quantity += 1"
@@ -154,7 +154,7 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                     {{ adding ? "Adding..." : "Add to cart" }}
                 </BaseButton>
             </template>
-            <p v-else-if="!selectedVariant || !canRequestRestock(selectedVariant)" class="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            <p v-else-if="!selectedVariant || !canRequestRestock(selectedVariant)" class="flex-1 rounded-lg border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
                 This option is not available right now. Try another option.
             </p>
             <ProductRestockForm
@@ -168,8 +168,8 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
 
             <button
                 type="button"
-                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition hover:border-slate-950 hover:text-rose-600 disabled:cursor-wait disabled:opacity-60"
-                :class="wishlist.saved.value ? 'text-rose-600' : ''"
+                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-ink-secondary transition hover:border-slate-950 hover:text-danger-600 disabled:cursor-wait disabled:opacity-60"
+                :class="wishlist.saved.value ? 'text-danger-600' : ''"
                 :aria-label="wishlist.label.value"
                 :disabled="wishlist.busy.value"
                 @click="wishlist.toggle"
@@ -180,31 +180,31 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
             </button>
         </div>
 
-        <p v-if="errorMessage" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{{ errorMessage }}</p>
+        <p v-if="errorMessage" class="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">{{ errorMessage }}</p>
 
         <ul class="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white text-sm">
             <li class="flex items-center gap-3 px-4 py-3">
-                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M3 7h11v8H3zM14 10h3l4 4v1h-7z" />
                     <circle cx="7.5" cy="17.5" r="1.5" />
                     <circle cx="17.5" cy="17.5" r="1.5" />
                 </svg>
-                <span class="flex-1 text-slate-700">Standard delivery in 5–7 business days</span>
-                <NuxtLink to="/shipping" class="font-semibold text-slate-950 underline underline-offset-2">Options</NuxtLink>
+                <span class="flex-1 text-ink-secondary">Standard delivery in 5–7 business days</span>
+                <NuxtLink to="/shipping" class="font-semibold text-ink-primary underline underline-offset-2">Options</NuxtLink>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
-                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                 </svg>
-                <span class="flex-1 text-slate-700">30-day returns</span>
-                <NuxtLink to="/returns" class="font-semibold text-slate-950 underline underline-offset-2">Details</NuxtLink>
+                <span class="flex-1 text-ink-secondary">30-day returns</span>
+                <NuxtLink to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLink>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
-                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V6z" />
                     <path d="m9.5 12 1.7 1.7 3.3-3.4" />
                 </svg>
-                <span class="flex-1 text-slate-700">Secure checkout</span>
+                <span class="flex-1 text-ink-secondary">Secure checkout</span>
             </li>
         </ul>
     </div>

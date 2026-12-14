@@ -112,28 +112,28 @@ useHead(() => ({
 </script>
 
 <template>
-    <div class="bg-slate-50 pb-16">
+    <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
-            <PageHeader title="Special offers" intro="Discounted products, priced for your delivery country." :page="currentPage" accent="rose">
-                <p v-if="maxDiscount && !isLoading" class="text-lg font-bold text-rose-700">Up to {{ maxDiscount }}% off</p>
+            <PageHeader title="Special offers" intro="Discounted products, priced for your delivery country." :page="currentPage" tone="danger">
+                <p v-if="maxDiscount && !isLoading" class="text-lg font-bold text-danger-700">Up to {{ maxDiscount }}% off</p>
             </PageHeader>
 
             <div ref="listStart" class="scroll-mt-44">
                 <ListingToolbar v-model:sort="sortModel" :status-text="statusText" :sort-options="ON_SALE_SORT_OPTIONS" />
             </div>
 
-            <div v-if="regionStatus === 'error'" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800" role="alert">
+            <div v-if="regionStatus === 'error'" class="rounded-2xl border border-danger-200 bg-danger-50 p-6 text-danger-800" role="alert">
                 <h2 class="font-semibold">{{ regionMessages.offers }}</h2>
                 <p class="mt-1 text-sm">{{ regionMessages.description }}</p>
             </div>
 
-            <div v-else-if="error && !isLoading" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800" role="alert">
+            <div v-else-if="error && !isLoading" class="rounded-2xl border border-danger-200 bg-danger-50 p-6 text-danger-800" role="alert">
                 <p>{{ regionMessages.offersError }}</p>
                 <button
                     type="button"
-                    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-rose-800 px-5 text-sm font-semibold text-white hover:bg-rose-900 focus-visible:ring-2 focus-visible:ring-rose-800 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+                    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-danger-800 px-5 text-sm font-semibold text-white hover:bg-danger-900 focus-visible:ring-2 focus-visible:ring-danger-800 focus-visible:ring-offset-2 focus-visible:outline-hidden"
                     @click="refresh()"
                 >
                     {{ regionMessages.offersRetry }}
@@ -143,12 +143,12 @@ useHead(() => ({
             <template v-else-if="isLoading || products.length">
                 <ProductGrid :products="products" :loading="isLoading" :columns="5" />
 
-                <AppPagination v-if="products.length" class="mt-10" label="Special offers pagination" :current-page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                <AppPagination v-if="products.length" class="mt-10" label="Special offers pagination" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
             </template>
 
             <div v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center sm:p-10">
-                <h2 class="text-xl font-bold text-slate-950">No offers right now</h2>
-                <p class="mx-auto mt-2 max-w-md text-base text-slate-600">
+                <h2 class="text-xl font-bold text-ink-primary">No offers right now</h2>
+                <p class="mx-auto mt-2 max-w-md text-base text-ink-muted">
                     Discounted products appear here automatically as soon as a sale starts. In the meantime, browse the full range.
                 </p>
                 <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
