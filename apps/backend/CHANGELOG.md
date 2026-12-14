@@ -1,5 +1,12 @@
 # @ecommerce/backend
 
+## 0.3.0
+
+### Minor Changes
+
+- d1c0618: Gift cards and store credit through Medusa's loyalty plugin: shoppers buy gift cards that arrive by email, apply gift card codes in the cart, and signed-in customers use store credit at checkout. Orders fully paid by gift cards or store credit skip the card payment, and order pages, invoices and emails list what each paid.
+- 2083c53: Product search and category listings now run on Medusa's Search Module, with typo tolerance, facet filters, price and title sorting, and exact counts with pagination.
+
 ## 0.2.0
 ### Minor Changes
 
