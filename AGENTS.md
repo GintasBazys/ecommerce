@@ -12,7 +12,7 @@ This is a pnpm workspace monorepo for an ecommerce shop:
 
 ## Working in this repository
 
-- Use Node.js `>=26.0.0 <27` (`.nvmrc`, `mise.toml`) and the root-pinned `pnpm@12.25.1`. Install once from the root with `pnpm install`; there is one lockfile. Do not add per-app lockfiles, `.npmrc`, or `packageManager` fields; workspace settings live in `pnpm-workspace.yaml`.
+- Use Node.js `>=26.0.0 <27` (`.nvmrc`, `mise.toml`) and the pnpm version pinned in the root `package.json`. Install once from the root with `pnpm install`; there is one lockfile. Do not add per-app lockfiles, `.npmrc`, or `packageManager` fields; workspace settings live in `pnpm-workspace.yaml`.
 - Run app scripts from the root with `pnpm --filter @ecommerce/storefront <script>` or `pnpm --filter @ecommerce/backend <script>`, or use the root shortcuts (`pnpm dev`, `pnpm dev:backend`, `pnpm backend:down`).
 - The backend is started with Docker (`pnpm dev:backend` runs `docker compose up --build -d` in `apps/backend`). Run Medusa CLI commands such as migrations inside the container; see `apps/backend/AGENTS.md`.
 - Inspect relevant code and nearby conventions before editing. Keep changes focused, preserve existing user changes, and review the final diff. Changes that span both apps (for example a new store API route and its storefront consumer) must keep the contract consistent on both sides.

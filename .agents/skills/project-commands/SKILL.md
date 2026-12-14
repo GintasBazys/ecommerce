@@ -35,7 +35,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Purpose | Script |
 | --- | --- |
 | Lint | `lint` (`medusa lint`) |
-| Type-check | `type-check` (`tsc --noEmit`) |
+| Type-check | `type-check` (`tsc` with `tsconfig.type-check.json` and `src/admin/tsconfig.json`) |
 | Unit tests | `test:unit` |
 | Integration tests (need a database) | `test:integration:http`, `test:integration:modules` |
 | Build | `build` (`medusa build`) |

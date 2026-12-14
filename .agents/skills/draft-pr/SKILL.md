@@ -54,7 +54,7 @@ Turn the working-tree changes into a draft PR against `master`. Never merge, mar
 
 ## Writing the description
 
-Plain English, short, no filler. Aim for under 200 words. A reviewer should understand the change in under a minute.
+Plain English, short, no filler. A reviewer should understand the change in under a minute.
 
 - **What:** two to four bullets on the changes that matter most to a reviewer or user. Do not list every file.
 - **Why:** one or two sentences on the problem or goal.

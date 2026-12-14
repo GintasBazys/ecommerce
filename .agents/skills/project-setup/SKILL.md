@@ -5,7 +5,7 @@ description: Sets up the monorepo, the Nuxt storefront, the Dockerized Medusa ba
 
 # Project setup
 
-1. Use Node.js `>=26.0.0 <27` (`.nvmrc`, `mise.toml`) and the `pnpm@12.25.1` pinned in the root `package.json`. Docker with Compose is required for the backend.
+1. Use Node.js `>=26.0.0 <27` (`.nvmrc`, `mise.toml`) and the pnpm version pinned in the root `package.json`. Docker with Compose is required for the backend.
 2. From the repository root, install all workspace dependencies with `pnpm install`. The storefront's postinstall runs `nuxt prepare`. Build-script approvals live in `allowBuilds` in `pnpm-workspace.yaml`.
 3. Configure each app from its own `.env.example`: `apps/backend/.env` and `apps/storefront/.env`. Set only the values needed for the work; do not print, commit, or expose local secrets.
 4. Start the backend with `pnpm dev:backend` (Docker Compose: Postgres, Redis and `medusa develop` on `http://localhost:9000`, admin at `/app`). A new local database needs `db:migrate`, `pnpm seed` and an admin user (`new-user` skill); the storefront's publishable key must then be the one this database has. Run pending migrations with `docker compose -f apps/backend/docker-compose.yml exec medusa pnpm medusa db:migrate`.
