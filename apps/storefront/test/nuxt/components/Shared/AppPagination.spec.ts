@@ -16,19 +16,22 @@ describe('AppPagination', () => {
         expect(wrapper.get('[aria-current="page"]').text()).toBe('2')
     })
 
-    it('renders buttons that update the page model without a page href', async () => {
+    it('renders the same controls as buttons that update the page model without a page href', async () => {
         const wrapper = await mountSuspended(AppPagination, {
             props: { page: 1, totalPages: 3, label: 'Order pages' }
         })
 
         expect(wrapper.find('a').exists()).toBe(false)
-        expect(wrapper.get('button[aria-label="Previous page"]').attributes('disabled')).toBeDefined()
+        expect(wrapper.text()).not.toContain('Previous')
+        expect(wrapper.get('[aria-current="page"]').element.tagName).toBe('SPAN')
 
-        await wrapper.get('button[aria-label="Next page"]').trigger('click')
+        const next = wrapper.findAll('button').find((button) => button.text().includes('Next'))
+        await next?.trigger('click')
         expect(wrapper.emitted('update:page')?.at(-1)).toEqual([2])
 
         await wrapper.get('button[aria-label="Page 3"]').trigger('click')
         expect(wrapper.emitted('update:page')?.at(-1)).toEqual([3])
+        expect(wrapper.get('button[aria-label="Page 1"]').attributes('type')).toBe('button')
     })
 
     it('renders nothing for a single page', async () => {

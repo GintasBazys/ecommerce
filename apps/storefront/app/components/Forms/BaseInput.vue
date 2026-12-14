@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Labelled text field on the shared `ui-field` style. It wires the label, the optional hint and the
-// error message to the control (aria-invalid, aria-describedby), so callers only pass `error` text.
+// error message to the control (aria-invalid, aria-describedby), so callers only pass `error` text;
+// `optional` adds a muted "(optional)" to the label.
 // `class` styles the wrapper (grid placement); other native attributes (name, type, placeholder,
 // required, autocomplete…) pass through to the control. `multiline` renders a textarea. Supports `v-model.trim`.
 defineOptions({ inheritAttrs: false })
@@ -23,12 +24,14 @@ const {
     label,
     hint = "",
     error = "",
+    optional = false,
     multiline = false
 } = defineProps<{
     id: string
     label: string
     hint?: string
     error?: string
+    optional?: boolean
     multiline?: boolean
 }>()
 
@@ -41,7 +44,9 @@ const describedBy = computed<string | undefined>(
 
 <template>
     <div :class="attrs.class">
-        <label :for="id" class="text-ink-primary mb-2 block text-sm font-semibold">{{ label }}</label>
+        <label :for="id" class="text-ink-primary mb-2 block text-sm font-semibold">
+            {{ label }}<span v-if="optional" class="text-ink-subtle font-normal"> (optional)</span>
+        </label>
         <textarea
             v-if="multiline"
             :id="id"

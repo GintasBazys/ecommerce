@@ -4,8 +4,9 @@ import { computed, useAttrs, useTemplateRef } from "vue"
 import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 
 // The storefront's button. `variant` picks a shared ui-btn-* style (plain leaves styling to the caller),
-// `size` adjusts height, padding and type on any variant, and `loading` disables the button, sets
-// aria-busy and shows a spinner before the label.
+// `size` adjusts height, padding and type on any variant (`none`, the default, leaves the variant's own
+// sizing), and `loading` disables the button, sets aria-busy and shows a spinner: before the label, or
+// in place of the icon on `size="icon"`.
 
 defineOptions({
     inheritAttrs: false
@@ -76,7 +77,7 @@ defineExpose({
 
 <template>
     <button ref="buttonRef" :type="type" :disabled="isDisabled" :aria-busy="loading || undefined" :class="buttonClasses" v-bind="buttonAttrs">
-        <BaseSpinner v-if="loading" class="mr-2" />
-        <slot />
+        <BaseSpinner v-if="loading" :class="{ 'mr-2': size !== 'icon' }" />
+        <slot v-if="!loading || size !== 'icon'" />
     </button>
 </template>

@@ -170,6 +170,6 @@ function itemCount(order: OrdersListItem): number | null {
             <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Start shopping</NuxtLink>
         </section>
 
-        <AppPagination v-if="totalOrders > perPage" v-model:page="page" :total-pages="totalPages" label="Order pages" />
+        <AppPagination v-model:page="page" :total-pages="totalPages" label="Order pages" />
     </div>
 </template>

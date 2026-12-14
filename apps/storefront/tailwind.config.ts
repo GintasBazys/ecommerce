@@ -28,13 +28,9 @@ export default <Partial<Config>>{
                 danger: paletteAlias("rose"),
                 success: paletteAlias("emerald"),
                 warning: paletteAlias("amber"),
-                focus: {
-                    DEFAULT: "var(--color-amber-300)",
-                    inverse: "var(--color-white)"
-                },
+                focus: "var(--color-amber-300)",
                 surface: {
-                    soft: "var(--color-slate-50)",
-                    raised: "var(--color-white)"
+                    soft: "var(--color-slate-50)"
                 },
                 // Text on light surfaces, from strongest to weakest.
                 ink: {

@@ -38,8 +38,7 @@ describe('RegionAvailabilityNotice', () => {
         expect(wrapper.get('[role="status"]').attributes('aria-live')).toBe('polite')
         expect(wrapper.text()).toContain('We could not load delivery countries and regional prices. Please try again.')
         expect(button.element.tagName).toBe('BUTTON')
-        expect(button.classes()).toContain('min-h-11')
-        expect(button.classes()).toContain('focus-visible:ring-2')
+        expect(button.classes()).toContain('ui-btn-primary')
 
         await button.trigger('click')
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Customer } from "@/types/interfaces"
 
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { getApiErrorMessage } from "~~/shared/api-errors"
@@ -95,45 +96,26 @@ async function onSubmit(): Promise<void> {
 
             <form class="mt-4 grid gap-4" novalidate @submit.prevent="onSubmit">
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-ink-primary">First name</span>
-                        <input
-                            id="profile-first-name"
-                            v-model="customerData.first_name"
-                            type="text"
-                            autocomplete="given-name"
-                            class="ui-field"
-                            :aria-invalid="Boolean(fieldErrors.first_name)"
-                            :aria-describedby="fieldErrors.first_name ? 'profile-first-name-error' : undefined"
-                            @input="clearFieldError('first_name')"
-                        />
-                        <span v-if="fieldErrors.first_name" id="profile-first-name-error" class="text-sm text-danger-700">{{ fieldErrors.first_name }}</span>
-                    </label>
-
-                    <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-ink-primary">Last name</span>
-                        <input
-                            id="profile-last-name"
-                            v-model="customerData.last_name"
-                            type="text"
-                            autocomplete="family-name"
-                            class="ui-field"
-                            :aria-invalid="Boolean(fieldErrors.last_name)"
-                            :aria-describedby="fieldErrors.last_name ? 'profile-last-name-error' : undefined"
-                            @input="clearFieldError('last_name')"
-                        />
-                        <span v-if="fieldErrors.last_name" id="profile-last-name-error" class="text-sm text-danger-700">{{ fieldErrors.last_name }}</span>
-                    </label>
-
-                    <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-ink-primary">Phone <span class="font-normal text-ink-subtle">(optional)</span></span>
-                        <input id="profile-phone" v-model="customerData.phone" type="tel" autocomplete="tel" class="ui-field" />
-                    </label>
-
-                    <label class="grid gap-1.5">
-                        <span class="text-sm font-semibold text-ink-primary">Company <span class="font-normal text-ink-subtle">(optional)</span></span>
-                        <input id="profile-company" v-model="customerData.company_name" type="text" autocomplete="organization" class="ui-field" />
-                    </label>
+                    <BaseInput
+                        id="profile-first-name"
+                        v-model="customerData.first_name"
+                        label="First name"
+                        type="text"
+                        autocomplete="given-name"
+                        :error="fieldErrors.first_name"
+                        @input="clearFieldError('first_name')"
+                    />
+                    <BaseInput
+                        id="profile-last-name"
+                        v-model="customerData.last_name"
+                        label="Last name"
+                        type="text"
+                        autocomplete="family-name"
+                        :error="fieldErrors.last_name"
+                        @input="clearFieldError('last_name')"
+                    />
+                    <BaseInput id="profile-phone" v-model="customerData.phone" label="Phone" optional type="tel" autocomplete="tel" />
+                    <BaseInput id="profile-company" v-model="customerData.company_name" label="Company" optional type="text" autocomplete="organization" />
                 </div>
 
                 <div class="flex justify-end border-t border-slate-200 pt-4">

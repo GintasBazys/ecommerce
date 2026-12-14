@@ -60,20 +60,8 @@ onMounted(() => {
                     </div>
 
                     <div class="grid gap-3 sm:grid-cols-2 lg:min-w-76">
-                        <BaseButton
-                            type="button"
-                            class="inline-flex min-h-12 items-center justify-center rounded-full bg-slate-900 px-6 text-sm font-semibold text-white transition hover:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="choose(accept)"
-                        >
-                            Accept
-                        </BaseButton>
-                        <BaseButton
-                            type="button"
-                            class="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:outline-hidden"
-                            @click="choose(decline)"
-                        >
-                            Decline
-                        </BaseButton>
+                        <BaseButton variant="primary" size="lg" class="text-sm" @click="choose(accept)">Accept</BaseButton>
+                        <BaseButton variant="secondary" size="lg" class="bg-white text-sm" @click="choose(decline)">Decline</BaseButton>
                     </div>
                 </div>
             </section>

@@ -63,7 +63,7 @@ describe("account orders page", () => {
 
         const pagination = wrapper.get('nav[aria-label="Order pages"]')
         expect(pagination.get('[aria-current="page"]').text()).toBe("1")
-        expect(pagination.findAll("button").map((button) => button.text())).toEqual(["←", "1", "2", "3", "→"])
+        expect(pagination.findAll("button").map((button) => button.text())).toEqual(["2", "3", "Next→"])
     })
 
     it("links to shopping when there are no orders", async () => {

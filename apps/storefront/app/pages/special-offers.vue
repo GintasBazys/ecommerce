@@ -116,7 +116,7 @@ useHead(() => ({
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
-            <PageHeader title="Special offers" intro="Discounted products, priced for your delivery country." :page="currentPage" accent="rose">
+            <PageHeader title="Special offers" intro="Discounted products, priced for your delivery country." :page="currentPage" tone="danger">
                 <p v-if="maxDiscount && !isLoading" class="text-lg font-bold text-danger-700">Up to {{ maxDiscount }}% off</p>
             </PageHeader>
 

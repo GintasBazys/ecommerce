@@ -15,8 +15,8 @@ Semantic scales alias Tailwind's palette, so changing an alias in the config rec
 | `danger-*` | rose | Errors, destructive actions, invalid fields |
 | `success-*` | emerald | Confirmations and positive status |
 | `warning-*` | amber | Warning notices (`AlertMessage tone="warning"`) |
-| `focus` | amber 300 | Every focus ring: `focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden` |
-| `surface-soft` / `surface-raised` | slate 50 / white | Page section and card backgrounds |
+| `focus` | amber 300 | Focus rings on buttons, links and custom controls: `focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden`. Text fields (`ui-field`) use a softer `accent-100` halo with an `accent-400` border instead |
+| `surface-soft` | slate 50 | Tinted page sections and panels (cards stay `bg-white`) |
 
 Raw `slate-*` stays the neutral scale for borders, dividers and text on dark surfaces such as the header and footer (`text-slate-200`, `text-white/85`). Do not use raw `amber`, `rose`, `red` or `emerald`; use the semantic name.
 
@@ -34,6 +34,7 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 | Class | Use |
 | --- | --- |
 | `ui-btn-primary`, `ui-btn-secondary`, `ui-btn-accent` | Links (`NuxtLink`) that look like buttons; for `<button>` use `BaseButton` |
+| `ui-sale-badge` | Red discount label ("Sale", "−20%") on cards, the gallery and the buy box; add position and size tweaks locally |
 | `ui-field` | Text inputs and textareas, including custom shapes (add `rounded-full` and so on). `aria-invalid="true"` turns it red |
 | `ui-eyebrow` | Small gold uppercase kicker above a heading (blog category); override the colour on dark backgrounds (`ui-eyebrow text-accent-200`) |
 | `richtext` | CMS or Markdown HTML in articles and info pages |
@@ -42,16 +43,16 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 
 | Component | Use | Notes |
 | --- | --- | --- |
-| `Shared/BaseButton` | Every `<button>` | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`. `size`: `sm`, `md`, `lg`, `icon` on any variant. `loading` disables, sets `aria-busy` and shows a spinner. `block` makes it full width |
+| `Shared/BaseButton` | New buttons (some older raw `<button>`s remain; move them over when you touch them) | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`. `size`: `none` (default, the variant's own sizing), `sm`, `md`, `lg`, `icon`, on any variant. `loading` disables, sets `aria-busy` and shows a spinner: before the label, or replacing the icon with `size="icon"`. `block` makes it full width |
 | `Shared/BaseSpinner` | Loading indicator | Tinted by `text-*`; sizes `sm`, `md`, `lg`. It is `aria-hidden`, so pair it with text or a live region |
 | `Shared/BaseBadge` | Uppercase pill label ("Search", "Latest") | `tone`: `accent`, `neutral`, `brand`; `size`: `sm`, `md`; `as`: `span` or `p` |
-| `Forms/BaseInput` | Labelled text field | Wires the label, `hint` and `error` to `aria-describedby` and `aria-invalid`. `multiline` renders a textarea; supports `v-model.trim`. Use plain `ui-field` only when one error message is shared between fields |
+| `Forms/BaseInput` | Labelled text field | Wires the label, `hint` and `error` to `aria-describedby` and `aria-invalid`. `optional` adds "(optional)" to the label, `multiline` renders a textarea, and `v-model.trim` is supported. `class` goes on the wrapper, other attributes on the control. Use plain `ui-field` only when the label or error wiring is custom (for example one error shared between fields) |
 | `Forms/PasswordInput` | Password with show/hide | |
 | `Shared/BaseSelect` | Native select | |
 | `Shared/AlertMessage` | Inline error, warning or success message | Errors use `role="alert"` and the others `role="status"`; optional `dismissible` |
 | `Shared/AppSnackbar` | Toasts via `useSnackbar()` | |
 | `Shared/BaseModal` | Dialogs, bottom sheets and drawers (`mobile-mode`: `center`, `sheet`, `drawer`) | Handles focus trap, Escape, scroll lock and backdrop close |
-| `Shared/AppPagination` | Numbered pagination | With `page-href`, items are crawlable links (`:page="current"`); without it they are buttons bound with `v-model:page` |
+| `Shared/AppPagination` | Numbered pagination | With `page-href`, controls are crawlable links (`:page="current"`); without it they are buttons bound with `v-model:page`. Same markup otherwise; it renders nothing for a single page |
 | `Shared/StarRating`, `Shared/QuantityStepper`, `Shared/AppBreadcrumbs` | As named | |
 
 When a pattern repeats in three or more places, add a token, a `ui-*` class or a component here rather than copying class strings.

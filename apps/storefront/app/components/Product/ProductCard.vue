@@ -2,7 +2,6 @@
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
@@ -101,27 +100,26 @@ async function addToCart(): Promise<void> {
 
             <span
                 v-if="discountPercent"
-                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-sm leading-none font-bold text-white"
+                class="ui-sale-badge absolute top-2 left-2"
             >
                 −{{ discountPercent }}%
             </span>
             <span
                 v-else-if="isOnSale"
-                class="absolute top-2 left-2 inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-xs leading-none font-bold text-white uppercase"
+                class="ui-sale-badge absolute top-2 left-2 text-xs uppercase"
             >
                 Sale
             </span>
 
             <BaseButton
-                type="button"
-                class="absolute top-2 right-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-ink-secondary shadow-sm transition hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-200 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
+                size="icon"
+                class="absolute top-2 right-2 z-10 inline-flex items-center justify-center rounded-full bg-white/95 text-ink-secondary shadow-sm transition hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-75"
                 :class="isWishlistSaved ? 'text-danger-600' : ''"
                 :aria-label="product.title ? `${wishlistLabel}: ${product.title}` : wishlistLabel"
-                :disabled="isWishlistLoading"
+                :loading="isWishlistLoading"
                 @click="toggleWishlist"
             >
-                <BaseSpinner v-if="isWishlistLoading" class="text-danger-500" />
-                <svg v-else viewBox="0 0 24 24" class="h-5 w-5" :fill="isWishlistSaved ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="h-5 w-5" :fill="isWishlistSaved ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path
                         d="M12 20.2S4.5 15.7 4.5 9.4A4.4 4.4 0 0 1 12 6.2a4.4 4.4 0 0 1 7.5 3.2c0 6.3-7.5 10.8-7.5 10.8Z"
                         stroke-linecap="round"

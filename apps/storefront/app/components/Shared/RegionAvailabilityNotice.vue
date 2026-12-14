@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
@@ -26,7 +27,7 @@ const statusMessage = computed<string>(() => {
     <section
         v-if="isVisible"
         aria-labelledby="region-availability-title"
-        class="border-y border-accent-300 bg-accent-50 px-4 py-3 text-accent-950"
+        class="border-warning-300 bg-warning-50 text-warning-950 border-y px-4 py-3"
     >
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:px-2">
             <div>
@@ -38,16 +39,9 @@ const statusMessage = computed<string>(() => {
                     {{ statusMessage }}
                 </p>
             </div>
-            <button
-                id="region-availability-retry"
-                type="button"
-                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent-950 px-5 text-sm font-semibold text-white transition hover:bg-accent-900 focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 focus-visible:ring-offset-accent-50 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
-                :disabled="isRetrying"
-                :aria-busy="isRetrying || undefined"
-                @click="retry"
-            >
+            <BaseButton id="region-availability-retry" variant="primary" class="shrink-0" :loading="isRetrying" @click="retry">
                 {{ isRetrying ? messages.tryingAgain : messages.retry }}
-            </button>
+            </BaseButton>
         </div>
     </section>
 </template>

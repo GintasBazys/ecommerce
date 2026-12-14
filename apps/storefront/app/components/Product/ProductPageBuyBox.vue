@@ -82,7 +82,7 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                 <span class="text-3xl leading-none font-bold" :class="isOnSale ? 'text-danger-700' : 'text-ink-primary'">{{ displayPrice }}</span>
                 <template v-if="isOnSale && originalPrice">
                     <del class="text-lg text-ink-subtle"><span class="sr-only">Original price </span>{{ originalPrice }}</del>
-                    <span v-if="discountPercent" class="rounded-lg bg-danger-600 px-2 py-1 text-sm leading-none font-bold text-white">−{{ discountPercent }}%</span>
+                    <span v-if="discountPercent" class="ui-sale-badge">−{{ discountPercent }}%</span>
                 </template>
             </div>
             <p v-if="taxLabel" class="mt-1.5 text-sm text-ink-subtle">{{ taxLabel }}</p>

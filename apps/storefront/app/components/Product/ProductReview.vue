@@ -3,6 +3,7 @@ import { ref, computed } from "vue"
 
 import type { ProductReviewForm } from "../../types/product"
 
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 
@@ -61,21 +62,11 @@ function handleCancel(): void {
         </div>
 
         <form class="mt-6 grid gap-4" @submit.prevent="handleSubmit">
-            <div class="grid gap-2">
-                <label for="review-title" class="text-sm font-medium text-ink-secondary">Review title</label>
-                <input
-                    id="review-title"
-                    v-model="form.title"
-                    type="text"
-                    placeholder="Summarize your experience"
-                    class="min-h-12 rounded-2xl border border-slate-300 bg-white px-4 text-ink-primary placeholder:text-slate-400 focus:border-accent-300 focus:ring-2 focus:ring-focus focus:outline-hidden"
-                    required
-                />
-            </div>
+            <BaseInput id="review-title" v-model="form.title" label="Review title" type="text" placeholder="Summarize your experience" required />
 
             <!-- Native radios: one tab stop for the group, arrow keys to change the rating. -->
             <fieldset class="grid gap-2">
-                <legend class="mb-2 text-sm font-medium text-ink-secondary">Rating</legend>
+                <legend class="text-ink-primary mb-2 text-sm font-semibold">Rating</legend>
                 <div class="flex flex-wrap gap-2">
                     <label v-for="value in 5" :key="value" class="cursor-pointer">
                         <input v-model.number="form.rating" type="radio" :name="ratingName" :value="value" class="peer sr-only" />
@@ -94,49 +85,15 @@ function handleCancel(): void {
                 </div>
             </fieldset>
 
-            <div class="grid gap-2">
-                <label for="review-content" class="text-sm font-medium text-ink-secondary">Review</label>
-                <textarea
-                    id="review-content"
-                    v-model="form.content"
-                    rows="5"
-                    placeholder="Share your thoughts"
-                    class="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-ink-primary placeholder:text-slate-400 focus:border-accent-300 focus:ring-2 focus:ring-focus focus:outline-hidden"
-                    required
-                ></textarea>
-            </div>
+            <BaseInput id="review-content" v-model="form.content" label="Review" multiline rows="5" placeholder="Share your thoughts" required />
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <div class="grid gap-2">
-                    <label for="review-first-name" class="text-sm font-medium text-ink-secondary">First name</label>
-                    <input
-                        id="review-first-name"
-                        v-model="form.firstName"
-                        type="text"
-                        placeholder="Your first name"
-                        class="min-h-12 rounded-2xl border border-slate-300 bg-white px-4 text-ink-primary placeholder:text-slate-400 focus:border-accent-300 focus:ring-2 focus:ring-focus focus:outline-hidden"
-                    />
-                </div>
-                <div class="grid gap-2">
-                    <label for="review-last-name" class="text-sm font-medium text-ink-secondary">Last name</label>
-                    <input
-                        id="review-last-name"
-                        v-model="form.lastName"
-                        type="text"
-                        placeholder="Your last name"
-                        class="min-h-12 rounded-2xl border border-slate-300 bg-white px-4 text-ink-primary placeholder:text-slate-400 focus:border-accent-300 focus:ring-2 focus:ring-focus focus:outline-hidden"
-                    />
-                </div>
+                <BaseInput id="review-first-name" v-model="form.firstName" label="First name" type="text" placeholder="Your first name" />
+                <BaseInput id="review-last-name" v-model="form.lastName" label="Last name" type="text" placeholder="Your last name" />
             </div>
 
             <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
-                <BaseButton
-                    type="button"
-                    class="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
-                    @click="handleCancel"
-                >
-                    Cancel
-                </BaseButton>
+                <BaseButton variant="secondary" class="bg-white" @click="handleCancel">Cancel</BaseButton>
                 <BaseButton type="submit" variant="accent" class="px-6 motion-reduce:transition-none" :disabled="!isValid">
                     Submit review
                 </BaseButton>
