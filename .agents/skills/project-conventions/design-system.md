@@ -57,4 +57,6 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 | `Shared/AppPagination` | Numbered pagination | With `page-href`, controls are crawlable links (`:page="current"`); without it they are buttons bound with `v-model:page`. Same markup otherwise; in button mode focus moves to the new current page. It renders nothing for a single page |
 | `Shared/StarRating`, `Shared/QuantityStepper`, `Shared/AppBreadcrumbs` | As named | |
 
+When a component's `defineProps` uses an imported type (such as `FieldProps`), import it by relative path (`../../types/forms`), not `~/types/…`: the SFC compiler resolves those types itself, and `nuxt dev` fails with "Unresolvable type reference" even though the build passes.
+
 Build forms from `BaseInput`, `PasswordInput` and `FormField`; do not hand-wire labels, hints and error ids. When a pattern repeats in three or more places, add a token, a `ui-*` class or a component here rather than copying class strings.
