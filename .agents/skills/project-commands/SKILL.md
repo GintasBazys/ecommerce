@@ -27,7 +27,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Purpose | Script |
 | --- | --- |
 | Lint / apply fixes | `lint` / `lint:fix` |
-| Type-check | `type-check` (`nuxt typecheck`) |
+| Type-check | `type-check` (`nuxt typecheck`, then `tsc -p scripts`) |
 | Unit / Nuxt tests once | `test:unit --run` / `test:nuxt --run` |
 | Build / preview | `build` / `preview` |
 
