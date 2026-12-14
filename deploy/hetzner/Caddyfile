@@ -1,7 +1,7 @@
 # Caddy terminates HTTPS (certificates from Let's Encrypt, renewed automatically) and routes:
 #   {$SHOP_DOMAIN} -> Nuxt storefront
 #   {$API_DOMAIN}  -> Medusa (admin dashboard at /app, the OAuth callbacks the browser calls, uploads)
-#   www.{$SHOP_DOMAIN} -> redirect to {$SHOP_DOMAIN}
+# www.{$SHOP_DOMAIN} is redirected to {$SHOP_DOMAIN} by a Cloudflare redirect rule and never reaches this server.
 # Medusa refuses its storefront-only routes (customer sign-in, orders, invoices) unless the storefront's
 # shared secret is present, so they are safe to leave routed here.
 {
@@ -26,7 +26,9 @@
 (common) {
 	encode zstd gzip
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# One year, every subdomain, and eligible for the browsers' preload list. Cloudflare's own HSTS
+		# setting (SSL/TLS > Edge Certificates) replaces this header when enabled, so keep the two in step.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
@@ -39,12 +41,13 @@
 
 {$SHOP_DOMAIN} {
 	import common
-	header X-Frame-Options "SAMEORIGIN"
+	header {
+		X-Frame-Options "SAMEORIGIN"
+		# Keeps cross-origin windows from holding a reference to the shop's window. Popups are still
+		# allowed to keep their opener, in case a payment method opens one.
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+	}
 	import proxy storefront:3000
-}
-
-www.{$SHOP_DOMAIN} {
-	redir https://{$SHOP_DOMAIN}{uri} permanent
 }
 
 {$API_DOMAIN} {

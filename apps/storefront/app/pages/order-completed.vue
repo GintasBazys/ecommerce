@@ -125,7 +125,7 @@ function formatAddressLines(address: OrderAddress): string[] {
 </script>
 
 <template>
-    <main class="bg-slate-50 pb-16">
+    <div class="bg-slate-50 pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <div v-if="pending" role="status">
                 <span class="sr-only">Loading your order details...</span>
@@ -270,5 +270,5 @@ function formatAddressLines(address: OrderAddress): string[] {
                 </div>
             </template>
         </div>
-    </main>
+    </div>
 </template>

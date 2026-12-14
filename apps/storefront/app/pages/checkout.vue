@@ -263,7 +263,7 @@ watch(currentStep, async (step) => {
 </script>
 
 <template>
-    <main class="bg-slate-50 pb-16">
+    <div class="bg-slate-50 pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader title="Checkout">
@@ -380,5 +380,5 @@ watch(currentStep, async (step) => {
                 </aside>
             </div>
         </div>
-    </main>
+    </div>
 </template>

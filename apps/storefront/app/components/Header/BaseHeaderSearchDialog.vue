@@ -12,7 +12,6 @@ const emit = defineEmits<{
     close: []
 }>()
 
-const searchInputRef = useTemplateRef<HTMLInputElement>("searchInputRef")
 const searchTitleId = useId()
 const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, resultsLocation, search, reset, getProductPath, getProductMeta, getProductImage } =
     useProductSearch()
@@ -32,18 +31,14 @@ watch(query, () => {
     }
 })
 
+// BaseModal focuses the input (data-autofocus) when the dialog opens.
 watch(
     () => props.open,
-    async (opened) => {
+    (opened) => {
         if (!opened) {
             reset()
-            return
         }
-
-        await nextTick()
-        searchInputRef.value?.focus()
-    },
-    { immediate: true }
+    }
 )
 
 function closeSearchDialog(): void {
@@ -91,7 +86,6 @@ async function submitSearch(): Promise<void> {
                 <label>
                     <span class="sr-only">Search by product name</span>
                     <input
-                        ref="searchInputRef"
                         v-model="query"
                         data-autofocus
                         name="q"

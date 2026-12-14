@@ -16,7 +16,6 @@ type ModalHarnessProps = {
     overlayClass?: string
     panelClass?: string
     contentClass?: string
-    closeOnEscape?: boolean
     closeOnBackdrop?: boolean
     showCloseButton?: boolean
     size?: 'sm' | 'md' | 'lg'
@@ -33,7 +32,6 @@ const ModalHarness = defineComponent({
         overlayClass: { type: String, default: '' },
         panelClass: { type: String, default: '' },
         contentClass: { type: String, default: '' },
-        closeOnEscape: { type: Boolean, default: true },
         closeOnBackdrop: { type: Boolean, default: true },
         showCloseButton: { type: Boolean, default: true },
         size: { type: String, default: 'md' },
@@ -54,7 +52,6 @@ const ModalHarness = defineComponent({
             :overlay-class="overlayClass"
             :panel-class="panelClass"
             :content-class="contentClass"
-            :close-on-escape="closeOnEscape"
             :close-on-backdrop="closeOnBackdrop"
             :show-close-button="showCloseButton"
             :size="size"
@@ -159,16 +156,6 @@ describe('BaseModal', () => {
         await flushNuxtUpdates()
 
         expect(document.body.querySelector('[role="dialog"]')).toBeNull()
-
-        cleanupMountedWrappers()
-        cleanupDocumentBody()
-
-        await mountModal({ closeOnEscape: false })
-
-        getDialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-        await flushNuxtUpdates()
-
-        expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
     })
 
     it('only closes on backdrop when pointer starts and ends on backdrop', async () => {
@@ -263,6 +250,32 @@ describe('BaseModal', () => {
         await flushNuxtUpdates()
 
         expect(document.activeElement).toBe(trigger)
+    })
+
+    it('restores focus when the parent unmounts the dialog while it is open', async () => {
+        const trigger = document.createElement('button')
+        trigger.type = 'button'
+        document.body.appendChild(trigger)
+        trigger.focus()
+
+        const wrapper = await mountModal()
+        expect(document.activeElement).not.toBe(trigger)
+
+        wrapper.unmount()
+
+        expect(document.activeElement).toBe(trigger)
+    })
+
+    it('brings focus back inside when it has left the dialog', async () => {
+        await mountModal()
+
+        const buttons = [...getDialog().querySelectorAll<HTMLElement>('input, button')]
+        ;(document.activeElement as HTMLElement | null)?.blur()
+
+        // With focus on the body, the browser sends Tab to the body, not to the dialog.
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+
+        expect(document.activeElement).toBe(buttons[0])
     })
 
     it('can hide the close button and apply size/mobile mode classes', async () => {

@@ -16,6 +16,7 @@ const emit = defineEmits<{
 }>()
 
 const catalogMenuRef = useTemplateRef<HTMLElement>("catalogMenuRef")
+const toggleRef = useTemplateRef<InstanceType<typeof BaseButton>>("toggleRef")
 const activeCategoryId = ref<string | null>(null)
 
 const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCategories(props.categories))
@@ -50,7 +51,16 @@ function onDocumentPointerDown(event: PointerEvent): void {
 }
 
 function onCatalogKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && props.open) {
+        closeCatalogMenu()
+        // The panel and any link focused in it are removed, so give focus back to the toggle.
+        toggleRef.value?.focus()
+    }
+}
+
+// Tabbing out of the menu closes it, so the open panel never covers what the keyboard user moved to.
+function onCatalogFocusOut(event: FocusEvent): void {
+    if (props.open && event.relatedTarget instanceof Node && !catalogMenuRef.value?.contains(event.relatedTarget)) {
         closeCatalogMenu()
     }
 }
@@ -74,8 +84,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="catalogMenuRef" class="static" @keydown="onCatalogKeydown">
+    <div ref="catalogMenuRef" class="static" @keydown="onCatalogKeydown" @focusout="onCatalogFocusOut">
         <BaseButton
+            ref="toggleRef"
             type="button"
             class="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden"
             :aria-expanded="open"

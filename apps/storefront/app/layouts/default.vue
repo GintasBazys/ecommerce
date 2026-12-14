@@ -7,11 +7,11 @@ const showPolicies = computed<boolean>(() => !route.meta.hidePolicies)
 </script>
 
 <template>
-    <main>
+    <div>
         <div>
             <slot />
         </div>
         <NuxtIsland v-if="showPolicies" name="PoliciesBlock" />
         <LazyCartDrawer v-if="cart && openCartDrawer" />
-    </main>
+    </div>
 </template>

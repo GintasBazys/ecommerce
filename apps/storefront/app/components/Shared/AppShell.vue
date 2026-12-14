@@ -4,6 +4,7 @@
 import BaseHeader from "@/components/Header/BaseHeader.vue"
 import RegionAvailabilityNotice from "@/components/Shared/RegionAvailabilityNotice.vue"
 import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { MAIN_CONTENT_ID } from "~/utils/mainContent"
 
 const { organizationSchema, websiteSchema } = useSiteIdentity()
 const LazyAppFooter = defineAsyncComponent(() => import("@/components/Footer/AppFooter.vue"))
@@ -30,10 +31,19 @@ useStructuredData(() => [organizationSchema.value, websiteSchema.value], "global
 </script>
 
 <template>
+    <a
+        :href="`#${MAIN_CONTENT_ID}`"
+        class="sr-only z-110 rounded-full bg-white text-sm font-semibold text-slate-950 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:px-5 focus:py-3 focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
+    >
+        Skip to main content
+    </a>
     <NuxtLoadingIndicator />
     <BaseHeader />
     <RegionAvailabilityNotice />
-    <slot />
+    <!-- The page's main landmark: the skip link and the focus-main-on-navigate plugin target it. -->
+    <main :id="MAIN_CONTENT_ID" tabindex="-1" class="outline-hidden">
+        <slot />
+    </main>
     <LazyCookieBanner />
     <LazyAppSnackbar />
     <LazyAppFooter />
