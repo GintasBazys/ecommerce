@@ -2,53 +2,64 @@ import { ExecArgs } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import { createCustomerAccountWorkflow, createUserAccountWorkflow } from "@medusajs/medusa/core-flows";
 
-// Creates a local test customer or admin user with an email and password, for the storefront's page check
-// (pnpm check:pages --as customer|admin), which signs in with the same values from apps/storefront/.env.
-// Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-dev-users.ts customer <email> <password>
-//      docker compose exec medusa pnpm medusa exec ./src/scripts/seed-dev-users.ts admin <email> <password>
-// Development only: it refuses to run with NODE_ENV=production. Re-running for an existing account changes nothing.
+// Creates or updates a local test customer or admin user with an email and password, for the storefront's
+// page check (pnpm check:pages --as customer|admin), which signs in with the same values from apps/storefront/.env.
+// Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-dev-users.ts <customer|admin> <email> <password>
+// Development only: it refuses to run with NODE_ENV=production.
+// Re-running is safe: an existing email login gets the given password, and the customer or user is only created
+// when the login is not linked to one yet, so a run that failed halfway can simply be repeated. One email can
+// be both a customer and an admin, since Medusa links both to the same login.
 
-type Role = "customer" | "admin";
+const ACCOUNTS = {
+  customer: {
+    actorKey: "customer_id",
+    create: (container: ExecArgs["container"], authIdentityId: string, email: string) =>
+      createCustomerAccountWorkflow(container).run({
+        input: { authIdentityId, customerData: { email, first_name: "Test", last_name: "Customer" } },
+      }),
+  },
+  admin: {
+    actorKey: "user_id",
+    create: (container: ExecArgs["container"], authIdentityId: string, email: string) =>
+      createUserAccountWorkflow(container).run({
+        input: { authIdentityId, userData: { email, first_name: "Test", last_name: "Admin" } },
+      }),
+  },
+};
+
+type Role = keyof typeof ACCOUNTS;
+
+const isRole = (value: string | undefined): value is Role => value === "customer" || value === "admin";
 
 export default async function seedDevUsers({ container, args }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
-  const [role, email, password] = args as [Role | undefined, string | undefined, string | undefined];
+  const [role, email, password] = args;
 
   if (process.env.NODE_ENV === "production") {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "seed-dev-users creates test accounts and only runs in development.");
   }
 
-  if ((role !== "customer" && role !== "admin") || !email || !password) {
+  if (!isRole(role) || !email || !password) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Usage: medusa exec ./src/scripts/seed-dev-users.ts <customer|admin> <email> <password>");
   }
 
-  const query = container.resolve(ContainerRegistrationKeys.QUERY);
-  const { data: existing } =
-    role === "customer"
-      ? await query.graph({ entity: "customer", fields: ["id"], filters: { email, has_account: true } })
-      : await query.graph({ entity: "user", fields: ["id"], filters: { email } });
+  const authModule = container.resolve(Modules.AUTH);
+  const [existingLogin] = await authModule.listProviderIdentities({ provider: "emailpass", entity_id: email });
+  const { success, authIdentity, error } = existingLogin
+    ? await authModule.updateProvider("emailpass", { entity_id: email, password })
+    : await authModule.register("emailpass", { body: { email, password } });
 
-  if (existing.length) {
-    logger.info(`A ${role} account for this email already exists; nothing to do.`);
+  if (!success || !authIdentity) {
+    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Could not save the ${role} login: ${error ?? "unknown error"}`);
+  }
+
+  const account = ACCOUNTS[role];
+
+  if (authIdentity.app_metadata?.[account.actorKey]) {
+    logger.info(`The ${role} test account exists; its password is now the one given.`);
     return;
   }
 
-  const authModule = container.resolve(Modules.AUTH);
-  const { success, authIdentity, error } = await authModule.register("emailpass", { body: { email, password } });
-
-  if (!success || !authIdentity) {
-    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Could not register the ${role} login: ${error ?? "unknown error"}`);
-  }
-
-  if (role === "customer") {
-    await createCustomerAccountWorkflow(container).run({
-      input: { authIdentityId: authIdentity.id, customerData: { email, first_name: "Test", last_name: "Customer" } },
-    });
-  } else {
-    await createUserAccountWorkflow(container).run({
-      input: { authIdentityId: authIdentity.id, userData: { email, first_name: "Test", last_name: "Admin" } },
-    });
-  }
-
+  await account.create(container, authIdentity.id, email);
   logger.info(`Created the ${role} test account.`);
 }

@@ -17,7 +17,7 @@
         "test": "vitest",
         "test:unit": "vitest --project unit",
         "test:nuxt": "vitest --project nuxt",
-        "type-check": "nuxt typecheck",
+        "type-check": "nuxt typecheck && tsc -p scripts",
         "check:pages": "node scripts/page-check.ts"
     },
     "dependencies": {
@@ -43,6 +43,7 @@
     "devDependencies": {
         "@nuxt/test-utils": "^4.5.0",
         "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^26.6.12",
         "@typescript-eslint/parser": "^8.75.0",
         "@vue/language-core": "^3.4.1",
         "@vue/test-utils": "^2.6.0",
