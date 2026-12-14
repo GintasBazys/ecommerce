@@ -57,6 +57,27 @@ describe("CartDrawer interactions", () => {
         expect(dialog.querySelector('a[href="/cart"]')?.textContent?.trim()).toBe("View cart")
     })
 
+    it("shows the subtotal with tax included, matching the line prices", async () => {
+        const cartStore = useCartStore()
+        cartStore.cart = {
+            id: "cart_1",
+            currency_code: "eur",
+            subtotal: 350,
+            item_total: 423.5,
+            item_tax_total: 73.5,
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 350, total: 423.5, subtotal: 350 }]
+        } as CartDTO
+        cartStore.openCartDrawer = true
+        trackWrapper(await mountSuspended(CartDrawer))
+        await flushNuxtUpdates()
+
+        const footer = document.body.querySelector<HTMLElement>('[role="dialog"] footer')!
+        expect(footer.querySelector("dt")?.textContent).toBe("Subtotal")
+        expect(footer.querySelector("dd")?.textContent).toBe("€423.50")
+        expect(footer.textContent).toContain("Incl. €73.50 tax")
+        expect(footer.textContent).not.toMatch(/\bTax\b/)
+    })
+
     it("saves a zero-stock item's quantity automatically and reports a rejection", async () => {
         const cartStore = useCartStore()
         cartStore.cart = { id: "cart_1", items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, stocked_quantity: 0, unit_price: 10 }] } as CartDTO

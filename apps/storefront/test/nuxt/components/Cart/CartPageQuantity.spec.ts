@@ -37,14 +37,23 @@ describe("cart page", () => {
     it("renders the plain title with the item count and the summary rows", async () => {
         const { wrapper } = await mountCart({
             id: "cart_1",
-            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, unit_price: 10, total: 20 }],
+            currency_code: "eur",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 2, unit_price: 10, total: 24.2 }],
             subtotal: 20,
-            tax_total: 0,
-            total: 20
+            original_item_total: 24.2,
+            item_tax_total: 4.2,
+            tax_total: 4.2,
+            total: 24.2
         } as Partial<CartDTO>)
 
         expect(wrapper.get("h1").text()).toBe("Shopping cart (2 items)")
         expect(wrapper.text()).toContain("Calculated at checkout")
+        // Amounts include tax, like the line prices: no separate Tax row, the subtotal matches the lines.
+        const rows = Object.fromEntries(wrapper.findAll("#cart-summary-title ~ dl > div").map((row) => [row.get("dt").text(), row.get("dd").text()]))
+        expect(rows.Subtotal).toBe("€24.20")
+        expect(rows.Total).toBe("€24.20")
+        expect(rows).not.toHaveProperty("Tax")
+        expect(wrapper.text()).toContain("Incl. €4.20 tax")
         expect(wrapper.get('a[href="/checkout"]').text()).toBe("Checkout")
         expect(wrapper.text()).not.toContain("Update cart")
     })

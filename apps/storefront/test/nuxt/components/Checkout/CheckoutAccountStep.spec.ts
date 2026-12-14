@@ -39,11 +39,12 @@ describe("CheckoutAccountStep", () => {
         expect(wrapper.emitted("update:loginPassword")?.at(-1)).toEqual([" secret "])
     })
 
-    it("switches tabs through the authTab model", async () => {
+    it("lists guest checkout first and switches tabs through the authTab model", async () => {
         const wrapper = trackWrapper(await mountSuspended(CheckoutAccountStep, { props: baseProps() }))
 
-        const guestTab = wrapper.findAll("button[aria-pressed]").find((button) => button.text() === "Guest")!
-        await guestTab.trigger("click")
+        const tabs = wrapper.findAll("button[aria-pressed]")
+        expect(tabs.map((tab) => tab.text())).toEqual(["Guest checkout", "Sign in", "Register"])
+        await tabs[0]!.trigger("click")
 
         expect(wrapper.emitted("update:authTab")?.at(-1)).toEqual(["guest"])
     })

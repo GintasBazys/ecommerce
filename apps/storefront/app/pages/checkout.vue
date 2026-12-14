@@ -302,7 +302,7 @@ watch(currentStep, async (step) => {
 
             <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div class="grid min-w-0 gap-4">
-                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" collapsible class="lg:hidden" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isSubmitting" collapsible class="lg:hidden" />
 
                     <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>
 
@@ -377,7 +377,7 @@ watch(currentStep, async (step) => {
                 </div>
 
                 <aside class="hidden lg:block">
-                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isSubmitting" />
                 </aside>
             </div>
         </div>

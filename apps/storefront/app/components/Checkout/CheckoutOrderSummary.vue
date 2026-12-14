@@ -3,17 +3,21 @@ import type { BigNumberValue } from "@medusajs/types"
 import type { CheckoutCart } from "~/types/checkout"
 import type { CreditRow } from "~/utils/cartCredits"
 
+import CartGiftCards from "~/components/Cart/CartGiftCards.vue"
+import CartPromoCodes from "~/components/Cart/CartPromoCodes.vue"
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
-import { getCreditRows } from "~/utils/cartCredits"
+import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
 import { getCartLineAmounts } from "~/utils/cartLineAmounts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
-// The checkout's order summary. `collapsible` renders the mobile version: a toggle row with the total
-// that opens the same lines and totals.
+// The checkout's order summary, with the promo code and gift card fields for shoppers who skip the cart
+// page. `collapsible` renders the mobile version: a toggle row with the total that opens the same lines,
+// totals and fields. `disabled` locks the fields while the order is being placed.
 const props = defineProps<{
     cart: CheckoutCart
     collapsible?: boolean
+    disabled?: boolean
 }>()
 
 const isOpen = shallowRef<boolean>(false)
@@ -26,6 +30,7 @@ const itemLabel = computed<string>(() => `${itemCount.value} ${itemCount.value =
 const discountTotal = computed<number>(() => Number(props.cart.discount_total || 0))
 const hasShippingMethod = computed<boolean>(() => Boolean(props.cart.shipping_methods?.length))
 const creditRows = computed<CreditRow[]>(() => getCreditRows(props.cart))
+const giftCardCodes = computed<string[]>(() => getGiftCardCodes(props.cart))
 
 function price(amount: BigNumberValue | null | undefined): string {
     return formatPrice(Number(amount || 0), currencyCode.value)
@@ -90,7 +95,7 @@ function price(amount: BigNumberValue | null | undefined): string {
             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-ink-muted">Subtotal</dt>
-                    <dd class="font-semibold text-ink-primary">{{ price(cart.subtotal) }}</dd>
+                    <dd class="font-semibold text-ink-primary">{{ price(cart.original_item_total) }}</dd>
                 </div>
                 <div v-if="discountTotal > 0" class="flex items-center justify-between gap-3">
                     <dt class="text-ink-muted">Discount</dt>
@@ -101,10 +106,6 @@ function price(amount: BigNumberValue | null | undefined): string {
                     <dd v-if="hasShippingMethod" class="font-semibold text-ink-primary">{{ price(cart.shipping_total) }}</dd>
                     <dd v-else class="text-ink-muted">Calculated at the next step</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">Tax</dt>
-                    <dd class="font-semibold text-ink-primary">{{ price(cart.tax_total) }}</dd>
-                </div>
                 <div v-for="row in creditRows" :key="row.label" class="flex items-center justify-between gap-3">
                     <dt class="text-ink-muted">{{ row.label }}</dt>
                     <dd class="font-semibold text-success-700">−{{ price(row.amount) }}</dd>
@@ -114,6 +115,10 @@ function price(amount: BigNumberValue | null | undefined): string {
                     <dd class="text-xl font-bold text-ink-primary">{{ price(cart.total) }}</dd>
                 </div>
             </dl>
+            <p class="mt-1 text-right text-xs text-ink-subtle">Incl. {{ price(cart.tax_total) }} tax</p>
+
+            <CartPromoCodes :cart-id="cart.id" :promotions="cart.promotions ?? []" :currency-code="currencyCode" :disabled="disabled" />
+            <CartGiftCards :cart-id="cart.id" :codes="giftCardCodes" :disabled="disabled" />
         </div>
     </section>
 </template>
