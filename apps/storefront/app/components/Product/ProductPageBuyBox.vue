@@ -171,7 +171,6 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                 class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition hover:border-slate-950 hover:text-rose-600 disabled:cursor-wait disabled:opacity-60"
                 :class="wishlist.saved.value ? 'text-rose-600' : ''"
                 :aria-label="wishlist.label.value"
-                :aria-pressed="wishlist.saved.value"
                 :disabled="wishlist.busy.value"
                 @click="wishlist.toggle"
             >

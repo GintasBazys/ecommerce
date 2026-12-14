@@ -111,10 +111,23 @@ export default async function seedGiftCards({ container }: ExecArgs) {
 
   const { data: giftCardProducts } = await query.graph({
     entity: "product",
-    fields: ["id", "type_id", "shipping_profile.id"],
+    fields: ["id", "type_id"],
     filters: { is_giftcard: true },
   });
-  const productsToUpdate = giftCardProducts.filter((product) => product.shipping_profile?.id !== profileId || product.type_id !== typeId);
+  // Read the product-shipping profile link itself: the generated query types only add a `shipping_profile`
+  // field to Product when the full module config (apps/backend/.env) is present, so a build without it,
+  // such as CI or the Docker image, would not compile `product.shipping_profile`.
+  const { data: profileLinks } = giftCardProducts.length
+    ? await query.graph({
+        entity: "product_shipping_profile",
+        fields: ["product_id", "shipping_profile_id"],
+        filters: { product_id: giftCardProducts.map((product) => product.id) },
+      })
+    : { data: [] };
+  const profileIdByProduct = new Map(profileLinks.map((link) => [link.product_id, link.shipping_profile_id]));
+  const productsToUpdate = giftCardProducts.filter(
+    (product) => profileIdByProduct.get(product.id) !== profileId || product.type_id !== typeId
+  );
   if (productsToUpdate.length) {
     await updateProductsWorkflow(container).run({
       input: { selector: { id: productsToUpdate.map((product) => product.id) }, update: { shipping_profile_id: profileId, type_id: typeId } },

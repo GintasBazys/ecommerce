@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
+import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 
 defineOptions({ inheritAttrs: false })
 
 type ModalSize = "sm" | "md" | "lg"
 // center: a dialog in the middle; sheet: slides up from the bottom on small screens;
-// drawer: a full-height panel on the right edge at every width (the size is ignored).
+// drawer: a full-height panel on the right edge at every width, as wide as its size allows.
 type ModalMobileMode = "center" | "sheet" | "drawer"
 
 const model = defineModel<boolean>({ default: false })
@@ -22,7 +24,6 @@ const props = withDefaults(
         size?: ModalSize
         mobileMode?: ModalMobileMode
         closeOnBackdrop?: boolean
-        closeOnEscape?: boolean
         showCloseButton?: boolean
     }>(),
     {
@@ -36,7 +37,6 @@ const props = withDefaults(
         size: "md",
         mobileMode: "center",
         closeOnBackdrop: true,
-        closeOnEscape: true,
         showCloseButton: true
     }
 )
@@ -45,27 +45,16 @@ const emit = defineEmits<{
     close: []
 }>()
 
-// Body styles the scroll lock overrides and restores.
-type BodyLockProperty = "overflow" | "touchAction" | "position" | "top" | "left" | "right" | "width"
-const BODY_LOCK_PROPERTIES: BodyLockProperty[] = ["overflow", "touchAction", "position", "top", "left", "right", "width"]
-
 const panelRef = useTemplateRef<HTMLElement>("panel")
 const backdropPointerStarted = ref<boolean>(false)
-const previousFocusedElement = shallowRef<HTMLElement>()
-const previousBodyStyle = ref<Partial<Record<BodyLockProperty, string>>>({})
-const lockedScrollY = ref<number>(0)
 
-const sizeClass = computed<string>(() => {
-    if (props.size === "sm") {
-        return "max-w-xl"
-    }
+const MAX_WIDTH_CLASSES: Record<ModalMobileMode, Record<ModalSize, string>> = {
+    center: { sm: "max-w-xl", md: "max-w-2xl", lg: "max-w-3xl" },
+    sheet: { sm: "max-w-xl", md: "max-w-2xl", lg: "max-w-3xl" },
+    drawer: { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" }
+}
 
-    if (props.size === "lg") {
-        return "max-w-3xl"
-    }
-
-    return "max-w-2xl"
-})
+const sizeClass = computed<string>(() => MAX_WIDTH_CLASSES[props.mobileMode][props.size])
 
 const overlayClass = computed<string>(() => {
     if (props.overlayClass) {
@@ -83,7 +72,7 @@ const overlayClass = computed<string>(() => {
 
 const panelBaseClass = computed<string>(() => {
     if (props.mobileMode === "drawer") {
-        return "relative flex h-full w-full max-w-sm flex-col overflow-hidden bg-white shadow-2xl"
+        return `relative flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl ${sizeClass.value}`
     }
 
     const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
@@ -108,135 +97,8 @@ function onBackdropPointerUp(event: PointerEvent): void {
     backdropPointerStarted.value = false
 }
 
-function getFocusableElements(): HTMLElement[] {
-    const panel = panelRef.value
-
-    if (!panel) {
-        return []
-    }
-
-    return Array.from(
-        panel.querySelectorAll<HTMLElement>(
-            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-    ).filter((element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true")
-}
-
-function focusInitialElement(): void {
-    const autofocusElement = panelRef.value?.querySelector<HTMLElement>("[data-autofocus]")
-
-    if (autofocusElement) {
-        autofocusElement.focus()
-        return
-    }
-
-    const focusableElements = getFocusableElements()
-    const firstElement = focusableElements[0]
-
-    if (firstElement) {
-        firstElement.focus()
-        return
-    }
-
-    panelRef.value?.focus()
-}
-
-function onKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && props.closeOnEscape) {
-        event.preventDefault()
-        close()
-        return
-    }
-
-    if (event.key !== "Tab") {
-        return
-    }
-
-    const focusableElements = getFocusableElements()
-
-    if (!focusableElements.length) {
-        event.preventDefault()
-        panelRef.value?.focus()
-        return
-    }
-
-    const firstElement = focusableElements[0]
-    const lastElement = focusableElements[focusableElements.length - 1]
-
-    if (!firstElement || !lastElement) {
-        return
-    }
-
-    if (event.shiftKey && document.activeElement === firstElement) {
-        event.preventDefault()
-        lastElement.focus()
-        return
-    }
-
-    if (!event.shiftKey && document.activeElement === lastElement) {
-        event.preventDefault()
-        firstElement.focus()
-    }
-}
-
-// iOS Safari ignores overflow: hidden on the body while the page is scrolled, so the page could still move and
-// shift the fixed overlay off the top of the screen. Pinning the body at its scroll position stops that everywhere.
-function lockBodyScroll(): void {
-    const style = document.body.style
-    lockedScrollY.value = window.scrollY
-    previousBodyStyle.value = Object.fromEntries(BODY_LOCK_PROPERTIES.map((property) => [property, style[property]]))
-    style.overflow = "hidden"
-    style.touchAction = "none"
-    style.position = "fixed"
-    style.top = `-${lockedScrollY.value}px`
-    style.left = "0"
-    style.right = "0"
-    style.width = "100%"
-}
-
-function unlockBodyScroll(): void {
-    const style = document.body.style
-
-    for (const property of BODY_LOCK_PROPERTIES) {
-        style[property] = previousBodyStyle.value[property] ?? ""
-    }
-
-    window.scrollTo({ top: lockedScrollY.value, behavior: "instant" })
-}
-
-watch(model, async (isOpen) => {
-    if (!import.meta.client) {
-        return
-    }
-
-    if (isOpen) {
-        previousFocusedElement.value = document.activeElement as HTMLElement
-        lockBodyScroll()
-        await nextTick()
-        focusInitialElement()
-        return
-    }
-
-    unlockBodyScroll()
-    previousFocusedElement.value?.focus({ preventScroll: true })
-})
-
-onMounted(async () => {
-    if (!model.value) {
-        return
-    }
-
-    previousFocusedElement.value = document.activeElement as HTMLElement
-    lockBodyScroll()
-    await nextTick()
-    focusInitialElement()
-})
-
-onBeforeUnmount(() => {
-    if (import.meta.client && model.value) {
-        unlockBodyScroll()
-    }
-})
+useFocusTrap(panelRef, model, close)
+useBodyScrollLock(model)
 </script>
 
 <template>
@@ -251,7 +113,6 @@ onBeforeUnmount(() => {
                 :aria-describedby="descriptionId"
                 :aria-label="titleId ? undefined : ariaLabel"
                 tabindex="-1"
-                @keydown="onKeydown"
             >
                 <BaseButton
                     v-if="showCloseButton"

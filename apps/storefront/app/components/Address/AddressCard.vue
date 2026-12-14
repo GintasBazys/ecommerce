@@ -119,7 +119,7 @@ function confirmDelete(): void {
             <p :id="confirmDescriptionId" class="mt-2 text-sm leading-6 text-slate-600">
                 {{ [recipientName, ...addressLines].join(", ") }} will be removed from your saved addresses.
             </p>
-            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
                 <BaseButton type="button" variant="secondary" data-autofocus @click="confirmOpen = false">Cancel</BaseButton>
                 <button
                     type="button"

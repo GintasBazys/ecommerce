@@ -24,6 +24,8 @@ const isValid = computed<boolean>(
     () => form.value.title.trim().length > 0 && form.value.content.trim().length > 0 && form.value.rating >= 1 && form.value.rating <= 5
 )
 
+const ratingName = useId()
+
 const snackbar = ref<boolean>(false)
 const snackbarText = ref<string>("")
 
@@ -74,28 +76,26 @@ function handleCancel(): void {
                 />
             </div>
 
-            <div class="grid gap-2">
-                <span class="text-sm font-medium text-slate-700">Rating</span>
-                <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Select a rating">
-                    <BaseButton
-                        v-for="value in 5"
-                        :key="value"
-                        type="button"
-                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border text-lg transition focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden motion-reduce:transition-none"
-                        :class="
-                            value <= form.rating
-                                ? 'border-amber-300 bg-amber-50 text-amber-500'
-                                : 'border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400'
-                        "
-                        :aria-checked="form.rating === value"
-                        :aria-label="`${value} star${value === 1 ? '' : 's'}`"
-                        role="radio"
-                        @click="form.rating = value"
-                    >
-                        <span aria-hidden="true">★</span>
-                    </BaseButton>
+            <!-- Native radios: one tab stop for the group, arrow keys to change the rating. -->
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 text-sm font-medium text-slate-700">Rating</legend>
+                <div class="flex flex-wrap gap-2">
+                    <label v-for="value in 5" :key="value" class="cursor-pointer">
+                        <input v-model.number="form.rating" type="radio" :name="ratingName" :value="value" class="peer sr-only" />
+                        <span
+                            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border text-lg transition peer-focus-visible:ring-2 peer-focus-visible:ring-amber-300 motion-reduce:transition-none"
+                            :class="
+                                value <= form.rating
+                                    ? 'border-amber-300 bg-amber-50 text-amber-500'
+                                    : 'border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400'
+                            "
+                        >
+                            <span aria-hidden="true">★</span>
+                            <span class="sr-only">{{ value }} star{{ value === 1 ? "" : "s" }}</span>
+                        </span>
+                    </label>
                 </div>
-            </div>
+            </fieldset>
 
             <div class="grid gap-2">
                 <label for="review-content" class="text-sm font-medium text-slate-700">Review</label>
@@ -132,7 +132,7 @@ function handleCancel(): void {
                 </div>
             </div>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
+            <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
                 <BaseButton
                     type="button"
                     class="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-amber-200 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-hidden motion-reduce:transition-none"

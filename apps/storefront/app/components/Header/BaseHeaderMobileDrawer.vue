@@ -3,11 +3,12 @@ import type { LocationItem, NavigationCategory } from "~/types/navigation"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
-    open: boolean
     topOffset: number
     headerHeight: number
     categories: NavigationCategory[]
@@ -28,34 +29,15 @@ const locationModel = computed<string>({
     set: (value) => emit("update-location", value)
 })
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
-const previousBodyOverflow = ref<string>("")
 
 const drawerTitleId = "mobile-navigation-title"
 const drawerDescriptionId = "mobile-navigation-description"
 
-const isOpen = computed<boolean>(() => props.open)
+// The header mounts the menu only while it is open; focus returns to the menu button when it unmounts.
+const isOpen = shallowRef<boolean>(true)
 
-useFocusTrap(drawerRef, isOpen, { onEscape: closeDrawer })
-
-watch(isOpen, (open) => {
-    if (!import.meta.client) {
-        return
-    }
-
-    if (open) {
-        previousBodyOverflow.value = document.body.style.overflow
-        document.body.style.overflow = "hidden"
-        return
-    }
-
-    document.body.style.overflow = previousBodyOverflow.value
-}, { immediate: true })
-
-onBeforeUnmount(() => {
-    if (import.meta.client && props.open) {
-        document.body.style.overflow = previousBodyOverflow.value
-    }
-})
+useFocusTrap(drawerRef, isOpen, closeDrawer)
+useBodyScrollLock(isOpen)
 
 function closeDrawer(): void {
     emit("close")
@@ -63,20 +45,16 @@ function closeDrawer(): void {
 </script>
 
 <template>
-    <BaseButton
-        v-if="open"
-        type="button"
-        class="fixed inset-0 z-60 bg-slate-950/55"
-        aria-label="Close mobile navigation"
-        @click="closeDrawer"
-    />
+    <!-- Pointer-only backdrop: keyboard users close the menu with Escape or its close button. -->
+    <div class="fixed inset-0 z-60 bg-slate-950/55" @click="closeDrawer"></div>
 
-    <div v-if="open">
+    <div>
         <aside
             ref="drawerRef"
             class="fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-2xl sm:w-80"
             :style="{ top: `${topOffset + headerHeight}px` }"
-            role="search"
+            role="dialog"
+            aria-modal="true"
             :aria-labelledby="drawerTitleId"
             :aria-describedby="drawerDescriptionId"
             tabindex="-1"
@@ -157,7 +135,7 @@ function closeDrawer(): void {
                             to="/account/wishlist"
                             @click="closeDrawer"
                         >
-                            Wishlist<span v-if="wishlistCount" aria-live="polite"> ({{ wishlistCount < 99 ? wishlistCount : "99+" }})</span>
+                            Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
                         </NuxtLink>
 
                         <NuxtLink

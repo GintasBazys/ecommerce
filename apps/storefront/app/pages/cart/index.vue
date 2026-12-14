@@ -122,7 +122,7 @@ function getPromotionValue(promo: PromotionSummary): string {
 </script>
 
 <template>
-    <main class="bg-slate-50 pb-16">
+    <div class="bg-slate-50 pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader :title="pageTitle" />
@@ -204,5 +204,5 @@ function getPromotionValue(promo: PromotionSummary): string {
                 <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLink>
             </section>
         </div>
-    </main>
+    </div>
 </template>

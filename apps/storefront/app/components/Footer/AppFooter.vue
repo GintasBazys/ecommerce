@@ -46,15 +46,45 @@ const paymentIcons = [
 const currentYear = useState<number>("footer-current-year", () => new Date().getFullYear())
 const { openBanner } = useCookieConsent()
 
-const expandedMobileSections = reactive<Record<string, boolean>>({
+type FooterSectionKey = "help" | "categories" | "about" | "account"
+
+type FooterSection = {
+    key: FooterSectionKey
+    title: string
+    links: NavLink[]
+}
+
+const sections = computed<FooterSection[]>(() => [
+    { key: "help", title: "Help & Contact", links: helpLinks },
+    {
+        key: "categories",
+        title: "Categories",
+        links: [
+            { label: "All products", to: ALL_PRODUCTS_URL_HANDLE },
+            ...footerCategories.value.map((category) => ({ label: category.name, to: categoryPagePath(category.handle) }))
+        ]
+    },
+    { key: "about", title: "About", links: aboutLinks },
+    { key: "account", title: "My account", links: accountLinks }
+])
+
+// Below md each link list collapses under a disclosure button; from md up the lists always show and the
+// headings are plain text, so there is no control that does nothing.
+const expandedMobileSections = reactive<Record<FooterSectionKey, boolean>>({
     help: true,
     categories: true,
     about: true,
     account: true
 })
 
-function toggleMobileSection(key: "help" | "categories" | "about" | "account"): void {
+const sectionIdPrefix = useId()
+
+function toggleMobileSection(key: FooterSectionKey): void {
     expandedMobileSections[key] = !expandedMobileSections[key]
+}
+
+function isExternal(to: string): boolean {
+    return to.startsWith("http")
 }
 </script>
 
@@ -83,86 +113,40 @@ function toggleMobileSection(key: "help" | "categories" | "about" | "account"): 
             </section>
             <LazyNewsletterComponent class="mt-6" />
             <div class="grid gap-2 py-7 sm:grid-cols-2 md:gap-6 lg:grid-cols-5">
-                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <BaseButton
-                        type="button"
-                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
-                        @click="toggleMobileSection('help')"
+                <section v-for="section in sections" :key="section.key" class="border-b border-white/10 py-3 md:border-0 md:py-0">
+                    <h2 class="text-sm font-bold tracking-wide text-white uppercase">
+                        <button
+                            type="button"
+                            class="flex w-full items-center justify-between text-left uppercase focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden md:hidden"
+                            :aria-expanded="expandedMobileSections[section.key] ? 'true' : 'false'"
+                            :aria-controls="`${sectionIdPrefix}-${section.key}`"
+                            @click="toggleMobileSection(section.key)"
+                        >
+                            {{ section.title }}
+                            <span class="text-amber-300/95" aria-hidden="true">{{ expandedMobileSections[section.key] ? "-" : "+" }}</span>
+                        </button>
+                        <span class="hidden md:inline">{{ section.title }}</span>
+                    </h2>
+                    <ul
+                        :id="`${sectionIdPrefix}-${section.key}`"
+                        class="mt-3 gap-2 text-sm md:mt-4 md:grid"
+                        :class="expandedMobileSections[section.key] ? 'grid' : 'hidden'"
                     >
-                        Help & Contact
-                        <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.help ? "-" : "+" }}</span>
-                    </BaseButton>
-                    <ul v-show="expandedMobileSections.help" class="mt-3 grid gap-2 text-sm md:mt-4">
-                        <li v-for="item in helpLinks" :key="item.label">
-                            <NuxtLink :to="item.to" class="text-slate-200/90 transition hover:text-white">{{ item.label }}</NuxtLink>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <BaseButton
-                        type="button"
-                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
-                        @click="toggleMobileSection('categories')"
-                    >
-                        Categories
-                        <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.categories ? "-" : "+" }}</span>
-                    </BaseButton>
-                    <ul v-show="expandedMobileSections.categories" class="mt-3 grid gap-2 text-sm md:mt-4">
-                        <li>
-                            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="text-slate-200/90 transition hover:text-white"
-                            >All products</NuxtLink
-                            >
-                        </li>
-                        <li v-for="category in footerCategories" :key="category.id">
-                            <NuxtLink :to="categoryPagePath(category.handle)" class="text-slate-200/90 transition hover:text-white">
-                                {{ category.name }}
-                            </NuxtLink>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <BaseButton
-                        type="button"
-                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
-                        @click="toggleMobileSection('about')"
-                    >
-                        About
-                        <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.about ? "-" : "+" }}</span>
-                    </BaseButton>
-                    <ul v-show="expandedMobileSections.about" class="mt-3 grid gap-2 text-sm md:mt-4">
-                        <li v-for="item in aboutLinks" :key="item.label">
+                        <li v-for="item in section.links" :key="item.label">
                             <NuxtLink
                                 :to="item.to"
                                 class="text-slate-200/90 transition hover:text-white"
-                                :target="item.to.startsWith('http') ? '_blank' : undefined"
-                                :rel="item.to.startsWith('http') ? 'noopener noreferrer' : undefined"
+                                :target="isExternal(item.to) ? '_blank' : undefined"
+                                :rel="isExternal(item.to) ? 'noopener noreferrer' : undefined"
                             >
-                                {{ item.label }}
+                                {{ item.label }}<span v-if="isExternal(item.to)" class="sr-only"> (opens in a new tab)</span>
                             </NuxtLink>
                         </li>
                     </ul>
                 </section>
 
                 <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <BaseButton
-                        type="button"
-                        class="flex w-full items-center justify-between text-left text-sm font-bold tracking-wide text-white uppercase md:pointer-events-none"
-                        @click="toggleMobileSection('account')"
-                    >
-                        My account
-                        <span class="text-amber-300/95 md:hidden">{{ expandedMobileSections.account ? "-" : "+" }}</span>
-                    </BaseButton>
-                    <ul v-show="expandedMobileSections.account" class="mt-3 grid gap-2 text-sm md:mt-4">
-                        <li v-for="item in accountLinks" :key="item.label">
-                            <NuxtLink :to="item.to" class="text-slate-200/90 transition hover:text-white">{{ item.label }}</NuxtLink>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <p class="text-sm font-bold tracking-wide text-white uppercase">Accepted payments</p>
+                    <h2 class="text-sm font-bold tracking-wide text-white uppercase">Accepted payments</h2>
                     <div class="mt-3 flex flex-wrap gap-2 md:mt-4">
                         <div
                             v-for="item in paymentIcons"

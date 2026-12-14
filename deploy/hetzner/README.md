@@ -35,7 +35,7 @@ If the box is unreachable when the stack starts, the `medusa_static` volume cann
 
 1. Hetzner Console: create a CX23 with Ubuntu 24.04 in your chosen location and add your SSH key.
 2. Create a Cloud Firewall and attach it: allow inbound TCP 22, 80, 443 and UDP 443 only.
-3. DNS: point the shop domain, `www.` + the shop domain (redirected to the shop domain) and the API domain (A and AAAA records) at the server. With Cloudflare, keep them **DNS only** until the first deploy has its certificates; see [Cloudflare](#cloudflare).
+3. DNS: point the shop domain and the API domain (A and AAAA records) at the server. With Cloudflare, keep these two **DNS only** until the first deploy has its certificates; see [Cloudflare](#cloudflare). `www.` + the shop domain is the exception: Caddy has no `www` site, so that record must be **Proxied** from the start and redirected by Cloudflare.
 
 ## 2. Prepare the server
 
@@ -165,12 +165,14 @@ The publishable API key used by the storefront must be linked to the default sal
 
 ## Cloudflare
 
-Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is optional. To use it:
+Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is optional for the shop and API domains. The `www` redirect is not: it is done by a Cloudflare redirect rule (step 5), and without one `www` does not work. To use the proxy:
 
-1. Deploy once with the records on **DNS only**, and check that every domain loads over HTTPS.
+1. Deploy once with the shop and API records on **DNS only**, and check that both load over HTTPS.
 2. SSL/TLS: set the encryption mode to **Full (strict)**. Flexible causes a redirect loop; Full does not check the server's certificate.
 3. Leave **Always Use HTTPS** off: Caddy already redirects, and certificate renewals reach Caddy over plain HTTP through Cloudflare.
-4. Switch the records to **Proxied**.
+4. Switch the shop and API records to **Proxied**.
+5. Rules > Redirect Rules: add a rule for `(http.host eq "www.example.com")` that redirects with 301 to the dynamic target `concat("https://example.com", http.request.uri.path)`, preserving the query string. Caddy has no `www` site, so without this rule `www` returns 525.
+6. SSL/TLS > Edge Certificates > HTTP Strict Transport Security: when enabled, Cloudflare replaces the Caddyfile's HSTS header, so set it to the same policy (max-age 12 months, include subdomains, preload). A max-age of 0 turns HSTS off.
 
 The Caddyfile trusts `CF-Connecting-IP` only from [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and passes the visitor's IP on to the apps (Turnstile checks, logs). Update the list there if Cloudflare changes its ranges.
 

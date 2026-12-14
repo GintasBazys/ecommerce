@@ -27,7 +27,7 @@ watch(isDesktop, (desktop) => {
 </script>
 
 <template>
-    <BaseModal v-model="isOpen" :title-id="titleId" :show-close-button="false" mobile-mode="drawer">
+    <BaseModal v-model="isOpen" :title-id="titleId" :show-close-button="false" mobile-mode="drawer" size="sm">
         <template #default="{ close }">
             <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
                 <h2 :id="titleId" class="text-base font-bold text-slate-950">Filters</h2>
