@@ -57,6 +57,6 @@ pnpm run test
 
 `pnpm run test` runs the storefront Vitest projects once and the backend unit tests. Backend integration tests need a database and are run on request only.
 
-Also run `pnpm run build` for build configuration, dependency, or deployment changes, and build the affected image for Docker changes (`docker compose -f apps/backend/docker-compose.yml build`, `docker compose -f apps/storefront/docker-compose.prod.yml build`). For user-facing changes, verify relevant responsive and accessible behavior where feasible.
+Also run `pnpm run build` for build configuration, dependency, or deployment changes, and build the affected image for Docker changes (`docker compose -f apps/backend/docker-compose.yml build`, `docker compose -f apps/storefront/docker-compose.prod.yml build`). For user-facing changes, verify relevant responsive and accessible behavior where feasible: with the dev servers running, `pnpm check:pages` opens the affected pages in a headless browser, reports console and request errors, and saves screenshots to look at (see `project-testing`). Report its result rather than an unverified "manual check".
 
 Fix failures caused by your changes and rerun affected checks. Do not change unrelated code to resolve pre-existing failures. In the final response, report the commands run and whether each passed, failed, or could not run, including relevant blockers or pre-existing failures.
