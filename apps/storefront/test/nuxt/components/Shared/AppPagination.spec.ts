@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
 import AppPagination from '~/components/Shared/AppPagination.vue'
 
@@ -32,6 +33,20 @@ describe('AppPagination', () => {
         await wrapper.get('button[aria-label="Page 3"]').trigger('click')
         expect(wrapper.emitted('update:page')?.at(-1)).toEqual([3])
         expect(wrapper.get('button[aria-label="Page 1"]').attributes('type')).toBe('button')
+    })
+
+    it('moves focus to the new current page after paging in place', async () => {
+        const wrapper = await mountSuspended(AppPagination, {
+            props: { page: 2, totalPages: 3, label: 'Order pages' },
+            attachTo: document.body
+        })
+
+        await wrapper.get('button[aria-label="Page 3"]').trigger('click')
+        await nextTick()
+
+        expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+        expect(document.activeElement?.textContent?.trim()).toBe('3')
+        wrapper.unmount()
     })
 
     it('renders nothing for a single page', async () => {

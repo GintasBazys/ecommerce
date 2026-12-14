@@ -60,8 +60,8 @@ onMounted(() => {
                     </div>
 
                     <div class="grid gap-3 sm:grid-cols-2 lg:min-w-76">
-                        <BaseButton variant="primary" size="lg" class="text-sm" @click="choose(accept)">Accept</BaseButton>
-                        <BaseButton variant="secondary" size="lg" class="bg-white text-sm" @click="choose(decline)">Decline</BaseButton>
+                        <BaseButton variant="primary" class="min-h-12 px-6" @click="choose(accept)">Accept</BaseButton>
+                        <BaseButton variant="secondary" class="min-h-12 bg-white px-6" @click="choose(decline)">Decline</BaseButton>
                     </div>
                 </div>
             </section>

@@ -60,12 +60,6 @@ export default <Partial<Config>>{
             maxWidth: {
                 measure: "68ch"
             },
-            gridTemplateColumns: {
-                checkout: "minmax(0, 1fr) 24rem"
-            },
-            maxHeight: {
-                "screen-sticky-header": "calc(100vh - 6rem)"
-            }
         }
     }
 }

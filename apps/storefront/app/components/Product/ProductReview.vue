@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from "vue"
 
+
 import type { ProductReviewForm } from "../../types/product"
 
 import BaseInput from "~/components/Forms/BaseInput.vue"
+import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 
@@ -66,7 +68,7 @@ function handleCancel(): void {
 
             <!-- Native radios: one tab stop for the group, arrow keys to change the rating. -->
             <fieldset class="grid gap-2">
-                <legend class="text-ink-primary mb-2 text-sm font-semibold">Rating</legend>
+                <legend class="ui-label">Rating</legend>
                 <div class="flex flex-wrap gap-2">
                     <label v-for="value in 5" :key="value" class="cursor-pointer">
                         <input v-model.number="form.rating" type="radio" :name="ratingName" :value="value" class="peer sr-only" />
@@ -100,8 +102,6 @@ function handleCancel(): void {
             </div>
         </form>
 
-        <div v-if="snackbar" class="mt-4 rounded-2xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
-            {{ snackbarText }}
-        </div>
+        <AlertMessage v-if="snackbar" class="mt-4">{{ snackbarText }}</AlertMessage>
     </div>
 </template>

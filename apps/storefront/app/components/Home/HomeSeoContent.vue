@@ -63,3 +63,39 @@ onMounted(measure)
         </div>
     </section>
 </template>
+
+<style scoped>
+@reference "../../assets/css/tailwind.css";
+
+/* CMS HTML, more compact than .richtext. */
+.home-seo-content :deep(h2) {
+    @apply text-ink-primary mt-4 text-base font-bold;
+}
+
+.home-seo-content :deep(h3) {
+    @apply text-ink-primary mt-3 font-semibold;
+}
+
+.home-seo-content :deep(p),
+.home-seo-content :deep(ul),
+.home-seo-content :deep(ol) {
+    @apply mt-2;
+}
+
+.home-seo-content :deep(ul),
+.home-seo-content :deep(ol) {
+    @apply pl-5;
+}
+
+.home-seo-content :deep(ul) {
+    list-style: disc;
+}
+
+.home-seo-content :deep(ol) {
+    list-style: decimal;
+}
+
+.home-seo-content :deep(a) {
+    @apply text-accent-900 underline;
+}
+</style>

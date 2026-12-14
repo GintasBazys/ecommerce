@@ -86,10 +86,12 @@ describe('BaseButton', () => {
         expect(loading.text()).toBe('Add to cart')
     })
 
-    it('applies size classes on styled variants', async () => {
-        const wrapper = await mountButton({ variant: 'primary', size: 'lg' })
+    it('replaces the icon with the spinner on loading icon buttons', async () => {
+        const wrapper = await mountButton({ size: 'icon', loading: true, 'aria-label': 'Save to wishlist' }, '<svg data-icon />')
 
-        expect(wrapper.get('button').classes()).toEqual(expect.arrayContaining(['ui-btn-primary', 'min-h-12', 'text-base']))
+        expect(wrapper.get('button').classes()).toContain('min-w-11')
+        expect(wrapper.find('.animate-spin').exists()).toBe(true)
+        expect(wrapper.find('[data-icon]').exists()).toBe(false)
     })
 
     it('exposes focus for drawer and modal focus management', async () => {

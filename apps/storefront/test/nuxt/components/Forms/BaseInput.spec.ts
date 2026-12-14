@@ -24,14 +24,17 @@ describe('BaseInput', () => {
         expect(input.attributes('aria-describedby')).toBeUndefined()
     })
 
-    it('links the hint and error to the input and marks it invalid', () => {
-        const wrapper = mountInput({ hint: 'We reply within a day.', error: 'Email is required.' })
+    it('links the error to the input, keeps the caller description and marks it invalid', () => {
+        const wrapper = mountInput({ error: 'Email is required.', 'aria-describedby': 'contact-help' })
         const input = wrapper.get('input')
 
         expect(input.attributes('aria-invalid')).toBe('true')
-        expect(input.attributes('aria-describedby')).toBe('contact-email-hint contact-email-error')
+        expect(input.attributes('aria-describedby')).toBe('contact-help contact-email-error')
         expect(wrapper.get('#contact-email-error').text()).toBe('Email is required.')
-        expect(wrapper.get('#contact-email-hint').text()).toBe('We reply within a day.')
+    })
+
+    it('marks optional fields in the label', () => {
+        expect(mountInput({ optional: true }).get('label').text()).toBe('Email (optional)')
     })
 
     it('puts class on the wrapper so callers can place the field in a grid', () => {
@@ -48,13 +51,15 @@ describe('BaseInput', () => {
         expect(wrapper.get('textarea').attributes('rows')).toBe('6')
     })
 
-    it('emits typed values and trims them with the trim modifier', async () => {
+    it('emits typed values and trims them with the trim modifier without rewriting the field', async () => {
         const plain = mountInput()
         await plain.get('input').setValue('  name@example.com ')
         expect(plain.emitted('update:modelValue')?.at(-1)).toEqual(['  name@example.com '])
 
         const trimmed = mountInput({ modelModifiers: { trim: true } })
-        await trimmed.get('input').setValue('  name@example.com ')
-        expect(trimmed.emitted('update:modelValue')?.at(-1)).toEqual(['name@example.com'])
+        const input = trimmed.get('input')
+        await input.setValue('Jane ')
+        expect(trimmed.emitted('update:modelValue')?.at(-1)).toEqual(['Jane'])
+        expect((input.element as HTMLInputElement).value).toBe('Jane ')
     })
 })
