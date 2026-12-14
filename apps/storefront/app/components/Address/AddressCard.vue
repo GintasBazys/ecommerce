@@ -121,13 +121,7 @@ function confirmDelete(): void {
             </p>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
                 <BaseButton type="button" variant="secondary" data-autofocus @click="confirmOpen = false">Cancel</BaseButton>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center justify-center rounded-full bg-danger-700 px-5 text-sm font-semibold text-white transition hover:bg-danger-800 focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:outline-hidden"
-                    @click="confirmDelete"
-                >
-                    Delete address
-                </button>
+                <BaseButton variant="danger" @click="confirmDelete">Delete address</BaseButton>
             </div>
         </BaseModal>
     </article>

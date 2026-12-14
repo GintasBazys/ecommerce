@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CartLineItem from "~/components/Cart/CartLineItem.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
@@ -96,7 +97,7 @@ function closeDrawer(): void {
 
                 <div class="mt-4 grid gap-2">
                     <NuxtLink v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLink>
-                    <button v-else type="button" class="ui-btn-accent h-12 w-full text-base" disabled>Saving cart...</button>
+                    <BaseButton v-else variant="accent" class="h-12 w-full text-base" disabled>Saving cart...</BaseButton>
                     <NuxtLink to="/cart" class="ui-btn-secondary w-full">View cart</NuxtLink>
                 </div>
             </footer>

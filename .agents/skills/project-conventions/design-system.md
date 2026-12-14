@@ -33,9 +33,9 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 
 | Class | Use |
 | --- | --- |
-| `ui-btn-primary`, `ui-btn-secondary`, `ui-btn-accent` | Links (`NuxtLink`) that look like buttons; for `<button>` use `BaseButton` |
+| `ui-btn-primary`, `ui-btn-secondary`, `ui-btn-accent`, `ui-btn-danger` | Links (`NuxtLink`) that look like buttons; for `<button>` use `BaseButton` with the matching `variant` |
 | `ui-sale-badge` | Red discount label ("Sale", "−20%") on cards, the gallery and the buy box; add position and size tweaks locally |
-| `ui-label` | Field labels and fieldset legends on hand-wired forms (`BaseInput` uses it) |
+| `ui-label` | Field labels and fieldset legends (`FormField` uses it); use it directly only for a legend or a label outside a field component |
 | `ui-field` | Text inputs and textareas, including custom shapes (add `rounded-full` and so on). `aria-invalid="true"` turns it red. Do not add border-colour utilities (`border-white/15`…): utilities beat the components layer and switch off its focus and invalid borders |
 | `ui-eyebrow` | Small gold uppercase kicker above a heading (blog category); override the colour on dark backgrounds (`ui-eyebrow text-accent-200`) |
 | `richtext` | CMS or Markdown HTML in articles and info pages |
@@ -44,16 +44,17 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 
 | Component | Use | Notes |
 | --- | --- | --- |
-| `Shared/BaseButton` | New buttons (some older raw `<button>`s remain; move them over when you touch them) | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`. `size`: `none` (default, the variant's own sizing; adjust height or padding with classes) or `icon` (square 44px). `loading` disables, sets `aria-busy` and shows a spinner: before the label, or replacing the icon with `size="icon"`. Use `class="w-full"` for full-width buttons |
+| `Shared/BaseButton` | Every button that looks like a button | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`, `danger` (destructive confirmations). `size`: `none` (default, the variant's own sizing; adjust height or padding with classes) or `icon` (square 44px). `loading` disables, sets `aria-busy` and shows a spinner: before the label, or replacing the icon with `size="icon"`. Use `class="w-full"` for full-width buttons. Custom controls with their own look (tabs, steppers, chips, disclosure toggles, carousel dots) stay native `<button type="button">` |
 | `Shared/BaseSpinner` | Loading indicator | Tinted by `text-*`; sizes `sm`, `md`, `lg`. It is `aria-hidden`, so pair it with text or a live region |
 | `Shared/BaseBadge` | Uppercase pill label ("Search", "Latest") | `tone`: `accent`, `neutral`, `brand`; `size`: `sm`, `md`; `as`: `span` or `p` |
-| `Forms/BaseInput` | Labelled text field | Wires the label and `error` to `aria-describedby` (keeping any caller `aria-describedby`) and `aria-invalid`. `optional` adds "(optional)" to the label, `multiline` renders a textarea, and `v-model.trim` is supported. `class` goes on the wrapper, other attributes on the control. Use plain `ui-field` only when the label or error wiring is custom (for example one error shared between fields) |
-| `Forms/PasswordInput` | Password with show/hide | |
-| `Shared/BaseSelect` | Native select | |
+| `Forms/FormField` | Label, hint and error around any control | The shared field contract (`FieldProps` in `app/types/forms.ts`): `id`, `label`, `error`, `hint`, `optional`, `invalid` (an error shown elsewhere, such as one message shared by several fields; pair with `described-by`), `announce-error` (`role="alert"` for errors that arrive after submitting, such as a server response). The default slot gets `{ id, describedBy, invalid }` to bind on the control; `label-action` puts content beside the label ("Forgot password?"); `error` renders rich error content. Use it directly for selects and custom controls |
+| `Forms/BaseInput` | Labelled text field or textarea | `FormField` contract plus `multiline`; supports `v-model.trim`. `class` goes on the wrapper; other attributes, including a caller's `aria-describedby`, go on the control |
+| `Forms/PasswordInput` | Labelled password field with show/hide | `FormField` contract plus `autocomplete` (`current-password` or `new-password`, which adds the password rules) |
+| `Shared/BaseSelect` | Native select | A bare control: wrap it in `FormField` when it needs a label (see `CheckoutAddressFields`) |
 | `Shared/AlertMessage` | Inline error, warning or success message | Errors use `role="alert"` and the others `role="status"`; optional `dismissible` |
 | `Shared/AppSnackbar` | Toasts via `useSnackbar()` | |
 | `Shared/BaseModal` | Dialogs, bottom sheets and drawers (`mobile-mode`: `center`, `sheet`, `drawer`) | Handles focus trap, Escape, scroll lock and backdrop close |
 | `Shared/AppPagination` | Numbered pagination | With `page-href`, controls are crawlable links (`:page="current"`); without it they are buttons bound with `v-model:page`. Same markup otherwise; in button mode focus moves to the new current page. It renders nothing for a single page |
 | `Shared/StarRating`, `Shared/QuantityStepper`, `Shared/AppBreadcrumbs` | As named | |
 
-When a pattern repeats in three or more places, add a token, a `ui-*` class or a component here rather than copying class strings.
+Build forms from `BaseInput`, `PasswordInput` and `FormField`; do not hand-wire labels, hints and error ids. When a pattern repeats in three or more places, add a token, a `ui-*` class or a component here rather than copying class strings.

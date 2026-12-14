@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { PromotionSummary } from "~/types/checkout"
 
+import BaseButton from "~/components/Shared/BaseButton.vue"
+
 // The cart's order summary: totals, the checkout button and a collapsible promo code field. The default
 // slot goes below the promo field (the cart page puts the gift card field there).
 const props = defineProps<{
@@ -87,15 +89,14 @@ function onPromoToggle(event: Event): void {
         >
             Checkout
         </NuxtLink>
-        <button
+        <BaseButton
             v-else
-            type="button"
-            class="ui-btn-accent mt-5 h-12 w-full text-base"
+            variant="accent" class="mt-5 h-12 w-full text-base"
             disabled
             :aria-describedby="checkoutHint ? checkoutHintId : undefined"
         >
             Checkout
-        </button>
+        </BaseButton>
         <p v-if="checkoutHint" :id="checkoutHintId" class="mt-2 text-center text-sm text-ink-muted" role="status">{{ checkoutHint }}</p>
 
         <div v-if="promotions.length" class="mt-5 flex flex-wrap gap-2">
@@ -148,9 +149,9 @@ function onPromoToggle(event: Event): void {
                     :aria-invalid="couponError ? 'true' : undefined"
                     :aria-describedby="couponError ? `${couponInputId}-error` : undefined"
                 />
-                <button type="submit" class="ui-btn-secondary min-h-11 rounded-xl px-4" :disabled="isCouponDisabled">
+                <BaseButton type="submit" variant="secondary" class="min-h-11 rounded-xl px-4" :disabled="isCouponDisabled">
                     {{ isApplyingCoupon ? "Applying..." : "Apply" }}
-                </button>
+                </BaseButton>
             </form>
             <p v-if="couponError" :id="`${couponInputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ couponError }}</p>
         </details>

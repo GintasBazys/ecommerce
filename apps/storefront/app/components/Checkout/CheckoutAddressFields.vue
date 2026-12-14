@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { AddressErrors, CountryOption, EditableAddressField } from "~/types/checkout"
 
+import BaseInput from "~/components/Forms/BaseInput.vue"
+import FormField from "~/components/Forms/FormField.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 
 const props = defineProps<{
@@ -64,19 +66,6 @@ function fieldError(field: EditableAddressField): string {
     return errors[field] || ""
 }
 
-function fieldErrorId(field: EditableAddressField): string {
-    return `${props.prefix}-${field.replace(/_/g, "-")}-error`
-}
-
-function fieldErrorDescription(field: EditableAddressField): string | undefined {
-    return fieldError(field) ? fieldErrorId(field) : undefined
-}
-
-function onInput(field: EditableAddressField, event: Event): void {
-    if (event.target instanceof HTMLInputElement) {
-        emit("update:field", { field, value: event.target.value })
-    }
-}
 </script>
 
 <template>
@@ -84,35 +73,38 @@ function onInput(field: EditableAddressField, event: Event): void {
         <legend :class="hideTitle ? 'sr-only' : 'mb-4 text-base font-bold text-ink-primary'">{{ title }}</legend>
 
         <div v-for="(row, index) in rows" :key="index" class="grid gap-4" :class="rowColumns[row.length]">
-            <label v-for="input in row" :key="input.field" class="grid gap-1.5">
-                <span class="text-sm font-semibold text-ink-primary">
-                    {{ input.label }}<span v-if="input.optional" class="font-normal text-ink-subtle"> (optional)</span>
-                </span>
-                <BaseSelect
+            <template v-for="input in row" :key="input.field">
+                <FormField
                     v-if="input.field === 'country_code'"
                     :id="`${prefix}-${input.id}`"
-                    :model-value="address.country_code ?? ''"
-                    :options="countryOptions"
-                    :disabled="countryDisabled"
-                    option-label-key="title"
-                    :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
-                    :aria-invalid="Boolean(fieldError(input.field))"
-                    :aria-describedby="fieldErrorDescription(input.field)"
-                    @update:model-value="emit('update:field', { field: 'country_code', value: String($event) })"
-                />
-                <input
+                    v-slot="field"
+                    :label="input.label"
+                    :error="fieldError(input.field)"
+                >
+                    <BaseSelect
+                        :id="field.id"
+                        :model-value="address.country_code ?? ''"
+                        :options="countryOptions"
+                        :disabled="countryDisabled"
+                        option-label-key="title"
+                        :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
+                        :aria-invalid="field.invalid"
+                        :aria-describedby="field.describedBy"
+                        @update:model-value="emit('update:field', { field: 'country_code', value: String($event) })"
+                    />
+                </FormField>
+                <BaseInput
                     v-else
                     :id="`${prefix}-${input.id}`"
-                    :value="address[input.field] ?? ''"
+                    :model-value="address[input.field] ?? ''"
+                    :label="input.label"
+                    :optional="input.optional"
+                    :error="fieldError(input.field)"
                     :type="input.type ?? 'text'"
                     :autocomplete="`${autocompletePrefix} ${input.autocomplete}`"
-                    class="ui-field"
-                    :aria-invalid="Boolean(fieldError(input.field))"
-                    :aria-describedby="fieldErrorDescription(input.field)"
-                    @input="onInput(input.field, $event)"
+                    @update:model-value="emit('update:field', { field: input.field, value: $event })"
                 />
-                <span v-if="fieldError(input.field)" :id="fieldErrorId(input.field)" class="block text-sm text-danger-700">{{ fieldError(input.field) }}</span>
-            </label>
+            </template>
         </div>
     </fieldset>
 </template>

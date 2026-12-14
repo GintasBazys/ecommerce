@@ -34,6 +34,11 @@
         @apply bg-accent-cta hover:bg-accent-cta-hover focus-visible:ring-focus text-ink-primary inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
     }
 
+    /* Destructive confirmations ("Delete address"). */
+    .ui-btn-danger {
+        @apply bg-danger-700 hover:bg-danger-800 focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
     /* Red discount label on product cards, the gallery and the buy box ("Sale", "−20%"). */
     .ui-sale-badge {
         @apply bg-danger-600 inline-flex items-center rounded-lg px-2 py-1 text-sm leading-none font-bold text-white;

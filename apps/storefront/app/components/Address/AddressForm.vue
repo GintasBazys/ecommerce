@@ -3,6 +3,7 @@ import type { CustomerAddressDTO } from "@medusajs/types"
 import type { AddressErrors, CountryOption, EditableAddressField, RequiredAddressField } from "~/types/checkout"
 
 import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.vue"
+import BaseInput from "~/components/Forms/BaseInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
@@ -231,18 +232,24 @@ function save(): void {
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <label class="grid gap-1.5">
-                    <span class="text-sm font-semibold text-ink-primary">Company <span class="font-normal text-ink-subtle">(optional)</span></span>
-                    <input id="address-company" v-model="local.company" type="text" autocomplete="section-account organization" class="ui-field" />
-                </label>
-                <label class="grid gap-1.5">
-                    <span class="text-sm font-semibold text-ink-primary">Label <span class="font-normal text-ink-subtle">(optional, e.g. Home)</span></span>
-                    <input id="address-label" v-model="local.address_name" type="text" autocomplete="off" class="ui-field" />
-                </label>
+                <BaseInput
+                    id="address-company"
+                    :model-value="local.company ?? ''"
+                    label="Company" optional type="text" autocomplete="section-account organization"
+                    @update:model-value="local.company = $event"
+                />
+                <BaseInput
+                    id="address-label"
+                    :model-value="local.address_name ?? ''"
+                    label="Label" optional placeholder="e.g. Home"
+                    type="text"
+                    autocomplete="off"
+                    @update:model-value="local.address_name = $event"
+                />
             </div>
 
             <fieldset class="grid gap-1">
-                <legend class="mb-1 text-sm font-semibold text-ink-primary">Use as default</legend>
+                <legend class="ui-label mb-1">Use as default</legend>
                 <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-secondary">
                     <input v-model="local.is_default_shipping" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-accent-600" />
                     Default shipping address

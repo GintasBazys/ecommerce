@@ -3,6 +3,7 @@ import type { CheckoutStep } from "~/types/checkout"
 import type { ShippingOption } from "~/types/interfaces"
 
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 
 // Step 3: shipping method and the Stripe payment element, then the place-order button. Gift cards are
 // delivered by email: that method is added for them and only shown here (emailDeliveryLabel), and a cart of
@@ -157,15 +158,14 @@ const paymentDisabledReason = computed<string | null>(() => {
                     {{ paymentDisabledReason }}
                 </p>
 
-                <button
-                    type="button"
-                    class="ui-btn-accent h-12 w-full text-base"
+                <BaseButton
+                    variant="accent" class="h-12 w-full text-base"
                     :disabled="isPlaceOrderDisabled"
                     :aria-describedby="paymentDisabledReason ? 'payment-disabled-reason' : undefined"
                     @click="emit('submit')"
                 >
                     {{ placeOrderLabel }}
-                </button>
+                </BaseButton>
 
                 <ul class="grid gap-2 text-sm text-ink-muted sm:grid-cols-2">
                     <li class="flex items-center gap-2">

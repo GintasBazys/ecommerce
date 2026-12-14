@@ -1,9 +1,13 @@
 <script setup lang="ts">
-// Labelled text field on the shared `ui-field` style. It wires the label and the error message to the
-// control (aria-invalid, aria-describedby), so callers only pass `error` text; `optional` adds a muted
-// "(optional)" to the label. `class` styles the wrapper (grid placement); other native attributes (name,
-// type, placeholder, required, autocomplete, aria-describedby…) pass through to the control.
-// `multiline` renders a textarea. `v-model.trim` works through Vue's own model modifiers.
+import type { FieldProps } from "~/types/forms"
+
+import FormField from "~/components/Forms/FormField.vue"
+import { useFieldAttrs } from "~/composables/forms/useFieldAttrs"
+
+// Labelled text field on the shared `ui-field` style; FormField does the label, hint and error wiring
+// and its `label-action` and `error` slots pass through. `class` styles the wrapper (grid placement);
+// other native attributes (name, type, placeholder, required, autocomplete, aria-describedby…) go on
+// the control. `multiline` renders a textarea. `v-model.trim` works through Vue's own model modifiers.
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<string>({ required: true })
@@ -11,47 +15,54 @@ const {
     id,
     label,
     error = "",
+    hint = "",
     optional = false,
+    invalid = false,
+    announceError = false,
     multiline = false
-} = defineProps<{
-    id: string
-    label: string
-    error?: string
-    optional?: boolean
-    multiline?: boolean
+} = defineProps<FieldProps & { multiline?: boolean }>()
+
+defineSlots<{
+    "label-action"?(): unknown
+    error?(): unknown
 }>()
 
-const attrs = useAttrs()
-const controlAttrs = computed(() => {
-    const { class: _class, "aria-describedby": _describedBy, ...rest } = attrs
-
-    return rest
-})
-
-const errorId = computed<string>(() => `${id}-error`)
-// A caller's own description (for example shared help text) is kept alongside the error.
-const describedBy = computed<string | undefined>(() => {
-    const ids = [attrs["aria-describedby"], error ? errorId.value : ""].filter((value) => typeof value === "string" && value)
-
-    return ids.join(" ") || undefined
-})
+const { wrapperClass, describedBy, controlAttrs } = useFieldAttrs()
 </script>
 
 <template>
-    <div :class="attrs.class">
-        <label :for="id" class="ui-label">
-            {{ label }}<span v-if="optional" class="text-ink-subtle font-normal"> (optional)</span>
-        </label>
-        <textarea
-            v-if="multiline"
-            :id="id"
-            v-model="model"
-            v-bind="controlAttrs"
-            class="ui-field py-3"
-            :aria-invalid="Boolean(error) || undefined"
-            :aria-describedby="describedBy"
-        ></textarea>
-        <input v-else :id="id" v-model="model" v-bind="controlAttrs" class="ui-field" :aria-invalid="Boolean(error) || undefined" :aria-describedby="describedBy" />
-        <p v-if="error" :id="errorId" class="text-danger-700 mt-1.5 text-sm">{{ error }}</p>
-    </div>
+    <FormField
+        :id="id"
+        :class="wrapperClass"
+        :label="label"
+        :error="error"
+        :hint="hint"
+        :optional="optional"
+        :invalid="invalid"
+        :announce-error="announceError"
+        :described-by="describedBy"
+    >
+        <template v-if="$slots['label-action']" #label-action><slot name="label-action" /></template>
+        <template v-if="$slots.error" #error><slot name="error" /></template>
+        <template #default="field">
+            <textarea
+                v-if="multiline"
+                :id="field.id"
+                v-model="model"
+                v-bind="controlAttrs"
+                class="ui-field py-3"
+                :aria-invalid="field.invalid"
+                :aria-describedby="field.describedBy"
+            ></textarea>
+            <input
+                v-else
+                :id="field.id"
+                v-model="model"
+                v-bind="controlAttrs"
+                class="ui-field"
+                :aria-invalid="field.invalid"
+                :aria-describedby="field.describedBy"
+            />
+        </template>
+    </FormField>
 </template>

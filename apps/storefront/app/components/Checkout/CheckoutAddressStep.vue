@@ -7,6 +7,7 @@ import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.v
 import CheckoutSavedAddressOptions from "~/components/Checkout/CheckoutSavedAddressOptions.vue"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 
 // Step 2: billing and (optionally separate) shipping address, with saved addresses for signed-in customers.
 // Checkout renders the steps only once the region is ready, so the countries are always available here.
@@ -122,9 +123,9 @@ const deliverySummary = computed<string>(() => {
                 @update:field="emit('update:shippingField', $event)"
             />
 
-            <button type="submit" class="ui-btn-accent h-12 w-full text-base sm:w-auto sm:justify-self-end sm:px-8" :disabled="isSubmitting">
+            <BaseButton type="submit" variant="accent" class="h-12 w-full text-base sm:w-auto sm:justify-self-end sm:px-8" :disabled="isSubmitting">
                 {{ isSubmitting ? "Saving..." : "Continue to payment" }}
-            </button>
+            </BaseButton>
         </form>
     </CheckoutStepPanel>
 </template>

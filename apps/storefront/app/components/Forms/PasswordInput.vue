@@ -1,15 +1,32 @@
 <script setup lang="ts">
+import type { FieldProps } from "~/types/forms"
+
+import FormField from "~/components/Forms/FormField.vue"
+import { useFieldAttrs } from "~/composables/forms/useFieldAttrs"
 import { PASSWORD_RULES_ATTRIBUTE } from "~~/shared/validation"
 
-// Password field with a show/hide toggle. Attributes such as name, required and aria-describedby pass through to the input.
+// Labelled password field with a show/hide toggle, on the same FormField contract as BaseInput (label,
+// hint, error, `label-action` slot for a "Forgot password?" link). `class` styles the wrapper; other
+// attributes such as name, required and aria-describedby pass through to the input.
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<string>({ required: true })
-const { id, autocomplete = "current-password", invalid = false } = defineProps<{
-    id: string
-    autocomplete?: "current-password" | "new-password"
-    invalid?: boolean
+const {
+    id,
+    label,
+    error = "",
+    hint = "",
+    optional = false,
+    invalid = false,
+    announceError = false,
+    autocomplete = "current-password"
+} = defineProps<FieldProps & { autocomplete?: "current-password" | "new-password" }>()
+
+defineSlots<{
+    "label-action"?(): unknown
 }>()
+
+const { wrapperClass, describedBy, controlAttrs } = useFieldAttrs()
 
 // The button's name ("Show password" / "Hide password") already states what it will do, so it carries
 // no aria-pressed, which would announce the state a second time.
@@ -31,28 +48,44 @@ function toggleVisible(): void {
 </script>
 
 <template>
-    <div class="relative">
-        <input
-            :id="id"
-            ref="input"
-            v-model="model"
-            v-bind="$attrs"
-            :type="visible ? 'text' : 'password'"
-            :autocomplete="autocomplete"
-            :passwordrules="autocomplete === 'new-password' ? PASSWORD_RULES_ATTRIBUTE : undefined"
-            :aria-invalid="invalid || undefined"
-            autocapitalize="off"
-            spellcheck="false"
-            class="ui-field pr-20"
-        />
-        <button
-            type="button"
-            class="absolute inset-y-1 right-1 rounded-lg px-3 text-sm font-semibold text-ink-muted hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-            :aria-controls="id"
-            @click="toggleVisible"
-        >
-            {{ visible ? "Hide" : "Show" }}
-            <span class="sr-only">password</span>
-        </button>
-    </div>
+    <FormField
+        :id="id"
+        :class="wrapperClass"
+        :label="label"
+        :error="error"
+        :hint="hint"
+        :optional="optional"
+        :invalid="invalid"
+        :announce-error="announceError"
+        :described-by="describedBy"
+    >
+        <template v-if="$slots['label-action']" #label-action><slot name="label-action" /></template>
+        <template #default="field">
+            <div class="relative">
+                <input
+                    :id="field.id"
+                    ref="input"
+                    v-model="model"
+                    v-bind="controlAttrs"
+                    :type="visible ? 'text' : 'password'"
+                    :autocomplete="autocomplete"
+                    :passwordrules="autocomplete === 'new-password' ? PASSWORD_RULES_ATTRIBUTE : undefined"
+                    :aria-invalid="field.invalid"
+                    :aria-describedby="field.describedBy"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="ui-field pr-20"
+                />
+                <button
+                    type="button"
+                    class="text-ink-muted hover:text-ink-primary focus-visible:ring-focus absolute inset-y-1 right-1 rounded-lg px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-hidden"
+                    :aria-controls="field.id"
+                    @click="toggleVisible"
+                >
+                    {{ visible ? "Hide" : "Show" }}
+                    <span class="sr-only">password</span>
+                </button>
+            </div>
+        </template>
+    </FormField>
 </template>

@@ -10,6 +10,7 @@ import CheckoutOrderSummary from "~/components/Checkout/CheckoutOrderSummary.vue
 import CheckoutPaymentStep from "~/components/Checkout/CheckoutPaymentStep.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import BaseButton from "~/components/Shared/BaseButton.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
@@ -279,9 +280,9 @@ watch(currentStep, async (step) => {
             >
                 <h2 id="checkout-region-error-title" class="text-xl font-bold text-ink-primary">{{ regionMessages.checkoutTitle }}</h2>
                 <p class="mt-2 text-sm leading-6 text-ink-muted">{{ regionMessages.description }}</p>
-                <button type="button" class="ui-btn-accent mt-5 px-6" :disabled="isRetryingRegion" @click="retryRegion">
+                <BaseButton variant="accent" class="mt-5 px-6" :disabled="isRetryingRegion" @click="retryRegion">
                     {{ isRetryingRegion ? "Trying again..." : "Try again" }}
-                </button>
+                </BaseButton>
                 <p v-if="isRetryingRegion" class="sr-only" role="status">{{ regionMessages.retrying }}</p>
             </section>
 
