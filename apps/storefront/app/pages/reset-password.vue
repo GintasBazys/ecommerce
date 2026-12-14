@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
             </p>
 
             <div>
-                <label for="reset-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">New password</label>
+                <label for="reset-password" class="ui-label">New password</label>
                 <PasswordInput
                     id="reset-password"
                     v-model="password"
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
                 {{ errorMessage }}
             </p>
 
-            <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="isLoading">
+            <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="isLoading">
                 {{ isLoading ? "Saving…" : "Save new password" }}
             </BaseButton>
         </form>

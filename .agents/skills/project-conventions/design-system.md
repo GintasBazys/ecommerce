@@ -36,7 +36,7 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 | `ui-btn-primary`, `ui-btn-secondary`, `ui-btn-accent` | Links (`NuxtLink`) that look like buttons; for `<button>` use `BaseButton` |
 | `ui-sale-badge` | Red discount label ("Sale", "−20%") on cards, the gallery and the buy box; add position and size tweaks locally |
 | `ui-label` | Field labels and fieldset legends on hand-wired forms (`BaseInput` uses it) |
-| `ui-field` | Text inputs and textareas, including custom shapes (add `rounded-full` and so on). `aria-invalid="true"` turns it red |
+| `ui-field` | Text inputs and textareas, including custom shapes (add `rounded-full` and so on). `aria-invalid="true"` turns it red. Do not add border-colour utilities (`border-white/15`…): utilities beat the components layer and switch off its focus and invalid borders |
 | `ui-eyebrow` | Small gold uppercase kicker above a heading (blog category); override the colour on dark backgrounds (`ui-eyebrow text-accent-200`) |
 | `richtext` | CMS or Markdown HTML in articles and info pages |
 
@@ -44,7 +44,7 @@ Config colours are inlined into utilities and are **not** emitted as `--color-in
 
 | Component | Use | Notes |
 | --- | --- | --- |
-| `Shared/BaseButton` | New buttons (some older raw `<button>`s remain; move them over when you touch them) | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`. `size`: `none` (default, the variant's own sizing; adjust height or padding with classes) or `icon` (square 44px). `loading` disables, sets `aria-busy` and shows a spinner: before the label, or replacing the icon with `size="icon"`. `block` makes it full width |
+| `Shared/BaseButton` | New buttons (some older raw `<button>`s remain; move them over when you touch them) | `variant`: `plain` (default, caller styles it), `primary`, `secondary`, `accent`. `size`: `none` (default, the variant's own sizing; adjust height or padding with classes) or `icon` (square 44px). `loading` disables, sets `aria-busy` and shows a spinner: before the label, or replacing the icon with `size="icon"`. Use `class="w-full"` for full-width buttons |
 | `Shared/BaseSpinner` | Loading indicator | Tinted by `text-*`; sizes `sm`, `md`, `lg`. It is `aria-hidden`, so pair it with text or a live region |
 | `Shared/BaseBadge` | Uppercase pill label ("Search", "Latest") | `tone`: `accent`, `neutral`, `brand`; `size`: `sm`, `md`; `as`: `span` or `p` |
 | `Forms/BaseInput` | Labelled text field | Wires the label and `error` to `aria-describedby` (keeping any caller `aria-describedby`) and `aria-invalid`. `optional` adds "(optional)" to the label, `multiline` renders a textarea, and `v-model.trim` is supported. `class` goes on the wrapper, other attributes on the control. Use plain `ui-field` only when the label or error wiring is custom (for example one error shared between fields) |

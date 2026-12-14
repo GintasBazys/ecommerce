@@ -355,7 +355,7 @@ onMounted(() => {
         </div>
 
         <div v-else-if="stage === 'error'" class="grid gap-3">
-            <BaseButton type="button" class="ui-btn-primary min-h-12 w-full" :disabled="isRetrying" @click="retrySocialLogin">
+            <BaseButton type="button" variant="primary" class="min-h-12 w-full" :disabled="isRetrying" @click="retrySocialLogin">
                 {{ isRetrying ? "Retrying…" : `Try ${providerLabel} again` }}
             </BaseButton>
             <NuxtLink to="/signin" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLink>

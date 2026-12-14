@@ -114,7 +114,7 @@ async function handleRegister(event: Event): Promise<void> {
         <form class="grid gap-4" novalidate @submit.prevent="handleRegister">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="register-first-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">First name</label>
+                    <label for="register-first-name" class="ui-label">First name</label>
                     <input
                         id="register-first-name"
                         v-model.trim="firstName"
@@ -129,7 +129,7 @@ async function handleRegister(event: Event): Promise<void> {
                     <p v-if="formErrors.firstName" id="register-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ formErrors.firstName }}</p>
                 </div>
                 <div>
-                    <label for="register-last-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">Last name</label>
+                    <label for="register-last-name" class="ui-label">Last name</label>
                     <input
                         id="register-last-name"
                         v-model.trim="lastName"
@@ -146,7 +146,7 @@ async function handleRegister(event: Event): Promise<void> {
             </div>
 
             <div>
-                <label for="register-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                <label for="register-email" class="ui-label">Email</label>
                 <input
                     id="register-email"
                     v-model.trim="email"
@@ -170,7 +170,7 @@ async function handleRegister(event: Event): Promise<void> {
             </div>
 
             <div>
-                <label for="register-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
+                <label for="register-password" class="ui-label">Password</label>
                 <PasswordInput
                     id="register-password"
                     v-model="password"
@@ -186,7 +186,7 @@ async function handleRegister(event: Event): Promise<void> {
 
             <TurnstileChallenge ref="challenge" action="register" />
 
-            <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="isLoading">
+            <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="isLoading">
                 {{ isLoading ? "Creating account…" : "Create account" }}
             </BaseButton>
 

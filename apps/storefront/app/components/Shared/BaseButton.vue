@@ -23,7 +23,6 @@ const props = withDefaults(
         type?: ButtonType
         disabled?: boolean
         loading?: boolean
-        block?: boolean
     }>(),
     {
         variant: "plain",
@@ -31,7 +30,6 @@ const props = withDefaults(
         type: "button",
         disabled: false,
         loading: false,
-        block: false
     }
 )
 
@@ -53,7 +51,6 @@ const sizeClasses: Record<ButtonSize, string> = {
 const buttonClasses = computed(() => [
     variantClasses[props.variant],
     sizeClasses[props.size],
-    props.block ? "w-full" : "",
     attrs.class
 ])
 const buttonAttrs = computed(() => {

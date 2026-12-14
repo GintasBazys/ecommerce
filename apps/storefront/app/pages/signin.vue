@@ -150,7 +150,7 @@ async function handleReset(event: Event): Promise<void> {
                 </p>
 
                 <div>
-                    <label for="signin-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                    <label for="signin-email" class="ui-label">Email</label>
                     <input
                         id="signin-email"
                         v-model.trim="loginEmail"
@@ -195,7 +195,7 @@ async function handleReset(event: Event): Promise<void> {
 
                 <TurnstileChallenge ref="loginChallenge" action="login" />
 
-                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="loginIsSubmitting">
+                <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="loginIsSubmitting">
                     {{ loginIsSubmitting ? "Signing in…" : "Sign in" }}
                 </BaseButton>
             </form>
@@ -206,11 +206,11 @@ async function handleReset(event: Event): Promise<void> {
             </div>
 
             <div class="grid gap-3">
-                <BaseButton type="button" class="ui-btn-secondary min-h-12 w-full gap-3" @click="handleSocialLogin('google')">
+                <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('google')">
                     <img src="/images/google_login_icon.svg" width="20" height="20" alt="" />
                     Continue with Google
                 </BaseButton>
-                <BaseButton type="button" class="ui-btn-secondary min-h-12 w-full gap-3" @click="handleSocialLogin('facebook')">
+                <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('facebook')">
                     <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" />
                     Continue with Facebook
                 </BaseButton>
@@ -250,7 +250,7 @@ async function handleReset(event: Event): Promise<void> {
 
             <form class="mt-5 grid gap-4" novalidate @submit.prevent="handleReset">
                 <div>
-                    <label for="reset-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                    <label for="reset-email" class="ui-label">Email</label>
                     <input
                         id="reset-email"
                         v-model.trim="resetEmail"
@@ -270,7 +270,7 @@ async function handleReset(event: Event): Promise<void> {
 
                 <TurnstileChallenge ref="resetChallenge" action="password_reset" />
 
-                <BaseButton type="submit" class="ui-btn-primary min-h-12 w-full" :disabled="resetIsSubmitting">
+                <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="resetIsSubmitting">
                     {{ resetIsSubmitting ? "Sending…" : "Send reset link" }}
                 </BaseButton>
             </form>

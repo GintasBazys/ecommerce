@@ -225,7 +225,7 @@ function save(): void {
             </p>
             <div v-else-if="isRegionError" class="grid justify-items-start gap-2" role="status">
                 <p class="text-sm leading-6 text-danger-700">{{ regionMessages.deliveryCountries }}</p>
-                <BaseButton type="button" variant="secondary" :disabled="isRetryingRegion" @click="retryRegion">
+                <BaseButton type="button" variant="secondary" :loading="isRetryingRegion" @click="retryRegion">
                     {{ isRetryingRegion ? regionMessages.tryingAgain : regionMessages.retry }}
                 </BaseButton>
             </div>

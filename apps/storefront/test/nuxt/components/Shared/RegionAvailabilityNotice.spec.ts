@@ -30,7 +30,7 @@ describe('RegionAvailabilityNotice', () => {
         cleanupMountedWrappers()
     })
 
-    it('renders production copy with a native retry action and visible keyboard focus styling', async () => {
+    it('renders production copy with a native retry action styled as the primary button', async () => {
         mocks.fetchRegion.mockResolvedValue({ success: false })
         const wrapper = trackWrapper(await mountSuspended(RegionAvailabilityNotice, { route: '/products?page=2' }))
         const button = wrapper.get('button')

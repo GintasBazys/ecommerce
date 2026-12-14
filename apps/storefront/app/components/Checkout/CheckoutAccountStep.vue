@@ -81,7 +81,7 @@ defineExpose({ loginChallenge, registerChallenge })
 
         <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
             <div>
-                <label for="checkout-guest-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                <label for="checkout-guest-email" class="ui-label">Email</label>
                 <input
                     id="checkout-guest-email"
                     v-model.trim="guestEmail"
@@ -107,7 +107,7 @@ defineExpose({ loginChallenge, registerChallenge })
         <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
             <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
                 <div>
-                    <label for="checkout-login-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                    <label for="checkout-login-email" class="ui-label">Email</label>
                     <input
                         id="checkout-login-email"
                         v-model.trim="loginEmail"
@@ -125,7 +125,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 </div>
 
                 <div>
-                    <label for="checkout-login-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
+                    <label for="checkout-login-password" class="ui-label">Password</label>
                     <PasswordInput
                         id="checkout-login-password"
                         v-model="loginPassword"
@@ -163,7 +163,7 @@ defineExpose({ loginChallenge, registerChallenge })
         <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-register')">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="checkout-first-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">First name</label>
+                    <label for="checkout-first-name" class="ui-label">First name</label>
                     <input
                         id="checkout-first-name"
                         v-model="regFirstName"
@@ -177,7 +177,7 @@ defineExpose({ loginChallenge, registerChallenge })
                     <p v-if="registerErrors.first_name" id="checkout-first-name-error" class="mt-1.5 text-sm text-danger-700">{{ registerErrors.first_name }}</p>
                 </div>
                 <div>
-                    <label for="checkout-last-name" class="mb-1.5 block text-sm font-semibold text-ink-primary">Last name</label>
+                    <label for="checkout-last-name" class="ui-label">Last name</label>
                     <input
                         id="checkout-last-name"
                         v-model="regLastName"
@@ -193,7 +193,7 @@ defineExpose({ loginChallenge, registerChallenge })
             </div>
 
             <div>
-                <label for="checkout-register-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email</label>
+                <label for="checkout-register-email" class="ui-label">Email</label>
                 <input
                     id="checkout-register-email"
                     v-model.trim="regEmail"
@@ -211,7 +211,7 @@ defineExpose({ loginChallenge, registerChallenge })
             </div>
 
             <div>
-                <label for="checkout-register-password" class="mb-1.5 block text-sm font-semibold text-ink-primary">Password</label>
+                <label for="checkout-register-password" class="ui-label">Password</label>
                 <PasswordInput
                     id="checkout-register-password"
                     v-model="regPassword"

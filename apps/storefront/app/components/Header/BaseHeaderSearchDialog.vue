@@ -113,9 +113,9 @@ async function submitSearch(): Promise<void> {
         </div>
 
         <div class="px-4 py-3 md:px-6 md:py-4">
-            <div v-if="loading" class="flex items-center justify-center py-12" role="status" aria-live="polite">
+            <!-- Visual only: the status line above announces "Searching…". -->
+            <div v-if="loading" class="flex items-center justify-center py-12">
                 <BaseSpinner size="lg" class="text-accent-700" />
-                <span class="sr-only">Searching…</span>
             </div>
 
             <div

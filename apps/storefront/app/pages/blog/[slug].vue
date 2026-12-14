@@ -134,7 +134,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                 <NuxtLink
                     v-if="post.category && categoryPath"
                     :to="categoryPath"
-                    class="text-label-sm tracking-label-tight mb-3 inline-flex font-bold text-accent-800 uppercase hover:text-accent-900 hover:underline"
+                    class="ui-eyebrow text-label-sm mb-3 inline-flex hover:text-accent-900 hover:underline"
                 >
                     {{ post.category.name }}
                 </NuxtLink>

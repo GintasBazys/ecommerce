@@ -68,7 +68,7 @@ async function handleSubscribe(e: Event): Promise<void> {
                         autocomplete="email"
                         placeholder="Enter your email"
                         required
-                        class="ui-field rounded-2xl border-white/15 shadow-sm sm:flex-1"
+                        class="ui-field rounded-2xl shadow-sm sm:flex-1"
                         :aria-invalid="errorMessage ? 'true' : 'false'"
                         :aria-describedby="
                             errorMessage ? 'footer-newsletter-error' : successMessage ? 'footer-newsletter-success' : undefined

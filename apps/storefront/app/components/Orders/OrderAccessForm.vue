@@ -45,7 +45,7 @@ async function handleSubmit(): Promise<void> {
 <template>
     <form class="mt-5 grid max-w-md gap-3" novalidate @submit.prevent="handleSubmit">
         <div>
-            <label for="order-access-email" class="mb-1.5 block text-sm font-semibold text-ink-primary">Email used at checkout</label>
+            <label for="order-access-email" class="ui-label">Email used at checkout</label>
             <input
                 id="order-access-email"
                 v-model.trim="email"
@@ -61,7 +61,7 @@ async function handleSubmit(): Promise<void> {
 
         <TurnstileChallenge ref="challenge" action="order_access" />
 
-        <BaseButton type="submit" class="ui-btn-primary min-h-12" :disabled="pending">
+        <BaseButton type="submit" variant="primary" class="min-h-12" :disabled="pending">
             {{ pending ? "Checking…" : "Show order details" }}
         </BaseButton>
     </form>
