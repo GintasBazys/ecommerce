@@ -1,5 +1,18 @@
 # @ecommerce/storefront
 
+## 1.3.0
+
+### Minor Changes
+
+- 0b23de6: Send a nonce-based Content-Security-Policy, report-only for now, with every server-rendered page, and report Trusted Types violations.
+- d1c0618: Gift cards and store credit through Medusa's loyalty plugin: shoppers buy gift cards that arrive by email, apply gift card codes in the cart, and signed-in customers use store credit at checkout. Orders fully paid by gift cards or store credit skip the card payment, and order pages, invoices and emails list what each paid.
+- 2083c53: Product search and category listings now run on Medusa's Search Module, with typo tolerance, facet filters, price and title sorting, and exact counts with pagination.
+
+### Patch Changes
+
+- 57ebcc3: Show shoppers clear error messages. API routes now send only customer-facing copy and log internal details, and known Medusa refusals (out of stock, invalid promo code, gift card problems, declined payment, an order already being placed) become plain explanations. Pages read errors through one shared helper, show a connection message when the store can't be reached, and no longer show internal or link-supplied text, including on the social sign-in page. A refused checkout payment now explains why and keeps the cart.
+- 2340be6: Improve keyboard and screen reader support: a skip link, focus that returns after dialogs and moves to new pages, a real radio group for review ratings, and clearer names and states for header, footer and wishlist controls.
+
 ## 1.2.0
 ### Minor Changes
 
