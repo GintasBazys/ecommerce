@@ -37,6 +37,16 @@ A quick look at real pages for agents and developers, not an e2e suite: it is no
 - Customer sign-in passes Turnstile only when the local storefront uses Cloudflare's test keys. With real keys the widget may show a challenge to the headless browser: report that, and never try to get around it.
 - The script refuses non-local hosts. It pre-answers the cookie banner with "declined"; pass `--cookie-banner` to check the banner itself, and `--headed` to watch the browser.
 
+## E2E tests (Playwright Test, `apps/storefront/e2e/`)
+
+Tests of the critical shop flows against the running dev servers: catalog navigation and search, the cart drawer and cart page (also on a phone viewport), guest checkout up to a ready Stripe payment form, and account access. Like the page check, they are not part of `pnpm run test` or CI, and `playwright.config.ts` refuses non-local hosts.
+
+- Needs `pnpm dev`, `pnpm dev:backend`, a seeded catalog and Chromium (see the page check). Run `pnpm test:e2e` from the root, or one file: `pnpm test:e2e e2e/cart.spec.ts --project desktop`. Failures keep a trace and screenshot in `apps/storefront/.e2e-results/`; the HTML report is in `.e2e-report/` (both git-ignored); open a trace with `pnpm --filter @ecommerce/storefront exec playwright show-trace <trace.zip>`.
+- Shared helpers are in `e2e/fixtures.ts`: every test starts with the cookie banner declined, `findPhysicalProduct` picks a product from the all-products listing (or `E2E_PRODUCT_PATH`), and `addToCart` clicks as soon as the page is interactive, which also covers a first click before the cart has loaded.
+- The signed-in test reuses the `PAGE_CHECK_CUSTOMER_*` account and is skipped without it. Sign-in and checkout need the Turnstile test keys.
+- The order test places a real guest order: it takes the cart to a ready payment form, confirms the storefront's PaymentIntent through Stripe's test API with `pm_card_visa`, then completes the cart through `/api/cart/complete-cart` with the browser's session and opens the confirmation page. It does not click "Pay now", because Stripe's payment form runs its own invisible bot check that can hold a headless browser; never try to get past that check. It needs `E2E_STRIPE_SECRET_KEY` (the backend's test-mode key) in `apps/storefront/.env`, refuses live keys, and is skipped without one: never read or print the key, and ask the developer to add it.
+- Prefer roles and accessible names over CSS selectors, and wait for what the shopper would see (or a saved response) rather than fixed timeouts. In development Nuxt DevTools adds its own dialog, so find dialogs by name.
+
 ## High-value regression cases
 
 - For regional changes, cover missing, malformed, duplicate, or unavailable regions, the `idle`/`loading`/`ready`/`error` states, and no cart request before readiness. Existing examples: `test/unit/stores/region.spec.ts` and `test/nuxt/regional-recovery.spec.ts`.

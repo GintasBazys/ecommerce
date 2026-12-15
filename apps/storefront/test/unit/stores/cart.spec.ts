@@ -96,11 +96,44 @@ describe('useCartStore', () => {
         expect(store.itemCount.value).toBe(5)
     })
 
-    it('rejects line item updates when cart is not ready', async () => {
+    it('rejects adding a line item when no cart can be loaded', async () => {
+        fetchMock.mockResolvedValueOnce({ json: vi.fn().mockResolvedValueOnce({}) })
         const store = await createCartStore()
 
         await expect(store.addLineItem(variant())).rejects.toThrow('Cart is not ready yet. Please try again.')
         expect($fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('waits for a cart load already running before adding a line item', async () => {
+        let resolveLoad: (value: unknown) => void = () => {}
+        fetchMock.mockReturnValueOnce(new Promise((resolve) => {
+            resolveLoad = resolve
+        }))
+        $fetchMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded', items: [lineItem('item_1', 'variant_123', 1)] as MedusaCart['items'] }) })
+        const store = await createCartStore()
+
+        const load = store.loadCart()
+        const add = store.addLineItem(variant())
+        resolveLoad({ json: vi.fn().mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) }) })
+        await Promise.all([load, add])
+
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.objectContaining({
+            body: { cartId: 'cart_loaded', variant_id: 'variant_123', quantity: 1 },
+        }))
+    })
+
+    it('loads the cart first when adding a line item before any load started', async () => {
+        fetchMock.mockResolvedValueOnce({ json: vi.fn().mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) }) })
+        $fetchMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) })
+        const store = await createCartStore()
+
+        await store.addLineItem(variant())
+
+        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123', expect.anything())
+        expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.objectContaining({
+            body: { cartId: 'cart_loaded', variant_id: 'variant_123', quantity: 1 },
+        }))
     })
 
     it('rejects unavailable or out-of-stock variants', async () => {

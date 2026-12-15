@@ -24,6 +24,9 @@ yarn-error.log*
 coverage
 # Screenshots from the local page check (pnpm check:pages)
 .page-check
+# Results and report from the e2e tests (pnpm test:e2e)
+.e2e-results
+.e2e-report
 dump.rdb
 
 # Nuxt generated outputs (any depth)

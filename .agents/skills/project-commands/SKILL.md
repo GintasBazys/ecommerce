@@ -19,6 +19,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Type-check both apps | `pnpm run type-check` |
 | Run all tests once | `pnpm run test` |
 | Local page check with screenshots (dev servers running; options in `pnpm check:pages --help`) | `pnpm check:pages [paths…]` |
+| Storefront e2e tests (dev servers running; Playwright options pass through) | `pnpm test:e2e [files…]` |
 | Build both apps | `pnpm run build` |
 | Version packages (changesets) | `pnpm run version-packages` |
 
