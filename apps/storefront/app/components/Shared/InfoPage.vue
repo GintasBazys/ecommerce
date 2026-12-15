@@ -43,23 +43,31 @@ const introText = computed<string>(() => intro ?? page.intro)
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
             <PageHeader :title="page.title" :intro="introText">
-                <p v-if="updated" class="text-sm text-ink-subtle">Last updated {{ updated }}</p>
+                <p v-if="updated" class="text-ink-subtle text-sm">Last updated {{ updated }}</p>
                 <div v-if="$slots.actions" class="mt-2 flex flex-wrap gap-3">
                     <slot name="actions" />
                 </div>
             </PageHeader>
 
-            <div class="grid gap-8 lg:gap-12" :class="hasAside ? 'lg:grid-cols-[minmax(0,1fr)_18rem]' : 'max-w-5xl'">
-                <div class="grid min-w-0 content-start gap-6">
+            <div class="grid grid-cols-1 gap-8 lg:gap-12" :class="hasAside ? 'lg:grid-cols-[minmax(0,1fr)_18rem]' : 'max-w-5xl'">
+                <!-- grid-cols-1 (minmax(0, 1fr)) keeps wide content such as tables from stretching the column; they scroll inside instead. -->
+                <div class="grid min-w-0 grid-cols-1 content-start gap-6">
                     <slot />
                 </div>
 
                 <aside v-if="hasAside" class="grid content-start gap-5 lg:sticky lg:top-44 lg:self-start">
-                    <nav v-if="sections.length" class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:block" aria-label="On this page">
-                        <p class="text-xs font-bold tracking-wider text-ink-subtle uppercase">On this page</p>
+                    <nav
+                        v-if="sections.length"
+                        class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:block"
+                        aria-label="On this page"
+                    >
+                        <p class="text-ink-subtle text-xs font-bold tracking-wider uppercase">On this page</p>
                         <ol class="mt-3 grid gap-1 text-sm">
                             <li v-for="section in sections" :key="section.id">
-                                <a :href="`#${section.id}`" class="block rounded-md py-1 text-ink-secondary hover:text-accent-900 hover:underline">
+                                <a
+                                    :href="`#${section.id}`"
+                                    class="text-ink-secondary hover:text-accent-900 block rounded-md py-1 hover:underline"
+                                >
                                     {{ section.label }}
                                 </a>
                             </li>

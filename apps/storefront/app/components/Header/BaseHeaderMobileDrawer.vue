@@ -31,6 +31,9 @@ const locationModel = computed<string>({
 })
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
 
+const primaryLinkClass =
+    "shadow-card block rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
+
 const drawerTitleId = "mobile-navigation-title"
 const drawerDescriptionId = "mobile-navigation-description"
 
@@ -52,7 +55,7 @@ function closeDrawer(): void {
     <div>
         <aside
             ref="drawerRef"
-            class="fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 shadow-elevated sm:w-80"
+            class="shadow-elevated fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 sm:w-80"
             :style="{ top: `${topOffset + headerHeight}px` }"
             role="dialog"
             aria-modal="true"
@@ -62,18 +65,18 @@ function closeDrawer(): void {
         >
             <div class="flex h-full min-h-0 flex-col">
                 <div class="shrink-0 px-4 pt-4 pb-4">
-                    <div class="mb-4 h-px w-full bg-linear-to-r from-slate-400/0 via-accent-500/45 to-slate-400/0"></div>
+                    <div class="via-accent-500/45 mb-4 h-px w-full bg-linear-to-r from-slate-400/0 to-slate-400/0"></div>
 
                     <div class="flex items-center justify-between gap-3">
                         <div>
                             <BaseBadge as="p">Navigation</BaseBadge>
-                            <h2 :id="drawerTitleId" class="mt-3 text-lg font-semibold tracking-tight text-ink-primary">Menu</h2>
+                            <h2 :id="drawerTitleId" class="text-ink-primary mt-3 text-lg font-semibold tracking-tight">Menu</h2>
                             <p :id="drawerDescriptionId" class="sr-only">Choose a category, account link, or shipping country.</p>
                         </div>
 
                         <BaseButton
                             type="button"
-                            class="shadow-card inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 text-ink-secondary transition hover:border-accent-200 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                            class="shadow-card text-ink-secondary hover:border-accent-200 hover:text-accent-900 focus-visible:ring-focus inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 transition focus-visible:ring-2 focus-visible:outline-hidden"
                             @click="closeDrawer"
                         >
                             <span class="sr-only">Close menu</span>
@@ -88,7 +91,7 @@ function closeDrawer(): void {
 
                 <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-6">
                     <label class="shadow-panel mt-1 block rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4">
-                        <span class="text-label-xs tracking-label mb-2 block font-semibold text-ink-subtle uppercase">Country</span>
+                        <span class="text-label-xs tracking-label text-ink-subtle mb-2 block font-semibold uppercase">Country</span>
 
                         <BaseSelect
                             v-model="locationModel"
@@ -99,59 +102,74 @@ function closeDrawer(): void {
                         />
                     </label>
 
-                    <nav class="mt-5 grid gap-2" aria-label="Mobile links">
-                        <NuxtLink
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            :to="ALL_PRODUCTS_URL_HANDLE"
-                            @click="closeDrawer"
-                        >
-                            All products
-                        </NuxtLink>
+                    <nav class="mt-5 grid gap-6" aria-label="Mobile links">
+                        <div class="grid gap-2">
+                            <NuxtLink :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">All products</NuxtLink>
 
-                        <NuxtLink
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            to="/special-offers"
-                            @click="closeDrawer"
-                        >
-                            Special offers
-                        </NuxtLink>
+                            <!-- Highlighted like the desktop header's Special offers link. -->
+                            <NuxtLink
+                                class="shadow-card border-danger-200 bg-danger-50 text-danger-700 hover:border-danger-300 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition hover:bg-white"
+                                to="/special-offers"
+                                @click="closeDrawer"
+                            >
+                                Special offers
+                                <span class="bg-danger-600 rounded-full px-2 py-0.5 text-xs font-bold text-white" aria-hidden="true"
+                                >Sale</span
+                                >
+                            </NuxtLink>
+                        </div>
 
-                        <NuxtLink
-                            v-for="cat in categories"
-                            :key="cat.id"
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            :to="categoryPagePath(cat.handle)"
-                            @click="closeDrawer"
-                        >
-                            {{ cat.name }}
-                        </NuxtLink>
+                        <section v-if="categories.length" aria-labelledby="mobile-navigation-categories">
+                            <h3
+                                id="mobile-navigation-categories"
+                                class="text-label-xs tracking-label text-ink-subtle mb-2 px-1 font-semibold uppercase"
+                            >
+                                Categories
+                            </h3>
+                            <ul
+                                class="shadow-card divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white/80 bg-white/70"
+                            >
+                                <li v-for="cat in categories" :key="cat.id">
+                                    <NuxtLink
+                                        class="hover:text-accent-900 flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-white"
+                                        :to="categoryPagePath(cat.handle)"
+                                        @click="closeDrawer"
+                                    >
+                                        {{ cat.name }}
+                                        <svg
+                                            viewBox="0 0 20 20"
+                                            fill="currentColor"
+                                            class="text-ink-subtle h-4 w-4 shrink-0"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                fill-rule="evenodd"
+                                                d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
+                                                clip-rule="evenodd"
+                                            />
+                                        </svg>
+                                    </NuxtLink>
+                                </li>
+                            </ul>
+                        </section>
 
-                        <NuxtLink
-                            v-if="isSignedIn"
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            to="/account/wishlist"
-                            @click="closeDrawer"
-                        >
-                            Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
-                        </NuxtLink>
+                        <section aria-labelledby="mobile-navigation-account">
+                            <h3
+                                id="mobile-navigation-account"
+                                class="text-label-xs tracking-label text-ink-subtle mb-2 px-1 font-semibold uppercase"
+                            >
+                                Account
+                            </h3>
+                            <div class="grid gap-2">
+                                <NuxtLink v-if="isSignedIn" :class="primaryLinkClass" to="/account/wishlist" @click="closeDrawer">
+                                    Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
+                                </NuxtLink>
 
-                        <NuxtLink
-                            v-if="isSignedIn"
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            to="/account"
-                            @click="closeDrawer"
-                        >
-                            Profile
-                        </NuxtLink>
+                                <NuxtLink v-if="isSignedIn" :class="primaryLinkClass" to="/account" @click="closeDrawer">Profile</NuxtLink>
 
-                        <NuxtLink
-                            v-else
-                            class="shadow-card rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
-                            to="/signin"
-                            @click="closeDrawer"
-                        >
-                            Sign in
-                        </NuxtLink>
+                                <NuxtLink v-else :class="primaryLinkClass" to="/signin" @click="closeDrawer">Sign in</NuxtLink>
+                            </div>
+                        </section>
                     </nav>
                 </div>
             </div>
