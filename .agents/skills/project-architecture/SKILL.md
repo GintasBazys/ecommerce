@@ -30,7 +30,7 @@ description: Maps the monorepo layout, storefront source directories, Nuxt serve
 ## Backend (paths relative to `apps/backend/`)
 
 - `medusa-config.ts` registers modules and providers (local file storage, auth providers, caching, analytics) from environment variables.
-- `src/modules/<name>/`: custom modules with data models, services, and migrations (blog, product-review, wishlist, restock, announcement-bar, product-media, invoice-generator, resend, auth-facebook).
+- `src/modules/<name>/`: custom modules with data models, services, and migrations (blog, product-review, wishlist, restock, announcement-bar, home-content, product-media, invoice-generator, resend, auth-facebook).
 - `src/workflows/` and `src/workflows/steps/`: business logic with compensation. Routes, subscribers, and jobs invoke workflows.
 - `src/api/store/` and `src/api/admin/`: custom HTTP routes; `src/api/middlewares.ts` adds validation and authentication. `src/links/` defines cross-module links.
 - `src/subscribers/` (events such as `order.placed`), `src/jobs/` (scheduled jobs such as restock processing), `src/scripts/` (`medusa exec`), `src/lib/` (shared helpers), and `src/admin/` (admin widgets and routes).

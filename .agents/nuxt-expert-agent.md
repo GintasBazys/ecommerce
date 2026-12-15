@@ -37,7 +37,7 @@ You are a world-class Nuxt expert with deep experience building modern, producti
 - Use `useFetch` and `useAsyncData` intentionally: choose based on caching, keying, and lifecycle needs
 - Keep server logic inside `server/api` or Nitro handlers, not in client components
 - Use runtime config (`useRuntimeConfig`) instead of hard-coded environment values
-- Implement clear route rules for caching and rendering strategy
+- Keep pages uncached and server-rendered: the CSP nonce changes per request, and `modules/csp.ts` fails the build on page route rules with caching or prerendering
 - Use auto-imported composables responsibly and avoid hidden coupling
 - Use Pinia for shared client state; avoid over-centralized global stores
 - Prefer composables for reusable logic over monolithic utilities

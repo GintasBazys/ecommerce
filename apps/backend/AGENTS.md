@@ -19,7 +19,7 @@ These instructions apply within `apps/backend/` and add to the repository root `
 
 The backend is developed and deployed in Docker. Build context is the repository root, so the image sees the workspace lockfile.
 
-- Start: `pnpm dev:backend` from the root (or `docker compose up --build -d` here). It starts Redis and `medusa develop` with this folder live-mounted, admin at `http://localhost:9000/app`.
+- Start: `pnpm dev:backend` from the root (or `docker compose up --build -d` here). It starts Postgres, Redis and `medusa develop` with this folder live-mounted, admin at `http://localhost:9000/app`.
 - Stop: `pnpm backend:down`. Logs: `pnpm backend:logs`.
 - Run Medusa CLI commands inside the container, for example `docker compose exec medusa pnpm medusa db:migrate`, `docker compose exec medusa pnpm medusa db:generate <module>`, or `docker compose exec medusa pnpm seed`.
 - Production: `docker-compose.prod.yml` (Postgres + Redis + Medusa, env from `.env.production`) and the Hetzner stack in the root `deploy/hetzner/`.
