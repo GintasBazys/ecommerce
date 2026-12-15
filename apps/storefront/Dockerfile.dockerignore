@@ -15,6 +15,12 @@ apps/storefront/.nuxt
 apps/storefront/.output
 apps/storefront/.data
 apps/storefront/test
+apps/storefront/scripts
+apps/storefront/.page-check
+apps/storefront/e2e
+apps/storefront/playwright.config.ts
+apps/storefront/.e2e-results
+apps/storefront/.e2e-report
 apps/storefront/dump.rdb
 apps/storefront/docker-compose*.yml
 **/*.log

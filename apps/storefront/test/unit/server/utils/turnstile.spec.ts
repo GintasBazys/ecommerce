@@ -90,6 +90,15 @@ describe("requireTurnstile", () => {
         await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
     })
 
+    it("recognizes test-key tokens marked by metadata rather than an action", async () => {
+        // The shape siteverify currently returns for the dummy secret keys: no action, testing-key metadata.
+        siteverify.mockResolvedValue({ success: true, hostname: "example.com", metadata: { result_with_testing_key: true } })
+        await expect(requireTurnstile(event, "token", "newsletter")).resolves.toBeUndefined()
+
+        vi.stubEnv("NODE_ENV", "production")
+        await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 400 })
+    })
+
     it("refuses requests in production when no hostname is configured", async () => {
         vi.stubEnv("NODE_ENV", "production")
         runtimeConfig.public.SITE_URL = ""

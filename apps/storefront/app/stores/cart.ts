@@ -36,7 +36,22 @@ export const useCartStore = defineStore("cart", () => {
         return mutationChain
     }
 
-    const loadCart = async () => {
+    // The newest cart load still running, so adding to the cart can wait for it instead of failing.
+    let pendingLoad: Promise<void> | null = null
+
+    const loadCart = (): Promise<void> => {
+        const load = fetchCart()
+        pendingLoad = load
+        void load.finally(() => {
+            if (pendingLoad === load) {
+                pendingLoad = null
+            }
+        })
+
+        return load
+    }
+
+    const fetchCart = async () => {
         const regionStore = useRegionStore()
         if (regionStore.status !== "ready" || !regionStore.regionStoreId) {
             return
@@ -101,6 +116,11 @@ export const useCartStore = defineStore("cart", () => {
         { signal }: { signal?: AbortSignal } = {}
     ): Promise<void> => queueCartMutation(async () => {
             signal?.throwIfAborted()
+            // On a first visit the cart loads just after the page does, so a quick first click waits for it.
+            if (!cart.value?.items) {
+                await (pendingLoad ?? loadCart())
+                signal?.throwIfAborted()
+            }
             const currentCart = requireCart()
 
             if (!selectedVariant.id) {

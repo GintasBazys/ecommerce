@@ -1,0 +1,15 @@
+{
+    // Node runs these scripts directly with type stripping, so only erasable TypeScript syntax is allowed.
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        "types": ["node"]
+    },
+    "include": ["*.ts"]
+}

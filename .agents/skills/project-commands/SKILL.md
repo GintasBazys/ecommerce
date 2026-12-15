@@ -18,6 +18,8 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Lint both apps | `pnpm run lint` |
 | Type-check both apps | `pnpm run type-check` |
 | Run all tests once | `pnpm run test` |
+| Local page check with screenshots (dev servers running; options in `pnpm check:pages --help`) | `pnpm check:pages [paths…]` |
+| Storefront e2e tests (dev servers running; Playwright options pass through) | `pnpm test:e2e [files…]` |
 | Build both apps | `pnpm run build` |
 | Version packages (changesets) | `pnpm run version-packages` |
 
@@ -26,7 +28,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Purpose | Script |
 | --- | --- |
 | Lint / apply fixes | `lint` / `lint:fix` |
-| Type-check | `type-check` (`nuxt typecheck`) |
+| Type-check | `type-check` (`nuxt typecheck`, then `tsc -p scripts`) |
 | Unit / Nuxt tests once | `test:unit --run` / `test:nuxt --run` |
 | Build / preview | `build` / `preview` |
 

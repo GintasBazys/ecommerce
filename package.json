@@ -13,6 +13,8 @@
         "build": "pnpm -r run build",
         "lint": "pnpm -r run lint",
         "type-check": "pnpm -r run type-check",
+        "check:pages": "pnpm --filter @ecommerce/storefront run check:pages",
+        "test:e2e": "pnpm --filter @ecommerce/storefront run test:e2e",
         "test": "pnpm --filter @ecommerce/storefront exec vitest --run && pnpm --filter @ecommerce/backend run test:unit",
         "version-packages": "changeset version && pnpm install --lockfile-only --ignore-scripts"
     },

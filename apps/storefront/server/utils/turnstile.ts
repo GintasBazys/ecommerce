@@ -8,13 +8,15 @@ type TurnstileVerificationResponse = {
     action?: string
     hostname?: string
     "error-codes"?: string[]
+    metadata?: { result_with_testing_key?: boolean }
 }
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 const SITEVERIFY_TIMEOUT_MS = 10_000
 // Cloudflare documents tokens of up to 2048 characters.
 const MAX_TOKEN_LENGTH = 2048
-// Cloudflare's dummy test keys answer with this action and the hostname "example.com".
+// Cloudflare's dummy test keys answer with the hostname "example.com" and either this action (older responses)
+// or no action and `metadata.result_with_testing_key: true` (current responses).
 const TEST_ACTION = "test"
 
 function getTurnstileSecretKey(event: H3Event) {
@@ -135,7 +137,7 @@ function isAcceptedToken(result: TurnstileVerificationResponse | undefined, acti
         return false
     }
 
-    if (result.action === TEST_ACTION) {
+    if (result.action === TEST_ACTION || result.metadata?.result_with_testing_key === true) {
         return policy.allowTestKeys
     }
 

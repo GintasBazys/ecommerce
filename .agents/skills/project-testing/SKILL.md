@@ -25,6 +25,28 @@ description: Explains this repository's storefront Vitest projects, backend Jest
 - Focused run: `pnpm --filter @ecommerce/backend exec jest <path>` with `TEST_TYPE=unit` and `NODE_OPTIONS=--experimental-vm-modules` set as in the `test:unit` script.
 - Put workflow-step and helper logic in unit tests (`src/workflows/__tests__/`, `src/lib/__tests__/`). Use integration tests for module services and store/admin routes. Run integration suites only when a database is available, and say so when it is not.
 
+## Local page check (Playwright, `apps/storefront/scripts/page-check.ts`)
+
+A quick look at real pages for agents and developers, not an e2e suite: it is not part of `pnpm run test` or CI. Use it for user-facing changes instead of claiming a "manual check".
+
+- Needs the running dev servers (`pnpm dev`, `pnpm dev:backend`) and Chromium, installed once with `pnpm --filter @ecommerce/storefront exec playwright install chromium`.
+- `pnpm check:pages` checks a default set of guest pages, plus a category and product it finds, at desktop and mobile widths. Pass paths to check only those: `pnpm check:pages / /contact --viewport mobile`.
+- A page fails on console errors, Vue or hydration warnings, uncaught exceptions, failed or 4xx/5xx requests to the storefront or backend, and horizontal scrolling. Failed requests and console errors on other hosts are listed as warnings; their console warnings are ignored. With `--as customer` or `--as admin`, being sent back to the login page fails the page. The exit code is 1 when a page fails and 2 when the check cannot run (bad arguments, servers down, missing credentials, failed sign-in).
+- Full-page screenshots go to `apps/storefront/.page-check/` (git-ignored, cleared on each run). Open the ones for the pages you changed and look at them; passing checks do not prove the layout is right.
+- `--as customer` and `--as admin` sign in first (the admin paths are relative to `http://localhost:9000/app`). Credentials come from the `PAGE_CHECK_*` variables in `apps/storefront/.env`, which the script loads itself: never read, print or pass them on the command line. If they are missing, ask the developer to add them and to create the accounts. Creating them is the developer's step, because the command takes the password as an argument: from the repository root they run `docker compose -f apps/backend/docker-compose.yml exec medusa pnpm medusa exec ./src/scripts/seed-dev-users.ts <customer|admin> <email> <password>`. If sign-in fails, the script saves `sign-in-failed.png` and prints any alert the page showed.
+- Customer sign-in passes Turnstile only when the local storefront uses Cloudflare's test keys. With real keys the widget may show a challenge to the headless browser: report that, and never try to get around it.
+- The script refuses non-local hosts. It pre-answers the cookie banner with "declined"; pass `--cookie-banner` to check the banner itself, and `--headed` to watch the browser.
+
+## E2E tests (Playwright Test, `apps/storefront/e2e/`)
+
+Tests of the critical shop flows against the running dev servers: catalog navigation and search, the cart drawer and cart page (also on a phone viewport), guest checkout up to a ready Stripe payment form, and account access. Like the page check, they are not part of `pnpm run test` or CI, and `playwright.config.ts` refuses non-local hosts.
+
+- Needs `pnpm dev`, `pnpm dev:backend`, a seeded catalog and Chromium (see the page check). Run `pnpm test:e2e` from the root, or one file: `pnpm test:e2e e2e/cart.spec.ts --project desktop`. Failures keep a trace and screenshot in `apps/storefront/.e2e-results/`; the HTML report is in `.e2e-report/` (both git-ignored); open a trace with `pnpm --filter @ecommerce/storefront exec playwright show-trace <trace.zip>`.
+- Shared helpers are in `e2e/fixtures.ts`: every test starts with the cookie banner declined, `findPhysicalProduct` picks a product from the all-products listing (or `E2E_PRODUCT_PATH`), and `addToCart` clicks as soon as the page is interactive, which also covers a first click before the cart has loaded.
+- The signed-in test reuses the `PAGE_CHECK_CUSTOMER_*` account and is skipped without it. Sign-in and checkout need the Turnstile test keys.
+- The order test places a real guest order: it takes the cart to a ready payment form, confirms the storefront's PaymentIntent through Stripe's test API with `pm_card_visa`, then completes the cart through `/api/cart/complete-cart` with the browser's session and opens the confirmation page. It does not click "Pay now", because Stripe's payment form runs its own invisible bot check that can hold a headless browser; never try to get past that check. It needs `E2E_STRIPE_SECRET_KEY` (the backend's test-mode key) in `apps/storefront/.env`, refuses live keys, and is skipped without one: never read or print the key, and ask the developer to add it.
+- Prefer roles and accessible names over CSS selectors, and wait for what the shopper would see (or a saved response) rather than fixed timeouts. In development Nuxt DevTools adds its own dialog, so find dialogs by name.
+
 ## High-value regression cases
 
 - For regional changes, cover missing, malformed, duplicate, or unavailable regions, the `idle`/`loading`/`ready`/`error` states, and no cart request before readiness. Existing examples: `test/unit/stores/region.spec.ts` and `test/nuxt/regional-recovery.spec.ts`.
