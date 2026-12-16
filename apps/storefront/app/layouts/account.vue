@@ -3,7 +3,7 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
-import { useAccountOrder } from "~/composables/account/useAccountOrder"
+import { ACCOUNT_ORDER_ROUTE, useAccountOrder } from "~/composables/account/useAccountOrder"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const route = useRoute()
@@ -44,7 +44,7 @@ const ICON_PATHS: Record<AccountIcon, string[]> = {
     orders: ["M6 7h12", "M8 4h8v4H8z", "M5 7h14v11H5z", "M9 11h6", "M9 15h4"]
 }
 
-const isOrderDetails = computed<boolean>(() => routeBaseName(route) === "account-orders-id")
+const isOrderDetails = computed<boolean>(() => routeBaseName(route) === ACCOUNT_ORDER_ROUTE)
 // A section covers its page and the pages below it (an order under Orders); the dashboard only its own.
 const activeSection = computed<AccountSection>(
     () =>
