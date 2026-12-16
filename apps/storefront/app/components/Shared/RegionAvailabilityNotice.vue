@@ -1,25 +1,24 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 const regionStore = useRegionStore()
 const { status, errorMessage } = storeToRefs(regionStore)
-const messages = ERROR_MESSAGES.region
+const { t } = useI18n()
 
 const { isRetrying, hasSucceeded: retrySucceeded, retry } = useRegionRetry()
 
 const isVisible = computed<boolean>(() => Boolean(errorMessage.value) || status.value === "error" || isRetrying.value)
 const statusMessage = computed<string>(() => {
     if (retrySucceeded.value) {
-        return messages.recovered
+        return t("errors.region.recovered")
     }
 
     if (isRetrying.value) {
-        return messages.retrying
+        return t("errors.region.retrying")
     }
 
-    return messages.description
+    return t("errors.region.description")
 })
 </script>
 
@@ -31,16 +30,16 @@ const statusMessage = computed<string>(() => {
     >
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:px-2">
             <div>
-                <h2 id="region-availability-title" class="text-sm font-bold">{{ messages.title }}</h2>
+                <h2 id="region-availability-title" class="text-sm font-bold">{{ $t("errors.region.title") }}</h2>
                 <p class="mt-1 text-sm leading-6">
-                    {{ messages.description }}
+                    {{ $t("errors.region.description") }}
                 </p>
                 <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
                     {{ statusMessage }}
                 </p>
             </div>
             <BaseButton id="region-availability-retry" variant="primary" class="shrink-0" :loading="isRetrying" @click="retry">
-                {{ isRetrying ? messages.tryingAgain : messages.retry }}
+                {{ isRetrying ? $t("errors.region.tryingAgain") : $t("errors.region.retry") }}
             </BaseButton>
         </div>
     </section>

@@ -82,10 +82,10 @@ function itemCount(order: OrdersListItem): number | null {
     <div class="grid gap-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-ink-muted" aria-live="polite">
-                <template v-if="!pending">{{ totalOrders === 1 ? "1 order" : `${totalOrders} orders` }}</template>
+                <template v-if="!pending">{{ $t("orders.list.count", totalOrders) }}</template>
             </p>
             <label class="flex items-center gap-2 text-sm font-medium text-ink-secondary">
-                Per page
+                {{ $t("listing.perPage") }}
                 <BaseSelect v-model="perPage" :options="perPageSelectOptions" class="min-h-11 w-24" />
             </label>
         </div>
@@ -93,7 +93,7 @@ function itemCount(order: OrdersListItem): number | null {
         <div ref="ordersStartRef"></div>
 
         <div v-if="pending" class="rounded-2xl border border-slate-200 bg-white" role="status">
-            <span class="sr-only">Loading orders...</span>
+            <span class="sr-only">{{ $t("orders.list.loading") }}</span>
             <div v-for="row in SKELETON_ROWS" :key="row" class="flex items-center justify-between gap-4 border-b border-slate-200 p-4 last:border-b-0 sm:px-5" aria-hidden="true">
                 <div class="grid gap-2">
                     <div class="h-4 w-24 animate-pulse rounded bg-slate-200"></div>
@@ -109,15 +109,15 @@ function itemCount(order: OrdersListItem): number | null {
         <template v-else-if="orders.length">
             <div class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
                 <table class="w-full text-left text-sm">
-                    <caption class="sr-only">Your orders</caption>
+                    <caption class="sr-only">{{ $t("orders.list.caption") }}</caption>
                     <thead class="border-b border-slate-200 bg-surface-soft text-ink-muted">
                         <tr>
-                            <th scope="col" class="px-5 py-3 font-semibold">Order</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">Date</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">Status</th>
-                            <th scope="col" class="px-5 py-3 text-right font-semibold">Items</th>
-                            <th scope="col" class="px-5 py-3 text-right font-semibold">Total</th>
-                            <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ $t("orders.order") }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ $t("orders.list.date") }}</th>
+                            <th scope="col" class="px-5 py-3 font-semibold">{{ $t("orders.list.status") }}</th>
+                            <th scope="col" class="px-5 py-3 text-right font-semibold">{{ $t("orders.items") }}</th>
+                            <th scope="col" class="px-5 py-3 text-right font-semibold">{{ $t("cart.total") }}</th>
+                            <th scope="col" class="px-5 py-3"><span class="sr-only">{{ $t("orders.list.actions") }}</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -131,9 +131,9 @@ function itemCount(order: OrdersListItem): number | null {
                                 <NuxtLinkLocale
                                     :to="getAccountOrderPath(order.id)"
                                     class="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                                    :aria-label="`View order #${order.display_id}`"
+                                    :aria-label="$t('orders.list.viewOrder', { number: order.display_id })"
                                 >
-                                    View
+                                    {{ $t("orders.list.view") }}
                                 </NuxtLinkLocale>
                             </td>
                         </tr>
@@ -148,13 +148,13 @@ function itemCount(order: OrdersListItem): number | null {
                         class="grid gap-2 rounded-2xl p-4 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     >
                         <span class="flex items-center justify-between gap-3">
-                            <span class="font-semibold text-ink-primary">Order #{{ order.display_id }}</span>
+                            <span class="font-semibold text-ink-primary">{{ $t("orders.number", { number: order.display_id }) }}</span>
                             <OrderStatusBadge :order="order" />
                         </span>
                         <span class="flex items-center justify-between gap-3 text-sm text-ink-muted">
                             <span>
                                 {{ formatDate(order.created_at) }}<template v-if="itemCount(order) !== null">
-                                    · {{ itemCount(order) === 1 ? "1 item" : `${itemCount(order)} items` }}</template
+                                    · {{ $t("checkout.summary.items", itemCount(order) ?? 0) }}</template
                                 >
                             </span>
                             <span class="font-semibold text-ink-primary">{{ formatPrice(Number(order.total || 0), order.currency_code) }}</span>
@@ -165,11 +165,11 @@ function itemCount(order: OrdersListItem): number | null {
         </template>
 
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="no-orders-title">
-            <h2 id="no-orders-title" class="text-xl font-bold text-ink-primary">No orders yet</h2>
-            <p class="mt-2 text-sm leading-6 text-ink-muted">Orders you place while signed in will appear here.</p>
-            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Start shopping</NuxtLinkLocale>
+            <h2 id="no-orders-title" class="text-xl font-bold text-ink-primary">{{ $t("orders.list.emptyTitle") }}</h2>
+            <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("orders.list.emptyText") }}</p>
+            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
         </section>
 
-        <AppPagination v-model:page="page" :total-pages="totalPages" label="Order pages" />
+        <AppPagination v-model:page="page" :total-pages="totalPages" :label="$t('orders.list.pages')" />
     </div>
 </template>

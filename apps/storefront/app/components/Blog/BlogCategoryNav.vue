@@ -3,6 +3,8 @@ import type { BlogCategory } from "~~/shared/blog"
 
 import { BLOG_PATH, blogCategoryPath } from "~~/shared/blog"
 
+const { t } = useI18n()
+
 // Crawlable category tabs: each is a real link to the category's own listing page.
 const { categories, activeSlug = null } = defineProps<{
     categories: BlogCategory[]
@@ -18,7 +20,7 @@ type CategoryNavItem = {
 }
 
 const items = computed<CategoryNavItem[]>(() => [
-    { key: "all", label: "All articles", to: BLOG_PATH, active: !activeSlug, count: null },
+    { key: "all", label: t("blog.allArticles"), to: BLOG_PATH, active: !activeSlug, count: null },
     ...categories
         .filter((category) => category.postCount > 0 || category.slug === activeSlug)
         .map((category) => ({
@@ -32,7 +34,7 @@ const items = computed<CategoryNavItem[]>(() => [
 </script>
 
 <template>
-    <nav aria-label="Blog categories" class="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+    <nav :aria-label="$t('blog.categories')" class="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
         <ul class="flex min-w-max gap-6">
             <li v-for="item in items" :key="item.key">
                 <NuxtLinkLocale

@@ -24,34 +24,34 @@ const inStockOnly = defineModel<boolean>("inStockOnly", { default: false })
     <div>
         <CategoryFilterSection
             v-if="childCategoryFacets.length"
-            title="Category"
+            :title="$t('listing.facets.category')"
         >
             <CategoryFacetList v-model:selected-ids="selectedChildCategoryIds" :items="childCategoryFacets" />
         </CategoryFilterSection>
 
-        <CategoryFilterSection v-if="facets.types.length" title="Product type">
+        <CategoryFilterSection v-if="facets.types.length" :title="$t('listing.facets.type')">
             <CategoryFacetList v-model:selected-ids="selectedTypeIds" :items="facets.types" />
         </CategoryFilterSection>
 
         <CategoryFilterSection
             v-if="facets.collections.length"
-            title="Collection"
+            :title="$t('listing.facets.collection')"
         >
             <CategoryFacetList v-model:selected-ids="selectedCollectionIds" :items="facets.collections" />
         </CategoryFilterSection>
 
-        <CategoryFilterSection v-if="facets.tags.length" title="Tags">
+        <CategoryFilterSection v-if="facets.tags.length" :title="$t('listing.facets.tags')">
             <CategoryFacetList v-model:selected-ids="selectedTagIds" :items="facets.tags" />
         </CategoryFilterSection>
 
-        <CategoryFilterSection v-if="priceBounds" title="Price">
+        <CategoryFilterSection v-if="priceBounds" :title="$t('listing.facets.price')">
             <CategoryPriceFilter v-model:price="price" :bounds="priceBounds" />
         </CategoryFilterSection>
 
-        <CategoryFilterSection title="Availability">
+        <CategoryFilterSection :title="$t('listing.facets.availability')">
             <label class="flex min-h-10 cursor-pointer items-center gap-3 px-1 text-sm text-ink-secondary hover:text-ink-primary">
                 <input v-model="inStockOnly" type="checkbox" class="h-4.5 w-4.5 shrink-0 rounded border-slate-300 accent-slate-900" />
-                In stock only
+                {{ $t("listing.inStockOnly") }}
             </label>
         </CategoryFilterSection>
     </div>

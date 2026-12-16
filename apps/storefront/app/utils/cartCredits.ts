@@ -32,14 +32,15 @@ export function getStoreCreditTotal(target: WithCredits | null | undefined): num
     return sumCreditLines(target, STORE_CREDIT_REFERENCE)
 }
 
-export type CreditRow = { label: "Gift cards" | "Store credit"; amount: number }
+// kind names the row's copy: cart.credits.giftCards or cart.credits.storeCredit.
+export type CreditRow = { kind: "giftCards" | "storeCredit"; amount: number }
 
 // What gift cards and store credit take off a cart's or order's total, as summary rows: only the ones
 // that paid something, gift cards first.
 export function getCreditRows(target: WithCredits | null | undefined): CreditRow[] {
     const rows: CreditRow[] = [
-        { label: "Gift cards", amount: sumCreditLines(target, GIFT_CARD_CREDIT_REFERENCE) },
-        { label: "Store credit", amount: getStoreCreditTotal(target) }
+        { kind: "giftCards", amount: sumCreditLines(target, GIFT_CARD_CREDIT_REFERENCE) },
+        { kind: "storeCredit", amount: getStoreCreditTotal(target) }
     ]
     return rows.filter((row) => row.amount > 0)
 }

@@ -7,11 +7,11 @@ import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
 import { EMPTY_CATEGORY_FILTERS, toListingFilterParams } from "~/utils/categoryListing"
 import { parseSearchListingQuery, searchSortOptions, toSearchListingQuery } from "~/utils/searchListing"
 
-const LOAD_ERROR = "We could not load search results right now. Please try again."
 
 // The search results page, following the term, filters, sort and page in the URL as category pages do.
 // Await it: it resolves once the first page loads.
 export async function useSearchListing() {
+    const { t } = useNuxtApp().$i18n
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
     const locale = useMedusaLocale()
     const { state, currentPage, offset, navigate, stateModel, selectedPrice, pageHref, clearAllFilters, removeFilterChip } = useListingUrlState({
@@ -57,7 +57,7 @@ export async function useSearchListing() {
     })
 
     const { products, facets, totalPages, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
-        useListingResults({ data, error, filters: state, offset, loadErrorMessage: LOAD_ERROR })
+        useListingResults({ data, error, filters: state, offset, loadErrorMessage: t("search.loadError") })
 
     // A page past the last one; a term too short to search, or a region not yet ready, has no pages to compare against.
     const isPageOutOfRange = computed<boolean>(() => Boolean(data.value) && canLoad.value && currentPage.value > totalPages.value)
@@ -66,10 +66,10 @@ export async function useSearchListing() {
 
     const statusText = computed<string>(() => {
         if (loading.value) {
-            return products.value.length ? "Updating results…" : "Searching…"
+            return products.value.length ? t("listing.updating") : t("search.searching")
         }
 
-        return `${countLabel.value} found`
+        return t("search.found", { count: countLabel.value })
     })
 
     // A new term keeps the sort but starts without filters, which may not fit the new results.

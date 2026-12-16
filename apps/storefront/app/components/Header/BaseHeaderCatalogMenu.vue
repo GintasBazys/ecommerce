@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
             <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
             </svg>
-            All categories
+            {{ $t("header.allCategories") }}
         </BaseButton>
 
         <div
@@ -106,8 +106,8 @@ onBeforeUnmount(() => {
         >
             <div class="mx-auto grid max-h-[70vh] w-full max-w-7xl grid-cols-[16rem_1fr] px-4">
                 <div class="overflow-y-auto border-r border-slate-100 py-4 pr-2">
-                    <h2 class="px-3 pb-2 text-xs font-bold tracking-widest text-ink-subtle uppercase">Shop by category</h2>
-                    <ul aria-label="Product categories">
+                    <h2 class="px-3 pb-2 text-xs font-bold tracking-widest text-ink-subtle uppercase">{{ $t("header.shopByCategory") }}</h2>
+                    <ul :aria-label="$t('header.productCategories')">
                         <li v-for="category in topLevelCategories" :key="category.id">
                             <NuxtLinkLocale
                                 :to="categoryPagePath(category.handle)"
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
                         class="mt-2 block rounded-xl px-3 py-2 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                         @click="closeCatalogMenu"
                     >
-                        View all products
+                        {{ $t("header.viewAllProducts") }}
                     </NuxtLinkLocale>
                 </div>
 
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
                     <div v-if="activeChildren.length && activeCategory" class="mb-3 flex items-center justify-between gap-4">
                         <p class="text-lg font-semibold text-ink-primary">{{ activeCategory.name }}</p>
                         <NuxtLinkLocale :to="categoryPagePath(activeCategory.handle)" class="text-sm font-semibold text-accent-900 hover:underline" @click="closeCatalogMenu">
-                            View all in {{ activeCategory.name }}
+                            {{ $t("header.viewAllIn", { name: activeCategory.name }) }}
                         </NuxtLinkLocale>
                     </div>
                     <div class="grid grid-cols-3 gap-3 xl:grid-cols-4">
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
                                 <NuxtImage
                                     v-if="category.imageUrl"
                                     :src="category.imageUrl"
-                                    :alt="`${category.name} category image`"
+                                    :alt="$t('header.categoryImage', { name: category.name })"
                                     width="112"
                                     height="112"
                                     loading="lazy"

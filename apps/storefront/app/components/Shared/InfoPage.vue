@@ -9,7 +9,7 @@ import PageHeader from "~/components/Shared/PageHeader.vue"
 
 // Shell for the help and policy pages (shipping, returns, FAQ, contact, about, privacy): the blog's compact
 // header, a main column, and a side rail with "On this page" links and the support card. Heading, intro and
-// breadcrumb come from the page's INFO_PAGES entry; a sub-page (an order's status) overrides the trail and intro.
+// breadcrumb come from the page's `info.pages` copy (useInfoPage); a sub-page (an order's status) overrides the trail and intro.
 const {
     page,
     intro = null,
@@ -29,9 +29,10 @@ const {
 }>()
 
 const slots = useSlots()
+const { t } = useI18n()
 const hasAside = computed<boolean>(() => sections.length > 0 || showHelp || Boolean(slots.aside))
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: "/" },
+    { label: t("nav.home"), to: "/" },
     ...(breadcrumbs ?? [{ label: page.breadcrumbLabel }])
 ])
 const introText = computed<string>(() => intro ?? page.intro)
@@ -43,7 +44,7 @@ const introText = computed<string>(() => intro ?? page.intro)
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
             <PageHeader :title="page.title" :intro="introText">
-                <p v-if="updated" class="text-ink-subtle text-sm">Last updated {{ updated }}</p>
+                <p v-if="updated" class="text-ink-subtle text-sm">{{ $t("info.lastUpdated", { date: updated }) }}</p>
                 <div v-if="$slots.actions" class="mt-2 flex flex-wrap gap-3">
                     <slot name="actions" />
                 </div>
@@ -59,9 +60,9 @@ const introText = computed<string>(() => intro ?? page.intro)
                     <nav
                         v-if="sections.length"
                         class="hidden rounded-2xl border border-slate-200 bg-white p-5 lg:block"
-                        aria-label="On this page"
+                        :aria-label="$t('info.onThisPage')"
                     >
-                        <p class="text-ink-subtle text-xs font-bold tracking-wider uppercase">On this page</p>
+                        <p class="text-ink-subtle text-xs font-bold tracking-wider uppercase">{{ $t("info.onThisPage") }}</p>
                         <ol class="mt-3 grid gap-1 text-sm">
                             <li v-for="section in sections" :key="section.id">
                                 <a

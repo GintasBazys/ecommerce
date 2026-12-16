@@ -8,6 +8,8 @@ import StarRating from "~/components/Shared/StarRating.vue"
 import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
 import { canRequestRestock } from "~~/shared/variant-availability"
 
+const { t } = useI18n()
+
 // Everything needed to decide and buy, top to bottom: what it is, what it costs, which option, whether it
 // can ship, then the buy controls and the delivery and returns promises.
 const props = defineProps<{
@@ -54,12 +56,12 @@ const lowStockCount = computed<number | null>(() => {
 })
 const stockLabel = computed<string>(() => {
     if (!props.inStock) {
-        return "Out of stock"
+        return t("product.outOfStock")
     }
 
-    return lowStockCount.value ? `Only ${lowStockCount.value} left` : "In stock"
+    return lowStockCount.value ? t("product.onlyLeft", { count: lowStockCount.value }) : t("product.inStock")
 })
-const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewCount === 1 ? "review" : "reviews"}`)
+const reviewLabel = computed<string>(() => t("reviews.count", props.reviewCount))
 </script>
 
 <template>
@@ -72,32 +74,32 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
             <span v-if="ratingLoading" class="mt-2 block h-5 w-36 animate-pulse rounded bg-slate-200" aria-hidden="true"></span>
             <a v-else-if="rating" href="#reviews" class="mt-2 inline-flex items-center gap-2 text-sm text-ink-secondary hover:underline">
                 <StarRating :rating="rating" />
-                <span><span class="font-semibold text-ink-primary">{{ rating.toFixed(1) }}</span> · {{ reviewLabel }}</span>
+                <span><span class="font-semibold text-ink-primary">{{ $n(rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }}</span> · {{ reviewLabel }}</span>
             </a>
-            <a v-else href="#reviews" class="mt-2 inline-block text-sm text-ink-muted underline-offset-2 hover:underline">No reviews yet</a>
+            <a v-else href="#reviews" class="mt-2 inline-block text-sm text-ink-muted underline-offset-2 hover:underline">{{ $t("reviews.none") }}</a>
         </div>
 
         <div v-if="displayPrice">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span class="text-3xl leading-none font-bold" :class="isOnSale ? 'text-danger-700' : 'text-ink-primary'">{{ displayPrice }}</span>
                 <template v-if="isOnSale && originalPrice">
-                    <del class="text-lg text-ink-subtle"><span class="sr-only">Original price </span>{{ originalPrice }}</del>
+                    <del class="text-lg text-ink-subtle"><span class="sr-only">{{ $t("product.originalPrice") }} </span>{{ originalPrice }}</del>
                     <span v-if="discountPercent" class="ui-sale-badge">−{{ discountPercent }}%</span>
                 </template>
             </div>
             <p v-if="taxLabel" class="mt-1.5 text-sm text-ink-subtle">{{ taxLabel }}</p>
         </div>
-        <p v-else class="text-base font-semibold text-ink-secondary">Price unavailable in your region</p>
+        <p v-else class="text-base font-semibold text-ink-secondary">{{ $t("product.priceUnavailableRegion") }}</p>
 
         <p v-if="summary" class="text-sm leading-6 text-ink-secondary">
             <span class="line-clamp-3">{{ summary }}</span>
-            <a href="#details" class="mt-1 inline-block font-semibold text-ink-primary underline underline-offset-2">Product details</a>
+            <a href="#details" class="mt-1 inline-block font-semibold text-ink-primary underline underline-offset-2">{{ $t("product.details") }}</a>
         </p>
 
         <div v-if="showOptions" class="grid gap-4">
             <fieldset v-for="group in optionGroups" :key="group.id">
                 <legend class="text-sm text-ink-secondary">
-                    {{ group.title }}: <span class="font-semibold text-ink-primary">{{ group.selectedValue || "Choose" }}</span>
+                    {{ group.title }}: <span class="font-semibold text-ink-primary">{{ group.selectedValue || $t("product.choose") }}</span>
                 </legend>
                 <div class="mt-2 flex flex-wrap gap-2">
                     <button
@@ -130,12 +132,12 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
         <!-- Wraps so the restock form (its Turnstile check is 300px wide) gets a full row and the wishlist button moves below it. -->
         <div class="flex flex-wrap items-start gap-3">
             <template v-if="selectedVariant && inStock">
-                <div class="inline-flex h-12 items-center rounded-lg border border-slate-300 bg-white" role="group" aria-label="Quantity">
+                <div class="inline-flex h-12 items-center rounded-lg border border-slate-300 bg-white" role="group" :aria-label="$t('quantity.quantity')">
                     <button
                         type="button"
                         class="h-full w-10 text-lg text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="quantity <= 1"
-                        aria-label="Decrease quantity"
+                        :aria-label="$t('quantity.decrease')"
                         @click="quantity -= 1"
                     >
                         −
@@ -145,18 +147,18 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                         type="button"
                         class="h-full w-10 text-lg text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="quantity >= maxStock"
-                        aria-label="Increase quantity"
+                        :aria-label="$t('quantity.increase')"
                         @click="quantity += 1"
                     >
                         +
                     </button>
                 </div>
                 <BaseButton type="button" variant="accent" class="h-12 min-w-0 flex-1 px-5 text-base" :disabled="adding || !displayPrice" @click="emit('add-to-cart')">
-                    {{ adding ? "Adding..." : "Add to cart" }}
+                    {{ adding ? $t("product.adding") : $t("product.addToCart") }}
                 </BaseButton>
             </template>
             <p v-else-if="!selectedVariant || !canRequestRestock(selectedVariant)" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
-                This option is not available right now. Try another option.
+                {{ $t("product.optionUnavailable") }}
             </p>
             <ProductRestockForm
                 v-else
@@ -190,22 +192,22 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                     <circle cx="7.5" cy="17.5" r="1.5" />
                     <circle cx="17.5" cy="17.5" r="1.5" />
                 </svg>
-                <span class="flex-1 text-ink-secondary">Standard delivery in 5–7 business days</span>
-                <NuxtLinkLocale to="/shipping" class="font-semibold text-ink-primary underline underline-offset-2">Options</NuxtLinkLocale>
+                <span class="flex-1 text-ink-secondary">{{ $t("product.perks.delivery") }}</span>
+                <NuxtLinkLocale to="/shipping" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("product.perks.options") }}</NuxtLinkLocale>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
                 <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                 </svg>
-                <span class="flex-1 text-ink-secondary">30-day returns</span>
-                <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLinkLocale>
+                <span class="flex-1 text-ink-secondary">{{ $t("product.perks.returns") }}</span>
+                <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("product.perks.details") }}</NuxtLinkLocale>
             </li>
             <li class="flex items-center gap-3 px-4 py-3">
                 <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V6z" />
                     <path d="m9.5 12 1.7 1.7 3.3-3.4" />
                 </svg>
-                <span class="flex-1 text-ink-secondary">Secure checkout</span>
+                <span class="flex-1 text-ink-secondary">{{ $t("product.perks.secure") }}</span>
             </li>
         </ul>
     </div>

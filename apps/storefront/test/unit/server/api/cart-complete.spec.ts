@@ -39,7 +39,7 @@ describe("complete cart route", () => {
         )
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: expect.stringContaining("payment wasn't approved") } })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: "api.paymentDeclined" } })
         expect(deleteCookie).not.toHaveBeenCalled()
         expect(grantOrderAccess).not.toHaveBeenCalled()
     })
@@ -50,7 +50,7 @@ describe("complete cart route", () => {
         )
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: expect.stringContaining("in stock") } })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, data: { customerMessage: "api.refusal.insufficientStock" } })
         expect(deleteCookie).not.toHaveBeenCalled()
         expect(grantOrderAccess).not.toHaveBeenCalled()
     })
@@ -59,7 +59,7 @@ describe("complete cart route", () => {
         fetchMedusaResponse.mockResolvedValue(new Response(JSON.stringify({ type: "cart", cart: { id: "cart_1" } }), { status: 200 }))
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "Something went wrong. Please try again." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "api.generic" })
         expect(console.error).toHaveBeenCalledWith("Cart completion returned no order", expect.objectContaining({ type: "cart" }))
         expect(deleteCookie).not.toHaveBeenCalled()
     })

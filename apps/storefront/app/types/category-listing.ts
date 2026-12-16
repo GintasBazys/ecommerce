@@ -37,7 +37,8 @@ export type CategoryPriceBounds = {
 export type CategoryProductsResponse = ProductListingResponse<CategoryProduct>
 
 export type CategorySortOption = {
-    text: string
+    // A message key; ListingToolbar shows it in the page's language.
+    labelKey: string
     value: string
 }
 

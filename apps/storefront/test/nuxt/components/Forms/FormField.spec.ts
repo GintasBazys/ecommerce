@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 
+import { useNuxtApp } from '#app'
 import FormField from '~/components/Forms/FormField.vue'
 
 type SlotProps = { id: string; describedBy: string | undefined; invalid: true | undefined }
@@ -9,6 +10,8 @@ type SlotProps = { id: string; describedBy: string | undefined; invalid: true | 
 function mountField(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
     return mount(FormField, {
         props: { id: 'country', label: 'Country', ...props },
+        // Mounted outside the Nuxt app, so the label's "(optional)" uses the app's translator directly.
+        global: { mocks: { $t: useNuxtApp().$i18n.t } },
         slots: {
             default: (field: SlotProps) =>
                 h('select', { id: field.id, 'aria-describedby': field.describedBy, 'aria-invalid': field.invalid }),

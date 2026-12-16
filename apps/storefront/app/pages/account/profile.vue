@@ -4,7 +4,10 @@ import type { Customer } from "@/types/interfaces"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 definePageMeta({
     layout: "account",
@@ -33,8 +36,8 @@ const fieldErrors = reactive<Record<string, string>>({
 })
 
 function validateForm(): boolean {
-    fieldErrors.first_name = customerData.first_name.trim() ? "" : "First name is required"
-    fieldErrors.last_name = customerData.last_name.trim() ? "" : "Last name is required"
+    fieldErrors.first_name = customerData.first_name.trim() ? "" : t("validation.firstNameRequired")
+    fieldErrors.last_name = customerData.last_name.trim() ? "" : t("validation.lastNameRequired")
 
     return !fieldErrors.first_name && !fieldErrors.last_name
 }
@@ -49,7 +52,7 @@ async function onSubmit(): Promise<void> {
     feedback.visible = false
 
     if (!validateForm()) {
-        feedback.text = "Please complete the required fields before saving."
+        feedback.text = t("account.profile.completeRequired")
         feedback.tone = "error"
         feedback.visible = true
         return
@@ -66,11 +69,11 @@ async function onSubmit(): Promise<void> {
 
         customerStore.updateCustomerProfile(customerData)
 
-        feedback.text = "Profile updated!"
+        feedback.text = t("account.profile.updated")
         feedback.tone = "success"
         feedback.visible = true
     } catch (error: unknown) {
-        feedback.text = getApiErrorMessage(error, "We couldn't update your profile. Please try again.")
+        feedback.text = apiErrorMessage(error, t("account.profile.updateFailed"))
         feedback.tone = "error"
         feedback.visible = true
     } finally {
@@ -82,7 +85,7 @@ async function onSubmit(): Promise<void> {
 <template>
     <div class="grid max-w-3xl gap-6">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="personal-details-heading">
-            <h2 id="personal-details-heading" class="text-lg font-bold text-ink-primary">Personal details</h2>
+            <h2 id="personal-details-heading" class="text-lg font-bold text-ink-primary">{{ $t("account.profile.personalDetails") }}</h2>
 
             <AlertMessage
                 v-if="feedback.visible"
@@ -99,7 +102,7 @@ async function onSubmit(): Promise<void> {
                     <BaseInput
                         id="profile-first-name"
                         v-model="customerData.first_name"
-                        label="First name"
+                        :label="$t('common.firstName')"
                         type="text"
                         autocomplete="given-name"
                         :error="fieldErrors.first_name"
@@ -108,28 +111,28 @@ async function onSubmit(): Promise<void> {
                     <BaseInput
                         id="profile-last-name"
                         v-model="customerData.last_name"
-                        label="Last name"
+                        :label="$t('common.lastName')"
                         type="text"
                         autocomplete="family-name"
                         :error="fieldErrors.last_name"
                         @input="clearFieldError('last_name')"
                     />
-                    <BaseInput id="profile-phone" v-model="customerData.phone" label="Phone" optional type="tel" autocomplete="tel" />
-                    <BaseInput id="profile-company" v-model="customerData.company_name" label="Company" optional type="text" autocomplete="organization" />
+                    <BaseInput id="profile-phone" v-model="customerData.phone" :label="$t('common.phone')" optional type="tel" autocomplete="tel" />
+                    <BaseInput id="profile-company" v-model="customerData.company_name" :label="$t('address.company')" optional type="text" autocomplete="organization" />
                 </div>
 
                 <div class="flex justify-end border-t border-slate-200 pt-4">
                     <BaseButton type="submit" variant="accent" class="px-6" :disabled="isSubmitting">
-                        {{ isSubmitting ? "Saving..." : "Save changes" }}
+                        {{ isSubmitting ? $t("common.saving") : $t("account.profile.save") }}
                     </BaseButton>
                 </div>
             </form>
         </section>
 
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="email-heading">
-            <h2 id="email-heading" class="text-lg font-bold text-ink-primary">Email</h2>
+            <h2 id="email-heading" class="text-lg font-bold text-ink-primary">{{ $t("common.email") }}</h2>
             <p class="mt-2 text-sm font-semibold wrap-break-word text-ink-primary">{{ customer?.email }}</p>
-            <p class="mt-1 text-sm leading-6 text-ink-muted">You sign in with this email, and order updates are sent to it. It cannot be changed here.</p>
+            <p class="mt-1 text-sm leading-6 text-ink-muted">{{ $t("account.profile.emailText") }}</p>
         </section>
     </div>
 </template>

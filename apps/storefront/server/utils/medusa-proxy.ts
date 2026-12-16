@@ -211,17 +211,17 @@ export function toUpstreamError(error: unknown, logMessage: string) {
     return serverFailure(500, logMessage, error)
 }
 
-// Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message and worded
-// for the shopper. Any other refusal gets generic copy, and the page shows its own fallback instead.
+// Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message, with the message
+// key of the shopper's copy. Any other refusal gets generic copy, and the page shows its own fallback instead.
 const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
-    [/required inventory/i, "Sorry, we don't have enough of this item in stock. Try a smaller quantity."],
-    [/already being completed/i, "Your order is already being placed. Please wait a moment, then check your orders."],
-    [/promotion code.*(invalid|not found)/i, "This promo code isn't valid. Check the code and try again."],
-    [/gift card.*has expired/i, "This gift card has expired."],
-    [/gift card.*(has no balance|already redeemed)/i, "This gift card has no balance left."],
-    [/gift card.*already applied/i, "This gift card is already applied to your cart."],
-    [/gift card.*currency does not match/i, "This gift card can't be used with your cart's currency."],
-    [/gift card(\s*\([^)]*\))? not found$/i, "We couldn't find a gift card with that code. Check the code and try again."]
+    [/required inventory/i, "api.refusal.insufficientStock"],
+    [/already being completed/i, "api.refusal.orderInProgress"],
+    [/promotion code.*(invalid|not found)/i, "api.refusal.promoInvalid"],
+    [/gift card.*has expired/i, "api.refusal.giftCardExpired"],
+    [/gift card.*(has no balance|already redeemed)/i, "api.refusal.giftCardEmpty"],
+    [/gift card.*already applied/i, "api.refusal.giftCardApplied"],
+    [/gift card.*currency does not match/i, "api.refusal.giftCardCurrency"],
+    [/gift card(\s*\([^)]*\))? not found$/i, "api.refusal.giftCardNotFound"]
 ]
 
 function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string | undefined {

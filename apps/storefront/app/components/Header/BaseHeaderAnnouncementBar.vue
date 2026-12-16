@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
         ref="bar"
         class="fixed inset-x-0 top-0 z-50 h-10 border-b border-white/10 bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 text-white"
         role="region"
-        aria-label="Announcements"
+        :aria-label="$t('header.announcements')"
         @mouseenter="hovered = true"
         @mouseleave="hovered = false"
         @focusin="focusWithin = true"

@@ -4,8 +4,11 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 const posthog = usePostHog()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
@@ -23,23 +26,23 @@ async function handleSubscribe(e: Event): Promise<void> {
     successMessage.value = null
 
     if (!email) {
-        errorMessage.value = "Enter your email address to subscribe."
+        errorMessage.value = t("newsletter.emailRequired")
         return
     }
 
     try {
         await submit(async (turnstileToken) => {
-            const response = await $fetch<{ success: boolean; message: string }>("/api/subscribe", {
+            await $fetch<{ success: boolean }>("/api/subscribe", {
                 method: "POST",
                 body: { email, turnstileToken }
             })
 
-            successMessage.value = response.message
+            successMessage.value = t("newsletter.confirm")
             posthog?.capture("newsletter_subscribed")
             form.reset()
         })
     } catch (error: unknown) {
-        errorMessage.value = getApiErrorMessage(error, "We couldn't subscribe this email. Please try again.")
+        errorMessage.value = apiErrorMessage(error, t("newsletter.failed"))
     }
 }
 </script>
@@ -48,17 +51,17 @@ async function handleSubscribe(e: Event): Promise<void> {
     <form class="rounded-3xl border border-white/15 bg-white/5 p-4 shadow-elevated sm:p-5" @submit="handleSubscribe">
         <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
             <div>
-                <p class="text-label-xs tracking-label font-bold text-accent-100 uppercase">Newsletter</p>
+                <p class="text-label-xs tracking-label font-bold text-accent-100 uppercase">{{ $t("newsletter.badge") }}</p>
 
-                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-white">Stay up to date</h3>
+                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-white">{{ $t("newsletter.title") }}</h3>
 
                 <p class="mt-2 max-w-xl text-sm leading-6 text-slate-200/85">
-                    Receive new arrivals, exclusive offers, and store news by email. You can unsubscribe at any time.
+                    {{ $t("newsletter.text") }}
                 </p>
             </div>
 
             <div>
-                <label class="sr-only" for="footer-newsletter-email"> Email address </label>
+                <label class="sr-only" for="footer-newsletter-email">{{ $t("common.emailAddress") }}</label>
 
                 <div class="grid gap-3 sm:flex sm:items-center">
                     <input
@@ -66,7 +69,7 @@ async function handleSubscribe(e: Event): Promise<void> {
                         name="email"
                         type="email"
                         autocomplete="email"
-                        placeholder="Enter your email"
+                        :placeholder="$t('newsletter.placeholder')"
                         required
                         class="ui-field rounded-2xl shadow-sm sm:flex-1"
                         :aria-invalid="errorMessage ? 'true' : 'false'"
@@ -82,7 +85,7 @@ async function handleSubscribe(e: Event): Promise<void> {
                     />
 
                     <BaseButton type="submit" variant="accent" class="min-h-12 px-6 sm:min-w-36" :loading="pending">
-                        {{ pending ? "Joining..." : "Join" }}
+                        {{ pending ? $t("newsletter.joining") : $t("newsletter.join") }}
                     </BaseButton>
                 </div>
 
@@ -96,7 +99,7 @@ async function handleSubscribe(e: Event): Promise<void> {
                     {{ successMessage }}
                 </p>
 
-                <p v-else class="mt-3 text-sm leading-6 text-slate-300/80">We respect your privacy and never share your email address.</p>
+                <p v-else class="mt-3 text-sm leading-6 text-slate-300/80">{{ $t("newsletter.privacy") }}</p>
             </div>
         </div>
     </form>

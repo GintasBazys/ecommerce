@@ -1,4 +1,4 @@
-const DEFAULT_LOCALE = "en-US"
+import { pageLanguage } from "~/utils/pageLanguage"
 
 export function formatPrice(cents: number, currency: string) {
     if (!currency) {
@@ -6,7 +6,7 @@ export function formatPrice(cents: number, currency: string) {
         currency = DEFAULT_CURENCY
     }
 
-    return new Intl.NumberFormat(DEFAULT_LOCALE, {
+    return new Intl.NumberFormat(pageLanguage(), {
         style: "currency",
         currency,
         minimumFractionDigits: 2

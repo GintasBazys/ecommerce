@@ -9,6 +9,8 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 
+const { t } = useI18n()
+
 const props = defineProps<ProductReviewForm & { titleId?: string }>()
 const emit = defineEmits<{
     (_: "submit", __: ProductReviewForm): void
@@ -35,7 +37,7 @@ const snackbarText = ref<string>("")
 
 function handleSubmit(): void {
     if (!isValid.value) {
-        snackbarText.value = "Please fill in all fields and choose a rating between 1 and 5."
+        snackbarText.value = t("reviews.form.incomplete")
         snackbar.value = true
         return
     }
@@ -51,24 +53,24 @@ function handleCancel(): void {
 <template>
     <div>
         <div class="pr-12">
-            <BaseBadge as="p" tone="brand" size="md">Share feedback</BaseBadge>
+            <BaseBadge as="p" tone="brand" size="md">{{ $t("reviews.form.badge") }}</BaseBadge>
             <h2
                 :id="titleId"
                 class="mt-4 text-3xl leading-tight font-bold tracking-tighter text-ink-primary"
             >
-                Write a review
+                {{ $t("reviews.write") }}
             </h2>
             <p class="mt-3 max-w-136 text-sm leading-7 text-ink-muted sm:text-base">
-                Let other shoppers know how the product feels, fits into daily use, and whether it met expectations.
+                {{ $t("reviews.form.intro") }}
             </p>
         </div>
 
         <form class="mt-6 grid gap-4" @submit.prevent="handleSubmit">
-            <BaseInput id="review-title" v-model="form.title" label="Review title" type="text" placeholder="Summarize your experience" required />
+            <BaseInput id="review-title" v-model="form.title" :label="$t('reviews.form.title')" type="text" :placeholder="$t('reviews.form.titlePlaceholder')" required />
 
             <!-- Native radios: one tab stop for the group, arrow keys to change the rating. -->
             <fieldset class="grid gap-2">
-                <legend class="ui-label">Rating</legend>
+                <legend class="ui-label">{{ $t("reviews.form.rating") }}</legend>
                 <div class="flex flex-wrap gap-2">
                     <label v-for="value in 5" :key="value" class="cursor-pointer">
                         <input v-model.number="form.rating" type="radio" :name="ratingName" :value="value" class="peer sr-only" />
@@ -81,23 +83,23 @@ function handleCancel(): void {
                             "
                         >
                             <span aria-hidden="true">★</span>
-                            <span class="sr-only">{{ value }} star{{ value === 1 ? "" : "s" }}</span>
+                            <span class="sr-only">{{ $t("reviews.stars", value) }}</span>
                         </span>
                     </label>
                 </div>
             </fieldset>
 
-            <BaseInput id="review-content" v-model="form.content" label="Review" multiline rows="5" placeholder="Share your thoughts" required />
+            <BaseInput id="review-content" v-model="form.content" :label="$t('reviews.form.content')" multiline rows="5" :placeholder="$t('reviews.form.contentPlaceholder')" required />
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <BaseInput id="review-first-name" v-model="form.firstName" label="First name" type="text" placeholder="Your first name" />
-                <BaseInput id="review-last-name" v-model="form.lastName" label="Last name" type="text" placeholder="Your last name" />
+                <BaseInput id="review-first-name" v-model="form.firstName" :label="$t('common.firstName')" type="text" :placeholder="$t('reviews.form.firstNamePlaceholder')" />
+                <BaseInput id="review-last-name" v-model="form.lastName" :label="$t('common.lastName')" type="text" :placeholder="$t('reviews.form.lastNamePlaceholder')" />
             </div>
 
             <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
-                <BaseButton variant="secondary" class="bg-white" @click="handleCancel">Cancel</BaseButton>
+                <BaseButton variant="secondary" class="bg-white" @click="handleCancel">{{ $t("common.cancel") }}</BaseButton>
                 <BaseButton type="submit" variant="accent" class="px-6 motion-reduce:transition-none" :disabled="!isValid">
-                    Submit review
+                    {{ $t("reviews.form.submit") }}
                 </BaseButton>
             </div>
         </form>

@@ -13,6 +13,8 @@ import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructured
 import { parsePageQuery } from "~/utils/pagination"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
+const { t } = useI18n()
+
 // The blog index and the per-category listings: one newest post up front with three more beside it
 // on the first page, then compact rows. Pagination uses ?page=N on a self-canonical URL.
 const { categorySlug = null } = defineProps<{
@@ -83,18 +85,16 @@ function pageHref(page: number): string {
 // Every page is its own canonical URL.
 const canonicalPath = computed<string>(() => pageHref(currentPage.value))
 
-const heading = computed<string>(() => activeCategory.value?.name ?? "Blog")
+const heading = computed<string>(() => activeCategory.value?.name ?? t("nav.blog"))
 const intro = computed<string>(
-    () => activeCategory.value?.description ?? "Style guides, care tips, gift ideas and news from the store."
+    () => activeCategory.value?.description ?? t("blog.intro")
 )
-const pageSuffix = computed<string>(() => (currentPage.value > 1 ? ` - Page ${currentPage.value}` : ""))
-const metaTitle = computed<string>(() =>
-    activeCategory.value
-        ? `${activeCategory.value.name} - Blog${pageSuffix.value} | ${siteName.value}`
-        : `Blog${pageSuffix.value} | ${siteName.value}`
-)
+const metaTitle = computed<string>(() => {
+    const title = activeCategory.value ? `${activeCategory.value.name} - ${t("nav.blog")}` : t("nav.blog")
+    return `${currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title} | ${siteName.value}`
+})
 const metaDescription = computed<string>(() =>
-    currentPage.value > 1 ? `${intro.value} Page ${currentPage.value} of ${totalPages.value}.` : intro.value
+    currentPage.value > 1 ? t("seo.pagedDescription", { description: intro.value, page: currentPage.value, total: totalPages.value }) : intro.value
 )
 const ogImage = computed<string | undefined>(() => {
     const image = posts.value.find((post) => post.thumbnail)?.thumbnail
@@ -102,7 +102,7 @@ const ogImage = computed<string | undefined>(() => {
 })
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: "/" },
+    { label: t("nav.home"), to: "/" },
     ...(activeCategory.value
         ? [{ label: "Blog", to: BLOG_PATH }, { label: activeCategory.value.name }]
         : [{ label: "Blog" }])
@@ -154,7 +154,7 @@ const listingSchema = computed<SchemaNode>(() => {
         : {
               "@type": "Blog",
               "@id": `${pageUrl(BLOG_PATH)}#blog`,
-              name: `${siteName.value} Blog`,
+              name: `${siteName.value} ${t("nav.blog")}`,
               description: metaDescription.value,
               url,
               inLanguage: "en",
@@ -165,7 +165,7 @@ const listingSchema = computed<SchemaNode>(() => {
 const breadcrumbSchema = computed<SchemaNode>(() =>
     createBreadcrumbSchema(
         [
-            { name: "Home", path: "/" },
+            { name: t("nav.home"), path: "/" },
             { name: "Blog", path: BLOG_PATH },
             ...(activeCategory.value ? [{ name: activeCategory.value.name, path: listingPath.value }] : [])
         ],
@@ -189,19 +189,19 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
             </div>
 
             <div v-if="error" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-ink-muted" role="alert">
-                Something went wrong while loading articles. Please try again.
+                {{ $t("blog.loadError") }}
             </div>
 
             <div v-else-if="!posts.length" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-ink-muted">
-                No articles here yet.
-                <NuxtLinkLocale v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-accent-900 hover:underline">See all articles</NuxtLinkLocale>
+                {{ $t("blog.empty") }}
+                <NuxtLinkLocale v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-accent-900 hover:underline">{{ $t("blog.seeAll") }}</NuxtLinkLocale>
             </div>
 
             <template v-else>
                 <section
                     v-if="leadPost"
                     class="mb-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-8"
-                    aria-label="Latest articles"
+                    :aria-label="$t('blog.latestArticles')"
                 >
                     <BlogLeadPost :article="leadPost" priority />
 
@@ -214,7 +214,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
 
                 <section v-if="listPosts.length" :aria-labelledby="showFeatured ? 'blog-more-heading' : undefined">
                     <h2 v-if="showFeatured" id="blog-more-heading" class="mb-4 text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">
-                        More articles
+                        {{ $t("blog.more") }}
                     </h2>
                     <ul class="grid gap-x-10 md:grid-cols-2" role="list">
                         <li v-for="post in listPosts" :key="post.id" class="border-t border-slate-200 py-5">
@@ -223,7 +223,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
                     </ul>
                 </section>
 
-                <AppPagination label="Blog pagination" class="mt-10" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                <AppPagination :label="$t('blog.pagination')" class="mt-10" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
             </template>
         </div>
     </div>

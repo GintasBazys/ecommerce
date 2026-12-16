@@ -5,10 +5,13 @@ import AuthPage from "~/components/Auth/AuthPage.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
-import { getApiErrorMessage } from "~~/shared/api-errors"
-import { getPasswordError, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+import { getPasswordError, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+
+const { t } = useI18n()
+const { apiErrorMessage, translateApiMessage } = useApiErrorMessage()
 
 const route = useRoute()
 const router = useRouter()
@@ -24,14 +27,15 @@ const { pending: isLoading, submit } = useTurnstileSubmit(challenge)
 const redirectTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 useHead({
-    title: "Choose a new password | Medusa Commerce",
+    title: `${t("auth.reset.title")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
-const RESET_FAILED_MESSAGE = "Could not reset password. Please request a new reset link and try again."
+const RESET_FAILED_MESSAGE = t("auth.reset.failed")
 
 function validatePassword(): boolean {
-    passwordError.value = getPasswordError(password.value)
+    const errorKey = getPasswordError(password.value)
+    passwordError.value = errorKey ? translateApiMessage({ key: errorKey }) : ""
     return !passwordError.value
 }
 
@@ -40,7 +44,7 @@ async function handleSubmit(event: Event): Promise<void> {
     successMessage.value = ""
 
     if (!token.value || !email.value) {
-        errorMessage.value = "This reset link is invalid or incomplete. Please request a new password reset email."
+        errorMessage.value = t("auth.reset.invalidLink")
         return
     }
 
@@ -51,17 +55,17 @@ async function handleSubmit(event: Event): Promise<void> {
 
     try {
         await submit(async (turnstileToken) => {
-            const payload = await $fetch<{ success?: boolean; message?: string }>("/api/account/reset-password", {
+            const payload = await $fetch<{ success?: boolean }>("/api/account/reset-password", {
                 method: "POST",
                 body: { token: token.value, email: email.value, password: password.value, turnstileToken }
             })
 
             if (!payload.success) {
-                errorMessage.value = payload.message || RESET_FAILED_MESSAGE
+                errorMessage.value = RESET_FAILED_MESSAGE
                 return
             }
 
-            successMessage.value = "Your password has been changed. Taking you to sign in…"
+            successMessage.value = t("auth.reset.success")
             await router.replace({ path: route.path, query: {} })
 
             redirectTimer.value = setTimeout(() => {
@@ -70,7 +74,7 @@ async function handleSubmit(event: Event): Promise<void> {
         })
     } catch (error: unknown) {
         // The API's own message (e.g. an expired link) when it sent one; a generic one for network or server errors.
-        errorMessage.value = getApiErrorMessage(error, RESET_FAILED_MESSAGE)
+        errorMessage.value = apiErrorMessage(error, RESET_FAILED_MESSAGE)
     }
 }
 
@@ -82,22 +86,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <AuthPage title="Choose a new password" intro="Enter a new password for your account. You will sign in with it next.">
+    <AuthPage :title="$t('auth.reset.title')" :intro="$t('auth.reset.intro')">
         <div v-if="successMessage" class="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800" role="status">
             {{ successMessage }}
         </div>
 
         <form v-else class="grid gap-4" novalidate @submit.prevent="handleSubmit">
             <p v-if="email" class="text-sm text-ink-muted">
-                Account: <span class="font-semibold text-ink-primary">{{ email }}</span>
+                {{ $t("auth.reset.account") }} <span class="font-semibold text-ink-primary">{{ email }}</span>
             </p>
 
             <PasswordInput
                 id="reset-password"
                 v-model="password"
-                label="New password"
+                :label="$t('auth.reset.newPassword')"
                 autocomplete="new-password"
-                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :hint="$t(PASSWORD_REQUIREMENTS_HINT, { min: MIN_PASSWORD_LENGTH })"
                 :error="passwordError"
                 required
             />
@@ -109,12 +113,12 @@ onBeforeUnmount(() => {
             </p>
 
             <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="isLoading">
-                {{ isLoading ? "Saving…" : "Save new password" }}
+                {{ isLoading ? $t("common.saving") : $t("auth.reset.submit") }}
             </BaseButton>
         </form>
 
         <template #footer>
-            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">Back to sign in</NuxtLinkLocale>
+            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">{{ $t("auth.backToSignIn") }}</NuxtLinkLocale>
         </template>
     </AuthPage>
 </template>

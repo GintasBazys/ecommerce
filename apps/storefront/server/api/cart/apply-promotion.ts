@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ cartId: string; promoCode: string }>(event)
 
     if (!body.cartId || !body.promoCode) {
-        throw customerError(400, "Enter a promo code.")
+        throw customerError(400, "api.cart.promoRequired")
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

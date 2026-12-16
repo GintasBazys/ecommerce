@@ -27,6 +27,7 @@ export async function useProductPageData(options: {
 }) {
     const { pageUrl } = useSiteIdentity()
     const locale = useMedusaLocale()
+    const { t } = useNuxtApp().$i18n
     const productParams = computed(() => ({
         handle: options.handle.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
@@ -52,12 +53,12 @@ export async function useProductPageData(options: {
     const productNotFound = computed<boolean>(
         () => options.regionStatus.value === "ready" && !productPending.value && !productError.value && !product.value
     )
-    const productTitle = computed<string>(() => normalizeProductText(product.value?.title, "Product"))
+    const productTitle = computed<string>(() => normalizeProductText(product.value?.title, t("product.fallbackTitle")))
     const productSubtitle = computed<string | undefined>(() => (isNonEmptyString(product.value?.subtitle) ? product.value.subtitle.trim() : undefined))
     const productDescription = computed<string>(() =>
         normalizeProductText(
             product.value?.description || product.value?.subtitle,
-            "Explore this product with clear pricing, availability, and checkout details."
+            t("product.fallbackDescription")
         )
     )
     const productVariants = computed<ProductVariantDTO[]>(() => (Array.isArray(product.value?.variants) ? product.value.variants : []))

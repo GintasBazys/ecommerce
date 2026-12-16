@@ -28,7 +28,12 @@ describe("createFaqSchema", () => {
     })
 
     it("gives every FAQ topic a unique anchor id", () => {
-        const ids = FAQ_TOPICS.map((topic) => topic.id)
+        const ids = FAQ_TOPICS.en.map((topic) => topic.id)
         expect(new Set(ids).size).toBe(ids.length)
+    })
+
+    it("has the same topics, with the same number of questions, in every language", () => {
+        const shape = (topics: FaqTopic[]) => topics.map((topic) => [topic.id, topic.items.length])
+        expect(shape(FAQ_TOPICS.lt)).toEqual(shape(FAQ_TOPICS.en))
     })
 })

@@ -22,11 +22,11 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
 <template>
     <div class="grid gap-5">
         <AlertMessage v-if="missingCount" tone="warning">
-            {{ missingCount }} saved {{ missingCount === 1 ? "product is" : "products are" }} currently unavailable and hidden from this list.
+            {{ $t("account.wishlist.missing", missingCount) }}
         </AlertMessage>
 
         <ul v-if="loading && !items.length" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" role="status">
-            <li class="sr-only">Loading your wishlist...</li>
+            <li class="sr-only">{{ $t("account.wishlist.loading") }}</li>
             <li v-for="n in SKELETON_CARDS" :key="n" class="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-hidden="true">
                 <div class="aspect-square animate-pulse bg-slate-100"></div>
                 <div class="grid gap-2 p-3">
@@ -39,8 +39,7 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
 
         <template v-else-if="availableItems.length">
             <p class="text-sm text-ink-muted">
-                {{ availableItems.length === 1 ? "1 saved product" : `${availableItems.length} saved products` }}. Use the heart on a product to
-                remove it.
+                {{ $t("account.savedProducts", availableItems.length) }}. {{ $t("account.wishlist.removeHint") }}
             </p>
             <ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" role="list">
                 <li v-for="item in availableItems" :key="item.id" class="min-w-0">
@@ -50,9 +49,9 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
         </template>
 
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-wishlist-title">
-            <h2 id="empty-wishlist-title" class="text-xl font-bold text-ink-primary">Your wishlist is empty</h2>
-            <p class="mt-2 text-sm leading-6 text-ink-muted">Use the heart on any product to save it here.</p>
-            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLinkLocale>
+            <h2 id="empty-wishlist-title" class="text-xl font-bold text-ink-primary">{{ $t("account.wishlist.emptyTitle") }}</h2>
+            <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("account.wishlist.emptyText") }}</p>
+            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">{{ $t("account.home.browseProducts") }}</NuxtLinkLocale>
         </section>
     </div>
 </template>

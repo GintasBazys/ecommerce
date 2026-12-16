@@ -25,7 +25,7 @@ const leadHref = computed<string>(() => (leadPost.value ? blogPostPath(leadPost.
 
 <template>
     <section v-if="leadPost" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" aria-labelledby="home-blog-heading">
-        <SectionHeading id="home-blog-heading" title="From the blog" :link-to="BLOG_PATH" link-label="All articles" />
+        <SectionHeading id="home-blog-heading" :title="$t('blog.fromTheBlog')" :link-to="BLOG_PATH" :link-label="$t('blog.allArticles')" />
 
         <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <article class="group relative isolate overflow-hidden rounded-2xl bg-slate-900">

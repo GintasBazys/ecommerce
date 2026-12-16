@@ -1,54 +1,58 @@
 import { describe, expect, it } from "vitest"
 
-import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorCode, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, getApiErrorCode, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
 // The shape of the error $fetch rejects with when a request fails. A route's customerError marks its copy as
 // data.customerMessage; framework errors and server failures carry only a statusMessage.
-function fetchError(statusCode: number | undefined, statusMessage?: string, customerMessage?: string) {
+function fetchError(statusCode: number | undefined, statusMessage?: string, customerMessage?: string, params?: unknown) {
     return Object.assign(new Error(`[POST] /api/test: ${statusCode ?? "<no response>"}`), {
         name: "FetchError",
         statusCode,
         statusMessage,
-        data: statusMessage === undefined ? undefined : { statusCode, statusMessage, data: customerMessage === undefined ? undefined : { customerMessage } }
+        data: statusMessage === undefined ? undefined : { statusCode, statusMessage, data: customerMessage === undefined ? undefined : { customerMessage, params } }
     })
 }
 
 describe("getApiErrorMessage", () => {
-    it("shows a route's refusal marked as customer copy", () => {
-        expect(getApiErrorMessage(fetchError(400, "Enter a promo code.", "Enter a promo code."), "Fallback")).toBe("Enter a promo code.")
-        expect(getApiErrorMessage(fetchError(422, "Returns are unavailable.", "Returns are unavailable."), "Fallback")).toBe("Returns are unavailable.")
+    it("gives the message key a route marked as customer copy, with its parameters", () => {
+        expect(getApiErrorMessage(fetchError(400, "api.cart.promoRequired", "api.cart.promoRequired"))).toEqual({ key: "api.cart.promoRequired" })
+        expect(getApiErrorMessage(fetchError(400, "api.returns.noteTooLong", "api.returns.noteTooLong", { max: 500 }))).toEqual({
+            key: "api.returns.noteTooLong",
+            params: { max: 500 }
+        })
     })
 
-    it("uses the caller's fallback for any message nobody marked for the shopper", () => {
-        expect(getApiErrorMessage(fetchError(400), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(400, API_ERROR_MESSAGES.generic), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(405, "Method Not Allowed"), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(404, "Cannot find any path matching /api/test."), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(400, "Invalid JSON body"), "Fallback")).toBe("Fallback")
+    it("drops parameters that are not plain text or numbers", () => {
+        expect(getApiErrorMessage(fetchError(400, "api.cart.promoRequired", "api.cart.promoRequired", { bad: { nested: true } }))).toEqual({
+            key: "api.cart.promoRequired"
+        })
     })
 
-    it("uses the caller's fallback for server errors, whatever their text", () => {
-        expect(getApiErrorMessage(fetchError(500, "Server Error"), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(502, "Bad Gateway"), "Fallback")).toBe("Fallback")
+    it("gives null, for the caller's fallback, when nobody marked a message for the shopper", () => {
+        expect(getApiErrorMessage(fetchError(400))).toBeNull()
+        expect(getApiErrorMessage(fetchError(400, API_ERROR_MESSAGES.generic))).toBeNull()
+        expect(getApiErrorMessage(fetchError(405, "Method Not Allowed"))).toBeNull()
+        expect(getApiErrorMessage(fetchError(404, "Cannot find any path matching /api/test."))).toBeNull()
+        // Customer copy must be a message key; plain text from elsewhere is never shown.
+        expect(getApiErrorMessage(fetchError(422, "Returns are unavailable.", "Returns are unavailable."))).toBeNull()
+    })
+
+    it("gives null for server errors, whatever their text", () => {
+        expect(getApiErrorMessage(fetchError(500, "Server Error"))).toBeNull()
+        expect(getApiErrorMessage(fetchError(502, "Bad Gateway"))).toBeNull()
     })
 
     it("says the store is having trouble when a dependency is down", () => {
-        expect(getApiErrorMessage(fetchError(503, "Service Unavailable"), "Fallback")).toBe(API_ERROR_MESSAGES.unavailable)
-    })
-
-    it("shows the message of an error the app threw for the shopper", () => {
-        expect(getApiErrorMessage(new CustomerFacingError("This product option is currently out of stock."), "Fallback"))
-            .toBe("This product option is currently out of stock.")
+        expect(getApiErrorMessage(fetchError(503, "Service Unavailable"))).toEqual({ key: API_ERROR_MESSAGES.unavailable })
     })
 
     it("tells the shopper to check their connection when no response arrived", () => {
-        expect(getApiErrorMessage(fetchError(undefined), "Fallback")).toBe(API_ERROR_MESSAGES.offline)
+        expect(getApiErrorMessage(fetchError(undefined))).toEqual({ key: API_ERROR_MESSAGES.offline })
     })
 
-    it("never shows the transport text or an app error's own message", () => {
-        expect(getApiErrorMessage(new Error("Payment intent response missing clientSecret"), "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage("boom", "Fallback")).toBe("Fallback")
-        expect(getApiErrorMessage(fetchError(400), "Fallback")).not.toContain("/api/test")
+    it("never treats an app error or a thrown value as the shopper's connection", () => {
+        expect(getApiErrorMessage(new Error("Payment intent response missing clientSecret"))).toBeNull()
+        expect(getApiErrorMessage("boom")).toBeNull()
     })
 })
 

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     }>(event)
 
     if (!cartId || !optionId) {
-        throw customerError(400, "Choose a delivery option.")
+        throw customerError(400, "api.checkout.chooseDelivery")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)

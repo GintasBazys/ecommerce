@@ -47,13 +47,13 @@ describe('server cart utilities', () => {
     it('rejects a missing request cart id', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, null)).toThrow("We couldn't find your cart. Please refresh the page and try again.")
+        expect(() => assertCartOwnership({} as never, null)).toThrow("api.cart.notFound")
     })
 
     it('rejects a cart that does not match the session', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
-        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow("We couldn't find your cart. Please refresh the page and try again.")
+        expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow("api.cart.notFound")
     })
 
     it('detects poisoned payment session messages without exposing them publicly', () => {

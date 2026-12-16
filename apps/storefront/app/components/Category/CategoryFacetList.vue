@@ -52,6 +52,6 @@ function isChecked(event: Event): boolean {
         :aria-expanded="showAll"
         @click="showAll = !showAll"
     >
-        {{ showAll ? "Show less" : `Show all (${items.length})` }}
+        {{ showAll ? $t("listing.showLess") : $t("listing.showAll", { count: items.length }) }}
     </button>
 </template>

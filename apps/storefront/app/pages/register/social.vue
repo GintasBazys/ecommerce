@@ -8,8 +8,8 @@ import type { IdentityResponse, SocialProvider, SocialStage } from "~/types/auth
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } from "~/composables/auth/useCustomerAuth"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
-import { getApiErrorMessage } from "~~/shared/api-errors"
 
 const config = useRuntimeConfig()
 const router = useRouter()
@@ -18,7 +18,9 @@ const customerStore = useCustomerStore()
 const cartStore = useCartStore()
 
 const medusaBaseUrl = String(config.public.MEDUSA_URL || "").replace(/\/+$/, "")
-const loadingMessage = ref<string>("Starting sign-in…")
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
+const loadingMessage = ref<string>(t("auth.social.starting"))
 const errorMessage = ref<string>("")
 const stage = ref<SocialStage>("authenticating")
 const isRetrying = ref<boolean>(false)
@@ -59,25 +61,25 @@ const providerLabel = computed<string>(() => {
 const isLoading = computed<boolean>(() => stage.value === "authenticating")
 const statusTitle = computed<string>(() => {
     if (isLoading.value) {
-        return `Signing you in with ${providerLabel.value}`
+        return t("auth.social.signingInWith", { provider: providerLabel.value })
     }
 
     if (stage.value === "error") {
-        return "We could not sign you in"
+        return t("auth.social.failedTitle")
     }
 
-    return "You are signed in"
+    return t("auth.social.signedInTitle")
 })
 const statusText = computed<string>(() => {
     if (isLoading.value) {
-        return "This only takes a moment. Please keep this page open."
+        return t("auth.social.keepOpen")
     }
 
     if (stage.value === "error") {
         return errorMessage.value
     }
 
-    return "Taking you back to the store…"
+    return t("auth.social.takingBack")
 })
 
 // Calls to Medusa from this page authenticate with the bearer token only and send no cookies
@@ -102,7 +104,7 @@ async function parseResponsePayload(response: Response): Promise<unknown> {
 
 function failAuth(message: string): void {
     stage.value = "error"
-    loadingMessage.value = "Authentication failed"
+    loadingMessage.value = t("auth.social.authFailed")
     errorMessage.value = message
     showSnackbar(message, "error")
 }
@@ -252,7 +254,7 @@ async function fetchIdentity(token: string): Promise<Record<string, unknown>> {
 
 async function validateAndAuthenticate(): Promise<void> {
     if (!provider.value) {
-        failAuth("The callback provider is missing or invalid. Please start sign-in again.")
+        failAuth(t("auth.social.providerMissing"))
         return
     }
 
@@ -260,20 +262,20 @@ async function validateAndAuthenticate(): Promise<void> {
     const oauthError = toText(route.query.error)
     if (oauthError) {
         console.error("Social sign-in returned an error", { error: oauthError, description: toText(route.query.error_description) })
-        failAuth(`Sign-in with ${providerLabel.value} was cancelled or failed. Please try again.`)
+        failAuth(t("auth.social.cancelled", { provider: providerLabel.value }))
         return
     }
 
     if (!toText(route.query.state)) {
-        failAuth("The callback is missing required state information. Please try signing in again.")
+        failAuth(t("auth.social.stateMissing"))
         return
     }
 
     try {
-        loadingMessage.value = "Connecting…"
+        loadingMessage.value = t("auth.social.connecting")
         let token = await sendCallback(provider.value)
 
-        loadingMessage.value = "Checking your account…"
+        loadingMessage.value = t("auth.social.checking")
         const decodedToken = jwtDecode<CustomJwtPayload>(token)
         const shouldCreateCustomer = !decodedToken.actor_id
         if (!toText(decodedToken.auth_identity_id)) {
@@ -281,13 +283,13 @@ async function validateAndAuthenticate(): Promise<void> {
         }
 
         if (shouldCreateCustomer) {
-            loadingMessage.value = "Creating your account…"
+            loadingMessage.value = t("auth.social.creating")
             const metadata = await fetchIdentity(token)
             await createCustomer(token, metadata)
             token = await refreshToken(token)
         }
 
-        loadingMessage.value = "Signing you in…"
+        loadingMessage.value = t("auth.social.signingIn")
         const sessionPayload = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/social/session", {
             method: "POST",
             credentials: "include",
@@ -308,20 +310,20 @@ async function validateAndAuthenticate(): Promise<void> {
         }
 
         stage.value = "success"
-        loadingMessage.value = "Signed in. Redirecting…"
-        showSnackbar(`Welcome, ${customer.email}!`, "success")
+        loadingMessage.value = t("auth.social.redirecting")
+        showSnackbar(t("auth.welcome", { email: customer.email }), "success")
 
         const destination = consumeStoredRedirectPath()
         await router.replace(destination)
     } catch (error: unknown) {
         console.error("Social sign-in failed", error)
-        failAuth(getApiErrorMessage(error, `We couldn't sign you in with ${providerLabel.value}. Please try again.`))
+        failAuth(apiErrorMessage(error, t("auth.social.failed", { provider: providerLabel.value })))
     }
 }
 
 async function retrySocialLogin(): Promise<void> {
     if (!provider.value) {
-        failAuth("Cannot retry because the provider is missing.")
+        failAuth(t("auth.social.retryMissing"))
         return
     }
 
@@ -336,7 +338,7 @@ async function retrySocialLogin(): Promise<void> {
 }
 
 useHead({
-    title: "Signing in | Medusa Commerce",
+    title: `${t("auth.social.metaTitle")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
@@ -348,7 +350,7 @@ onMounted(() => {
 <template>
     <AuthPage :title="statusTitle" :intro="statusText">
         <div v-if="isLoading" aria-live="polite">
-            <div class="h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Signing in" :aria-valuetext="loadingMessage">
+            <div class="h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" :aria-label="$t('auth.social.metaTitle')" :aria-valuetext="loadingMessage">
                 <div class="h-full w-3/5 animate-pulse rounded-full bg-accent-500"></div>
             </div>
             <p class="mt-3 text-sm text-ink-muted">{{ loadingMessage }}</p>
@@ -356,9 +358,9 @@ onMounted(() => {
 
         <div v-else-if="stage === 'error'" class="grid gap-3">
             <BaseButton type="button" variant="primary" class="min-h-12 w-full" :disabled="isRetrying" @click="retrySocialLogin">
-                {{ isRetrying ? "Retrying…" : `Try ${providerLabel} again` }}
+                {{ isRetrying ? $t("auth.social.retrying") : $t("auth.social.retry", { provider: providerLabel }) }}
             </BaseButton>
-            <NuxtLinkLocale to="/signin" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLinkLocale>
+            <NuxtLinkLocale to="/signin" class="ui-btn-secondary min-h-12 w-full">{{ $t("auth.backToSignIn") }}</NuxtLinkLocale>
         </div>
     </AuthPage>
 </template>

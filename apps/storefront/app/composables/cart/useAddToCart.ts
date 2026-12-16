@@ -2,8 +2,8 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
 
 import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
-import { getApiErrorMessage } from "~~/shared/api-errors"
 
 type AddToCartSource = "product_page" | "product_card"
 
@@ -12,12 +12,13 @@ type UseAddToCartOptions = {
     source?: AddToCartSource
 }
 
-const DEFAULT_ADD_TO_CART_ERROR = "Could not add this product to your cart. Please try again."
 
 export function useAddToCart(options: UseAddToCartOptions = {}) {
     const cartStore = useCartStore()
     const posthog = usePostHog()
     const { showSnackbar } = useSnackbar()
+    const { t } = useNuxtApp().$i18n
+    const { apiErrorMessage } = useApiErrorMessage()
     const adding = ref<boolean>(false)
     const errorMessage = ref<string | null>(null)
 
@@ -47,7 +48,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
             }
 
             cartStore.openCartDrawer = true
-            showSnackbar("Added to cart", "success")
+            showSnackbar(t("cart.added"), "success")
 
             const product = options.product ? toValue(options.product) : null
 
@@ -63,7 +64,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
         } catch (error) {
             if (!controller.signal.aborted) {
                 console.error("Product add to cart failed", error)
-                errorMessage.value = getApiErrorMessage(error, DEFAULT_ADD_TO_CART_ERROR)
+                errorMessage.value = apiErrorMessage(error, t("cart.addFailed"))
             }
         } finally {
             pending = null

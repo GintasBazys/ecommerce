@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<SessionBody>(event)
 
     if (!body?.token) {
-        throw customerError(400, "Your sign-in session has expired. Please try signing in again.")
+        throw customerError(400, "api.social.sessionExpired")
     }
 
     try {

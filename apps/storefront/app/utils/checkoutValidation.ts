@@ -1,19 +1,20 @@
 import { getPasswordError, isValidEmail } from "~~/shared/validation"
 
+// Each rule returns true, or the message key of what is wrong (runValidationRules shows it translated).
 export const checkoutEmailRules = [
-    (value: string) => !!value || "E-mail is required",
-    (value: string) => isValidEmail(value) || "E-mail must be valid"
+    (value: string) => !!value || "validation.emailRequired",
+    (value: string) => isValidEmail(value) || "validation.emailInvalid"
 ]
 
 // Signing in only needs a password; older accounts may predate the length rule.
-export const checkoutPasswordRules = [(value: string) => !!value || "Password is required"]
+export const checkoutPasswordRules = [(value: string) => !!value || "api.password.required"]
 
 // Creating an account uses the same rules as the register page and the register API.
 export const checkoutNewPasswordRules = [(value: string) => getPasswordError(value) || true]
 
 export const checkoutAddressRules = {
-    required: (value: unknown): boolean | string => (value !== null && value !== undefined && value !== "") || "This field is required",
-    phone: (value: string): boolean | string => /^[+]?[\d\s-]{7,}$/.test(value) || "Enter a valid phone number"
+    required: (value: unknown): boolean | string => (value !== null && value !== undefined && value !== "") || "validation.required",
+    phone: (value: string): boolean | string => /^[+]?[\d\s-]{7,}$/.test(value) || "api.address.phone"
 }
 
 export function clearValidationErrors<T extends Record<string, string>>(errors: T): void {
@@ -22,14 +23,15 @@ export function clearValidationErrors<T extends Record<string, string>>(errors: 
     }
 }
 
-export function runValidationRules(value: unknown, rules: Array<(_value: string) => boolean | string>): string {
+// The first broken rule's message, through `translate` (a message key to text), or "" when every rule passes.
+export function runValidationRules(value: unknown, rules: Array<(_value: string) => boolean | string>, translate: (key: string) => string): string {
     const normalizedValue = typeof value === "string" ? value : String(value ?? "")
 
     for (const rule of rules) {
         const result = rule(normalizedValue)
 
         if (result !== true) {
-            return typeof result === "string" ? result : "Invalid value"
+            return translate(typeof result === "string" ? result : "validation.invalid")
         }
     }
 

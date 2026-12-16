@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { formatPaymentStatus, formatStorefrontOrderStatus, PAYMENT_STATUS } from "@/enumerators/order"
 
+const { t } = useI18n()
+
 type OrderStatusSource = {
     status?: string | null
     payment_status?: string | null
@@ -10,12 +12,12 @@ type OrderStatusSource = {
 // The order status pill used in the account; same colours as the public order tracker (rose when canceled).
 const { order } = defineProps<{ order: OrderStatusSource }>()
 
-const label = computed<string>(() => formatStorefrontOrderStatus(order))
+const label = computed<string>(() => formatStorefrontOrderStatus(order, t))
 const isCanceled = computed<boolean>(() => order.status === "canceled" || order.fulfillment_status === "canceled")
 // A refund is shown next to the delivery status, as in the admin.
 const refundLabel = computed<string>(() =>
     order.payment_status === PAYMENT_STATUS.refunded || order.payment_status === PAYMENT_STATUS.partially_refunded
-        ? formatPaymentStatus(order.payment_status)
+        ? formatPaymentStatus(order.payment_status, t)
         : ""
 )
 </script>

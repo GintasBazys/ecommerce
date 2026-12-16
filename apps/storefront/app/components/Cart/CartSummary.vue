@@ -21,41 +21,41 @@ const checkoutHintId = useId()
 
 <template>
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="cart-summary-title">
-        <h2 id="cart-summary-title" class="text-lg font-bold text-ink-primary">Order summary</h2>
+        <h2 id="cart-summary-title" class="text-lg font-bold text-ink-primary">{{ $t("cart.summary") }}</h2>
 
         <dl class="mt-4 grid gap-2.5 text-sm">
             <div class="flex items-center justify-between gap-3">
-                <dt class="text-ink-muted">Subtotal</dt>
+                <dt class="text-ink-muted">{{ $t("cart.subtotal") }}</dt>
                 <dd class="font-semibold text-ink-primary">{{ subtotal }}</dd>
             </div>
             <div v-if="discount" class="flex items-center justify-between gap-3">
-                <dt class="text-ink-muted">Discount</dt>
+                <dt class="text-ink-muted">{{ $t("cart.discount") }}</dt>
                 <dd class="font-semibold text-success-700">−{{ discount }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-                <dt class="text-ink-muted">Shipping</dt>
-                <dd class="text-ink-muted">Calculated at checkout</dd>
+                <dt class="text-ink-muted">{{ $t("cart.shipping") }}</dt>
+                <dd class="text-ink-muted">{{ $t("cart.shippingLater") }}</dd>
             </div>
             <div v-for="credit in credits" :key="credit.label" class="flex items-center justify-between gap-3">
                 <dt class="text-ink-muted">{{ credit.label }}</dt>
                 <dd class="font-semibold text-success-700">−{{ credit.value }}</dd>
             </div>
             <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
-                <dt class="text-base font-bold text-ink-primary">Total</dt>
+                <dt class="text-base font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
                 <dd class="text-xl font-bold text-ink-primary">
-                    <span v-if="isSaving" class="sr-only">Updating total. </span>
+                    <span v-if="isSaving" class="sr-only">{{ $t("cart.updatingTotal") }} </span>
                     <span :class="isSaving ? 'opacity-50' : ''">{{ total }}</span>
                 </dd>
             </div>
         </dl>
-        <p class="mt-1 text-right text-xs text-ink-subtle" :class="isSaving ? 'opacity-50' : ''">Incl. {{ tax }} tax</p>
+        <p class="mt-1 text-right text-xs text-ink-subtle" :class="isSaving ? 'opacity-50' : ''">{{ $t("product.inclTax", { tax }) }}</p>
 
         <NuxtLinkLocale
             v-if="!isCheckoutDisabled"
             to="/checkout"
             class="ui-btn-accent mt-5 h-12 w-full text-base"
         >
-            Checkout
+            {{ $t("cart.checkout") }}
         </NuxtLinkLocale>
         <BaseButton
             v-else
@@ -63,7 +63,7 @@ const checkoutHintId = useId()
             disabled
             :aria-describedby="checkoutHint ? checkoutHintId : undefined"
         >
-            Checkout
+            {{ $t("cart.checkout") }}
         </BaseButton>
         <p v-if="checkoutHint" :id="checkoutHintId" class="mt-2 text-center text-sm text-ink-muted" role="status">{{ checkoutHint }}</p>
 

@@ -51,7 +51,7 @@ onMounted(measure)
                 :aria-controls="contentId"
                 @click="expanded = !expanded"
             >
-                {{ expanded ? "Show less" : "Show more" }}
+                {{ expanded ? $t("listing.showLess") : $t("home.showMore") }}
                 <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 transition" :class="expanded ? 'rotate-180' : ''" aria-hidden="true">
                     <path
                         fill-rule="evenodd"

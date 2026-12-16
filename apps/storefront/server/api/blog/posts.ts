@@ -20,7 +20,7 @@ export default defineEventHandler(async (event): Promise<BlogPostsResponse> => {
         const selectedCategory = categorySlug ? categories.find((category) => category.slug === categorySlug) : undefined
 
         if (categorySlug && !selectedCategory) {
-            throw customerError(404, "Blog category not found")
+            throw customerError(404, "api.blog.categoryNotFound")
         }
 
         const { posts, count } = await fetchBlogPostSummaries(

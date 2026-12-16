@@ -10,18 +10,21 @@ describe("server error helpers", () => {
     })
 
     it("marks a refusal's copy, and its code, for the shopper", () => {
-        expect(customerError(409, "This email is taken.", "email_taken")).toMatchObject({
+        expect(customerError(409, "api.register.emailTaken", { code: "email_taken" })).toMatchObject({
             statusCode: 409,
-            statusMessage: "This email is taken.",
-            data: { customerMessage: "This email is taken.", code: "email_taken" }
+            statusMessage: "api.register.emailTaken",
+            data: { customerMessage: "api.register.emailTaken", code: "email_taken" }
         })
-        expect(customerError(400, "Enter a promo code.")).toMatchObject({ data: { customerMessage: "Enter a promo code." } })
+        expect(customerError(400, "api.returns.noteTooLong", { params: { max: 500 } })).toMatchObject({
+            data: { customerMessage: "api.returns.noteTooLong", params: { max: 500 } }
+        })
+        expect(customerError(400, "api.cart.promoRequired")).toMatchObject({ data: { customerMessage: "api.cart.promoRequired" } })
     })
 
     it("sends unmarked generic copy for an error with nothing for the shopper", () => {
         const error = genericError(400)
 
-        expect(error).toMatchObject({ statusCode: 400, statusMessage: "Something went wrong. Please try again." })
+        expect(error).toMatchObject({ statusCode: 400, statusMessage: "api.generic" })
         expect((error as { data?: unknown }).data).toBeUndefined()
     })
 
@@ -29,7 +32,7 @@ describe("server error helpers", () => {
         const detail = { status: 500 }
         const error = serverFailure(502, "Medusa returned no payment collection", detail)
 
-        expect(error).toMatchObject({ statusCode: 502, statusMessage: "Something went wrong. Please try again." })
+        expect(error).toMatchObject({ statusCode: 502, statusMessage: "api.generic" })
         expect((error as { data?: unknown }).data).toBeUndefined()
         expect(console.error).toHaveBeenCalledWith("Medusa returned no payment collection", detail)
         expect(serverFailure(500, "Not configured")).toMatchObject({ statusCode: 500 })

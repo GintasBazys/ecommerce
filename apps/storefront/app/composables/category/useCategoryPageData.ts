@@ -6,8 +6,6 @@ import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { ALL_PRODUCTS_SLUG, categoryPagePath } from "~/utils/consts"
 import { routeParamString } from "~/utils/routeParams"
 
-const ALL_PRODUCTS_DESCRIPTION = "Shop every product in the store. Filter by category, collection, price and availability."
-
 // The category behind a category page, and the heading, banner and links derived from it. The page remounts
 // for each slug (NuxtPage keys on the path), so this loads once per page. It loads through useAsyncData, so
 // the server's result is reused on hydration. Await it: an unknown category throws a 404 (an unreachable
@@ -15,6 +13,7 @@ const ALL_PRODUCTS_DESCRIPTION = "Shop every product in the store. Filter by cat
 export async function useCategoryPageData() {
     const route = useRoute()
     const locale = useMedusaLocale()
+    const { t } = useNuxtApp().$i18n
 
     const categorySlug = computed<string>(() => routeParamString(route.params.slug))
     const isAllProductsPage = computed<boolean>(() => categorySlug.value === ALL_PRODUCTS_SLUG)
@@ -34,15 +33,15 @@ export async function useCategoryPageData() {
     // Background of the title banner: the category's own image, or a neutral store image.
     const bannerImage = computed<string>(() => categoryImage.value || "/images/hero-premium.jpg")
     const categoryPath = computed<string>(() => categoryPagePath(categorySlug.value))
-    const pageHeading = computed<string>(() => (isAllProductsPage.value ? "All Products" : category.value?.name || "Category"))
-    const basePageDescription = computed<string>(() => (isAllProductsPage.value ? ALL_PRODUCTS_DESCRIPTION : category.value?.description || ""))
+    const pageHeading = computed<string>(() => (isAllProductsPage.value ? t("listing.allProductsTitle") : category.value?.name || t("listing.facets.category")))
+    const basePageDescription = computed<string>(() => (isAllProductsPage.value ? t("listing.allProductsDescription") : category.value?.description || ""))
     // Direct subcategories, shown as quick links under the page heading.
     const childCategoryLinks = computed<CategoryLink[]>(() =>
         (category.value?.category_children ?? [])
             .filter((child) => child.handle && child.name)
             .map((child) => ({ id: child.id, label: child.name, to: categoryPagePath(child.handle) }))
     )
-    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: "/" }, { label: pageHeading.value }])
+    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: t("nav.home"), to: "/" }, { label: pageHeading.value }])
 
     await request
 

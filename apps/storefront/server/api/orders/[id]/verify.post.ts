@@ -4,7 +4,7 @@ import { emailMatchesOrder, fetchStoreOrder, parseOrderIdParam } from "#server/u
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
-const NOT_MATCHED_MESSAGE = "We couldn't match that email to this order. Use the email you checked out with."
+const NOT_MATCHED_MESSAGE = "api.orders.emailMismatch"
 
 // A guest confirms the email the order was placed with to see its details. The email goes in the
 // request body, never the URL, and a match adds the order to the shopper's order-access cookie.
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email)
 
     if (!isValidEmail(email)) {
-        throw customerError(400, "Enter a valid email address")
+        throw customerError(400, "api.validation.email")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "order_access")

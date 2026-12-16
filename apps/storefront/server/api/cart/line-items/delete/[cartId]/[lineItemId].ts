@@ -37,8 +37,8 @@ export default defineEventHandler(async (event) => {
                 currentCart,
                 nextItems,
                 countryCode,
-                emptyMessage: "Your previous checkout payment session could not be cleared, so we started a fresh cart for you.",
-                preservedMessage: "Your previous checkout payment session could not be cleared, so we moved your remaining items into a fresh cart."
+                emptyMessage: "api.cartRecovery.removedEmpty",
+                preservedMessage: "api.cartRecovery.removedPreserved"
             })
 
             if (recoveredCart) {

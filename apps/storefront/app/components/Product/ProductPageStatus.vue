@@ -26,17 +26,17 @@ const emit = defineEmits<{
                     <div class="h-12 animate-pulse rounded-lg bg-slate-200"></div>
                 </div>
             </div>
-            <span class="sr-only" role="status">Loading product…</span>
+            <span class="sr-only" role="status">{{ $t("product.loading") }}</span>
         </div>
     </div>
 
     <div v-else class="bg-surface-soft px-4 py-16 sm:px-6">
         <div class="mx-auto grid max-w-xl justify-items-center gap-3 text-center" role="alert">
-            <h1 class="text-2xl font-bold tracking-tight text-ink-primary">This product could not be loaded</h1>
-            <p class="text-sm leading-6 text-ink-muted">Please try again. If the problem continues, browse the catalogue instead.</p>
+            <h1 class="text-2xl font-bold tracking-tight text-ink-primary">{{ $t("product.loadErrorTitle") }}</h1>
+            <p class="text-sm leading-6 text-ink-muted">{{ $t("product.loadErrorText") }}</p>
             <div class="mt-2 flex flex-wrap justify-center gap-3">
-                <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">Try again</BaseButton>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">Browse products</NuxtLinkLocale>
+                <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">{{ $t("common.tryAgain") }}</BaseButton>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">{{ $t("search.browse") }}</NuxtLinkLocale>
             </div>
         </div>
     </div>

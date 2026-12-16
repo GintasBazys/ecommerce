@@ -64,7 +64,7 @@ describe('GET /api/regions', () => {
         const publicError = await handler(event()).catch((error: unknown) => error)
         expect(publicError).toMatchObject({
             statusCode: 502,
-            statusMessage: 'Something went wrong. Please try again.',
+            statusMessage: 'api.generic',
         })
         expect(JSON.stringify(publicError)).not.toContain('database secret')
         expect(JSON.stringify(publicError)).not.toContain('Internal Medusa Failure')
@@ -93,7 +93,7 @@ describe('GET /api/regions', () => {
 
         await expect(handler(event())).rejects.toMatchObject({
             statusCode: 502,
-            statusMessage: 'Something went wrong. Please try again.',
+            statusMessage: 'api.generic',
         })
         expect(log).toHaveBeenCalledTimes(1)
         expect(setHeader).toHaveBeenCalledWith(expect.anything(), 'Cache-Control', 'no-store')
@@ -103,7 +103,7 @@ describe('GET /api/regions', () => {
         vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { MEDUSA_URL: '', PUBLISHABLE_KEY: '' } }))
         vi.stubGlobal('fetch', vi.fn())
 
-        await expect(handler(event())).rejects.toMatchObject({ statusCode: 500, statusMessage: 'Something went wrong. Please try again.' })
+        await expect(handler(event())).rejects.toMatchObject({ statusCode: 500, statusMessage: 'api.generic' })
         expect(fetch).not.toHaveBeenCalled()
         expect(log).toHaveBeenCalledWith('Regional dependency request failed', expect.objectContaining({ failureCategory: 'configuration', mappedStatus: 500 }))
     })
@@ -117,7 +117,7 @@ describe('GET /api/regions', () => {
         const request = handler(event())
         const rejection = expect(request).rejects.toMatchObject({
             statusCode: 503,
-            statusMessage: 'Something went wrong. Please try again.',
+            statusMessage: 'api.generic',
         })
         await vi.advanceTimersByTimeAsync(3000)
 

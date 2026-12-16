@@ -81,7 +81,7 @@ function onFocusOut(event: FocusEvent): void {
 <template>
     <div ref="rootRef" class="relative w-full" @focusout="onFocusOut">
         <form role="search" class="relative flex w-full items-center" @submit.prevent="onSubmit">
-            <label :for="inputId" class="sr-only">Search products</label>
+            <label :for="inputId" class="sr-only">{{ $t("search.products") }}</label>
             <input
                 :id="inputId"
                 v-model="query"
@@ -93,7 +93,7 @@ function onFocusOut(event: FocusEvent): void {
                 :aria-expanded="panelVisible"
                 :aria-controls="listboxId"
                 :aria-activedescendant="activeOptionId"
-                placeholder="Search products, brands and categories…"
+                :placeholder="$t('search.barPlaceholder')"
                 class="h-11 w-full rounded-full border-2 border-slate-200 bg-white pr-14 pl-5 text-base text-ink-primary shadow-sm transition placeholder:text-ink-subtle hover:border-slate-300 focus:border-accent-500 focus:outline-hidden"
                 @focus="open = true"
                 @keydown="onKeydown"
@@ -102,7 +102,7 @@ function onFocusOut(event: FocusEvent): void {
                 type="submit"
                 class="bg-accent-cta absolute right-1 inline-flex h-9 w-12 items-center justify-center rounded-full text-ink-primary transition hover:bg-accent-cta-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
             >
-                <span class="sr-only">Show search results</span>
+                <span class="sr-only">{{ $t("search.showResults") }}</span>
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-3.5-3.5" stroke-linecap="round" />
@@ -115,12 +115,12 @@ function onFocusOut(event: FocusEvent): void {
             class="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-elevated"
         >
             <p class="border-b border-slate-100 px-4 py-2 text-sm text-ink-muted" aria-live="polite">
-                <span v-if="loading">Searching…</span>
+                <span v-if="loading">{{ $t("search.searching") }}</span>
                 <span v-else-if="error">{{ error }}</span>
-                <span v-else-if="hasSearched && !results.length">No products found.</span>
-                <span v-else-if="hasSearched">{{ results.length }} suggestion{{ results.length === 1 ? "" : "s" }}</span>
+                <span v-else-if="hasSearched && !results.length">{{ $t("search.noProducts") }}</span>
+                <span v-else-if="hasSearched">{{ $t("search.suggestionCount", results.length) }}</span>
             </p>
-            <ul :id="listboxId" role="listbox" aria-label="Product suggestions" class="max-h-96 overflow-y-auto py-1">
+            <ul :id="listboxId" role="listbox" :aria-label="$t('search.suggestions')" class="max-h-96 overflow-y-auto py-1">
                 <li
                     v-for="(product, index) in results"
                     :id="`${listboxId}-option-${index}`"
@@ -155,7 +155,7 @@ function onFocusOut(event: FocusEvent): void {
                 class="block border-t border-slate-100 px-4 py-3 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                 @click="close"
             >
-                See all results for “{{ normalizedQuery }}”
+                {{ $t("search.seeAll", { query: normalizedQuery }) }}
             </NuxtLinkLocale>
         </div>
     </div>

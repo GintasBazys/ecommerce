@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
 
     // Medusa authenticates the review with the session cookie, which fetchMedusaJson forwards.
     if (!getCookie(event, "connect.sid")) {
-        throw customerError(401, "Please sign in to write a review.")
+        throw customerError(401, "api.reviews.signInRequired")
     }
 
     try {

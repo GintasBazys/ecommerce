@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import LocaleIsland from "~/components/Shared/LocaleIsland.vue"
+import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
-import { INFO_PAGES } from "~/utils/info-pages"
 
-useInfoPageSeo(INFO_PAGES.privacy)
+useInfoPageSeo(useInfoPage("privacy"))
 </script>
 
 <template>

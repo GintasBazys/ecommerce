@@ -12,7 +12,7 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
 }))
 vi.mock("../../../../server/utils/cart", () => ({
     assertCartOwnership: (_event: unknown, id: string) => id,
-    CART_ITEM_NOT_FOUND_MESSAGE: "We couldn't find that item in your cart. Please refresh the page and try again.",
+    CART_ITEM_NOT_FOUND_MESSAGE: "api.cart.itemNotFound",
     isPoisonedPaymentSessionError: (error: unknown) => error instanceof Error && error.message === "payment session",
     retrieveExpandedCart,
     recoverPoisonedCart,

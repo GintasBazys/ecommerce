@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { formatDate } from "~/utils/formatDate"
 
+const { t } = useI18n()
+
 const {
     publishedAt,
     readingMinutes = 0,
@@ -14,7 +16,7 @@ const {
 }>()
 
 const dateLabel = computed<string>(() => formatDate(publishedAt))
-const parts = computed<string[]>(() => [author ? `By ${author}` : "", readingMinutes > 0 ? `${readingMinutes} min read` : ""].filter(Boolean))
+const parts = computed<string[]>(() => [author ? t("blog.by", { author }) : "", readingMinutes > 0 ? t("blog.readingTime", { minutes: readingMinutes }) : ""].filter(Boolean))
 </script>
 
 <template>

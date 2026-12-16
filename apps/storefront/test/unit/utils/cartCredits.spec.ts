@@ -19,12 +19,12 @@ describe("cart credit helpers", () => {
         }
 
         expect(getCreditRows(value)).toEqual([
-            { label: "Gift cards", amount: 25 },
-            { label: "Store credit", amount: 12.5 }
+            { kind: "giftCards", amount: 25 },
+            { kind: "storeCredit", amount: 12.5 }
         ])
         expect(getStoreCreditTotal(value)).toBe(12.5)
         expect(getCreditRows(null)).toEqual([])
-        expect(getCreditRows({ credit_lines: [{ reference: "store-credit", amount: 3 }] })).toEqual([{ label: "Store credit", amount: 3 }])
+        expect(getCreditRows({ credit_lines: [{ reference: "store-credit", amount: 3 }] })).toEqual([{ kind: "storeCredit", amount: 3 }])
         expect(getStoreCreditTotal({})).toBe(0)
     })
 

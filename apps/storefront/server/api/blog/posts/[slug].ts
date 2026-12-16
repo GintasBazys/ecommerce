@@ -11,7 +11,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
     const slug = getRouterParam(event, "slug")?.trim()
 
     if (!slug) {
-        throw customerError(400, "Blog post not found")
+        throw customerError(400, "api.blog.postNotFound")
     }
 
     try {
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event): Promise<BlogPostResponse> => {
         const post = payload.post ? normalizeBlogPost(payload.post, categoryMap) : null
 
         if (!post) {
-            throw customerError(404, "Blog post not found")
+            throw customerError(404, "api.blog.postNotFound")
         }
 
         const related = await fetchRelatedBlogPosts(event, post, categoryMap, RELATED_COUNT)

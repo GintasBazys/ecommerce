@@ -2,6 +2,8 @@
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
+const { t } = useI18n()
+
 const props = defineProps<{
     itemCount: number
     wishlistCount: number
@@ -14,11 +16,11 @@ const emit = defineEmits<{
 
 // The badges are decorative; the counts are part of each link's name so screen readers hear them too.
 function linkLabel(name: string, count: number): string {
-    return count ? `${name}, ${formatBadgeCount(count)} item${count === 1 ? "" : "s"}` : name
+    return count ? t("header.linkWithCount", { name, count: formatBadgeCount(count) }, count) : name
 }
 
-const wishlistLabel = computed<string>(() => linkLabel("Wishlist", props.wishlistCount))
-const cartLabel = computed<string>(() => linkLabel("Cart", props.itemCount))
+const wishlistLabel = computed<string>(() => linkLabel(t("nav.wishlist"), props.wishlistCount))
+const cartLabel = computed<string>(() => linkLabel(t("nav.cart"), props.itemCount))
 
 const iconLinkClass =
     "group relative inline-flex rounded-full focus-visible:outline-hidden"
@@ -68,7 +70,7 @@ const iconClass =
             class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-ink-secondary transition hover:border-accent-200 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden xl:inline-flex"
             :to="isAuthenticated ? '/account' : '/signin'"
         >
-            {{ isAuthenticated ? "Profile" : "Sign in" }}
+            {{ isAuthenticated ? $t("nav.profile") : $t("nav.signIn") }}
         </NuxtLinkLocale>
 
         <BaseButton
@@ -77,7 +79,7 @@ const iconClass =
             aria-haspopup="dialog"
             @click="emit('menu')"
         >
-            <span class="sr-only">Open menu</span>
+            <span class="sr-only">{{ $t("header.openMenu") }}</span>
             <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
             </svg>

@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     const { quantity } = body
 
     if (!cartId || !lineItemId || typeof quantity !== "number" || quantity <= 0) {
-        throw customerError(400, "Enter a quantity of at least 1.")
+        throw customerError(400, "api.cart.quantityMin")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)
@@ -53,8 +53,8 @@ export default defineEventHandler(async (event) => {
                 currentCart,
                 nextItems,
                 countryCode,
-                emptyMessage: "Your previous checkout payment session could not be cleared, so we started a fresh cart and reapplied your quantity change.",
-                preservedMessage: "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and reapplied your quantity change."
+                emptyMessage: "api.cartRecovery.updatedEmpty",
+                preservedMessage: "api.cartRecovery.updatedPreserved"
             })
 
             if (recoveredCart) {

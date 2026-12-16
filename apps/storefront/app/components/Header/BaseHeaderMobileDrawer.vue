@@ -70,9 +70,9 @@ function closeDrawer(): void {
 
                     <div class="flex items-center justify-between gap-3">
                         <div>
-                            <BaseBadge as="p">Navigation</BaseBadge>
-                            <h2 :id="drawerTitleId" class="text-ink-primary mt-3 text-lg font-semibold tracking-tight">Menu</h2>
-                            <p :id="drawerDescriptionId" class="sr-only">Choose a category, account link, or shipping country.</p>
+                            <BaseBadge as="p">{{ $t("header.navigation") }}</BaseBadge>
+                            <h2 :id="drawerTitleId" class="text-ink-primary mt-3 text-lg font-semibold tracking-tight">{{ $t("header.menu") }}</h2>
+                            <p :id="drawerDescriptionId" class="sr-only">{{ $t("header.menuDescription") }}</p>
                         </div>
 
                         <BaseButton
@@ -80,7 +80,7 @@ function closeDrawer(): void {
                             class="shadow-card text-ink-secondary hover:border-accent-200 hover:text-accent-900 focus-visible:ring-focus inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-300/50 bg-linear-to-b from-white to-slate-50 transition focus-visible:ring-2 focus-visible:outline-hidden"
                             @click="closeDrawer"
                         >
-                            <span class="sr-only">Close menu</span>
+                            <span class="sr-only">{{ $t("header.closeMenu") }}</span>
                             <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
                                 <path
                                     d="M5.22 5.22a.75.75 0 0 1 1.06 0L10 8.94l3.72-3.72a.75.75 0 1 1 1.06 1.06L11.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06L10 11.06l-3.72 3.72a.75.75 0 1 1-1.06-1.06L8.94 10 5.22 6.28a.75.75 0 0 1 0-1.06Z"
@@ -92,7 +92,7 @@ function closeDrawer(): void {
 
                 <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-6">
                     <label class="ui-drawer-panel mt-1 block">
-                        <span class="ui-drawer-panel-label">Country</span>
+                        <span class="ui-drawer-panel-label">{{ $t("header.country") }}</span>
 
                         <BaseSelect
                             v-model="locationModel"
@@ -105,9 +105,9 @@ function closeDrawer(): void {
 
                     <LanguageSwitcher variant="panel" class="ui-drawer-panel mt-3" @navigate="closeDrawer" />
 
-                    <nav class="mt-5 grid gap-6" aria-label="Mobile links">
+                    <nav class="mt-5 grid gap-6" :aria-label="$t('header.mobileLinks')">
                         <div class="grid gap-2">
-                            <NuxtLinkLocale :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">All products</NuxtLinkLocale>
+                            <NuxtLinkLocale :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">{{ $t("nav.allProducts") }}</NuxtLinkLocale>
 
                             <!-- Highlighted like the desktop header's Special offers link. -->
                             <NuxtLinkLocale
@@ -115,9 +115,9 @@ function closeDrawer(): void {
                                 to="/special-offers"
                                 @click="closeDrawer"
                             >
-                                Special offers
+                                {{ $t("nav.specialOffers") }}
                                 <span class="bg-danger-600 rounded-full px-2 py-0.5 text-xs font-bold text-white" aria-hidden="true"
-                                >Sale</span
+                                >{{ $t("header.sale") }}</span
                                 >
                             </NuxtLinkLocale>
                         </div>
@@ -127,7 +127,7 @@ function closeDrawer(): void {
                                 id="mobile-navigation-categories"
                                 class="text-label-xs tracking-label text-ink-subtle mb-2 px-1 font-semibold uppercase"
                             >
-                                Categories
+                                {{ $t("nav.categories") }}
                             </h3>
                             <ul
                                 class="shadow-card divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white/80 bg-white/70"
@@ -161,16 +161,16 @@ function closeDrawer(): void {
                                 id="mobile-navigation-account"
                                 class="text-label-xs tracking-label text-ink-subtle mb-2 px-1 font-semibold uppercase"
                             >
-                                Account
+                                {{ $t("nav.account") }}
                             </h3>
                             <div class="grid gap-2">
                                 <NuxtLinkLocale v-if="isSignedIn" :class="primaryLinkClass" to="/account/wishlist" @click="closeDrawer">
-                                    Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
+                                    {{ $t("nav.wishlist") }}<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
                                 </NuxtLinkLocale>
 
-                                <NuxtLinkLocale v-if="isSignedIn" :class="primaryLinkClass" to="/account" @click="closeDrawer">Profile</NuxtLinkLocale>
+                                <NuxtLinkLocale v-if="isSignedIn" :class="primaryLinkClass" to="/account" @click="closeDrawer">{{ $t("nav.profile") }}</NuxtLinkLocale>
 
-                                <NuxtLinkLocale v-else :class="primaryLinkClass" to="/signin" @click="closeDrawer">Sign in</NuxtLinkLocale>
+                                <NuxtLinkLocale v-else :class="primaryLinkClass" to="/signin" @click="closeDrawer">{{ $t("nav.signIn") }}</NuxtLinkLocale>
                             </div>
                         </section>
                     </nav>

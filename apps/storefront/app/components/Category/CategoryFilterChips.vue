@@ -13,7 +13,7 @@ const emit = defineEmits<{
 
 <template>
     <div v-if="chips.length" class="mb-4 flex flex-wrap items-center gap-2">
-        <h2 class="sr-only">Active filters</h2>
+        <h2 class="sr-only">{{ $t("listing.activeFilters") }}</h2>
         <ul class="contents">
             <li v-for="chip in chips" :key="chip.id" class="min-w-0">
                 <button
@@ -35,7 +35,7 @@ const emit = defineEmits<{
             class="min-h-9 px-2 text-sm font-semibold text-ink-secondary underline underline-offset-4 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
             @click="emit('clearAll')"
         >
-            Clear all
+            {{ $t("listing.clearAll") }}
         </button>
     </div>
 </template>

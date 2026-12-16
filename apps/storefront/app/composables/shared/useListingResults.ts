@@ -6,7 +6,6 @@ import type { ProductListingResponse } from "~~/shared/product-listing"
 import { LISTING_PAGE_SIZE } from "~/composables/shared/useListingUrlState"
 import { buildFilterChips } from "~/utils/categoryListing"
 import { DEFAULT_CURENCY } from "~/utils/consts"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 type UseListingResultsOptions<Product> = {
     data: Readonly<Ref<ProductListingResponse<Product> | null | undefined>>
@@ -22,6 +21,7 @@ const EMPTY_FACETS: ListingFacets = { categories: [], collections: [], types: []
 // What the category and search pages show from a listing response: products, counts, facets,
 // the price filter's span, the active filter chips and the error, if any.
 export function useListingResults<Product>({ data, error, filters, offset, loadErrorMessage }: UseListingResultsOptions<Product>) {
+    const { t } = useNuxtApp().$i18n
     const { status: regionStatus } = storeToRefs(useRegionStore())
 
     const products = computed<Product[]>(() => data.value?.products ?? [])
@@ -32,7 +32,7 @@ export function useListingResults<Product>({ data, error, filters, offset, loadE
     const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
     const errorMessage = computed<string | null>(() => {
         if (regionUnavailable.value) {
-            return ERROR_MESSAGES.region.description
+            return t("errors.region.description")
         }
 
         return error.value ? loadErrorMessage : null
@@ -47,14 +47,14 @@ export function useListingResults<Product>({ data, error, filters, offset, loadE
     })
 
     // One chip per applied filter, so the chips double as the count.
-    const activeFilterChips = computed<ActiveCategoryFilterChip[]>(() => buildFilterChips(filters.value, facets.value, currencyCode.value))
+    const activeFilterChips = computed<ActiveCategoryFilterChip[]>(() => buildFilterChips(filters.value, facets.value, currencyCode.value, t))
     const activeFilterCount = computed<number>(() => activeFilterChips.value.length)
 
-    const countLabel = computed<string>(() => `${totalCount.value} ${totalCount.value === 1 ? "product" : "products"}`)
+    const countLabel = computed<string>(() => t("listing.productCount", totalCount.value))
     const paginationLabel = computed<string>(() => {
         const first = Math.min(offset.value + 1, totalCount.value)
         const last = Math.min(offset.value + LISTING_PAGE_SIZE, totalCount.value)
-        return `Showing ${first}–${last} of ${totalCount.value} products`
+        return t("listing.showing", { first, last, total: totalCount.value })
     })
 
     return {

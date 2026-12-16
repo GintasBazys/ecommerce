@@ -37,7 +37,7 @@ type CustomerResponse = {
 }
 
 function emailTakenError() {
-    return customerError(409, "An account with this email already exists. Sign in or reset your password instead.", API_ERROR_CODES.emailTaken)
+    return customerError(409, "api.register.emailTaken", { code: API_ERROR_CODES.emailTaken })
 }
 
 // Returns a token for creating the customer. An email that already has a password identity (an
@@ -78,11 +78,11 @@ export default defineEventHandler(async (event) => {
     const lastName = toTrimmedString(body?.last_name)
 
     if (!email || !password || !firstName || !lastName) {
-        throw customerError(400, "Fill in all required fields.")
+        throw customerError(400, "api.register.required")
     }
 
     if (!isValidEmail(email)) {
-        throw customerError(400, "Enter a valid email address")
+        throw customerError(400, "api.validation.email")
     }
 
     const passwordError = getPasswordError(password)
@@ -115,7 +115,7 @@ export default defineEventHandler(async (event) => {
         const sessionToken = await fetchPasswordLoginToken(event, email, password)
 
         if (!sessionToken) {
-            throw customerError(401, "Your account was created, but we couldn't sign you in. Please sign in to continue.")
+            throw customerError(401, "api.register.signInFailed")
         }
 
         const incomingCookie = getIncomingCookie(event)

@@ -28,6 +28,7 @@ import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
+const { t } = useI18n()
 const router = useRouter()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
@@ -100,7 +101,7 @@ const categoryLink = computed<{ name: string; to: string } | null>(() =>
         : null
 )
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: "/" },
+    { label: t("nav.home"), to: "/" },
     ...(categoryLink.value ? [{ label: categoryLink.value.name, to: categoryLink.value.to }] : []),
     { label: productTitle.value }
 ])
@@ -235,13 +236,13 @@ onUnmounted(() => {
 
         <ProductCarousel
             v-if="!relatedError"
-            title="You may also like"
+            :title="$t('product.related')"
             :products="relatedProducts"
             :loading="relatedPending"
             :link-to="relatedLink"
-            link-label="View all"
+            :link-label="$t('home.viewAll')"
         />
-        <ProductCarousel title="Recently viewed" :products="recentlyViewedProducts" :loading="recentlyViewedPending" />
+        <ProductCarousel :title="$t('product.recentlyViewed')" :products="recentlyViewedProducts" :loading="recentlyViewedPending" />
 
         <div
             v-if="showStickyPurchase"
@@ -256,7 +257,7 @@ onUnmounted(() => {
                     </p>
                 </div>
                 <BaseButton type="button" variant="accent" class="h-12 shrink-0 px-5 text-sm" :disabled="!selectedVariant || !inStock || adding" @click="addToCart">
-                    {{ adding ? "Adding..." : inStock ? "Add to cart" : "Out of stock" }}
+                    {{ adding ? $t("product.adding") : inStock ? $t("product.addToCart") : $t("product.outOfStock") }}
                 </BaseButton>
             </div>
         </div>
@@ -265,7 +266,7 @@ onUnmounted(() => {
             v-if="customer"
             v-model="showReviewForm"
             :title-id="productReviewTitleId"
-            close-label="Close review form"
+            :close-label="$t('reviews.form.close')"
             mobile-mode="sheet"
             size="md"
             content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-7 sm:pb-7"

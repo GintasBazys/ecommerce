@@ -32,6 +32,7 @@ export function useCategoryPageSeo({
     offset
 }: UseCategoryPageSeoOptions) {
     const { pageUrl } = useSiteIdentity()
+    const { t } = useNuxtApp().$i18n
 
     // Filtered and re-sorted views point search engines at the plain listing; each page is its own canonical URL.
     const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
@@ -40,16 +41,16 @@ export function useCategoryPageSeo({
             return `${pageHeading.value} | Medusa Commerce`
         }
 
-        return `${pageHeading.value} - Page ${currentPage.value} | Medusa Commerce`
+        return `${t("seo.pagedTitle", { title: pageHeading.value, page: currentPage.value })} | Medusa Commerce`
     })
     const metaDescription = computed<string>(() => {
-        const baseDescription = basePageDescription.value || `Browse products in ${pageHeading.value}.`
+        const baseDescription = basePageDescription.value || t("listing.categoryDescription", { name: pageHeading.value })
 
         if (currentPage.value <= 1) {
             return baseDescription
         }
 
-        return `${baseDescription} Page ${currentPage.value} of ${totalPages.value}.`
+        return t("seo.pagedDescription", { description: baseDescription, page: currentPage.value, total: totalPages.value })
     })
     const collectionSchema = computed<SchemaNode | null>(() => {
         if (!pageHeading.value) {
@@ -82,7 +83,7 @@ export function useCategoryPageSeo({
     const breadcrumbSchema = computed<SchemaNode>(() =>
         createBreadcrumbSchema(
             [
-                { name: "Home", path: "/" },
+                { name: t("nav.home"), path: "/" },
                 { name: pageHeading.value, path: categoryPath.value }
             ],
             pageUrl

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { CustomerAddressDTO } from "@medusajs/types"
 
+const { t } = useI18n()
+
 // A signed-in customer's saved addresses as radio cards; picking one emits its id.
 defineProps<{
     addresses: CustomerAddressDTO[]
@@ -11,7 +13,7 @@ const selectedId = defineModel<string>({ required: true })
 
 function getTitle(address: CustomerAddressDTO): string {
     const name = [address.first_name, address.last_name].filter(Boolean).join(" ")
-    return address.address_name || name || "Saved address"
+    return address.address_name || name || t("checkout.address.savedAddress")
 }
 
 function getLines(address: CustomerAddressDTO): string[] {

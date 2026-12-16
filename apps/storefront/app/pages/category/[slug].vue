@@ -109,7 +109,7 @@ useScrollToListStart(productsStartRef, [currentPage])
             <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
                 <!-- Not sticky: a long filter list scrolls with the page instead of being cut off at the viewport. -->
                 <aside class="hidden lg:block" aria-labelledby="desktop-filter-title">
-                    <h2 id="desktop-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-ink-primary">Filters</h2>
+                    <h2 id="desktop-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-ink-primary">{{ $t("listing.filters") }}</h2>
                     <FiltersPanel />
                 </aside>
 
@@ -131,7 +131,7 @@ useScrollToListStart(productsStartRef, [currentPage])
                     />
 
                     <template v-if="products.length">
-                        <AppPagination class="mt-10" label="Category pagination" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                        <AppPagination class="mt-10" :label="$t('listing.pagination')" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
                         <p class="mt-3 text-center text-sm text-ink-subtle">{{ paginationLabel }}</p>
                     </template>
                 </div>

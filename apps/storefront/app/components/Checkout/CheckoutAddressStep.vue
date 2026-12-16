@@ -59,11 +59,11 @@ const deliverySummary = computed<string>(() => {
 </script>
 
 <template>
-    <CheckoutStepPanel :step="2" title="Delivery address" :state="state" editable edit-label="delivery address" @edit="emit('edit')">
+    <CheckoutStepPanel :step="2" :title="$t('checkout.address.title')" :state="state" editable :edit-label="$t('checkout.address.editLabel')" @edit="emit('edit')">
         <template #summary>{{ deliverySummary }}</template>
 
         <div v-if="isPreparing || isSavedAddressesLoading" class="grid gap-4" role="status">
-            <span class="sr-only">Loading your saved addresses...</span>
+            <span class="sr-only">{{ $t("checkout.address.loadingSaved") }}</span>
             <div class="grid gap-3 sm:grid-cols-2" aria-hidden="true">
                 <div v-for="item in 2" :key="item" class="h-28 animate-pulse rounded-xl bg-slate-100"></div>
             </div>
@@ -73,7 +73,7 @@ const deliverySummary = computed<string>(() => {
 
         <form v-else class="grid gap-6" novalidate @submit.prevent="emit('submit')">
             <fieldset v-if="savedAddressesError || savedAddresses.length" class="grid gap-3">
-                <legend class="mb-3 text-base font-bold text-ink-primary">Saved addresses</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">{{ $t("checkout.address.saved") }}</legend>
 
                 <AlertMessage v-if="savedAddressesError">{{ savedAddressesError }}</AlertMessage>
 
@@ -87,7 +87,7 @@ const deliverySummary = computed<string>(() => {
             </fieldset>
 
             <CheckoutAddressFields
-                :title="useSeparateShipping ? 'Billing address' : 'Billing and delivery address'"
+                :title="useSeparateShipping ? $t('checkout.address.billing') : $t('checkout.address.billingAndDelivery')"
                 :hide-title="!useSeparateShipping"
                 prefix="checkout-billing"
                 autocomplete-prefix="billing"
@@ -99,11 +99,11 @@ const deliverySummary = computed<string>(() => {
 
             <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-ink-primary">
                 <input v-model="useSeparateShipping" type="checkbox" class="h-4 w-4 shrink-0 accent-slate-950" />
-                Ship to a different address
+                {{ $t("checkout.address.separateShipping") }}
             </label>
 
             <fieldset v-if="useSeparateShipping && savedAddresses.length" class="grid gap-3">
-                <legend class="mb-3 text-base font-bold text-ink-primary">Saved delivery addresses</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">{{ $t("checkout.address.savedDelivery") }}</legend>
                 <CheckoutSavedAddressOptions
                     :model-value="selectedShippingSavedAddressId"
                     :addresses="savedAddresses"
@@ -114,7 +114,7 @@ const deliverySummary = computed<string>(() => {
 
             <CheckoutAddressFields
                 v-if="useSeparateShipping"
-                title="Delivery address"
+                :title="$t('checkout.address.title')"
                 prefix="checkout-shipping"
                 autocomplete-prefix="shipping"
                 :address="shippingAddress"
@@ -124,7 +124,7 @@ const deliverySummary = computed<string>(() => {
             />
 
             <BaseButton type="submit" variant="accent" class="h-12 w-full text-base sm:w-auto sm:justify-self-end sm:px-8" :disabled="isSubmitting">
-                {{ isSubmitting ? "Saving..." : "Continue to payment" }}
+                {{ isSubmitting ? $t("common.saving") : $t("checkout.address.continue") }}
             </BaseButton>
         </form>
     </CheckoutStepPanel>

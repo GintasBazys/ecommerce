@@ -64,7 +64,7 @@ async function submitSearch(): Promise<void> {
     <BaseModal
         v-model="searchDialogModel"
         :title-id="searchTitleId"
-        close-label="Close search"
+        :close-label="$t('search.close')"
         size="lg"
         overlay-class="z-70 items-start justify-center bg-slate-950/70 p-4 backdrop-blur-sm md:p-6"
         panel-class="mt-14 rounded-4xl border-white/60 bg-linear-to-b from-white to-slate-50"
@@ -74,8 +74,8 @@ async function submitSearch(): Promise<void> {
             <div class="mb-4 h-px w-full bg-linear-to-r from-slate-400/0 via-accent-500/45 to-slate-400/0"></div>
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <BaseBadge as="p">Search</BaseBadge>
-                    <h2 :id="searchTitleId" class="mt-3 text-lg font-semibold tracking-tight text-ink-primary">Search products</h2>
+                    <BaseBadge as="p">{{ $t("search.badge") }}</BaseBadge>
+                    <h2 :id="searchTitleId" class="mt-3 text-lg font-semibold tracking-tight text-ink-primary">{{ $t("search.products") }}</h2>
                 </div>
             </div>
         </div>
@@ -83,7 +83,7 @@ async function submitSearch(): Promise<void> {
         <div class="border-b border-slate-200/80 px-4 py-4 md:px-6">
             <form class="grid gap-3 sm:grid-cols-[1fr_auto]" @submit.prevent="submitSearch">
                 <label>
-                    <span class="sr-only">Search by product name</span>
+                    <span class="sr-only">{{ $t("search.byName") }}</span>
                     <input
                         v-model="query"
                         data-autofocus
@@ -91,7 +91,7 @@ async function submitSearch(): Promise<void> {
                         type="search"
                         autocomplete="off"
                         class="ui-field shadow-card min-h-11 rounded-2xl bg-linear-to-b from-white to-surface-soft"
-                        placeholder="Search by product name…"
+                        :placeholder="$t('search.byNamePlaceholder')"
                     />
                 </label>
                 <BaseButton
@@ -100,15 +100,15 @@ async function submitSearch(): Promise<void> {
                     class="min-h-12 px-5"
                     :disabled="!canSubmit"
                 >
-                    View results
+                    {{ $t("search.viewResults") }}
                 </BaseButton>
             </form>
             <p class="mt-2 text-sm text-ink-muted" aria-live="polite">
-                <span v-if="normalizedQuery.length < MIN_SEARCH_LENGTH">Type at least {{ MIN_SEARCH_LENGTH }} characters</span>
-                <span v-else-if="loading">Searching…</span>
+                <span v-if="normalizedQuery.length < MIN_SEARCH_LENGTH">{{ $t("search.minLength", { min: MIN_SEARCH_LENGTH }) }}</span>
+                <span v-else-if="loading">{{ $t("search.searching") }}</span>
                 <span v-else-if="error">{{ error }}</span>
                 <span v-else-if="hasSearched">
-                    {{ results.length }} result{{ results.length === 1 ? "" : "s" }}
+                    {{ $t("search.resultCount", results.length) }}
                 </span>
             </p>
         </div>
@@ -123,7 +123,7 @@ async function submitSearch(): Promise<void> {
                 v-else-if="hasSearched && !results.length"
                 class="shadow-card rounded-3xl border border-white/80 bg-white/80 px-4 py-8 text-center text-sm text-ink-muted"
             >
-                No products found.
+                {{ $t("search.noProducts") }}
             </div>
 
             <ul v-if="results.length" class="grid gap-2">
@@ -144,7 +144,7 @@ async function submitSearch(): Promise<void> {
                             <p class="truncate text-sm font-semibold text-ink-primary">{{ product.title }}</p>
                             <p class="truncate text-xs font-medium tracking-wide text-ink-muted">{{ getProductMeta(product) }}</p>
                         </div>
-                        <span class="text-xs font-semibold tracking-widest text-accent-900">Open</span>
+                        <span class="text-xs font-semibold tracking-widest text-accent-900">{{ $t("search.open") }}</span>
                     </NuxtLinkLocale>
                 </li>
             </ul>

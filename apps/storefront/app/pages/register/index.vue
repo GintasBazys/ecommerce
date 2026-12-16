@@ -8,13 +8,17 @@ import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
-import { getPasswordError, isValidEmail, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+import { getPasswordError, isValidEmail, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+
+const { t } = useI18n()
+const { translateApiMessage } = useApiErrorMessage()
 
 useHead({
-    title: "Create an account | Medusa Commerce",
+    title: `${t("nav.createAccount")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
@@ -45,11 +49,12 @@ const formErrors = ref<{ firstName: string; lastName: string; email: string; pas
 
 function validateForm(): boolean {
     emailTaken.value = false
+    const passwordError = getPasswordError(password.value)
     formErrors.value = {
-        firstName: firstName.value ? "" : "First name is required",
-        lastName: lastName.value ? "" : "Last name is required",
-        email: !email.value ? "Email is required" : isValidEmail(email.value) ? "" : "Enter a valid email address",
-        password: getPasswordError(password.value)
+        firstName: firstName.value ? "" : t("validation.firstNameRequired"),
+        lastName: lastName.value ? "" : t("validation.lastNameRequired"),
+        email: !email.value ? t("validation.emailRequired") : isValidEmail(email.value) ? "" : t("validation.emailInvalid"),
+        password: passwordError ? translateApiMessage({ key: passwordError }) : ""
     }
 
     return Object.values(formErrors.value).every((message) => !message)
@@ -91,11 +96,11 @@ async function handleRegister(event: Event): Promise<void> {
             if (auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                 challenge.value?.showVerificationFailed()
             } else if (auth.errorCode.value === API_ERROR_CODES.emailTaken) {
-                formErrors.value.email = "An account with this email already exists."
+                formErrors.value.email = t("auth.register.emailTaken")
                 emailTaken.value = true
                 void focusFirstInvalidField(form)
             } else {
-                showSnackbar(auth.error.value ?? "We could not create your account. Check your details and try again.", "error")
+                showSnackbar(auth.error.value ?? t("auth.register.failed"), "error")
             }
 
             return
@@ -112,13 +117,13 @@ async function handleRegister(event: Event): Promise<void> {
 </script>
 
 <template>
-    <AuthPage title="Create an account" intro="Save your details for faster checkout and keep track of your orders.">
+    <AuthPage :title="$t('nav.createAccount')" :intro="$t('auth.register.intro')">
         <form class="grid gap-4" novalidate @submit.prevent="handleRegister">
             <div class="grid gap-4 sm:grid-cols-2">
                 <BaseInput
                     id="register-first-name"
                     v-model.trim="firstName"
-                    label="First name"
+                    :label="$t('common.firstName')"
                     name="firstName"
                     type="text"
                     autocomplete="given-name"
@@ -128,7 +133,7 @@ async function handleRegister(event: Event): Promise<void> {
                 <BaseInput
                     id="register-last-name"
                     v-model.trim="lastName"
-                    label="Last name"
+                    :label="$t('common.lastName')"
                     name="lastName"
                     type="text"
                     autocomplete="family-name"
@@ -140,7 +145,7 @@ async function handleRegister(event: Event): Promise<void> {
             <BaseInput
                 id="register-email"
                 v-model.trim="email"
-                label="Email"
+                :label="$t('common.email')"
                 name="email"
                 type="email"
                 inputmode="email"
@@ -153,7 +158,7 @@ async function handleRegister(event: Event): Promise<void> {
                 <template #error>
                     {{ formErrors.email }}
                     <template v-if="emailTaken">
-                        <NuxtLinkLocale to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLinkLocale>.
+                        <NuxtLinkLocale to="/signin" class="font-semibold underline">{{ $t("auth.register.signInOrReset") }}</NuxtLinkLocale>.
                     </template>
                 </template>
             </BaseInput>
@@ -161,10 +166,10 @@ async function handleRegister(event: Event): Promise<void> {
             <PasswordInput
                 id="register-password"
                 v-model="password"
-                label="Password"
+                :label="$t('common.password')"
                 name="password"
                 autocomplete="new-password"
-                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :hint="$t(PASSWORD_REQUIREMENTS_HINT, { min: MIN_PASSWORD_LENGTH })"
                 :error="formErrors.password"
                 required
             />
@@ -172,18 +177,21 @@ async function handleRegister(event: Event): Promise<void> {
             <TurnstileChallenge ref="challenge" action="register" />
 
             <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="isLoading">
-                {{ isLoading ? "Creating account…" : "Create account" }}
+                {{ isLoading ? $t("auth.creatingAccount") : $t("auth.register.submit") }}
             </BaseButton>
 
             <p class="text-xs leading-5 text-ink-subtle">
-                Read how we use your details in our
-                <NuxtLinkLocale to="/privacy" class="font-semibold text-ink-secondary underline">Privacy Policy</NuxtLinkLocale>.
+                <i18n-t keypath="auth.register.privacy" scope="global">
+                    <template #policy>
+                        <NuxtLinkLocale to="/privacy" class="font-semibold text-ink-secondary underline">{{ $t("auth.register.privacyPolicy") }}</NuxtLinkLocale>
+                    </template>
+                </i18n-t>
             </p>
         </form>
 
         <template #footer>
-            Already have an account?
-            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">Sign in</NuxtLinkLocale>
+            {{ $t("auth.register.haveAccount") }}
+            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">{{ $t("nav.signIn") }}</NuxtLinkLocale>
         </template>
     </AuthPage>
 </template>

@@ -5,7 +5,10 @@ import AddressCard from "~/components/Address/AddressCard.vue"
 import AddressForm from "~/components/Address/AddressForm.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 definePageMeta({
     layout: "account",
@@ -47,7 +50,7 @@ async function fetchPage(): Promise<void> {
         totalCount.value = response.count
     } catch (fetchError) {
         console.error(fetchError)
-        error.value = getApiErrorMessage(fetchError, "Could not load your addresses. Please try again.")
+        error.value = apiErrorMessage(fetchError, t("account.address.loadFailed"))
     } finally {
         loading.value = false
     }
@@ -64,7 +67,7 @@ async function createAddress(payload: Partial<CustomerAddressDTO>): Promise<void
         await fetchPage()
         showAdd.value = false
     } catch {
-        error.value = "Could not create address."
+        error.value = t("account.address.createFailed")
     }
 }
 
@@ -77,7 +80,7 @@ async function updateAddress(payload: CustomerAddressDTO): Promise<void> {
         await fetchPage()
         showEdit.value = false
     } catch {
-        error.value = "Could not update address."
+        error.value = t("account.address.updateFailed")
     }
 }
 
@@ -95,7 +98,7 @@ async function deleteAddress(id: string): Promise<void> {
 
         await fetchPage()
     } catch {
-        error.value = "Could not delete address."
+        error.value = t("account.address.deleteFailed")
     } finally {
         deletingId.value = null
     }
@@ -112,7 +115,7 @@ function onEdit(address: CustomerAddressDTO): void {
         <AlertMessage v-if="error" dismissible @dismiss="error = null">{{ error }}</AlertMessage>
 
         <ul v-if="loading" class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status">
-            <li class="sr-only">Loading addresses...</li>
+            <li class="sr-only">{{ $t("account.address.loading") }}</li>
             <li v-for="n in skeletonCount" :key="n" class="rounded-2xl border border-slate-200 bg-white p-4" aria-hidden="true">
                 <div class="h-5 w-32 animate-pulse rounded bg-slate-200"></div>
                 <div class="mt-2 grid gap-2">
@@ -134,16 +137,16 @@ function onEdit(address: CustomerAddressDTO): void {
                     @click="showAdd = true"
                 >
                     <span class="text-2xl leading-none text-slate-400" aria-hidden="true">+</span>
-                    Add address
+                    {{ $t("address.add") }}
                 </button>
             </li>
         </ul>
 
-        <p v-if="!loading && !addresses.length && !error" class="text-sm text-ink-muted">No saved addresses yet.</p>
+        <p v-if="!loading && !addresses.length && !error" class="text-sm text-ink-muted">{{ $t("account.address.empty") }}</p>
 
-        <AppPagination v-model:page="page" :total-pages="totalPages" label="Address pages" />
+        <AppPagination v-model:page="page" :total-pages="totalPages" :label="$t('account.address.pages')" />
 
-        <AddressForm v-model="showAdd" title="Add address" :address="{}" @save="createAddress" />
-        <AddressForm v-model="showEdit" title="Edit address" :address="editAddr" @save="updateAddress" />
+        <AddressForm v-model="showAdd" :title="$t('address.add')" :address="{}" @save="createAddress" />
+        <AddressForm v-model="showEdit" :title="$t('address.edit')" :address="editAddr" @save="updateAddress" />
     </div>
 </template>

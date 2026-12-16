@@ -12,7 +12,6 @@ import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 import { parsePageQuery } from "~/utils/pagination"
 import {
     DEFAULT_ON_SALE_SORT,
@@ -21,6 +20,8 @@ import {
     type OnSaleSort,
     parseOnSaleSort
 } from "~~/shared/on-sale"
+
+const { t } = useI18n()
 
 // Sale listing: a compact header with the best saving, a sort control and a dense product grid,
 // paginated with ?page=N (and ?sort= when not the default).
@@ -31,10 +32,9 @@ const router = useRouter()
 const { siteName, pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const locale = useMedusaLocale()
-const regionMessages = ERROR_MESSAGES.region
 
 const offersPath = "/special-offers"
-const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: "Home", to: "/" }, { label: "Special offers" }])
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: t("nav.home"), to: "/" }, { label: t("nav.specialOffers") }])
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const sort = computed<OnSaleSort>(() => parseOnSaleSort(route.query.sort))
@@ -67,7 +67,7 @@ const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value
 const isLoading = computed<boolean>(() => regionStatus.value !== "ready" || pending.value)
 
 const statusText = computed<string>(() =>
-    isLoading.value ? "Loading offers…" : `${totalCount.value} ${totalCount.value === 1 ? "product" : "products"}`
+    isLoading.value ? t("offers.loading") : t("listing.productCount", totalCount.value)
 )
 
 // A page past the last one (an old or hand-edited ?page=) is a 404, as on the blog.
@@ -98,8 +98,11 @@ useScrollToListStart(listStart, [currentPage, sort])
 
 // Sorted views point search engines at the default order; each page is its own canonical URL.
 const canonicalUrl = computed<string>(() => pageUrl(currentPage.value > 1 ? `${offersPath}?page=${currentPage.value}` : offersPath))
-const metaTitle = computed<string>(() => `Special offers${currentPage.value > 1 ? ` - Page ${currentPage.value}` : ""} | ${siteName.value}`)
-const metaDescription = "Shop discounted products at Medusa Commerce. Sale prices update automatically for your delivery country."
+const metaTitle = computed<string>(() => {
+    const title = t("nav.specialOffers")
+    return `${currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title} | ${siteName.value}`
+})
+const metaDescription = t("offers.metaDescription")
 
 useSeoMeta({
     title: metaTitle,
@@ -120,8 +123,8 @@ useHead(() => ({
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
 
-            <PageHeader title="Special offers" intro="Discounted products, priced for your delivery country." :page="currentPage" tone="danger">
-                <p v-if="maxDiscount && !isLoading" class="text-lg font-bold text-danger-700">Up to {{ maxDiscount }}% off</p>
+            <PageHeader :title="$t('nav.specialOffers')" :intro="$t('offers.intro')" :page="currentPage" tone="danger">
+                <p v-if="maxDiscount && !isLoading" class="text-lg font-bold text-danger-700">{{ $t("offers.upTo", { percent: maxDiscount }) }}</p>
             </PageHeader>
 
             <div ref="listStart" class="scroll-mt-44">
@@ -129,27 +132,27 @@ useHead(() => ({
             </div>
 
             <div v-if="regionStatus === 'error'" class="rounded-2xl border border-danger-200 bg-danger-50 p-6 text-danger-800" role="alert">
-                <h2 class="font-semibold">{{ regionMessages.offers }}</h2>
-                <p class="mt-1 text-sm">{{ regionMessages.description }}</p>
+                <h2 class="font-semibold">{{ $t("errors.region.offers") }}</h2>
+                <p class="mt-1 text-sm">{{ $t("errors.region.description") }}</p>
             </div>
 
             <div v-else-if="error && !isLoading" class="rounded-2xl border border-danger-200 bg-danger-50 p-6 text-danger-800" role="alert">
-                <p>{{ regionMessages.offersError }}</p>
-                <BaseButton variant="primary" class="mt-4" @click="refresh()">{{ regionMessages.offersRetry }}</BaseButton>
+                <p>{{ $t("errors.region.offersError") }}</p>
+                <BaseButton variant="primary" class="mt-4" @click="refresh()">{{ $t("errors.region.offersRetry") }}</BaseButton>
             </div>
 
             <template v-else-if="isLoading || products.length">
                 <ProductGrid :products="products" :loading="isLoading" :columns="5" />
 
-                <AppPagination v-if="products.length" class="mt-10" label="Special offers pagination" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                <AppPagination v-if="products.length" class="mt-10" :label="$t('offers.pagination')" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
             </template>
 
             <div v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center sm:p-10">
-                <h2 class="text-xl font-bold text-ink-primary">No offers right now</h2>
+                <h2 class="text-xl font-bold text-ink-primary">{{ $t("offers.emptyTitle") }}</h2>
                 <p class="mx-auto mt-2 max-w-md text-base text-ink-muted">
-                    Discounted products appear here automatically as soon as a sale starts. In the meantime, browse the full range.
+                    {{ $t("offers.emptyText") }}
                 </p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLinkLocale>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">{{ $t("errors.shopAll") }}</NuxtLinkLocale>
             </div>
         </div>
     </div>

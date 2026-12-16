@@ -9,6 +9,8 @@ import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from 
 
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 
+const { t } = useI18n()
+
 const LazyHeaderSearchDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderSearchDialog.vue"))
 const LazyHeaderCountryDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderCountryDialog.vue"))
 const LazyHeaderMobileDrawer = defineAsyncComponent(() => import("~/components/Header/BaseHeaderMobileDrawer.vue"))
@@ -64,7 +66,7 @@ const locationItems = computed<LocationItem[]>(() =>
 
 const locationValue = computed<string>(() => selectedCountryCode.value ?? "")
 const selectedCountryLabel = computed<string>(
-    () => locationItems.value.find((item) => item.value === locationValue.value)?.title || "Choose country"
+    () => locationItems.value.find((item) => item.value === locationValue.value)?.title || t("header.chooseCountry")
 )
 
 watch(
@@ -165,7 +167,7 @@ function closeDrawer(): void {
                             <circle cx="11" cy="11" r="7" />
                             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
                         </svg>
-                        <span class="truncate">Search products…</span>
+                        <span class="truncate">{{ $t("search.openLabel") }}</span>
                     </button>
                 </div>
 
@@ -182,22 +184,22 @@ function closeDrawer(): void {
                 <div class="mx-auto flex h-full w-full max-w-7xl items-center gap-6 px-4">
                     <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
 
-                    <nav class="flex items-center gap-5" aria-label="Main navigation">
+                    <nav class="flex items-center gap-5" :aria-label="$t('header.mainNavigation')">
                         <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="ALL_PRODUCTS_URL_HANDLE">
-                            All products
+                            {{ $t("nav.allProducts") }}
                         </NuxtLinkLocale>
                         <NuxtLinkLocale class="text-sm font-semibold text-danger-600 transition hover:text-danger-700" to="/special-offers">
-                            Special offers
+                            {{ $t("nav.specialOffers") }}
                         </NuxtLinkLocale>
                         <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" to="/blog">
-                            Blog
+                            {{ $t("nav.blog") }}
                         </NuxtLinkLocale>
                     </nav>
 
                     <div class="ml-auto flex items-center gap-4 text-sm">
-                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/shipping">Delivery</NuxtLinkLocale>
-                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/returns">Returns</NuxtLinkLocale>
-                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/contact">Contact</NuxtLinkLocale>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/shipping">{{ $t("nav.delivery") }}</NuxtLinkLocale>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/returns">{{ $t("nav.returns") }}</NuxtLinkLocale>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/contact">{{ $t("nav.contact") }}</NuxtLinkLocale>
                         <button
                             type="button"
                             class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-ink-secondary transition hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
@@ -213,7 +215,7 @@ function closeDrawer(): void {
                                 />
                                 <circle cx="10" cy="9" r="2" />
                             </svg>
-                            <span class="whitespace-nowrap text-ink-subtle">Ship to</span>
+                            <span class="whitespace-nowrap text-ink-subtle">{{ $t("header.shipTo") }}</span>
                             <span class="font-semibold whitespace-nowrap underline decoration-slate-300 underline-offset-4">{{ selectedCountryLabel }}</span>
                         </button>
                         <LanguageSwitcher />

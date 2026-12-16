@@ -6,6 +6,8 @@ import { formatFulfillmentStatus, formatPaymentStatus, formatStorefrontOrderStat
 import { formatDate } from "@/utils/formatDate"
 import { getAccountOrderPath } from "~/utils/orderPaths"
 
+const { t } = useI18n()
+
 const props = defineProps<{
     order: PublicOrderStatus
 }>()
@@ -13,47 +15,47 @@ const props = defineProps<{
 const trackingSteps: TrackingStep[] = [
     {
         key: "received",
-        label: "Order received",
-        description: "We have received your order.",
+        label: t("orders.tracker.received"),
+        description: t("orders.tracker.receivedText"),
         icon: "receipt"
     },
     {
         key: "payment",
-        label: "Payment processed",
-        description: "Your payment has been processed.",
+        label: t("orders.tracker.payment"),
+        description: t("orders.tracker.paymentText"),
         icon: "card"
     },
     {
         key: "preparing",
-        label: "Being prepared",
-        description: "We are picking and packing your order.",
+        label: t("orders.tracker.preparing"),
+        description: t("orders.tracker.preparingText"),
         icon: "box"
     },
     {
         key: "shipped",
-        label: "Shipped",
-        description: "Your parcel is on its way.",
+        label: t("orders.status.shipped"),
+        description: t("orders.tracker.shippedText"),
         icon: "truck"
     },
     {
         key: "delivered",
-        label: "Delivered",
-        description: "Your parcel has been delivered.",
+        label: t("orders.status.delivered"),
+        description: t("orders.tracker.deliveredText"),
         icon: "home"
     }
 ]
 
 const displayOrderNumber = computed<string>(() => String(props.order.display_id || props.order.id))
 const placedDate = computed<string>(() => formatDate(props.order.created_at))
-const orderStatusLabel = computed<string>(() => formatStorefrontOrderStatus(props.order))
-const paymentStatusLabel = computed<string>(() => formatPaymentStatus(props.order.payment_status))
-const fulfillmentStatusLabel = computed<string>(() => formatFulfillmentStatus(props.order.fulfillment_status))
+const orderStatusLabel = computed<string>(() => formatStorefrontOrderStatus(props.order, t))
+const paymentStatusLabel = computed<string>(() => formatPaymentStatus(props.order.payment_status, t))
+const fulfillmentStatusLabel = computed<string>(() => formatFulfillmentStatus(props.order.fulfillment_status, t))
 const isCanceled = computed<boolean>(() => props.order.status === "canceled" || props.order.fulfillment_status === "canceled")
 const activeStepIndex = computed<number>(() => getActiveStepIndex(props.order))
 // Returns are requested from the account; guests first create one with the email they ordered with.
 const showReturnHint = computed<boolean>(() => !isCanceled.value && activeStepIndex.value >= 3)
 const accountOrderPath = computed<string>(() => getAccountOrderPath(props.order.id))
-const latestStatus = computed<string>(() => (isCanceled.value ? "Order canceled" : fulfillmentStatusLabel.value))
+const latestStatus = computed<string>(() => (isCanceled.value ? t("orders.tracker.canceled") : fulfillmentStatusLabel.value))
 
 function getActiveStepIndex(order: PublicOrderStatus): number {
     if (order.status === "canceled" || order.fulfillment_status === "canceled") {
@@ -88,9 +90,9 @@ function isStepComplete(index: number): boolean {
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="order-tracker-heading">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 id="order-tracker-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Order #{{ displayOrderNumber }}</h2>
+                <h2 id="order-tracker-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">{{ $t("orders.number", { number: displayOrderNumber }) }}</h2>
                 <p class="mt-1 text-sm text-ink-muted">
-                    Placed {{ placedDate || "date unavailable" }} · {{ order.shipping_method || "Shipping method pending" }}
+                    {{ $t("orders.placed", { date: placedDate || $t("orders.dateUnavailable") }) }} · {{ order.shipping_method || $t("orders.tracker.shippingPending") }}
                 </p>
             </div>
             <p
@@ -103,10 +105,10 @@ function isStepComplete(index: number): boolean {
         </div>
 
         <p v-if="isCanceled" class="mt-5 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
-            This order has been canceled. Contact us if you have questions about it.
+            {{ $t("orders.tracker.canceledText") }}
         </p>
 
-        <ol class="mt-6 grid gap-4 md:grid-cols-5 md:gap-3" aria-label="Order progress">
+        <ol class="mt-6 grid gap-4 md:grid-cols-5 md:gap-3" :aria-label="$t('orders.tracker.progress')">
             <li
                 v-for="(step, index) in trackingSteps"
                 :key="step.key"
@@ -156,25 +158,28 @@ function isStepComplete(index: number): boolean {
 
         <dl class="mt-6 grid gap-3 border-t border-slate-200 pt-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-ink-subtle">Order status</dt>
+                <dt class="text-ink-subtle">{{ $t("orders.orderStatus") }}</dt>
                 <dd class="font-semibold text-ink-primary">{{ orderStatusLabel }}</dd>
             </div>
             <div>
-                <dt class="text-ink-subtle">Payment</dt>
+                <dt class="text-ink-subtle">{{ $t("checkout.payment.payment") }}</dt>
                 <dd class="font-semibold text-ink-primary">{{ paymentStatusLabel }}</dd>
             </div>
             <div>
-                <dt class="text-ink-subtle">Fulfillment</dt>
+                <dt class="text-ink-subtle">{{ $t("orders.fulfillment") }}</dt>
                 <dd class="font-semibold text-ink-primary">{{ fulfillmentStatusLabel }}</dd>
             </div>
         </dl>
 
         <p v-if="showReturnHint" class="mt-5 border-t border-slate-200 pt-5 text-sm leading-6 text-ink-muted">
-            Want to return something?
-            <NuxtLinkLocale :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">Sign in to open this order</NuxtLinkLocale>
-            and request a return. Checked out as a guest?
-            <NuxtLinkLocale to="/register" class="font-semibold text-ink-primary underline underline-offset-2">Create an account</NuxtLinkLocale>
-            with the email you ordered with, then come back to this page and use the sign-in link.
+            <i18n-t keypath="orders.tracker.returnHint" scope="global">
+                <template #signIn>
+                    <NuxtLinkLocale :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("orders.tracker.signInToOpen") }}</NuxtLinkLocale>
+                </template>
+                <template #register>
+                    <NuxtLinkLocale to="/register" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("orders.tracker.createAccount") }}</NuxtLinkLocale>
+                </template>
+            </i18n-t>
         </p>
     </section>
 </template>

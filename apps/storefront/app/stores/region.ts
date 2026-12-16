@@ -82,6 +82,7 @@ export const useRegionStore = defineStore("regionStore", () => {
         maxAge: 60 * 60 * 24 * 30
     }
 
+    const { t } = useNuxtApp().$i18n
     const regionIdCookie = useCookie<string | null>("region_id", cookieOptions)
     const countryCodeCookie = useCookie<string | null>("country_code", cookieOptions)
 
@@ -174,7 +175,7 @@ export const useRegionStore = defineStore("regionStore", () => {
 
             return { success: true }
         } catch {
-            errorMessage.value = REGION_ERROR_MESSAGE
+            errorMessage.value = t(REGION_ERROR_MESSAGE)
             status.value = hadReadyState ? "ready" : "error"
 
             return { success: false }

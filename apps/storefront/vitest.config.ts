@@ -115,7 +115,7 @@ export default defineConfig({
                     name: 'unit',
                     include: ['test/unit/**/*.{test,spec}.ts'],
                     environment: 'node',
-                    setupFiles: ['test/setup.ts'],
+                    setupFiles: ['test/setup.ts', 'test/setup-unit.ts'],
                     clearMocks: true,
                     restoreMocks: true,
                     unstubGlobals: true,

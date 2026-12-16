@@ -5,9 +5,10 @@ import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/co
 // Meta tags, a self-canonical, and breadcrumb structured data for a help or policy page.
 export function useInfoPageSeo(page: InfoPageContent): void {
     const { siteName, pageUrl } = useSiteIdentity()
+    const { t } = useI18n()
 
     const canonicalUrl = computed<string>(() => pageUrl(page.path))
-    const metaTitle = computed<string>(() => `${page.metaTitle ?? page.title} | ${siteName.value}`)
+    const metaTitle = computed<string>(() => `${page.metaTitle} | ${siteName.value}`)
 
     useSeoMeta({
         title: metaTitle,
@@ -26,7 +27,7 @@ export function useInfoPageSeo(page: InfoPageContent): void {
         () =>
             createBreadcrumbSchema(
                 [
-                    { name: "Home", path: "/" },
+                    { name: t("nav.home"), path: "/" },
                     { name: page.breadcrumbLabel, path: page.path }
                 ],
                 pageUrl

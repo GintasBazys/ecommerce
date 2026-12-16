@@ -11,6 +11,8 @@ import { getCartLineAmounts } from "~/utils/cartLineAmounts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
+const { t } = useI18n()
+
 // The checkout's order summary, with the promo code and gift card fields for shoppers who skip the cart
 // page. `collapsible` renders the mobile version: a toggle row with the total that opens the same lines,
 // totals and fields. `disabled` locks the fields while the order is being placed.
@@ -26,7 +28,7 @@ const panelId = useId()
 const lineItems = computed(() => props.cart.items ?? [])
 const currencyCode = computed<string>(() => props.cart.currency_code ?? DEFAULT_CURENCY)
 const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => sum + Number(item.quantity), 0))
-const itemLabel = computed<string>(() => `${itemCount.value} ${itemCount.value === 1 ? "item" : "items"}`)
+const itemLabel = computed<string>(() => t("checkout.summary.items", itemCount.value))
 const discountTotal = computed<number>(() => Number(props.cart.discount_total || 0))
 const hasShippingMethod = computed<boolean>(() => Boolean(props.cart.shipping_methods?.length))
 const creditRows = computed<CreditRow[]>(() => getCreditRows(props.cart))
@@ -38,7 +40,7 @@ function price(amount: BigNumberValue | null | undefined): string {
 </script>
 
 <template>
-    <section class="rounded-2xl border border-slate-200 bg-white" aria-label="Order summary">
+    <section class="rounded-2xl border border-slate-200 bg-white" :aria-label="$t('cart.summary')">
         <button
             v-if="collapsible"
             type="button"
@@ -48,7 +50,7 @@ function price(amount: BigNumberValue | null | undefined): string {
             @click="isOpen = !isOpen"
         >
             <span class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                {{ isOpen ? "Hide order summary" : "Show order summary" }}
+                {{ isOpen ? $t("checkout.summary.hide") : $t("checkout.summary.show") }}
                 <span class="font-normal text-ink-subtle">({{ itemLabel }})</span>
                 <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform" :class="isOpen ? 'rotate-180' : ''" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
@@ -56,7 +58,7 @@ function price(amount: BigNumberValue | null | undefined): string {
             </span>
             <strong class="text-base font-bold text-ink-primary" aria-live="polite">{{ price(cart.total) }}</strong>
         </button>
-        <h2 v-else class="px-5 pt-5 text-lg font-bold text-ink-primary sm:px-6 sm:pt-6">Order summary</h2>
+        <h2 v-else class="px-5 pt-5 text-lg font-bold text-ink-primary sm:px-6 sm:pt-6">{{ $t("cart.summary") }}</h2>
 
         <div v-show="!collapsible || isOpen" :id="panelId" class="px-5 pb-5 sm:px-6 sm:pb-6" :class="collapsible ? 'border-t border-slate-200 pt-4' : 'pt-4'">
             <ul class="-mt-2 grid max-h-80 gap-4 overflow-y-auto pt-2 pr-2">
@@ -80,7 +82,7 @@ function price(amount: BigNumberValue | null | undefined): string {
                     <div class="min-w-0 flex-1 text-sm">
                         <p class="line-clamp-2 font-semibold text-ink-primary">{{ item.product_title }}</p>
                         <p v-if="item.variant_title" class="text-ink-muted">{{ item.variant_title }}</p>
-                        <p class="sr-only">Quantity {{ item.quantity }}</p>
+                        <p class="sr-only">{{ $t("checkout.summary.quantity", { quantity: item.quantity }) }}</p>
                     </div>
                     <div class="shrink-0 text-sm text-ink-primary">
                         <TaxedLinePrice
@@ -94,28 +96,28 @@ function price(amount: BigNumberValue | null | undefined): string {
 
             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                 <div class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">Subtotal</dt>
+                    <dt class="text-ink-muted">{{ $t("cart.subtotal") }}</dt>
                     <dd class="font-semibold text-ink-primary">{{ price(cart.original_item_total) }}</dd>
                 </div>
                 <div v-if="discountTotal > 0" class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">Discount</dt>
+                    <dt class="text-ink-muted">{{ $t("cart.discount") }}</dt>
                     <dd class="font-semibold text-success-700">−{{ price(discountTotal) }}</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">Shipping</dt>
+                    <dt class="text-ink-muted">{{ $t("cart.shipping") }}</dt>
                     <dd v-if="hasShippingMethod" class="font-semibold text-ink-primary">{{ price(cart.shipping_total) }}</dd>
-                    <dd v-else class="text-ink-muted">Calculated at the next step</dd>
+                    <dd v-else class="text-ink-muted">{{ $t("checkout.summary.shippingNext") }}</dd>
                 </div>
-                <div v-for="row in creditRows" :key="row.label" class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">{{ row.label }}</dt>
+                <div v-for="row in creditRows" :key="row.kind" class="flex items-center justify-between gap-3">
+                    <dt class="text-ink-muted">{{ $t(`cart.credits.${row.kind}`) }}</dt>
                     <dd class="font-semibold text-success-700">−{{ price(row.amount) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
-                    <dt class="text-base font-bold text-ink-primary">Total</dt>
+                    <dt class="text-base font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
                     <dd class="text-xl font-bold text-ink-primary">{{ price(cart.total) }}</dd>
                 </div>
             </dl>
-            <p class="mt-1 text-right text-xs text-ink-subtle">Incl. {{ price(cart.tax_total) }} tax</p>
+            <p class="mt-1 text-right text-xs text-ink-subtle">{{ $t("product.inclTax", { tax: price(cart.tax_total) }) }}</p>
 
             <CartPromoCodes :cart-id="cart.id" :promotions="cart.promotions ?? []" :currency-code="currencyCode" :disabled="disabled" />
             <CartGiftCards :cart-id="cart.id" :codes="giftCardCodes" :disabled="disabled" />

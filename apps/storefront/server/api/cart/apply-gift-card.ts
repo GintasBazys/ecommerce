@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const code = typeof body.code === "string" ? body.code.trim() : ""
 
     if (!body.cartId || !code) {
-        throw customerError(400, "Enter a gift card code.")
+        throw customerError(400, "api.cart.giftCardRequired")
     }
 
     const trustedCartId = assertCartOwnership(event, body.cartId)

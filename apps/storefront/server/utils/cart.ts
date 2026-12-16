@@ -4,10 +4,10 @@ import { serverFailure, customerError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
 
-const CART_NOT_FOUND_MESSAGE = "We couldn't find your cart. Please refresh the page and try again."
+const CART_NOT_FOUND_MESSAGE = "api.cart.notFound"
 
 // Shared by the line-item routes.
-export const CART_ITEM_NOT_FOUND_MESSAGE = "We couldn't find that item in your cart. Please refresh the page and try again."
+export const CART_ITEM_NOT_FOUND_MESSAGE = "api.cart.itemNotFound"
 
 type CartAddress = {
     country_code?: string | null
@@ -55,6 +55,7 @@ type RecoverPoisonedCartOptions = {
     currentCart: StoreCartLike
     nextItems: RecoverableCartItem[]
     countryCode: string | null
+    // Message keys (i18n/locales/*.json) for a fresh cart left empty, and one that kept the items.
     emptyMessage: string
     preservedMessage: string
 }

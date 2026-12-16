@@ -48,9 +48,9 @@ describe("account layout", () => {
     it("marks the current section on its Lithuanian path", async () => {
         const wrapper = await mountLayout("/lt/paskyra/noru-sarasas")
 
-        expect(wrapper.get("h1").text()).toBe("Wishlist")
-        const current = wrapper.get('nav[aria-label="Account"] [aria-current="page"]')
-        expect(current.text()).toBe("Wishlist")
+        expect(wrapper.get("h1").text()).toBe("Norų sąrašas")
+        const current = wrapper.get('nav[aria-label="Paskyra"] [aria-current="page"]')
+        expect(current.text()).toBe("Norų sąrašas")
         expect(current.attributes("href")).toBe("/lt/paskyra/noru-sarasas")
     })
 })

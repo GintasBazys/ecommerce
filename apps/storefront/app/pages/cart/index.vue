@@ -14,10 +14,12 @@ import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
+const { t } = useI18n()
+
 definePageMeta({ layout: "checkout" })
 
 useHead({
-    title: "Cart | Medusa Commerce",
+    title: `${t("nav.cart")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
@@ -29,11 +31,11 @@ const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } =
 
 const isCartLoading = ref<boolean>(!cart.value)
 
-const breadcrumbItems: BreadcrumbItem[] = [{ label: "Home", to: "/" }, { label: "Shopping cart" }]
+const breadcrumbItems: BreadcrumbItem[] = [{ label: t("nav.home"), to: "/" }, { label: t("cart.title") }]
 
 const hasCartItems = computed<boolean>(() => items.value.length > 0)
 const pageTitle = computed<string>(() =>
-    hasCartItems.value ? `Shopping cart (${itemCount.value} ${itemCount.value === 1 ? "item" : "items"})` : "Shopping cart"
+    hasCartItems.value ? t("cart.titleWithCount", itemCount.value) : t("cart.title")
 )
 
 const shippingAmount = computed<number>(() => Number(cart.value?.shipping_total || 0))
@@ -49,7 +51,7 @@ const giftCardCodes = computed<string[]>(() => getGiftCardCodes(cart.value))
 // Gift cards, and store credit applied at checkout when the shopper comes back to the cart.
 const creditRows = computed<CreditRow[]>(() => getCreditRows(cart.value))
 const displayCredits = computed<{ label: string; value: string }[]>(() =>
-    creditRows.value.map(({ label, amount }) => ({ label, value: formatPrice(amount, currencyCode.value) }))
+    creditRows.value.map(({ kind, amount }) => ({ label: t(`cart.credits.${kind}`), value: formatPrice(amount, currencyCode.value) }))
 )
 const displayTotal = computed<string>(() => formatPrice(totalAmount.value, currencyCode.value))
 
@@ -58,10 +60,10 @@ const isTotalPayable = computed<boolean>(() => totalAmount.value > 0 || creditRo
 const isCheckoutDisabled = computed<boolean>(() => !hasCartItems.value || hasPendingChanges.value || !isTotalPayable.value)
 const checkoutHint = computed<string | null>(() => {
     if (hasPendingChanges.value) {
-        return "Saving your cart..."
+        return t("cart.savingYourCart")
     }
 
-    return hasCartItems.value && !isTotalPayable.value ? "Your cart total must be greater than zero." : null
+    return hasCartItems.value && !isTotalPayable.value ? t("cart.totalZero") : null
 })
 
 onMounted(async () => {
@@ -80,14 +82,14 @@ onMounted(async () => {
             <PageHeader :title="pageTitle" />
 
             <div class="mb-5 grid gap-3 empty:hidden">
-                <AlertMessage v-if="recoveryMessage" tone="warning" dismissible dismiss-label="Dismiss cart message" @dismiss="clearRecoveryMessage">
+                <AlertMessage v-if="recoveryMessage" tone="warning" dismissible :dismiss-label="$t('cart.dismissMessage')" @dismiss="clearRecoveryMessage">
                     {{ recoveryMessage }}
                 </AlertMessage>
                 <AlertMessage v-if="actionError" dismissible @dismiss="lines.clearActionError">{{ actionError }}</AlertMessage>
             </div>
 
             <div v-if="isCartLoading" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]" role="status">
-                <span class="sr-only">Loading your cart...</span>
+                <span class="sr-only">{{ $t("cart.loading") }}</span>
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-hidden="true">
                     <div v-for="row in 2" :key="row" class="flex gap-4 py-4 first:pt-0 last:pb-0">
                         <div class="h-20 w-20 shrink-0 animate-pulse rounded-xl bg-slate-200 sm:h-24 sm:w-24"></div>
@@ -102,7 +104,7 @@ onMounted(async () => {
             </div>
 
             <div v-else-if="hasCartItems" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
-                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-label="Cart items">
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" :aria-label="$t('cart.items')">
                     <ul class="divide-y divide-slate-200">
                         <CartLineItem
                             v-for="item in items"
@@ -121,7 +123,7 @@ onMounted(async () => {
                             :to="ALL_PRODUCTS_URL_HANDLE"
                             class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline"
                         >
-                            <span aria-hidden="true">←</span> Continue shopping
+                            <span aria-hidden="true">←</span> {{ $t("cart.continue") }}
                         </NuxtLinkLocale>
                     </div>
                 </section>
@@ -144,9 +146,9 @@ onMounted(async () => {
             </div>
 
             <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-cart-title">
-                <h2 id="empty-cart-title" class="text-xl font-bold text-ink-primary">Your cart is empty</h2>
-                <p class="mt-2 text-sm leading-6 text-ink-muted">Products you add to your cart will appear here.</p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLinkLocale>
+                <h2 id="empty-cart-title" class="text-xl font-bold text-ink-primary">{{ $t("cart.emptyTitle") }}</h2>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("cart.emptyText") }}</p>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
             </section>
         </div>
     </div>

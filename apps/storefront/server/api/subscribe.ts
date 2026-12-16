@@ -8,8 +8,6 @@ type MailchimpErrorResponse = {
     title?: string
 }
 
-const SUCCESS_MESSAGE = "Almost done: check your inbox and confirm your subscription."
-
 // Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
 // and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
 // The upsert leaves existing contacts unchanged and answers the same way, so the response does not
@@ -19,7 +17,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email).toLowerCase()
 
     if (!isValidEmail(email) || email.length > 254) {
-        throw customerError(400, "Enter a valid email address to subscribe.")
+        throw customerError(400, "api.newsletter.invalidEmail")
     }
 
     const config = useRuntimeConfig(event)
@@ -58,5 +56,5 @@ export default defineEventHandler(async (event) => {
         throw serverFailure(502, "Mailchimp subscription failed", { status: response.status, title: response._data?.title })
     }
 
-    return { success: true, message: SUCCESS_MESSAGE }
+    return { success: true }
 })

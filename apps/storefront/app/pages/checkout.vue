@@ -18,14 +18,16 @@ import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresse
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { DEFAULT_CURENCY } from "~/utils/consts"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 definePageMeta({ layout: "checkout" })
 useHead({
-    title: "Checkout | Medusa Commerce",
+    title: `${t("cart.checkout")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 
@@ -36,7 +38,6 @@ const regionStore = useRegionStore()
 const { cart } = storeToRefs(cartStore)
 const { customer, isAuthenticated } = storeToRefs(customerStore)
 const { regionCountries, status: regionStatus } = storeToRefs(regionStore)
-const regionMessages = ERROR_MESSAGES.region
 
 const auth = useCustomerAuth()
 const router = useRouter()
@@ -165,7 +166,7 @@ async function submitAddresses(): Promise<void> {
         currentStep.value = "payment"
     } catch (error) {
         console.error("Failed to update cart addresses:", error)
-        errorMessage.value = getApiErrorMessage(error, "Could not save your address details. Please check them and try again.")
+        errorMessage.value = apiErrorMessage(error, t("checkout.address.saveFailed"))
     } finally {
         isSubmitting.value = false
     }
@@ -210,7 +211,7 @@ onMounted(async () => {
         }
     } catch (error) {
         console.error("Checkout boot failed:", error)
-        errorMessage.value = getApiErrorMessage(error, "We couldn't load checkout. Please refresh the page to try again.")
+        errorMessage.value = apiErrorMessage(error, t("checkout.loadFailed"))
         isBooting.value = false
     }
 })
@@ -268,9 +269,9 @@ watch(currentStep, async (step) => {
     <div class="bg-surface-soft pb-16">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
-            <PageHeader title="Checkout">
+            <PageHeader :title="$t('cart.checkout')">
                 <NuxtLinkLocale to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline">
-                    <span aria-hidden="true">←</span> Back to cart
+                    <span aria-hidden="true">←</span> {{ $t("checkout.backToCart") }}
                 </NuxtLinkLocale>
             </PageHeader>
 
@@ -279,12 +280,12 @@ watch(currentStep, async (step) => {
                 class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
                 aria-labelledby="checkout-region-error-title"
             >
-                <h2 id="checkout-region-error-title" class="text-xl font-bold text-ink-primary">{{ regionMessages.checkoutTitle }}</h2>
-                <p class="mt-2 text-sm leading-6 text-ink-muted">{{ regionMessages.description }}</p>
+                <h2 id="checkout-region-error-title" class="text-xl font-bold text-ink-primary">{{ $t("errors.region.checkoutTitle") }}</h2>
+                <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("errors.region.description") }}</p>
                 <BaseButton variant="accent" class="mt-5 px-6" :disabled="isRetryingRegion" @click="retryRegion">
-                    {{ isRetryingRegion ? "Trying again..." : "Try again" }}
+                    {{ isRetryingRegion ? $t("errors.region.tryingAgain") : $t("common.tryAgain") }}
                 </BaseButton>
-                <p v-if="isRetryingRegion" class="sr-only" role="status">{{ regionMessages.retrying }}</p>
+                <p v-if="isRetryingRegion" class="sr-only" role="status">{{ $t("errors.region.retrying") }}</p>
             </section>
 
             <div
@@ -292,7 +293,7 @@ watch(currentStep, async (step) => {
                 class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]"
                 role="status"
             >
-                <span class="sr-only">{{ isRegionLoading ? regionMessages.loadingPricing : "Preparing your checkout..." }}</span>
+                <span class="sr-only">{{ isRegionLoading ? $t("errors.region.loadingPricing") : $t("checkout.preparing") }}</span>
                 <div class="grid gap-4" aria-hidden="true">
                     <div class="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>
                     <div class="h-16 animate-pulse rounded-2xl border border-slate-200 bg-white"></div>

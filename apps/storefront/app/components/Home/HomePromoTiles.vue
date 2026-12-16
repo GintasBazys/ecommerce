@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-    <section v-if="banners.length" class="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6" aria-label="Promotions">
+    <section v-if="banners.length" class="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6" :aria-label="$t('home.promotions')">
         <ul class="grid gap-3 sm:grid-cols-3">
             <li v-for="banner in banners.slice(0, 3)" :key="banner.id">
                 <NuxtLinkLocale

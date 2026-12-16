@@ -1,2 +1,2 @@
-export const REGION_ERROR_MESSAGE =
-    "Regional pricing is temporarily unavailable. We could not load delivery countries and regional prices. Please try again."
+// Message key (i18n/locales) of the region store's error while delivery countries and regional prices are unavailable.
+export const REGION_ERROR_MESSAGE = "errors.region.unavailable"

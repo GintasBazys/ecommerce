@@ -15,12 +15,12 @@ type UseCategoryListingOptions = {
 // What the last reload was for, so the toolbar can say what is loading.
 type LoadReason = "initial" | "sort" | "filters" | "page"
 
-const LOAD_ERROR = "We could not load products right now. Please try again."
 
 // The product listing of a category page, following the filters, sort and page in the URL.
 // Products load through useFetch, so the server's result is reused on hydration instead of fetched again.
 // Await it: it resolves once the first page of products has loaded (or failed to).
 export async function useCategoryListing({ category, isAllProductsPage }: UseCategoryListingOptions) {
+    const { t } = useNuxtApp().$i18n
     const route = useRoute()
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
     const locale = useMedusaLocale()
@@ -86,7 +86,7 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
     }
 
     const { products, totalCount, facets, totalPages, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
-        useListingResults({ data, error, filters: state, offset, loadErrorMessage: LOAD_ERROR })
+        useListingResults({ data, error, filters: state, offset, loadErrorMessage: t("listing.loadError") })
 
     // Loading also covers waiting for the region, which the first request needs.
     const loading = computed<boolean>(() => status.value === "pending" || (!data.value && !errorMessage.value))
@@ -109,14 +109,14 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
         }
 
         if (!products.value.length || loadReason.value === "initial") {
-            return "Loading products…"
+            return t("listing.loading")
         }
 
         if (loadReason.value === "sort") {
-            return "Updating sort order…"
+            return t("listing.updatingSort")
         }
 
-        return loadReason.value === "page" ? `Loading page ${currentPage.value}…` : "Updating results…"
+        return loadReason.value === "page" ? t("listing.loadingPage", { page: currentPage.value }) : t("listing.updating")
     })
 
     await request

@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
 
     if (!token || !email || !password) {
-        throw customerError(400, "This reset link is incomplete. Please open the link from your email again.")
+        throw customerError(400, "api.resetPassword.incompleteLink")
     }
 
     const passwordError = getPasswordError(password)
@@ -43,11 +43,11 @@ export default defineEventHandler(async (event) => {
         })
 
         if (response.status === 401) {
-            throw customerError(401, "This reset link has expired or has already been used. Please request a new password reset email.")
+            throw customerError(401, "api.resetPassword.expired")
         }
 
         if (!response.ok && response.status < 500) {
-            throw customerError(400, "We couldn't reset your password. Please request a new reset email and try again.")
+            throw customerError(400, "api.resetPassword.failed")
         }
 
         await assertMedusaResponse(response)

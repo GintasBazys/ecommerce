@@ -7,7 +7,9 @@ import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+import { MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
+
+const { t } = useI18n()
 
 // Step 1: sign in, create an account or continue as a guest. The form values are v-models bound to the
 // checkout identity composable, which validates and submits them.
@@ -44,9 +46,9 @@ const loginChallenge = useTemplateRef<TurnstileChallengeInstance>("loginChalleng
 const registerChallenge = useTemplateRef<TurnstileChallengeInstance>("registerChallenge")
 
 const tabs: { value: AuthTab; label: string }[] = [
-    { value: "guest", label: "Guest checkout" },
-    { value: "login", label: "Sign in" },
-    { value: "register", label: "Register" }
+    { value: "guest", label: t("checkout.account.guest") },
+    { value: "login", label: t("nav.signIn") },
+    { value: "register", label: t("checkout.account.register") }
 ]
 
 // The checkout's identity logic runs the security checks for the login and register forms rendered here.
@@ -56,18 +58,18 @@ defineExpose({ loginChallenge, registerChallenge })
 <template>
     <CheckoutStepPanel
         :step="1"
-        title="Contact"
+        :title="$t('checkout.account.title')"
         :state="identityCompleted ? 'complete' : 'current'"
         :editable="isGuestIdentity"
-        edit-label="contact details"
+        :edit-label="$t('checkout.account.editLabel')"
         @edit="emit('change-identity')"
     >
         <template #summary>
-            <span class="block">{{ isGuestIdentity ? "Guest checkout" : "Signed in" }}</span>
+            <span class="block">{{ isGuestIdentity ? $t("checkout.account.guest") : $t("checkout.account.signedIn") }}</span>
             <span class="block wrap-anywhere text-ink-primary">{{ checkoutIdentity }}</span>
         </template>
 
-        <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="How to continue">
+        <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" :aria-label="$t('checkout.account.howToContinue')">
             <button
                 v-for="tab in tabs"
                 :key="tab.value"
@@ -85,19 +87,19 @@ defineExpose({ loginChallenge, registerChallenge })
             <BaseInput
                 id="checkout-guest-email"
                 v-model.trim="guestEmail"
-                label="Email"
+                :label="$t('common.email')"
                 name="email"
                 type="email"
                 autocomplete="email"
                 inputmode="email"
                 autocapitalize="none"
                 spellcheck="false"
-                :hint="guestErrors.email ? '' : 'We send the order confirmation to this address.'"
+                :hint="guestErrors.email ? '' : $t('checkout.account.emailHint')"
                 :error="guestErrors.email"
             />
 
             <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting">
-                {{ isSubmitting ? "Continuing..." : "Continue" }}
+                {{ isSubmitting ? $t("checkout.continuing") : $t("checkout.continue") }}
             </BaseButton>
         </form>
 
@@ -106,7 +108,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 <BaseInput
                     id="checkout-login-email"
                     v-model.trim="loginEmail"
-                    label="Email"
+                    :label="$t('common.email')"
                     name="email"
                     type="email"
                     autocomplete="email"
@@ -116,28 +118,28 @@ defineExpose({ loginChallenge, registerChallenge })
                     :error="loginErrors.email"
                 />
 
-                <PasswordInput id="checkout-login-password" v-model="loginPassword" label="Password" name="password" :error="loginErrors.password" />
+                <PasswordInput id="checkout-login-password" v-model="loginPassword" :label="$t('common.password')" name="password" :error="loginErrors.password" />
 
                 <TurnstileChallenge ref="loginChallenge" action="login" />
 
                 <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
-                    {{ isSubmitting || isAuthLoading ? "Signing in..." : "Sign in and continue" }}
+                    {{ isSubmitting || isAuthLoading ? $t("auth.signingIn") : $t("checkout.account.signInContinue") }}
                 </BaseButton>
             </form>
 
             <p class="relative text-center text-sm text-ink-subtle">
                 <span class="absolute inset-x-0 top-1/2 h-px bg-slate-200" aria-hidden="true"></span>
-                <span class="relative bg-white px-3">or</span>
+                <span class="relative bg-white px-3">{{ $t("auth.or") }}</span>
             </p>
 
             <div class="grid gap-2 sm:grid-cols-2">
                 <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'google')">
                     <img src="/images/google_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
-                    Continue with Google
+                    {{ $t("auth.continueWith", { provider: "Google" }) }}
                 </BaseButton>
                 <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
                     <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
-                    Continue with Facebook
+                    {{ $t("auth.continueWith", { provider: "Facebook" }) }}
                 </BaseButton>
             </div>
         </div>
@@ -147,7 +149,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 <BaseInput
                     id="checkout-first-name"
                     v-model="regFirstName"
-                    label="First name"
+                    :label="$t('common.firstName')"
                     name="given-name"
                     type="text"
                     autocomplete="given-name"
@@ -156,7 +158,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 <BaseInput
                     id="checkout-last-name"
                     v-model="regLastName"
-                    label="Last name"
+                    :label="$t('common.lastName')"
                     name="family-name"
                     type="text"
                     autocomplete="family-name"
@@ -167,7 +169,7 @@ defineExpose({ loginChallenge, registerChallenge })
             <BaseInput
                 id="checkout-register-email"
                 v-model.trim="regEmail"
-                label="Email"
+                :label="$t('common.email')"
                 name="email"
                 type="email"
                 autocomplete="email"
@@ -180,17 +182,17 @@ defineExpose({ loginChallenge, registerChallenge })
             <PasswordInput
                 id="checkout-register-password"
                 v-model="regPassword"
-                label="Password"
+                :label="$t('common.password')"
                 name="new-password"
                 autocomplete="new-password"
-                :hint="PASSWORD_REQUIREMENTS_HINT"
+                :hint="$t(PASSWORD_REQUIREMENTS_HINT, { min: MIN_PASSWORD_LENGTH })"
                 :error="registerErrors.password"
             />
 
             <TurnstileChallenge ref="registerChallenge" action="register" />
 
             <BaseButton type="submit" variant="accent" class="h-12 w-full text-base" :disabled="isSubmitting || isAuthLoading">
-                {{ isSubmitting || isAuthLoading ? "Creating account..." : "Create account and continue" }}
+                {{ isSubmitting || isAuthLoading ? $t("auth.creatingAccount") : $t("checkout.account.registerContinue") }}
             </BaseButton>
         </form>
     </CheckoutStepPanel>

@@ -126,7 +126,7 @@ const trackStyle = computed(() => ({
             class="relative overflow-hidden rounded-3xl bg-slate-100"
             :class="visibleSideBanners.length ? 'lg:col-span-2' : 'lg:col-span-3'"
             aria-roledescription="carousel"
-            aria-label="Featured offers"
+            :aria-label="$t('home.featured')"
         >
             <div
                 ref="viewport"
@@ -189,8 +189,8 @@ const trackStyle = computed(() => ({
             </div>
 
             <template v-if="slides.length > 1">
-                <CarouselArrow direction="previous" class="left-3" :controls="carouselId" label="Previous slide" @click="step(-1)" />
-                <CarouselArrow direction="next" class="right-3" :controls="carouselId" label="Next slide" @click="step(1)" />
+                <CarouselArrow direction="previous" class="left-3" :controls="carouselId" :label="$t('home.previousSlide')" @click="step(-1)" />
+                <CarouselArrow direction="next" class="right-3" :controls="carouselId" :label="$t('home.nextSlide')" @click="step(1)" />
                 <div class="absolute inset-x-0 bottom-1 flex justify-center">
                     <!-- The padding gives each dot a touch target of about 26px; on phones they are the only slide controls. -->
                     <button

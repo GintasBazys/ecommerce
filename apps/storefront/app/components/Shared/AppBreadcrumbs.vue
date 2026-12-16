@@ -20,7 +20,7 @@ withDefaults(
                 ? 'border-white/15 bg-white/10 text-white/75'
                 : 'border-slate-200 bg-white/80 text-ink-subtle shadow-panel'
         "
-        aria-label="Breadcrumb"
+        :aria-label="$t('common.breadcrumb')"
     >
         <template v-for="(item, index) in items" :key="`${item.label}-${index}`">
             <NuxtLinkLocale

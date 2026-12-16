@@ -17,7 +17,7 @@ const gradientId = useId()
 </script>
 
 <template>
-    <span class="inline-flex items-center gap-0.5" role="img" :aria-label="`Rated ${rating.toFixed(1)} out of 5`">
+    <span class="inline-flex items-center gap-0.5" role="img" :aria-label="$t('reviews.rated', { rating: $n(rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })">
         <svg v-for="star in 5" :key="star" viewBox="0 0 20 20" :class="sizeClass" aria-hidden="true">
             <defs v-if="fill(star) === 'half'">
                 <linearGradient :id="`${gradientId}-${star}`">

@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
     const handle = event.context.params?.handle
 
     if (!handle) {
-        throw customerError(400, "Category not found")
+        throw customerError(400, "api.catalog.categoryNotFound")
     }
 
     try {
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
         const category = data.product_categories?.[0]
 
         if (!category) {
-            throw customerError(404, "Category not found")
+            throw customerError(404, "api.catalog.categoryNotFound")
         }
 
         setHeader(event, "Cache-Control", "no-store")

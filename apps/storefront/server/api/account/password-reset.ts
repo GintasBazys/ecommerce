@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     const email = toTrimmedString(body?.email)
 
     if (!isValidEmail(email)) {
-        throw customerError(400, "Enter a valid email address")
+        throw customerError(400, "api.validation.email")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "password_reset")

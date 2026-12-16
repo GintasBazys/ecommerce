@@ -2,8 +2,8 @@ import type { ProductDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
 import type { WishlistItem } from "~/types/wishlist"
 
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
-import { getApiErrorMessage } from "~~/shared/api-errors"
 
 // Save or remove a product from the signed-in customer's wishlist, with the snackbar feedback every
 // wishlist button gives. Guests are asked to sign in.
@@ -11,6 +11,8 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) 
     const wishlistStore = useWishlistStore()
     const customerStore = useCustomerStore()
     const { showSnackbar } = useSnackbar()
+    const { t } = useNuxtApp().$i18n
+    const { apiErrorMessage } = useApiErrorMessage()
 
     const nuxtApp = useNuxtApp()
     const isMounted = shallowRef<boolean>(false)
@@ -31,7 +33,7 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) 
         return import.meta.server || isMounted.value ? wishlistStore.isProductSaved(productId) : wasSavedOnServer(productId)
     })
     const busy = computed<boolean>(() => wishlistStore.isProductMutating(toValue(product)?.id))
-    const label = computed<string>(() => (saved.value ? "Remove from wishlist" : "Add to wishlist"))
+    const label = computed<string>(() => (saved.value ? t("wishlist.remove") : t("wishlist.add")))
 
     async function toggle(): Promise<void> {
         const current = toValue(product)
@@ -41,7 +43,7 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) 
         }
 
         if (!customerStore.isAuthenticated) {
-            showSnackbar("Sign in to save products to your wishlist.", "info")
+            showSnackbar(t("wishlist.signIn"), "info")
             return
         }
 
@@ -49,15 +51,15 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) 
             const result = await wishlistStore.toggleProduct(current)
 
             if (result === "added") {
-                showSnackbar("Added to wishlist", "success")
+                showSnackbar(t("wishlist.added"), "success")
             } else if (result === "removed") {
-                showSnackbar("Removed from wishlist", "success")
+                showSnackbar(t("wishlist.removed"), "success")
             } else {
-                showSnackbar("Could not update this product. Please try again.", "error")
+                showSnackbar(t("wishlist.productFailed"), "error")
             }
         } catch (error) {
             console.error("Wishlist toggle failed", error)
-            showSnackbar(getApiErrorMessage(error, "Could not update your wishlist. Please try again."), "error")
+            showSnackbar(apiErrorMessage(error, t("wishlist.failed")), "error")
         }
     }
 

@@ -22,16 +22,17 @@ export function useProductPageSchema(options: {
     inStock: ComputedRef<boolean>
 }) {
     const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
+    const { t } = useNuxtApp().$i18n
 
     useHead(() => ({
-        title: options.product.value ? `${options.productTitle.value} | ${siteName.value}` : `Product Not Found | ${siteName.value}`,
+        title: `${options.product.value ? options.productTitle.value : t("product.notFound")} | ${siteName.value}`,
         link: options.product.value ? [{ rel: "canonical", href: options.productUrl.value }] : [],
         meta: [
             { name: "description", content: options.productDescription.value },
             ...(options.product.value ? [] : [{ name: "robots", content: "noindex,follow" }]),
             {
                 property: "og:title",
-                content: options.product.value ? `${options.productTitle.value} | ${siteName.value}` : `Product Not Found | ${siteName.value}`
+                content: `${options.product.value ? options.productTitle.value : t("product.notFound")} | ${siteName.value}`
             },
             { property: "og:description", content: options.productDescription.value },
             ...(options.product.value
@@ -131,7 +132,7 @@ export function useProductPageSchema(options: {
 
         return createBreadcrumbSchema(
             [
-                { name: "Home", path: "/" },
+                { name: t("nav.home"), path: "/" },
                 { name: options.productTitle.value, path: options.productPath.value }
             ],
             pageUrl

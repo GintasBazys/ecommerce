@@ -5,6 +5,8 @@ import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
+const { t } = useI18n()
+
 // Product images: on large screens a thumbnail column beside the main image, with arrows; on smaller screens
 // a row to swipe or drag through, with an image counter and dots. The page owns the active index so both
 // views stay in step.
@@ -44,7 +46,7 @@ const mobileTrackStyle = computed(() => {
 })
 
 function imageAlt(index: number): string {
-    return hasMany.value ? `${productTitle}, image ${index + 1} of ${productImages.length}` : productTitle
+    return hasMany.value ? t("product.gallery.imageOf", { title: productTitle, index: index + 1, total: productImages.length }) : productTitle
 }
 
 function step(direction: 1 | -1): void {
@@ -112,7 +114,7 @@ function step(direction: 1 | -1): void {
 
         <!-- Large screens: thumbnail column and the selected image. -->
         <div class="hidden gap-4 lg:grid" :class="hasMany ? 'grid-cols-[4.5rem_minmax(0,1fr)]' : 'grid-cols-1'">
-            <ul v-if="hasMany" class="grid max-h-[36rem] content-start gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Product images">
+            <ul v-if="hasMany" class="grid max-h-[36rem] content-start gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" :aria-label="$t('product.gallery.images')">
                 <li v-for="(image, index) in productImages" :key="image.id">
                     <button
                         type="button"
@@ -140,8 +142,8 @@ function step(direction: 1 | -1): void {
                     class="aspect-square w-full rounded-2xl border border-slate-200 bg-white object-cover"
                 />
                 <template v-if="hasMany">
-                    <CarouselArrow direction="previous" class="left-3" :controls="mainImageId" label="Previous image" @click="step(-1)" />
-                    <CarouselArrow direction="next" class="right-3" :controls="mainImageId" label="Next image" @click="step(1)" />
+                    <CarouselArrow direction="previous" class="left-3" :controls="mainImageId" :label="$t('product.gallery.previous')" @click="step(-1)" />
+                    <CarouselArrow direction="next" class="right-3" :controls="mainImageId" :label="$t('product.gallery.next')" @click="step(1)" />
                 </template>
             </div>
         </div>
