@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { InfoPageSection } from "~/types/info-page"
-import type { InfoPageContent } from "~/utils/info-pages"
+import type { InfoPageContent, InfoPageSection } from "~/types/info-page"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import InfoHelpCard from "~/components/Shared/InfoHelpCard.vue"

@@ -1,4 +1,4 @@
-import type { InfoPageContent } from "~/utils/info-pages"
+import type { InfoPageContent } from "~/types/info-page"
 
 import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 

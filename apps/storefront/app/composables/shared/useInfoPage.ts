@@ -1,10 +1,28 @@
-import type { InfoPageContent, InfoPageId } from "~/utils/info-pages"
+import type { InfoPageContent } from "~/types/info-page"
 
-import { getInfoPage } from "~/utils/info-pages"
+const INFO_PAGE_PATHS = {
+    about: "/about",
+    contact: "/contact",
+    faq: "/faq",
+    orderStatus: "/order-status",
+    privacy: "/privacy",
+    returns: "/returns",
+    shipping: "/shipping"
+} as const
 
-// A help or policy page's copy in the page's language.
+export type InfoPageId = keyof typeof INFO_PAGE_PATHS
+
+// A help or policy page's copy in the page's language, from `info.pages.<id>` in i18n/locales.
 export function useInfoPage(id: InfoPageId): InfoPageContent {
-    const { t } = useI18n()
+    const { t } = useNuxtApp().$i18n
+    const copy = (field: keyof Omit<InfoPageContent, "path">): string => t(`info.pages.${id}.${field}`)
 
-    return getInfoPage(id, t)
+    return {
+        path: INFO_PAGE_PATHS[id],
+        title: copy("title"),
+        metaTitle: copy("metaTitle"),
+        description: copy("description"),
+        breadcrumbLabel: copy("breadcrumbLabel"),
+        intro: copy("intro")
+    }
 }

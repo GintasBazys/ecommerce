@@ -1,15 +1,13 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import { useNuxtApp } from "#app"
 import InfoPage from "~/components/Shared/InfoPage.vue"
-import { getInfoPage } from "~/utils/info-pages"
+import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 // The pages' English copy, from the app's own messages.
 function infoPages() {
-    const { t } = useNuxtApp().$i18n
-    return { about: getInfoPage("about", t), orderStatus: getInfoPage("orderStatus", t), returns: getInfoPage("returns", t) }
+    return { about: useInfoPage("about"), orderStatus: useInfoPage("orderStatus"), returns: useInfoPage("returns") }
 }
 
 describe("InfoPage", () => {
