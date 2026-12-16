@@ -63,7 +63,7 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
 </script>
 
 <template>
-    <div class="grid content-start gap-5">
+    <div class="grid grid-cols-1 content-start gap-5">
         <div>
             <NuxtLink v-if="category" :to="category.to" class="text-sm font-semibold text-accent-900 hover:underline">{{ category.name }}</NuxtLink>
             <h1 class="mt-1 text-2xl leading-tight font-bold tracking-tight text-ink-primary sm:text-3xl">{{ title }}</h1>
@@ -127,7 +127,8 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
             {{ stockLabel }}
         </p>
 
-        <div class="flex items-start gap-3">
+        <!-- Wraps so the restock form (its Turnstile check is 300px wide) gets a full row and the wishlist button moves below it. -->
+        <div class="flex flex-wrap items-start gap-3">
             <template v-if="selectedVariant && inStock">
                 <div class="inline-flex h-12 items-center rounded-lg border border-slate-300 bg-white" role="group" aria-label="Quantity">
                     <button
@@ -150,17 +151,17 @@ const reviewLabel = computed<string>(() => `${props.reviewCount} ${props.reviewC
                         +
                     </button>
                 </div>
-                <BaseButton type="button" variant="accent" class="h-12 flex-1 px-5 text-base" :disabled="adding || !displayPrice" @click="emit('add-to-cart')">
+                <BaseButton type="button" variant="accent" class="h-12 min-w-0 flex-1 px-5 text-base" :disabled="adding || !displayPrice" @click="emit('add-to-cart')">
                     {{ adding ? "Adding..." : "Add to cart" }}
                 </BaseButton>
             </template>
-            <p v-else-if="!selectedVariant || !canRequestRestock(selectedVariant)" class="flex-1 rounded-lg border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
+            <p v-else-if="!selectedVariant || !canRequestRestock(selectedVariant)" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
                 This option is not available right now. Try another option.
             </p>
             <ProductRestockForm
                 v-else
                 :key="selectedVariant.id"
-                class="flex-1"
+                class="w-full"
                 :variant-id="selectedVariant.id"
                 :variant-title="selectedVariant.title || title"
                 :customer-email="customerEmail"
