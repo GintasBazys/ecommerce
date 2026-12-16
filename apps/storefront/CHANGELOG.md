@@ -1,5 +1,18 @@
 # @ecommerce/storefront
 
+## 1.4.0
+
+### Minor Changes
+
+- 503f8a1: Show cart and checkout totals with tax included so the subtotal matches the line prices, open checkout on guest checkout, and let shoppers enter promo codes and gift cards in the checkout order summary.
+- e5f7e7c: Align the storefront design tokens with the UI: semantic colour tokens (ink, brand, accent, danger, success, focus) replace raw palette classes, primary buttons use the slate brand colour, and new shared BaseInput, BaseBadge and BaseSpinner components and a single AppPagination replace duplicated markup.
+- d3f138c: Build storefront forms from one shared field contract: a new FormField wraps any control with its label, hint and error, and BaseInput and PasswordInput use it. The sign-in, register, reset-password, checkout account, address, order access and restock forms now use these components, and buttons that copied button styles use BaseButton (with a new danger variant).
+
+### Patch Changes
+
+- 4b04add: Add a local Playwright page check (`pnpm check:pages`) with a dev test-account seed script, and accept Cloudflare's current Turnstile test-key responses outside production.
+- 4b04add: Add Playwright end-to-end tests for the catalog, search, cart, guest checkout and account access (`pnpm test:e2e`). Adding to the cart right after a page loads now waits for the cart to load instead of failing with "Cart is not ready yet".
+
 ## 1.3.0
 
 ### Minor Changes
