@@ -6,6 +6,7 @@ import {
     createMedusaHeaders,
     getDependencyFailure,
     getMedusaUrl,
+    getRequestLocale,
     getSetCookieHeaders,
     STOREFRONT_PROXY_SECRET_HEADER,
     toUpstreamError
@@ -18,6 +19,7 @@ function createError(input: { statusCode: number; statusMessage: string; data?: 
 describe('medusa proxy utilities', () => {
     beforeEach(() => {
         vi.stubGlobal('createError', createError)
+        vi.stubGlobal('getQuery', () => ({}))
         vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
@@ -152,5 +154,30 @@ describe('medusa proxy utilities', () => {
         vi.stubGlobal('getHeader', () => undefined)
 
         expect(createMedusaHeaders(event).has('x-forwarded-proto')).toBe(false)
+    })
+
+    it('reads the shopper\'s locale from the request query, ignoring anything not shaped like a locale code', () => {
+        const event = {} as never
+
+        vi.stubGlobal('getQuery', () => ({ locale: 'lt-LT' }))
+        expect(getRequestLocale(event)).toBe('lt-LT')
+
+        for (const locale of ['lt', 'LT-lt', 'lt-LT\nx-evil: 1', ['lt-LT'], undefined]) {
+            vi.stubGlobal('getQuery', () => ({ locale }))
+            expect(getRequestLocale(event)).toBeNull()
+        }
+    })
+
+    it('asks Medusa for translated text in the request\'s locale', () => {
+        const event = { node: { req: { headers: {} } } } as never
+        vi.stubGlobal('useRuntimeConfig', () => ({ public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('getHeader', () => undefined)
+        vi.stubGlobal('getRequestURL', () => new URL('http://shop.test/'))
+
+        vi.stubGlobal('getQuery', () => ({ locale: 'lt-LT' }))
+        expect(createMedusaHeaders(event).get('x-medusa-locale')).toBe('lt-LT')
+
+        vi.stubGlobal('getQuery', () => ({}))
+        expect(createMedusaHeaders(event).has('x-medusa-locale')).toBe(false)
     })
 })

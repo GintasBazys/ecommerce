@@ -41,11 +41,23 @@ export const PUBLIC_CONTENT_CACHE_CONTROL = "public, max-age=0, s-maxage=60, sta
 // Matches STOREFRONT_PROXY_SECRET_HEADER in apps/backend/src/lib/storefront-proxy.ts.
 export const STOREFRONT_PROXY_SECRET_HEADER = "x-storefront-proxy-secret"
 
+// Medusa returns translated product, category and option text for the locale in this header, and the original
+// text where it has no translation.
+const MEDUSA_LOCALE_HEADER = "x-medusa-locale"
+const LOCALE_CODE_PATTERN = /^[a-z]{2}-[A-Z]{2}$/
+
 const NETWORK_ERROR_CODES = new Set(["EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ENETUNREACH", "ENOTFOUND"])
 const TIMEOUT_ERROR_CODES = new Set(["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT"])
 
 export function getIncomingCookie(event: H3Event) {
     return event.node.req.headers.cookie || ""
+}
+
+// The shopper's language as a Medusa locale code ("lt-LT"). The storefront sends it as `?locale=` on every
+// request whose answer holds catalog or cart text, the same way it sends the region.
+export function getRequestLocale(event: H3Event): string | null {
+    const { locale } = getQuery(event)
+    return typeof locale === "string" && LOCALE_CODE_PATTERN.test(locale) ? locale : null
 }
 
 export function getMedusaUrl(event: H3Event, path: string) {
@@ -87,6 +99,11 @@ export function createMedusaHeaders(event: H3Event, options: MedusaRequestOption
     // reaches it over the internal network on plain HTTP. Tell it the shopper's connection was HTTPS.
     if (isSecureRequest(event)) {
         headers.set("x-forwarded-proto", "https")
+    }
+
+    const locale = getRequestLocale(event)
+    if (locale && !headers.has(MEDUSA_LOCALE_HEADER)) {
+        headers.set(MEDUSA_LOCALE_HEADER, locale)
     }
 
     const cookieHeader = options.cookie ?? getIncomingCookie(event)

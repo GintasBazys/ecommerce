@@ -1,4 +1,4 @@
-import { CART_FIELDS, createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartCountry } from "#server/utils/cart"
+import { CART_FIELDS, createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
 import { fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
 
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
         }
 
         const cart = await retrieveExpandedCart(event, cartId)
-        return { cart: await syncCartCountry(event, cart, countryCode), regionId }
+        return { cart: await syncCartContext(event, cart, countryCode), regionId }
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to load cart")
     }

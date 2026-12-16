@@ -1,5 +1,6 @@
 import type { CartDTO as MedusaCart } from "@medusajs/types"
 
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { CustomerFacingError } from "~~/shared/api-errors"
 
 interface CartResponseInterface {
@@ -9,6 +10,9 @@ interface CartResponseInterface {
 }
 
 export const useCartStore = defineStore("cart", () => {
+    // Every cart request carries the locale: the server keeps the cart's own locale in step, and Medusa
+    // translates the items into it.
+    const locale = useMedusaLocale()
     const cart = ref<MedusaCart>()
     const openCartDrawer = ref<boolean>(false)
     const recoveryMessage = ref<string | null>(null)
@@ -58,7 +62,7 @@ export const useCartStore = defineStore("cart", () => {
         }
 
         try {
-            const query = new URLSearchParams({ region_id: regionStore.regionStoreId })
+            const query = new URLSearchParams({ region_id: regionStore.regionStoreId, ...(locale ? { locale } : {}) })
             const res = await fetch(`/api/cart/cart?${query.toString()}`, {
                 method: "GET",
                 headers: {
@@ -94,6 +98,7 @@ export const useCartStore = defineStore("cart", () => {
             headers: {
                 "Content-Type": "application/json"
             },
+            query: { locale },
             body,
             signal
         })
@@ -167,7 +172,8 @@ export const useCartStore = defineStore("cart", () => {
 
         const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cartId}/${lineItemId}`, {
             method: "DELETE",
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
+            query: { locale }
         })
 
         recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null

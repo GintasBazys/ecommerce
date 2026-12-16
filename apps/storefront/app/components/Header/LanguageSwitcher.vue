@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Links to this page in each language. Plain links keep every version reachable without JavaScript
 // and let search engines follow them; the module stores the choice in its cookie on navigation.
+// Switching loads the page afresh, so the cart, header categories and everything else already fetched come
+// back from Medusa in the new language (see useMedusaLocale).
 type Variant = "inline" | "panel"
 
 const { variant = "inline" } = defineProps<{
@@ -61,6 +63,7 @@ const styles = computed(() => STYLES[variant])
             <li v-for="item in items" :key="item.code" :class="styles.item">
                 <NuxtLink
                     :to="item.path"
+                    external
                     :lang="item.language"
                     :hreflang="item.language"
                     :aria-current="item.current ? 'true' : undefined"

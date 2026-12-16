@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertCartOwnership, createCartWithItems, getSessionCartId, isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
+import { assertCartOwnership, createCartWithItems, getSessionCartId, isPoisonedPaymentSessionError, syncCartContext } from '../../../../server/utils/cart'
 
-const { fetchMedusaResponse, fetchMedusaJson } = vi.hoisted(() => ({
+const { fetchMedusaResponse, fetchMedusaJson, getRequestLocale } = vi.hoisted(() => ({
     fetchMedusaResponse: vi.fn(),
-    fetchMedusaJson: vi.fn()
+    fetchMedusaJson: vi.fn(),
+    getRequestLocale: vi.fn()
 }))
 
 vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
     getUpstreamMessage: (await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()).getUpstreamMessage,
     fetchMedusaResponse,
     fetchMedusaJson,
+    getRequestLocale,
     assertMedusaResponse: vi.fn(),
     safeJson: (response: { json: () => unknown }) => response.json()
 }))
@@ -22,6 +24,8 @@ function createError(input: { statusCode: number; statusMessage: string; data?: 
 describe('server cart utilities', () => {
     beforeEach(() => {
         vi.stubGlobal('createError', createError)
+        vi.clearAllMocks()
+        getRequestLocale.mockReturnValue(null)
     })
 
     it('reads the current cart id from supported session cookies', () => {
@@ -86,5 +90,30 @@ describe('server cart utilities', () => {
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
         expect(fetchMedusaJson.mock.calls[0]?.[1]).toMatch(/^\/store\/carts\/cart_new\?fields=/)
         expect(cart).toEqual({ id: 'cart_new', items: [] })
+    })
+
+    it('creates the cart in the request\'s locale so Medusa translates its items', async () => {
+        getRequestLocale.mockReturnValue('lt-LT')
+        fetchMedusaResponse.mockResolvedValue({ json: () => ({ cart: { id: 'cart_new' } }) })
+        fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_new', items: [] } })
+
+        await createCartWithItems({} as never, 'reg_1', null, [])
+
+        expect(JSON.parse(fetchMedusaResponse.mock.calls[0]?.[2].body)).toEqual({ region_id: 'reg_1', locale: 'lt-LT' })
+    })
+
+    it('moves an existing cart to the request\'s locale, and leaves one already in it alone', async () => {
+        getRequestLocale.mockReturnValue('lt-LT')
+        fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_1', locale: 'lt-LT' } })
+
+        await syncCartContext({} as never, { id: 'cart_1', locale: 'en-US' }, null)
+
+        expect(fetchMedusaJson).toHaveBeenNthCalledWith(1, {}, '/store/carts/cart_1', { method: 'POST', body: JSON.stringify({ locale: 'lt-LT' }) })
+
+        fetchMedusaJson.mockClear()
+        const cart = { id: 'cart_1', locale: 'lt-LT' }
+
+        expect(await syncCartContext({} as never, cart, null)).toBe(cart)
+        expect(fetchMedusaJson).not.toHaveBeenCalled()
     })
 })

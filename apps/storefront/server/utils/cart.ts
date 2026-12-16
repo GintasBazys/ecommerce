@@ -1,7 +1,7 @@
 import type { H3Event } from "h3"
 
 import { serverFailure, customerError } from "#server/utils/errors"
-import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
 
 const CART_NOT_FOUND_MESSAGE = "We couldn't find your cart. Please refresh the page and try again."
@@ -24,6 +24,8 @@ export type StoreCartLike = {
     }> | null
     shipping_address?: CartAddress | null
     billing_address?: CartAddress | null
+    // Medusa translates line items and shipping options into the cart's locale.
+    locale?: string | null
 }
 
 type CartResponse = {
@@ -32,6 +34,7 @@ type CartResponse = {
 
 type CartUpdatePayload = {
     shipping_address?: CartAddress
+    locale?: string
 }
 
 // Gift card codes come from the loyalty plugin (backend medusa-config.ts); the cart page lists them to remove.
@@ -132,7 +135,7 @@ type CartRequestOptions = {
 }
 
 // A new cart in the region with the same variants and quantities as `items`, and nothing else: no email,
-// addresses, customer, promotions or shipping methods. The items and country are set in the create request; the
+// addresses, customer, promotions or shipping methods. The items, country and the request's locale are set in the create request; the
 // cart is then read back because Medusa's create response lacks the expanded item fields the other cart responses have.
 export async function createCartWithItems(
     event: H3Event,
@@ -145,6 +148,7 @@ export async function createCartWithItems(
         item.variant_id && item.quantity && item.quantity > 0 ? [{ variant_id: item.variant_id, quantity: item.quantity }] : []
     )
     const normalizedCountryCode = countryCode?.toLowerCase().trim()
+    const locale = getRequestLocale(event)
 
     const response = await fetchMedusaResponse(event, "/store/carts", {
         ...requestOptions,
@@ -152,7 +156,8 @@ export async function createCartWithItems(
         body: JSON.stringify({
             region_id: regionId,
             ...(lineItems.length ? { items: lineItems } : {}),
-            ...(normalizedCountryCode ? { shipping_address: { country_code: normalizedCountryCode } } : {})
+            ...(normalizedCountryCode ? { shipping_address: { country_code: normalizedCountryCode } } : {}),
+            ...(locale ? { locale } : {})
         })
     })
 
@@ -177,7 +182,8 @@ export async function retrieveExpandedCart(event: H3Event, cartId: string, reque
     return ("cart" in data ? data.cart : data) as StoreCartLike
 }
 
-export async function syncCartCountry(event: H3Event, cart: StoreCartLike, countryCode?: string | null) {
+// Keeps the cart's country and locale those of the shopper: a changed locale has Medusa translate the items again.
+export async function syncCartContext(event: H3Event, cart: StoreCartLike, countryCode?: string | null) {
     const normalizedCountryCode = countryCode?.toLowerCase().trim()
     const updatePayload: CartUpdatePayload = {}
 
@@ -189,6 +195,11 @@ export async function syncCartCountry(event: H3Event, cart: StoreCartLike, count
             ...(cart.shipping_address ?? {}),
             country_code: normalizedCountryCode
         }
+    }
+
+    const locale = getRequestLocale(event)
+    if (locale && cart.locale !== locale) {
+        updatePayload.locale = locale
     }
 
     if (!Object.keys(updatePayload).length) {

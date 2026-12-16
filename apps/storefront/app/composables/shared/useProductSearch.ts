@@ -1,6 +1,7 @@
 import type { SearchResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
 
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { ALL_PRODUCTS_URL_HANDLE, productPagePath } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
 import { ERROR_MESSAGES } from "~/utils/errorMessages"
@@ -16,6 +17,7 @@ export function useProductSearch() {
     const results = ref<ProductDTO[]>([])
     const hasSearched = ref<boolean>(false)
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
+    const locale = useMedusaLocale()
 
     const normalizedQuery = computed<string>(() => query.value.trim())
     const canSearch = computed<boolean>(() => regionStatus.value === "ready" && Boolean(regionStoreId.value && selectedCountryCode.value))
@@ -52,6 +54,7 @@ export function useProductSearch() {
             query: {
                 region_id: regionStoreId.value,
                 country_code: selectedCountryCode.value,
+                locale,
                 limit: MAX_SUGGESTIONS,
                 suggest: true
             },

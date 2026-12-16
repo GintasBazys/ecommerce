@@ -65,7 +65,7 @@ describe('useCartStore', () => {
 
         await store.loadCart()
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123', {
+        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123&locale=en-US', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -130,7 +130,7 @@ describe('useCartStore', () => {
 
         await store.addLineItem(variant())
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123', expect.anything())
+        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123&locale=en-US', expect.anything())
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.objectContaining({
             body: { cartId: 'cart_loaded', variant_id: 'variant_123', quantity: 1 },
         }))
@@ -164,6 +164,7 @@ describe('useCartStore', () => {
                 variant_id: 'variant_123',
                 quantity: 2,
             },
+            query: { locale: 'en-US' },
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
@@ -188,6 +189,7 @@ describe('useCartStore', () => {
                 'Content-Type': 'application/json',
             },
             body: { quantity: 5 },
+            query: { locale: 'en-US' },
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
@@ -295,6 +297,7 @@ describe('useCartStore', () => {
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/delete/cart_123/item_123', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
+            query: { locale: 'en-US' },
         })
         expect(store.cart.value).toEqual(recoveredCart)
         expect(store.recoveryMessage.value).toBe('Some unavailable items were removed.')

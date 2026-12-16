@@ -1,9 +1,11 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { WishlistItem, WishlistMutationResponse, WishlistResponse } from "~/types/wishlist"
 
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
 export const useWishlistStore = defineStore("wishlist", () => {
+    const locale = useMedusaLocale()
     const items = ref<WishlistItem[]>([])
     const loading = ref<boolean>(false)
     const mutatingProductIds = ref<Set<string>>(new Set())
@@ -54,7 +56,8 @@ export const useWishlistStore = defineStore("wishlist", () => {
         try {
             const params = new URLSearchParams({
                 region_id: regionStore.regionStoreId,
-                country_code: regionStore.selectedCountryCode
+                country_code: regionStore.selectedCountryCode,
+                ...(locale ? { locale } : {})
             })
             const response = await $fetch<WishlistResponse>(`/api/wishlist?${params.toString()}`, {
                 credentials: "include"
