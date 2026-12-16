@@ -14,6 +14,12 @@ type SitemapEntry = {
     lastmod?: string
 }
 
+// Each URL here is the English path; the sitemap module adds the /lt version with its translated segments
+// (i18n/pages.ts) and links the two as alternates.
+function withLanguageVersions(entry: SitemapEntry) {
+    return { ...entry, _i18nTransform: true }
+}
+
 function toLastmod(value: string | Date | null | undefined): string | undefined {
     if (!value) {
         return undefined
@@ -103,5 +109,5 @@ export default defineSitemapEventHandler(async (event) => {
         dedupedEntries.set(entry.loc, entry)
     }
 
-    return [...dedupedEntries.values()]
+    return [...dedupedEntries.values()].map(withLanguageVersions)
 })

@@ -76,13 +76,13 @@ const quickLinks = [
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="recent-orders-heading">
             <div class="flex items-center justify-between gap-3">
                 <h2 id="recent-orders-heading" class="text-lg font-bold text-ink-primary">Recent orders</h2>
-                <NuxtLink
+                <NuxtLinkLocale
                     v-if="totalOrders > 0"
                     to="/account/orders"
                     class="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     All orders ({{ totalOrders }})
-                </NuxtLink>
+                </NuxtLinkLocale>
             </div>
 
             <ul v-if="ordersPending" class="mt-3 divide-y divide-slate-200" aria-hidden="true">
@@ -99,7 +99,7 @@ const quickLinks = [
 
             <ul v-else-if="recentOrders.length" class="mt-3 divide-y divide-slate-200">
                 <li v-for="order in recentOrders" :key="order.id">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="getAccountOrderPath(order.id)"
                         class="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     >
@@ -110,13 +110,13 @@ const quickLinks = [
                             </span>
                         </span>
                         <OrderStatusBadge :order="order" />
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
 
             <div v-else class="mt-3">
                 <p class="text-sm text-ink-muted">You have not placed any orders yet.</p>
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Start shopping</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Start shopping</NuxtLinkLocale>
             </div>
         </section>
 
@@ -135,12 +135,12 @@ const quickLinks = [
                     {{ addressCount ? `${addressCount} saved, none set as default.` : "No saved addresses yet." }}
                 </p>
 
-                <NuxtLink
+                <NuxtLinkLocale
                     to="/account/address"
                     class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     Manage addresses
-                </NuxtLink>
+                </NuxtLinkLocale>
             </section>
 
             <section
@@ -158,24 +158,24 @@ const quickLinks = [
                 <p class="mt-2 text-sm text-ink-muted">
                     {{ wishlistCount === 1 ? "1 saved product" : `${wishlistCount} saved products` }}
                 </p>
-                <NuxtLink
+                <NuxtLinkLocale
                     to="/account/wishlist"
                     class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     View wishlist
-                </NuxtLink>
+                </NuxtLinkLocale>
             </section>
 
             <nav class="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2 sm:p-6 xl:col-span-1" aria-labelledby="quick-links-heading">
                 <h2 id="quick-links-heading" class="text-lg font-bold text-ink-primary">Quick links</h2>
                 <ul class="mt-2 grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1">
                     <li v-for="link in quickLinks" :key="link.to">
-                        <NuxtLink
+                        <NuxtLinkLocale
                             :to="link.to"
                             class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-secondary hover:text-ink-primary hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                         >
                             {{ link.label }} <span aria-hidden="true">→</span>
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </li>
                 </ul>
             </nav>

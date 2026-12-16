@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LocationItem, NavigationCategory } from "~/types/navigation"
 
+import LanguageSwitcher from "~/components/Header/LanguageSwitcher.vue"
 import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
@@ -102,12 +103,17 @@ function closeDrawer(): void {
                         />
                     </label>
 
+                    <div class="shadow-panel mt-3 rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4">
+                        <p class="text-label-xs tracking-label text-ink-subtle mb-2 font-semibold uppercase">{{ $t("language.label") }}</p>
+                        <LanguageSwitcher variant="panel" @navigate="closeDrawer" />
+                    </div>
+
                     <nav class="mt-5 grid gap-6" aria-label="Mobile links">
                         <div class="grid gap-2">
-                            <NuxtLink :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">All products</NuxtLink>
+                            <NuxtLinkLocale :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">All products</NuxtLinkLocale>
 
                             <!-- Highlighted like the desktop header's Special offers link. -->
-                            <NuxtLink
+                            <NuxtLinkLocale
                                 class="shadow-card border-danger-200 bg-danger-50 text-danger-700 hover:border-danger-300 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition hover:bg-white"
                                 to="/special-offers"
                                 @click="closeDrawer"
@@ -116,7 +122,7 @@ function closeDrawer(): void {
                                 <span class="bg-danger-600 rounded-full px-2 py-0.5 text-xs font-bold text-white" aria-hidden="true"
                                 >Sale</span
                                 >
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </div>
 
                         <section v-if="categories.length" aria-labelledby="mobile-navigation-categories">
@@ -130,7 +136,7 @@ function closeDrawer(): void {
                                 class="shadow-card divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white/80 bg-white/70"
                             >
                                 <li v-for="cat in categories" :key="cat.id">
-                                    <NuxtLink
+                                    <NuxtLinkLocale
                                         class="hover:text-accent-900 flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-white"
                                         :to="categoryPagePath(cat.handle)"
                                         @click="closeDrawer"
@@ -148,7 +154,7 @@ function closeDrawer(): void {
                                                 clip-rule="evenodd"
                                             />
                                         </svg>
-                                    </NuxtLink>
+                                    </NuxtLinkLocale>
                                 </li>
                             </ul>
                         </section>
@@ -161,13 +167,13 @@ function closeDrawer(): void {
                                 Account
                             </h3>
                             <div class="grid gap-2">
-                                <NuxtLink v-if="isSignedIn" :class="primaryLinkClass" to="/account/wishlist" @click="closeDrawer">
+                                <NuxtLinkLocale v-if="isSignedIn" :class="primaryLinkClass" to="/account/wishlist" @click="closeDrawer">
                                     Wishlist<span v-if="wishlistCount"> ({{ formatBadgeCount(wishlistCount) }})</span>
-                                </NuxtLink>
+                                </NuxtLinkLocale>
 
-                                <NuxtLink v-if="isSignedIn" :class="primaryLinkClass" to="/account" @click="closeDrawer">Profile</NuxtLink>
+                                <NuxtLinkLocale v-if="isSignedIn" :class="primaryLinkClass" to="/account" @click="closeDrawer">Profile</NuxtLinkLocale>
 
-                                <NuxtLink v-else :class="primaryLinkClass" to="/signin" @click="closeDrawer">Sign in</NuxtLink>
+                                <NuxtLinkLocale v-else :class="primaryLinkClass" to="/signin" @click="closeDrawer">Sign in</NuxtLinkLocale>
                             </div>
                         </section>
                     </nav>

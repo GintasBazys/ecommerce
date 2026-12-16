@@ -1,6 +1,7 @@
 // Applied by the account pages through definePageMeta; sends signed-out visitors to the sign-in page.
 export default defineNuxtRouteMiddleware(async () => {
     const customerStore = useCustomerStore()
+    const localePath = useLocalePath()
 
     if (customerStore.isAuthenticated) {
         return undefined
@@ -18,7 +19,7 @@ export default defineNuxtRouteMiddleware(async () => {
     }
 
     if (!customerStore.isAuthenticated) {
-        return navigateTo("/signin")
+        return navigateTo(localePath("/signin"))
     }
 
     return undefined

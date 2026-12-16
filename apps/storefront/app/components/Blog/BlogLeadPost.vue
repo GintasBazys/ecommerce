@@ -41,12 +41,12 @@ const articleHref = computed<string>(() => blogPostPath(article.slug))
                 </span>
             </p>
             <h2 class="text-xl leading-tight font-bold tracking-tight text-pretty text-ink-primary group-hover:text-accent-900 sm:text-2xl">
-                <NuxtLink
+                <NuxtLinkLocale
                     :to="articleHref"
                     class="after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                 >
                     {{ article.title }}
-                </NuxtLink>
+                </NuxtLinkLocale>
             </h2>
             <p v-if="article.excerpt" class="line-clamp-3 text-sm leading-6 text-ink-muted sm:text-base sm:leading-7">{{ article.excerpt }}</p>
             <BlogMeta class="mt-auto" :published-at="article.publishedAt" :reading-minutes="article.readingMinutes" :author="article.author" />

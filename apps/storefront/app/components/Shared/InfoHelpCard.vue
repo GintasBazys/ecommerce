@@ -24,6 +24,6 @@ import { SUPPORT_EMAIL, SUPPORT_HOURS, SUPPORT_PHONE, SUPPORT_PHONE_HREF, SUPPOR
                 <dd class="font-semibold text-ink-primary">{{ SUPPORT_RESPONSE_TIME }}</dd>
             </div>
         </dl>
-        <NuxtLink to="/contact" class="ui-btn-primary mt-5 w-full">Contact us</NuxtLink>
+        <NuxtLinkLocale to="/contact" class="ui-btn-primary mt-5 w-full">Contact us</NuxtLinkLocale>
     </section>
 </template>

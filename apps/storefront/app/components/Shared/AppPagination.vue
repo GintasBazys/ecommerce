@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NuxtLink } from "#components"
+import { NuxtLinkLocale } from "#components"
 import { getPaginationItems } from "~/utils/pagination"
 
 // Numbered pagination. With `pageHref` every page is a real link, so listings stay crawlable;
@@ -23,7 +23,7 @@ const CURRENT_CLASS = `${ITEM_CLASS} border-brand bg-brand text-white`
 const nav = useTemplateRef<HTMLElement>("nav")
 
 // Each control is a link in link mode and a button otherwise; `controlAttrs` gives what takes it to `target`.
-const controlTag = computed(() => (pageHref ? NuxtLink : "button"))
+const controlTag = computed(() => (pageHref ? NuxtLinkLocale : "button"))
 
 function controlAttrs(target: number, rel?: "prev" | "next") {
     return pageHref ? { to: pageHref(target), rel } : { type: "button" as const, onClick: () => goTo(target) }

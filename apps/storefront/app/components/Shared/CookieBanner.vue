@@ -53,9 +53,9 @@ onMounted(() => {
                         <p class="mt-2 text-sm leading-6 text-ink-muted">
                             Analytics are optional and only start if you accept. Declining will not affect checkout, account access, or cart
                             features.
-                            <NuxtLink to="/privacy" class="font-semibold text-ink-primary underline-offset-2 transition hover:underline">
+                            <NuxtLinkLocale to="/privacy" class="font-semibold text-ink-primary underline-offset-2 transition hover:underline">
                                 Read the privacy policy
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </p>
                     </div>
 

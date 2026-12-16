@@ -134,7 +134,7 @@ async function submit(event: Event): Promise<void> {
             <p :id="descriptionId" class="mt-1 text-sm leading-6 text-ink-muted">
                 Choose the items to send back. You can return unused items within {{ RETURN_WINDOW_DAYS }} days of delivery. We'll email
                 your return label once we've reviewed the request; then send the parcel within {{ RETURN_SHIP_BY_DAYS }} days.
-                <NuxtLink to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Return policy</NuxtLink>
+                <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Return policy</NuxtLinkLocale>
             </p>
         </div>
 

@@ -55,13 +55,13 @@ const unitPrice = computed<string>(() => formatPrice(getCartLineAmounts(props.it
         <div class="grid min-w-0 flex-1 content-between gap-3">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         v-if="productUrl"
                         :to="productUrl"
                         class="line-clamp-2 text-sm leading-5 font-semibold text-ink-primary hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:text-base sm:leading-6"
                     >
                         {{ title }}
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                     <p v-else class="line-clamp-2 text-sm leading-5 font-semibold text-ink-primary sm:text-base sm:leading-6">{{ title }}</p>
                     <p v-if="variantTitle" class="mt-0.5 text-sm text-ink-muted">{{ variantTitle }}</p>
                     <p v-if="!compact" class="mt-0.5 text-sm text-ink-subtle">{{ unitPrice }} each</p>

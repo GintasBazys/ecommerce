@@ -69,9 +69,9 @@ const page = INFO_PAGES.contact
                     <h2 id="contact-help-heading" class="text-base font-bold text-ink-primary">Find an answer now</h2>
                 </div>
                 <ul class="mt-3 grid gap-1 text-sm">
-                    <li><NuxtLink to="/faq" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Frequently asked questions</NuxtLink></li>
-                    <li><NuxtLink to="/shipping" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Payment & Shipping</NuxtLink></li>
-                    <li><NuxtLink to="/returns" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Returns & Refunds</NuxtLink></li>
+                    <li><NuxtLinkLocale to="/faq" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Frequently asked questions</NuxtLinkLocale></li>
+                    <li><NuxtLinkLocale to="/shipping" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Payment & Shipping</NuxtLinkLocale></li>
+                    <li><NuxtLinkLocale to="/returns" class="block py-1 text-ink-secondary hover:text-accent-900 hover:underline">Returns & Refunds</NuxtLinkLocale></li>
                 </ul>
             </nav>
         </template>

@@ -97,18 +97,18 @@ function isExternal(to: string): boolean {
                     <p class="mt-1 text-sm text-slate-300">Questions about products, shipping, or returns: we reply quickly.</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="`mailto:${SUPPORT_EMAIL}`"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Email</span> {{ SUPPORT_EMAIL }}
-                    </NuxtLink>
-                    <NuxtLink
+                    </NuxtLinkLocale>
+                    <NuxtLinkLocale
                         :to="SUPPORT_PHONE_HREF"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Phone</span> {{ SUPPORT_PHONE }}
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </div>
             </section>
             <LazyNewsletterComponent class="mt-6" />
@@ -133,14 +133,14 @@ function isExternal(to: string): boolean {
                         :class="expandedMobileSections[section.key] ? 'grid' : 'hidden'"
                     >
                         <li v-for="item in section.links" :key="item.label">
-                            <NuxtLink
+                            <NuxtLinkLocale
                                 :to="item.to"
                                 class="text-slate-200/90 transition hover:text-white"
                                 :target="isExternal(item.to) ? '_blank' : undefined"
                                 :rel="isExternal(item.to) ? 'noopener noreferrer' : undefined"
                             >
                                 {{ item.label }}<span v-if="isExternal(item.to)" class="sr-only"> (opens in a new tab)</span>
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </li>
                     </ul>
                 </section>
@@ -165,8 +165,8 @@ function isExternal(to: string): boolean {
                     <BaseButton type="button" class="text-sm font-semibold text-slate-200/90 transition hover:text-white" @click="openBanner">
                         Cookie Settings
                     </BaseButton>
-                    <NuxtLink to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
-                    >Privacy Policy</NuxtLink
+                    <NuxtLinkLocale to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
+                    >Privacy Policy</NuxtLinkLocale
                     >
                 </div>
             </div>

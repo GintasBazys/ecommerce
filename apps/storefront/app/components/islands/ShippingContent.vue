@@ -4,7 +4,11 @@ import type { InfoPageSection, InfoQuestion } from "~/types/info-page"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { INFO_PAGES } from "~/utils/info-pages"
+
+const { locale = "en" } = defineProps<{ locale?: string }>()
+await useIslandLocale(locale)
 
 const sections: InfoPageSection[] = [
     { id: "delivery-options", label: "Delivery options" },
@@ -94,7 +98,7 @@ const page = INFO_PAGES.shipping
             <InfoQuestionList :items="questions" />
             <p class="mt-4 text-sm text-ink-muted">
                 Need to send something back?
-                <NuxtLink to="/returns" class="font-semibold text-accent-900 hover:underline">Read our returns policy</NuxtLink>
+                <NuxtLinkLocale to="/returns" class="font-semibold text-accent-900 hover:underline">Read our returns policy</NuxtLinkLocale>
             </p>
         </InfoSection>
     </InfoPage>

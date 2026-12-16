@@ -156,8 +156,8 @@ function formatAddressLines(address: OrderAddress): string[] {
                     order ID.
                 </p>
                 <div class="mt-5 flex flex-wrap gap-3">
-                    <NuxtLink to="/order-status" class="ui-btn-accent px-6">Find your order</NuxtLink>
-                    <NuxtLink to="/" class="ui-btn-secondary px-6">Continue shopping</NuxtLink>
+                    <NuxtLinkLocale to="/order-status" class="ui-btn-accent px-6">Find your order</NuxtLinkLocale>
+                    <NuxtLinkLocale to="/" class="ui-btn-secondary px-6">Continue shopping</NuxtLinkLocale>
                 </div>
             </section>
 
@@ -174,8 +174,8 @@ function formatAddressLines(address: OrderAddress): string[] {
                         <template v-if="orderEmail">A confirmation has been sent to <span class="font-semibold break-all text-ink-primary">{{ orderEmail }}</span>.</template>
                     </p>
                     <div class="mt-3 flex flex-wrap gap-3">
-                        <NuxtLink to="/" class="ui-btn-accent px-6">Continue shopping</NuxtLink>
-                        <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary px-6">Track order</NuxtLink>
+                        <NuxtLinkLocale to="/" class="ui-btn-accent px-6">Continue shopping</NuxtLinkLocale>
+                        <NuxtLinkLocale :to="getOrderStatusPath(order.id)" class="ui-btn-secondary px-6">Track order</NuxtLinkLocale>
                         <a v-if="invoiceDownloadUrl" :href="invoiceDownloadUrl" class="ui-btn-secondary px-6">Download invoice (PDF)</a>
                     </div>
                 </header>
@@ -262,9 +262,9 @@ function formatAddressLines(address: OrderAddress): string[] {
                                 </div>
                             </dl>
 
-                            <NuxtLink to="/account/orders" class="mt-5 inline-block text-sm font-semibold text-ink-primary underline underline-offset-2 hover:text-accent-900">
+                            <NuxtLinkLocale to="/account/orders" class="mt-5 inline-block text-sm font-semibold text-ink-primary underline underline-offset-2 hover:text-accent-900">
                                 View your orders
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </section>
                     </aside>
                 </div>

@@ -24,6 +24,7 @@ export function useProductPageSchema(options: {
     siteName: ComputedRef<string>
     organizationId: ComputedRef<string>
     absoluteUrl: (_path?: string) => string
+    pageUrl: (_path: string) => string
 }) {
     useHead(() => ({
         title: options.product.value ? `${options.productTitle.value} | ${options.siteName.value}` : `Product Not Found | ${options.siteName.value}`,
@@ -136,7 +137,7 @@ export function useProductPageSchema(options: {
                 { name: "Home", path: "/" },
                 { name: options.productTitle.value, path: options.productPath.value }
             ],
-            options.absoluteUrl
+            options.pageUrl
         )
     })
 

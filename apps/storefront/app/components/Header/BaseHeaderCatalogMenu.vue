@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
                     <h2 class="px-3 pb-2 text-xs font-bold tracking-widest text-ink-subtle uppercase">Shop by category</h2>
                     <ul aria-label="Product categories">
                         <li v-for="category in topLevelCategories" :key="category.id">
-                            <NuxtLink
+                            <NuxtLinkLocale
                                 :to="categoryPagePath(category.handle)"
                                 class="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition"
                                 :class="category.id === activeCategory?.id ? 'bg-accent-50 text-accent-900' : 'text-ink-secondary hover:bg-slate-50'"
@@ -125,27 +125,27 @@ onBeforeUnmount(() => {
                                         clip-rule="evenodd"
                                     />
                                 </svg>
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </li>
                     </ul>
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="ALL_PRODUCTS_URL_HANDLE"
                         class="mt-2 block rounded-xl px-3 py-2 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                         @click="closeCatalogMenu"
                     >
                         View all products
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </div>
 
                 <div class="overflow-y-auto py-4 pl-6">
                     <div v-if="activeChildren.length && activeCategory" class="mb-3 flex items-center justify-between gap-4">
                         <p class="text-lg font-semibold text-ink-primary">{{ activeCategory.name }}</p>
-                        <NuxtLink :to="categoryPagePath(activeCategory.handle)" class="text-sm font-semibold text-accent-900 hover:underline" @click="closeCatalogMenu">
+                        <NuxtLinkLocale :to="categoryPagePath(activeCategory.handle)" class="text-sm font-semibold text-accent-900 hover:underline" @click="closeCatalogMenu">
                             View all in {{ activeCategory.name }}
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </div>
                     <div class="grid grid-cols-3 gap-3 xl:grid-cols-4">
-                        <NuxtLink
+                        <NuxtLinkLocale
                             v-for="category in tileCategories"
                             :key="category.id"
                             :to="categoryPagePath(category.handle)"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
                                 />
                             </span>
                             <span class="min-w-0 truncate text-sm font-semibold text-ink-primary group-hover:text-accent-900">{{ category.name }}</span>
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </div>
                 </div>
             </div>

@@ -79,7 +79,7 @@ function closeDrawer(): void {
                 <section v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
                     <h3 class="text-base font-bold text-ink-primary">Your cart is empty</h3>
                     <p class="mt-1 text-sm text-ink-muted">Products you add to your cart will appear here.</p>
-                    <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Browse products</NuxtLink>
+                    <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Browse products</NuxtLinkLocale>
                 </section>
             </div>
 
@@ -93,9 +93,9 @@ function closeDrawer(): void {
                 </div>
 
                 <div class="mt-4 grid gap-2">
-                    <NuxtLink v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLink>
+                    <NuxtLinkLocale v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLinkLocale>
                     <BaseButton v-else variant="accent" class="h-12 w-full text-base" disabled>Saving cart...</BaseButton>
-                    <NuxtLink to="/cart" class="ui-btn-secondary w-full">View cart</NuxtLink>
+                    <NuxtLinkLocale to="/cart" class="ui-btn-secondary w-full">View cart</NuxtLinkLocale>
                 </div>
             </footer>
         </div>

@@ -23,7 +23,7 @@ import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 const MIN_TOC_ITEMS = 3
 
 const route = useRoute()
-const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
+const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const slug = computed<string>(() => routeParamString(route.params.slug))
 
@@ -47,7 +47,7 @@ const relatedPosts = computed<BlogPostSummary[]>(() => postResponse.value?.relat
 const showToc = computed<boolean>(() => (post.value?.toc.length ?? 0) >= MIN_TOC_ITEMS)
 
 const articlePath = computed<string>(() => blogPostPath(slug.value))
-const articleUrl = computed<string>(() => absoluteUrl(articlePath.value))
+const articleUrl = computed<string>(() => pageUrl(articlePath.value))
 const categoryPath = computed<string | null>(() =>
     post.value?.category ? blogCategoryPath(post.value.category.slug) : null
 )
@@ -111,14 +111,14 @@ const articleSchema = computed<SchemaNode | null>(() => {
         wordCount: post.value.wordCount || undefined,
         author: post.value.author ? { "@type": "Person", name: post.value.author } : { "@id": organizationId.value },
         publisher: { "@id": organizationId.value },
-        isPartOf: { "@id": `${absoluteUrl(BLOG_PATH)}#blog` }
+        isPartOf: { "@id": `${pageUrl(BLOG_PATH)}#blog` }
     }
 })
 
 const breadcrumbSchema = computed<SchemaNode>(() =>
     createBreadcrumbSchema(
         breadcrumbItems.value.map((item) => ({ name: item.label, path: item.to ?? articlePath.value })),
-        absoluteUrl
+        pageUrl
     )
 )
 
@@ -131,13 +131,13 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-6" />
 
             <header class="mb-8 max-w-3xl">
-                <NuxtLink
+                <NuxtLinkLocale
                     v-if="post.category && categoryPath"
                     :to="categoryPath"
                     class="ui-eyebrow text-label-sm mb-3 inline-flex hover:text-accent-900 hover:underline"
                 >
                     {{ post.category.name }}
-                </NuxtLink>
+                </NuxtLinkLocale>
                 <h1 class="text-3xl leading-tight font-bold tracking-tight text-balance text-ink-primary sm:text-4xl lg:text-5xl">
                     {{ post.title }}
                 </h1>
@@ -185,16 +185,16 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                     <footer class="mt-10 flex max-w-measure flex-wrap items-center gap-3 border-t border-slate-200 pt-6 text-sm">
                         <template v-if="post.category && categoryPath">
                             <span class="text-ink-subtle">Filed under</span>
-                            <NuxtLink
+                            <NuxtLinkLocale
                                 :to="categoryPath"
                                 class="rounded-full border border-accent-200 bg-accent-50 px-3 py-1 font-semibold text-accent-900 hover:border-accent-300"
                             >
                                 {{ post.category.name }}
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </template>
-                        <NuxtLink :to="BLOG_PATH" class="ml-auto font-semibold text-ink-secondary hover:text-accent-900">
+                        <NuxtLinkLocale :to="BLOG_PATH" class="ml-auto font-semibold text-ink-secondary hover:text-accent-900">
                             <span aria-hidden="true">←</span> All articles
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </footer>
                 </div>
 
@@ -205,7 +205,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                         <div class="rounded-2xl border border-accent-200 bg-accent-50 p-5">
                             <p class="text-base font-bold text-ink-primary">Shop the store</p>
                             <p class="mt-1 text-sm leading-6 text-ink-muted">Tees, sweatshirts, pants and merch with delivery across the EU.</p>
-                            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLink>
+                            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLinkLocale>
                         </div>
                     </div>
                 </aside>
@@ -215,9 +215,9 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
         <section v-if="relatedPosts.length" class="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6" aria-labelledby="blog-related-heading">
             <div class="mb-4 flex items-end justify-between gap-4 border-t border-slate-200 pt-8">
                 <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Keep reading</h2>
-                <NuxtLink :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-900 hover:underline">
+                <NuxtLinkLocale :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-900 hover:underline">
                     All articles <span aria-hidden="true">→</span>
-                </NuxtLink>
+                </NuxtLinkLocale>
             </div>
             <ul class="grid gap-6 md:grid-cols-3" role="list">
                 <li v-for="related in relatedPosts" :key="related.id">

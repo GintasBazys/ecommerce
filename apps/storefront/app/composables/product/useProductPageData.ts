@@ -23,7 +23,7 @@ export async function useProductPageData(options: {
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
-    absoluteUrl: (_path: string) => string
+    pageUrl: (_path: string) => string
 }) {
     const productParams = computed(() => ({
         handle: options.handle.value,
@@ -87,7 +87,7 @@ export async function useProductPageData(options: {
         return options.routePath.value
     })
 
-    const productUrl = computed<string>(() => options.absoluteUrl(productPath.value))
+    const productUrl = computed<string>(() => options.pageUrl(productPath.value))
 
     const relatedData = shallowRef<ProductListResponse>()
     // Related products load in the browser after mount; server and hydration both render the loading state.

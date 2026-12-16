@@ -31,7 +31,7 @@ export function useCategoryPageSeo({
     products,
     offset
 }: UseCategoryPageSeoOptions) {
-    const { absoluteUrl } = useSiteIdentity()
+    const { pageUrl } = useSiteIdentity()
 
     // Filtered and re-sorted views point search engines at the plain listing; each page is its own canonical URL.
     const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
@@ -58,10 +58,10 @@ export function useCategoryPageSeo({
 
         return {
             "@type": "CollectionPage",
-            "@id": `${absoluteUrl(canonicalPath.value)}#collection`,
+            "@id": `${pageUrl(canonicalPath.value)}#collection`,
             name: pageHeading.value,
             description: metaDescription.value || undefined,
-            url: absoluteUrl(canonicalPath.value),
+            url: pageUrl(canonicalPath.value),
             mainEntity: products.value.length
                 ? {
                       "@type": "ItemList",
@@ -69,7 +69,7 @@ export function useCategoryPageSeo({
                       itemListElement: products.value.map((product, index) => ({
                           "@type": "ListItem",
                           position: offset.value + index + 1,
-                          url: absoluteUrl(
+                          url: pageUrl(
                               product.handle ? productPagePath(product.handle) : categoryPath.value
                           ),
                           name: product.title
@@ -85,20 +85,20 @@ export function useCategoryPageSeo({
                 { name: "Home", path: "/" },
                 { name: pageHeading.value, path: categoryPath.value }
             ],
-            absoluteUrl
+            pageUrl
         )
     )
 
     useHead(() => {
-        const links: HeadLink[] = [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
+        const links: HeadLink[] = [{ rel: "canonical", href: pageUrl(canonicalPath.value) }]
 
         if (!hasFacetedQuery.value && totalPages.value > 1) {
             if (currentPage.value > 1) {
-                links.push({ rel: "prev", href: absoluteUrl(listingPagePath(categoryPath.value, currentPage.value - 1)) })
+                links.push({ rel: "prev", href: pageUrl(listingPagePath(categoryPath.value, currentPage.value - 1)) })
             }
 
             if (currentPage.value < totalPages.value) {
-                links.push({ rel: "next", href: absoluteUrl(listingPagePath(categoryPath.value, currentPage.value + 1)) })
+                links.push({ rel: "next", href: pageUrl(listingPagePath(categoryPath.value, currentPage.value + 1)) })
             }
         }
 

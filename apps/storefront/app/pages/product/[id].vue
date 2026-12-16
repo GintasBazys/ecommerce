@@ -30,7 +30,7 @@ import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
 const router = useRouter()
-const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
+const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
 
@@ -60,7 +60,7 @@ const {
     regionStoreId,
     selectedCountryCode,
     regionStatus,
-    absoluteUrl
+    pageUrl
 })
 
 const { recentlyViewedProducts, recentlyViewedPending } = useRecentlyViewedProducts({
@@ -149,7 +149,8 @@ useProductPageSchema({
     inStock,
     siteName,
     organizationId,
-    absoluteUrl
+    absoluteUrl,
+    pageUrl
 })
 
 watch(selectedVariant, () => {

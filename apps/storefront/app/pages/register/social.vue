@@ -358,7 +358,7 @@ onMounted(() => {
             <BaseButton type="button" variant="primary" class="min-h-12 w-full" :disabled="isRetrying" @click="retrySocialLogin">
                 {{ isRetrying ? "Retrying…" : `Try ${providerLabel} again` }}
             </BaseButton>
-            <NuxtLink to="/signin" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLink>
+            <NuxtLinkLocale to="/signin" class="ui-btn-secondary min-h-12 w-full">Back to sign in</NuxtLinkLocale>
         </div>
     </AuthPage>
 </template>

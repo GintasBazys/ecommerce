@@ -128,13 +128,13 @@ function itemCount(order: OrdersListItem): number | null {
                             <td class="px-5 py-3 text-right text-ink-secondary">{{ itemCount(order) ?? "–" }}</td>
                             <td class="px-5 py-3 text-right font-semibold text-ink-primary">{{ formatPrice(Number(order.total || 0), order.currency_code) }}</td>
                             <td class="px-5 py-1 text-right">
-                                <NuxtLink
+                                <NuxtLinkLocale
                                     :to="getAccountOrderPath(order.id)"
                                     class="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                                     :aria-label="`View order #${order.display_id}`"
                                 >
                                     View
-                                </NuxtLink>
+                                </NuxtLinkLocale>
                             </td>
                         </tr>
                     </tbody>
@@ -143,7 +143,7 @@ function itemCount(order: OrdersListItem): number | null {
 
             <ul class="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white md:hidden">
                 <li v-for="order in orders" :key="order.id">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="getAccountOrderPath(order.id)"
                         class="grid gap-2 rounded-2xl p-4 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     >
@@ -159,7 +159,7 @@ function itemCount(order: OrdersListItem): number | null {
                             </span>
                             <span class="font-semibold text-ink-primary">{{ formatPrice(Number(order.total || 0), order.currency_code) }}</span>
                         </span>
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
         </template>
@@ -167,7 +167,7 @@ function itemCount(order: OrdersListItem): number | null {
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="no-orders-title">
             <h2 id="no-orders-title" class="text-xl font-bold text-ink-primary">No orders yet</h2>
             <p class="mt-2 text-sm leading-6 text-ink-muted">Orders you place while signed in will appear here.</p>
-            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Start shopping</NuxtLink>
+            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Start shopping</NuxtLinkLocale>
         </section>
 
         <AppPagination v-model:page="page" :total-pages="totalPages" label="Order pages" />

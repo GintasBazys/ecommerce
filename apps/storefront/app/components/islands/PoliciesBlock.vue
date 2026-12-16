@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { PolicyItem } from "~/types/content-pages"
 
+import { useIslandLocale } from "~/composables/shared/useIslandLocale"
+
+const { locale = "en" } = defineProps<{ locale?: string }>()
+await useIslandLocale(locale)
+
 const policies: PolicyItem[] = [
     {
         icon: "/images/policies/shipping.svg",
@@ -32,7 +37,7 @@ const policies: PolicyItem[] = [
             <h2 id="policies-heading" class="sr-only">Shop with confidence</h2>
             <ul class="grid gap-3 md:grid-cols-3">
                 <li v-for="policy in policies" :key="policy.title">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="policy.to"
                         class="group flex items-start gap-3 rounded-2xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                         :aria-label="`${policy.title}: ${policy.action}`"
@@ -42,7 +47,7 @@ const policies: PolicyItem[] = [
                             <span class="block text-sm font-semibold text-ink-primary">{{ policy.title }}</span>
                             <span class="mt-0.5 block text-sm leading-5 text-ink-muted">{{ policy.description }}</span>
                         </span>
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
         </div>

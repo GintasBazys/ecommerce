@@ -10,8 +10,7 @@ definePageMeta({
     hidePolicies: true
 })
 
-const route = useRoute()
-const { siteName, absoluteUrl } = useSiteIdentity()
+const { siteName, absoluteUrl, pageUrl } = useSiteIdentity()
 
 // Above the fold is server rendered; rails and lower sections hydrate when scrolled into view.
 const DeferredOnSaleProducts = defineLazyHydrationComponent("visible", () => import("@/components/Products/OnSaleProducts.vue"))
@@ -36,10 +35,10 @@ useStructuredData(
     () => [
         {
             "@type": "WebPage",
-            "@id": `${absoluteUrl(route.path)}#webpage`,
+            "@id": `${pageUrl("/")}#webpage`,
             name: `${siteName.value} Shop`,
             description: "Browse the latest products, best sellers, and editorial picks across the store.",
-            url: absoluteUrl(route.path),
+            url: pageUrl("/"),
             isPartOf: {
                 "@id": `${absoluteUrl()}/#website`
             }
@@ -47,9 +46,9 @@ useStructuredData(
         createBreadcrumbSchema(
             [
                 { name: "Home", path: "/" },
-                { name: "Shop", path: route.path }
+                { name: "Shop", path: "/" }
             ],
-            absoluteUrl
+            pageUrl
         )
     ],
     "home-structured-data"

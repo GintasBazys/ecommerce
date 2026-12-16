@@ -8,6 +8,7 @@ const inputId = useId()
 const open = ref<boolean>(false)
 const activeIndex = ref<number>(-1)
 const route = useRoute()
+const localePath = useLocalePath()
 
 const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, resultsLocation, search, reset, getProductPath, getProductMeta, getProductImage } =
     useProductSearch()
@@ -58,7 +59,7 @@ async function onSubmit(): Promise<void> {
 
     if (activeProduct) {
         close()
-        await navigateTo(getProductPath(activeProduct.handle))
+        await navigateTo(localePath(getProductPath(activeProduct.handle)))
         return
     }
 
@@ -67,7 +68,7 @@ async function onSubmit(): Promise<void> {
     }
 
     close()
-    await navigateTo(resultsLocation.value)
+    await navigateTo(localePath(resultsLocation.value))
 }
 
 function onFocusOut(event: FocusEvent): void {
@@ -127,7 +128,7 @@ function onFocusOut(event: FocusEvent): void {
                     role="option"
                     :aria-selected="index === activeIndex"
                 >
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="getProductPath(product.handle)"
                         tabindex="-1"
                         class="flex items-center gap-3 px-4 py-2 transition hover:bg-slate-50"
@@ -145,17 +146,17 @@ function onFocusOut(event: FocusEvent): void {
                             <span class="block truncate text-sm font-semibold text-ink-primary">{{ product.title }}</span>
                             <span class="block truncate text-xs text-ink-muted">{{ getProductMeta(product) }}</span>
                         </span>
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
-            <NuxtLink
+            <NuxtLinkLocale
                 v-if="canSubmit && results.length"
                 :to="resultsLocation"
                 class="block border-t border-slate-100 px-4 py-3 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                 @click="close"
             >
                 See all results for “{{ normalizedQuery }}”
-            </NuxtLink>
+            </NuxtLinkLocale>
         </div>
     </div>
 </template>

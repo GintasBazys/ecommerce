@@ -179,7 +179,7 @@ const paymentDisabledReason = computed<string | null>(() => {
                         <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                         </svg>
-                        <span>30-day returns · <NuxtLink to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLink></span>
+                        <span>30-day returns · <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLinkLocale></span>
                     </li>
                 </ul>
             </div>

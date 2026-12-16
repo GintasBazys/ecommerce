@@ -35,7 +35,7 @@ useHead({
             </p>
         </template>
         <template #primary>
-            <NuxtLink to="/" class="ui-btn-accent px-6">Back to homepage</NuxtLink>
+            <NuxtLinkLocale to="/" class="ui-btn-accent px-6">Back to homepage</NuxtLinkLocale>
         </template>
     </StatusPageContent>
 </template>

@@ -7,8 +7,9 @@ import { routeParamString } from "~/utils/routeParams"
 export function useAccountOrder() {
     const route = useRoute()
     const requestFetch = useRequestFetch()
+    const routeBaseName = useRouteBaseName()
 
-    const orderId = computed<string>(() => (route.path.startsWith("/account/orders/") ? routeParamString(route.params.id) : ""))
+    const orderId = computed<string>(() => (routeBaseName(route) === "account-orders-id" ? routeParamString(route.params.id) : ""))
 
     return useAsyncData<InvoiceOrderDTO | null>(
         () => `account-order:${orderId.value}`,

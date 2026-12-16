@@ -1,5 +1,7 @@
 import tailwindcss from "@tailwindcss/vite"
 
+import { LOCALIZED_PAGES, withLithuanianPaths } from "./i18n/pages"
+
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
 // production backend or file storage host.
 const imageDomains = [
@@ -14,10 +16,10 @@ const imageDomains = [
 ]
 const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
 const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
-const privateRobotsPaths = ["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"]
-// Pages whose own head sets noindex but robots.txt allows, kept out of the sitemap. Paths disallowed above are
-// left out of the sitemap already. Keep this in step when a page adds a robots noindex meta.
-const noindexSitemapPaths = ["/register", "/register/**", "/reset-password", "/search", "/signin"]
+const privateRobotsPaths = withLithuanianPaths(["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"])
+// Pages whose own head sets noindex but robots.txt allows, kept out of the sitemap together with the paths
+// disallowed above. Keep this in step when a page adds a robots noindex meta.
+const noindexSitemapPaths = withLithuanianPaths(["/register", "/register/**", "/reset-password", "/search", "/signin"])
 
 export default defineNuxtConfig({
     compatibilityDate: "2025-07-15",
@@ -77,14 +79,35 @@ export default defineNuxtConfig({
         "@pinia/nuxt",
         "@nuxt/image",
         "@nuxt/fonts",
+        "@nuxtjs/i18n",
         "@nuxtjs/sitemap",
         "@nuxtjs/robots",
         "@sentry/nuxt/module"
     ],
 
+    // English at /, Lithuanian under /lt with the translated paths in i18n/pages.ts. Links go through
+    // <NuxtLinkLocale> or useLocalePath(), so a page path is written once, in English.
+    i18n: {
+        locales: [
+            { code: "en", language: "en-US", name: "English", file: "en.json" },
+            { code: "lt", language: "lt-LT", name: "Lietuvių", file: "lt.json" }
+        ],
+        defaultLocale: "en",
+        strategy: "prefix_except_default",
+        customRoutes: "config",
+        pages: LOCALIZED_PAGES,
+        // A first visit to the home page follows the browser language once; the choice is kept in a cookie and
+        // every other URL keeps its own language, so links and search engines always get the page they asked for.
+        detectBrowserLanguage: {
+            useCookie: true,
+            cookieKey: "i18n_redirected",
+            redirectOn: "root"
+        }
+    },
+
     sitemap: {
         sources: ["/api/__sitemap__/urls"],
-        exclude: noindexSitemapPaths
+        exclude: [...noindexSitemapPaths, ...privateRobotsPaths]
     },
 
     site: {
@@ -96,6 +119,9 @@ export default defineNuxtConfig({
     },
 
     robots: {
+        // The /lt forms come from withLithuanianPaths with the translated segments; the module's own i18n
+        // expansion only adds the prefix (giving /lt/account/** instead of /lt/paskyra/**), so it is off.
+        autoI18n: false,
         disallow: privateRobotsPaths
     },
 
@@ -169,11 +195,5 @@ export default defineNuxtConfig({
 
     sourcemap: {
         client: "hidden"
-    },
-
-    // The storefront used to serve Lithuanian pages under /lt with translated slugs; send those URLs home.
-    routeRules: {
-        "/lt": { redirect: { to: "/", statusCode: 301 } },
-        "/lt/**": { redirect: { to: "/", statusCode: 301 } }
     }
 })

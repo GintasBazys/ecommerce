@@ -15,6 +15,7 @@ const emit = defineEmits<{
 }>()
 
 const searchTitleId = useId()
+const localePath = useLocalePath()
 const { query, normalizedQuery, loading, error, results, hasSearched, canSubmit, resultsLocation, search, reset, getProductPath, getProductMeta, getProductImage } =
     useProductSearch()
 
@@ -55,7 +56,7 @@ async function submitSearch(): Promise<void> {
     // Read before closing: closing the dialog resets the query.
     const location = resultsLocation.value
     closeSearchDialog()
-    await navigateTo(location)
+    await navigateTo(localePath(location))
 }
 </script>
 
@@ -127,7 +128,7 @@ async function submitSearch(): Promise<void> {
 
             <ul v-if="results.length" class="grid gap-2">
                 <li v-for="product in results" :key="product.id">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         class="shadow-card flex items-center gap-3 rounded-2xl border border-transparent bg-white/72 px-3 py-3 transition hover:border-accent-200 hover:bg-white"
                         :to="getProductPath(product.handle)"
                         @click="closeSearchDialog"
@@ -144,7 +145,7 @@ async function submitSearch(): Promise<void> {
                             <p class="truncate text-xs font-medium tracking-wide text-ink-muted">{{ getProductMeta(product) }}</p>
                         </div>
                         <span class="text-xs font-semibold tracking-widest text-accent-900">Open</span>
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
         </div>

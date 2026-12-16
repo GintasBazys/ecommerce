@@ -40,6 +40,7 @@ const regionMessages = ERROR_MESSAGES.region
 
 const auth = useCustomerAuth()
 const router = useRouter()
+const localePath = useLocalePath()
 const posthog = usePostHog()
 
 const currentStep = shallowRef<CheckoutStep>("account")
@@ -186,7 +187,7 @@ onMounted(async () => {
         }
 
         if (!checkoutCart.value?.items?.length) {
-            await router.push("/cart")
+            await router.push(localePath("/cart"))
             return
         }
 
@@ -268,9 +269,9 @@ watch(currentStep, async (step) => {
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
             <AppBreadcrumbs :items="breadcrumbItems" class="mb-5" />
             <PageHeader title="Checkout">
-                <NuxtLink to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline">
+                <NuxtLinkLocale to="/cart" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline">
                     <span aria-hidden="true">←</span> Back to cart
-                </NuxtLink>
+                </NuxtLinkLocale>
             </PageHeader>
 
             <section

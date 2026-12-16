@@ -35,7 +35,7 @@ const items = computed<CategoryNavItem[]>(() => [
     <nav aria-label="Blog categories" class="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
         <ul class="flex min-w-max gap-6">
             <li v-for="item in items" :key="item.key">
-                <NuxtLink
+                <NuxtLinkLocale
                     :to="item.to"
                     :aria-current="item.active ? 'page' : undefined"
                     class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap transition focus-visible:text-accent-900 focus-visible:outline-hidden"
@@ -43,7 +43,7 @@ const items = computed<CategoryNavItem[]>(() => [
                 >
                     {{ item.label }}
                     <span v-if="item.count" class="rounded-full bg-slate-100 px-1.5 text-xs font-medium text-ink-subtle">{{ item.count }}</span>
-                </NuxtLink>
+                </NuxtLinkLocale>
             </li>
         </ul>
     </nav>

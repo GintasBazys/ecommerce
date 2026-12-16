@@ -12,7 +12,7 @@ defineProps<{
     <section v-if="banners.length" class="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6" aria-label="Promotions">
         <ul class="grid gap-3 sm:grid-cols-3">
             <li v-for="banner in banners.slice(0, 3)" :key="banner.id">
-                <NuxtLink
+                <NuxtLinkLocale
                     :to="banner.link_url"
                     class="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-card focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
@@ -29,7 +29,7 @@ defineProps<{
                         <span class="block font-semibold text-ink-primary group-hover:text-accent-900">{{ banner.title }}</span>
                         <span v-if="banner.subtitle" class="mt-0.5 block text-sm text-ink-muted">{{ banner.subtitle }}</span>
                     </span>
-                </NuxtLink>
+                </NuxtLinkLocale>
             </li>
         </ul>
     </section>

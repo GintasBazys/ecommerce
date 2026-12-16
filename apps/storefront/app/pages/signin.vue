@@ -22,6 +22,7 @@ useHead({
 definePageMeta({ layout: "default" })
 
 const router = useRouter()
+const localePath = useLocalePath()
 
 const showResetDialog = ref<boolean>(false)
 const loginErrors = ref<{ email: string; password: string }>({ email: "", password: "" })
@@ -102,7 +103,7 @@ async function handleLogin(event: Event): Promise<void> {
         posthog?.identify(customer.id)
         posthog?.capture("user_signed_in", { method: "email" })
 
-        await router.push("/")
+        await router.push(localePath("/"))
     } finally {
         loginIsSubmitting.value = false
     }
@@ -110,7 +111,7 @@ async function handleLogin(event: Event): Promise<void> {
 
 async function handleSocialLogin(provider: "google" | "facebook") {
     posthog?.capture("user_signed_in", { method: provider })
-    await auth.startSocialLogin(provider, "/")
+    await auth.startSocialLogin(provider, localePath("/"))
 }
 
 async function handleReset(event: Event): Promise<void> {
@@ -222,10 +223,10 @@ async function handleReset(event: Event): Promise<void> {
                         {{ benefit }}
                     </li>
                 </ul>
-                <NuxtLink to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLink>
+                <NuxtLinkLocale to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLinkLocale>
                 <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-ink-muted">
                     Checking on an order?
-                    <NuxtLink to="/order-status" class="font-semibold text-accent-900 hover:underline">Track it without signing in</NuxtLink>
+                    <NuxtLinkLocale to="/order-status" class="font-semibold text-accent-900 hover:underline">Track it without signing in</NuxtLinkLocale>
                 </p>
             </template>
         </AuthPage>

@@ -74,7 +74,7 @@ const countLabel = computed<string>(() => `${reviewCount} ${reviewCount === 1 ? 
 
                 <BaseButton v-if="canWrite" variant="secondary" class="w-full" @click="emit('open-review')">Write a review</BaseButton>
                 <p v-else class="text-sm text-ink-muted">
-                    <NuxtLink to="/signin" class="font-semibold text-ink-primary underline underline-offset-2">Sign in</NuxtLink>
+                    <NuxtLinkLocale to="/signin" class="font-semibold text-ink-primary underline underline-offset-2">Sign in</NuxtLinkLocale>
                     to write a review.
                 </p>
             </div>

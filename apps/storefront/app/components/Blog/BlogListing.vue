@@ -23,7 +23,7 @@ const PAGE_SIZE = 12
 const SIDE_POSTS = 3
 
 const route = useRoute()
-const { siteName, absoluteUrl } = useSiteIdentity()
+const { siteName, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const listStart = useTemplateRef<HTMLElement>("listStart")
@@ -114,7 +114,7 @@ useSeoMeta({
     ogTitle: metaTitle,
     ogDescription: metaDescription,
     ogType: "website",
-    ogUrl: computed(() => absoluteUrl(canonicalPath.value)),
+    ogUrl: computed(() => pageUrl(canonicalPath.value)),
     ogImage,
     twitterCard: "summary_large_image",
     // An empty category has nothing to rank, and the sitemap leaves it out too.
@@ -122,11 +122,11 @@ useSeoMeta({
 })
 
 useHead(() => ({
-    link: [{ rel: "canonical", href: absoluteUrl(canonicalPath.value) }]
+    link: [{ rel: "canonical", href: pageUrl(canonicalPath.value) }]
 }))
 
 const listingSchema = computed<SchemaNode>(() => {
-    const url = absoluteUrl(canonicalPath.value)
+    const url = pageUrl(canonicalPath.value)
     const itemList: SchemaNode | undefined = posts.value.length
         ? {
               "@type": "ItemList",
@@ -134,7 +134,7 @@ const listingSchema = computed<SchemaNode>(() => {
               itemListElement: posts.value.map((post, index) => ({
                   "@type": "ListItem",
                   position: offset.value + index + 1,
-                  url: absoluteUrl(blogPostPath(post.slug)),
+                  url: pageUrl(blogPostPath(post.slug)),
                   name: post.title
               }))
           }
@@ -148,12 +148,12 @@ const listingSchema = computed<SchemaNode>(() => {
               description: metaDescription.value,
               url,
               inLanguage: "en",
-              isPartOf: { "@id": `${absoluteUrl(BLOG_PATH)}#blog` },
+              isPartOf: { "@id": `${pageUrl(BLOG_PATH)}#blog` },
               mainEntity: itemList
           }
         : {
               "@type": "Blog",
-              "@id": `${absoluteUrl(BLOG_PATH)}#blog`,
+              "@id": `${pageUrl(BLOG_PATH)}#blog`,
               name: `${siteName.value} Blog`,
               description: metaDescription.value,
               url,
@@ -169,7 +169,7 @@ const breadcrumbSchema = computed<SchemaNode>(() =>
             { name: "Blog", path: BLOG_PATH },
             ...(activeCategory.value ? [{ name: activeCategory.value.name, path: listingPath.value }] : [])
         ],
-        absoluteUrl
+        pageUrl
     )
 )
 
@@ -194,7 +194,7 @@ useStructuredData(() => [listingSchema.value, breadcrumbSchema.value], "blog-lis
 
             <div v-else-if="!posts.length" class="rounded-2xl border border-slate-200 bg-white p-6 text-center text-ink-muted">
                 No articles here yet.
-                <NuxtLink v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-accent-900 hover:underline">See all articles</NuxtLink>
+                <NuxtLinkLocale v-if="categorySlug" :to="BLOG_PATH" class="font-semibold text-accent-900 hover:underline">See all articles</NuxtLinkLocale>
             </div>
 
             <template v-else>

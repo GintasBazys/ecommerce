@@ -50,13 +50,13 @@ const checkoutHintId = useId()
         </dl>
         <p class="mt-1 text-right text-xs text-ink-subtle" :class="isSaving ? 'opacity-50' : ''">Incl. {{ tax }} tax</p>
 
-        <NuxtLink
+        <NuxtLinkLocale
             v-if="!isCheckoutDisabled"
             to="/checkout"
             class="ui-btn-accent mt-5 h-12 w-full text-base"
         >
             Checkout
-        </NuxtLink>
+        </NuxtLinkLocale>
         <BaseButton
             v-else
             variant="accent" class="mt-5 h-12 w-full text-base"

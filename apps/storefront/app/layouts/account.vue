@@ -8,6 +8,8 @@ import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
+const routeBaseName = useRouteBaseName()
 const customerStore = useCustomerStore()
 const wishlistStore = useWishlistStore()
 const cartStore = useCartStore()
@@ -42,7 +44,7 @@ const ICON_PATHS: Record<AccountIcon, string[]> = {
     orders: ["M6 7h12", "M8 4h8v4H8z", "M5 7h14v11H5z", "M9 11h6", "M9 15h4"]
 }
 
-const isOrderDetails = computed<boolean>(() => route.path.startsWith("/account/orders/"))
+const isOrderDetails = computed<boolean>(() => routeBaseName(route) === "account-orders-id")
 const activeSection = computed<AccountSection>(() => accountNav.find((item) => isActivePath(item.to)) ?? dashboardSection)
 
 // A single order's number comes from the order itself; the order page reads the same shared request.
@@ -76,12 +78,15 @@ useSeoMeta({
     robots: "noindex,nofollow"
 })
 
+// Section paths are written in English; compare them in the current locale's form.
 function isActivePath(path: string): boolean {
+    const localizedPath = localePath(path)
+
     if (path === "/account") {
-        return route.path === path
+        return route.path === localizedPath
     }
 
-    return route.path === path || route.path.startsWith(`${path}/`)
+    return route.path === localizedPath || route.path.startsWith(`${localizedPath}/`)
 }
 
 async function handleLogout(): Promise<void> {
@@ -94,7 +99,7 @@ async function handleLogout(): Promise<void> {
             // Logout swaps the signed-in cart for an anonymous copy; load it so no customer details stay in memory.
             cartStore.cart = undefined
             await cartStore.loadCart()
-            await router.push("/")
+            await router.push(localePath("/"))
         }
     } catch (error) {
         console.error("Logout failed", error)
@@ -121,7 +126,7 @@ async function handleLogout(): Promise<void> {
                         <nav aria-label="Account" class="lg:mt-3">
                             <ul class="flex flex-wrap gap-2 lg:grid lg:gap-1">
                                 <li v-for="item in accountNav" :key="item.to">
-                                    <NuxtLink
+                                    <NuxtLinkLocale
                                         :to="item.to"
                                         class="flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none lg:rounded-xl lg:border-0 lg:px-3"
                                         :class="
@@ -143,7 +148,7 @@ async function handleLogout(): Promise<void> {
                                             <path v-for="path in ICON_PATHS[item.icon]" :key="path" :d="path" stroke-linecap="round" stroke-linejoin="round" />
                                         </svg>
                                         {{ item.label }}
-                                    </NuxtLink>
+                                    </NuxtLinkLocale>
                                 </li>
                             </ul>
                         </nav>

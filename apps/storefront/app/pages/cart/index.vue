@@ -117,12 +117,12 @@ onMounted(async () => {
                     </ul>
 
                     <div class="mt-5 border-t border-slate-200 pt-4">
-                        <NuxtLink
+                        <NuxtLinkLocale
                             :to="ALL_PRODUCTS_URL_HANDLE"
                             class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline"
                         >
                             <span aria-hidden="true">←</span> Continue shopping
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </div>
                 </section>
 
@@ -146,7 +146,7 @@ onMounted(async () => {
             <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-cart-title">
                 <h2 id="empty-cart-title" class="text-xl font-bold text-ink-primary">Your cart is empty</h2>
                 <p class="mt-2 text-sm leading-6 text-ink-muted">Products you add to your cart will appear here.</p>
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">Browse products</NuxtLinkLocale>
             </section>
         </div>
     </div>
