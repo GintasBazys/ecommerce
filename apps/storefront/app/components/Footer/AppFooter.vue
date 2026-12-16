@@ -97,18 +97,18 @@ function isExternal(to: string): boolean {
                     <p class="mt-1 text-sm text-slate-300">Questions about products, shipping, or returns: we reply quickly.</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <NuxtLinkLocale
+                    <NuxtLink
                         :to="`mailto:${SUPPORT_EMAIL}`"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Email</span> {{ SUPPORT_EMAIL }}
-                    </NuxtLinkLocale>
-                    <NuxtLinkLocale
+                    </NuxtLink>
+                    <NuxtLink
                         :to="SUPPORT_PHONE_HREF"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
                         <span class="text-slate-400">Phone</span> {{ SUPPORT_PHONE }}
-                    </NuxtLinkLocale>
+                    </NuxtLink>
                 </div>
             </section>
             <LazyNewsletterComponent class="mt-6" />

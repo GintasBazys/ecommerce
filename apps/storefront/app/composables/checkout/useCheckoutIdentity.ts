@@ -22,8 +22,8 @@ export function useCheckoutIdentity(options: {
     errorMessage: ShallowRef<string | null>
     isSubmitting: ShallowRef<boolean>
 }) {
-    // Guest comes first: requiring an account is a common reason shoppers leave checkout.
     const localePath = useLocalePath()
+    // Guest comes first: requiring an account is a common reason shoppers leave checkout.
     const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
     const hasExplicitGuestIdentity = shallowRef<boolean>(false)

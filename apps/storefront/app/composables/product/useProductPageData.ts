@@ -20,7 +20,6 @@ function normalizeProductText(value: unknown, fallbackValue: string): string {
 
 export async function useProductPageData(options: {
     handle: ComputedRef<string>
-    routePath: ComputedRef<string> | Ref<string>
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
@@ -80,13 +79,8 @@ export async function useProductPageData(options: {
         }
     })
 
-    const productPath = computed<string>(() => {
-        if (product.value?.handle) {
-            return productPagePath(product.value.handle)
-        }
-
-        return options.routePath.value
-    })
+    // The product is fetched by this handle, so the path follows the route even before the product loads.
+    const productPath = computed<string>(() => productPagePath(options.handle.value))
 
     const productUrl = computed<string>(() => pageUrl(productPath.value))
 

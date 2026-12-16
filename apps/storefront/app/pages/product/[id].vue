@@ -33,7 +33,6 @@ const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs
 const { customer } = storeToRefs(useCustomerStore())
 
 const handle = computed<string>(() => routeParamString(route.params.id))
-const routePath = computed<string>(() => route.path)
 
 const {
     product,
@@ -54,7 +53,6 @@ const {
     relatedError
 } = await useProductPageData({
     handle,
-    routePath,
     regionStoreId,
     selectedCountryCode,
     regionStatus

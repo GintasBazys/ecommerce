@@ -4,13 +4,13 @@ import type { HomeContentResponse } from "~~/shared/home-content"
 import HomeCategoryTiles from "~/components/Home/HomeCategoryTiles.vue"
 import HomeHero from "~/components/Home/HomeHero.vue"
 import HomeUspStrip from "~/components/Home/HomeUspStrip.vue"
-import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 
 definePageMeta({
     hidePolicies: true
 })
 
-const { siteName, absoluteUrl, pageUrl, breadcrumbListSchema } = useSiteIdentity()
+const { siteName, websiteId, pageUrl } = useSiteIdentity()
 
 // Above the fold is server rendered; rails and lower sections hydrate when scrolled into view.
 const DeferredOnSaleProducts = defineLazyHydrationComponent("visible", () => import("@/components/Products/OnSaleProducts.vue"))
@@ -40,14 +40,15 @@ useStructuredData(
             description: "Browse the latest products, best sellers, and editorial picks across the store.",
             url: pageUrl("/"),
             isPartOf: {
-                "@id": `${absoluteUrl()}/#website`
+                "@id": websiteId.value
             }
         },
-        breadcrumbListSchema(
+        createBreadcrumbSchema(
             [
                 { name: "Home", path: "/" },
                 { name: "Shop", path: "/" }
-            ]
+            ],
+            pageUrl
         )
     ],
     "home-structured-data"

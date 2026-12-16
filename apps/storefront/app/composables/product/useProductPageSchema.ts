@@ -3,7 +3,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { ProductCategorySummary, ProductGalleryImage } from "~/types/product"
 
-import { normalizeSchemaDate, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { createBreadcrumbSchema, normalizeSchemaDate, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 export function useProductPageSchema(options: {
@@ -21,7 +21,7 @@ export function useProductPageSchema(options: {
     displayedReviewCount: ComputedRef<number>
     inStock: ComputedRef<boolean>
 }) {
-    const { siteName, organizationId, absoluteUrl, breadcrumbListSchema } = useSiteIdentity()
+    const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
     useHead(() => ({
         title: options.product.value ? `${options.productTitle.value} | ${siteName.value}` : `Product Not Found | ${siteName.value}`,
@@ -129,11 +129,12 @@ export function useProductPageSchema(options: {
             return null
         }
 
-        return breadcrumbListSchema(
+        return createBreadcrumbSchema(
             [
                 { name: "Home", path: "/" },
                 { name: options.productTitle.value, path: options.productPath.value }
-            ]
+            ],
+            pageUrl
         )
     })
 

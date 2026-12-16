@@ -8,6 +8,7 @@ import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import BlogToc from "~/components/Blog/BlogToc.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import {
+    createBreadcrumbSchema,
     normalizeSchemaDate,
     type SchemaNode,
     useSiteIdentity,
@@ -22,7 +23,7 @@ import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 const MIN_TOC_ITEMS = 3
 
 const route = useRoute()
-const { siteName, organizationId, absoluteUrl, pageUrl, breadcrumbListSchema } = useSiteIdentity()
+const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const slug = computed<string>(() => routeParamString(route.params.slug))
 
@@ -115,8 +116,9 @@ const articleSchema = computed<SchemaNode | null>(() => {
 })
 
 const breadcrumbSchema = computed<SchemaNode>(() =>
-    breadcrumbListSchema(
-        breadcrumbItems.value.map((item) => ({ name: item.label, path: item.to ?? articlePath.value }))
+    createBreadcrumbSchema(
+        breadcrumbItems.value.map((item) => ({ name: item.label, path: item.to ?? articlePath.value })),
+        pageUrl
     )
 )
 

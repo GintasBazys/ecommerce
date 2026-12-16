@@ -9,7 +9,7 @@ import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
-import { type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { parsePageQuery } from "~/utils/pagination"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
@@ -23,7 +23,7 @@ const PAGE_SIZE = 12
 const SIDE_POSTS = 3
 
 const route = useRoute()
-const { siteName, absoluteUrl, pageUrl, breadcrumbListSchema } = useSiteIdentity()
+const { siteName, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const listStart = useTemplateRef<HTMLElement>("listStart")
@@ -163,12 +163,13 @@ const listingSchema = computed<SchemaNode>(() => {
 })
 
 const breadcrumbSchema = computed<SchemaNode>(() =>
-    breadcrumbListSchema(
+    createBreadcrumbSchema(
         [
             { name: "Home", path: "/" },
             { name: "Blog", path: BLOG_PATH },
             ...(activeCategory.value ? [{ name: activeCategory.value.name, path: listingPath.value }] : [])
-        ]
+        ],
+        pageUrl
     )
 )
 

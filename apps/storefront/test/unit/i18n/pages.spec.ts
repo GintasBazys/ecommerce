@@ -20,12 +20,10 @@ describe("localized page paths", () => {
         expect(missing).toEqual([])
     })
 
-    it("keeps each page's English path and its dynamic segments in both languages", () => {
-        for (const { en, lt } of Object.values(PAGES)) {
-            const enParams = en.match(/\[[^\]]+\]/g) ?? []
-            const ltParams = lt.match(/\[[^\]]+\]/g) ?? []
-
-            expect(ltParams).toEqual(enParams)
+    it("keeps each page's file route as its English path and its dynamic segments in both languages", () => {
+        for (const [key, { en, lt }] of Object.entries(PAGES)) {
+            expect(en).toBe(`/${key.replace(/(^|\/)index$/, "")}`)
+            expect(lt.match(/\[[^\]]+\]/g) ?? []).toEqual(en.match(/\[[^\]]+\]/g) ?? [])
         }
     })
 

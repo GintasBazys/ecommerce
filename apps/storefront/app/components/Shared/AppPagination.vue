@@ -5,6 +5,7 @@ import { getPaginationItems } from "~/utils/pagination"
 // Numbered pagination. With `pageHref` every page is a real link, so listings stay crawlable;
 // without it the controls are buttons that update `v-model:page`, for lists that page in place
 // (account orders and addresses). Both modes render the same markup apart from the element.
+// Links go through <NuxtLinkLocale>, so `pageHref` may return the English path or the current route's own path.
 const page = defineModel<number>("page", { required: true })
 const { totalPages, pageHref = undefined, label = "Pagination" } = defineProps<{
     totalPages: number
