@@ -102,7 +102,7 @@ export function createMedusaHeaders(event: H3Event, options: MedusaRequestOption
     }
 
     const locale = getRequestLocale(event)
-    if (locale && !headers.has(MEDUSA_LOCALE_HEADER)) {
+    if (locale) {
         headers.set(MEDUSA_LOCALE_HEADER, locale)
     }
 
