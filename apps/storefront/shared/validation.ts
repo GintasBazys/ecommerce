@@ -1,3 +1,5 @@
+import type { ApiMessageKey } from "~~/shared/api-errors"
+
 // Shared form rules for the account, contact and checkout forms, and the account API routes.
 export const MIN_PASSWORD_LENGTH = 8
 
@@ -9,7 +11,7 @@ export const PASSWORD_RULES_ATTRIBUTE = `minlength: ${MIN_PASSWORD_LENGTH}; requ
 
 // The message key for the first rule a new password breaks ({min} is MIN_PASSWORD_LENGTH), or "" when it meets
 // them all. Sign-in does not use this: accounts created before these rules may have weaker passwords.
-export function getPasswordError(password: string): string {
+export function getPasswordError(password: string): ApiMessageKey | "" {
     if (!password) {
         return "api.password.required"
     }

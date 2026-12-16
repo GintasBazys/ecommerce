@@ -86,7 +86,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
     }
 
     rows.push({ label: t("orders.tax"), amount: Number(order.tax_total || 0) })
-    rows.push(...getCreditRows(order).map(({ kind, amount }) => ({ label: t(`cart.credits.${kind}`), amount: -amount })))
+    rows.push(...getCreditRows(order).map(({ labelKey, amount }) => ({ label: t(labelKey), amount: -amount })))
     return rows
 })
 </script>

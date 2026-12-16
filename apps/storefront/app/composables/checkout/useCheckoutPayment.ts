@@ -35,8 +35,6 @@ export function useCheckoutPayment(options: {
     const localePath = useLocalePath()
     const { t, locale } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
-    // Stripe shows its payment form and card errors in the page's language.
-    const stripeLocale = locale.value === "lt" ? "lt" : "en"
     const isLoading = shallowRef<boolean>(false)
     const isRedirectingToOrder = shallowRef<boolean>(false)
     const isShippingLoading = shallowRef<boolean>(true)
@@ -273,7 +271,8 @@ export function useCheckoutPayment(options: {
             return
         }
 
-        elements = stripe.elements({ clientSecret: secret, locale: stripeLocale })
+        // Stripe shows its payment form and card errors in the page's language.
+        elements = stripe.elements({ clientSecret: secret, locale: locale.value })
         linkAuthElement = elements.create("linkAuthentication")
         paymentElement = elements.create("payment")
         linkAuthElement.mount("#link-authentication-element")

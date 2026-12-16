@@ -15,7 +15,7 @@ import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { getPasswordError, isValidEmail, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 const { t } = useI18n()
-const { translateApiMessage } = useApiErrorMessage()
+const { translateMessage } = useApiErrorMessage()
 
 useHead({
     title: `${t("nav.createAccount")} | Medusa Commerce`,
@@ -54,7 +54,7 @@ function validateForm(): boolean {
         firstName: firstName.value ? "" : t("validation.firstNameRequired"),
         lastName: lastName.value ? "" : t("validation.lastNameRequired"),
         email: !email.value ? t("validation.emailRequired") : isValidEmail(email.value) ? "" : t("validation.emailInvalid"),
-        password: passwordError ? translateApiMessage({ key: passwordError }) : ""
+        password: passwordError ? translateMessage(passwordError) : ""
     }
 
     return Object.values(formErrors.value).every((message) => !message)

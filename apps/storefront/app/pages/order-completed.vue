@@ -83,8 +83,8 @@ const totals = computed<{ label: string; value: string; tone?: "discount" }[]>((
         ...(discount > 0 ? [{ label: t("cart.discount"), value: `−${formatPrice(discount, currencyCode.value)}`, tone: "discount" as const }] : []),
         { label: t("cart.shipping"), value: formatPrice(Number(current.shipping_total || 0), currencyCode.value) },
         { label: t("orders.tax"), value: formatPrice(Number(current.tax_total || 0), currencyCode.value) },
-        ...getCreditRows(current).map(({ kind, amount }) => ({
-            label: t(`cart.credits.${kind}`),
+        ...getCreditRows(current).map(({ labelKey, amount }) => ({
+            label: t(labelKey),
             value: `−${formatPrice(amount, currencyCode.value)}`,
             tone: "discount" as const
         }))

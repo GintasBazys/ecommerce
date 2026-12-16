@@ -21,9 +21,9 @@ describe("useApiErrorMessage", () => {
     })
 
     it("fills in the password rules' minimum length for any message", () => {
-        const { translateApiMessage } = useApiErrorMessage()
+        const { translateMessage } = useApiErrorMessage()
 
-        expect(translateApiMessage({ key: "api.password.tooShort" })).toContain(String(MIN_PASSWORD_LENGTH))
+        expect(translateMessage("api.password.tooShort")).toContain(String(MIN_PASSWORD_LENGTH))
     })
 
     it("shows the app's own copy unchanged", () => {
@@ -40,8 +40,8 @@ describe("useApiErrorMessage", () => {
     })
 
     it("explains a lost connection", () => {
-        const { apiErrorMessage, translateApiMessage } = useApiErrorMessage()
+        const { apiErrorMessage, translateMessage } = useApiErrorMessage()
 
-        expect(apiErrorMessage(fetchError(undefined), "Fallback")).toBe(translateApiMessage({ key: API_ERROR_MESSAGES.offline }))
+        expect(apiErrorMessage(fetchError(undefined), "Fallback")).toBe(translateMessage(API_ERROR_MESSAGES.offline))
     })
 })

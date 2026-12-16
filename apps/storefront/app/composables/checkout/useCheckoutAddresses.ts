@@ -39,8 +39,7 @@ function createAddressErrors(): AddressErrors {
 
 export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: ComputedRef<boolean> }) {
     const { t } = useNuxtApp().$i18n
-    const { translateApiMessage } = useApiErrorMessage()
-    const translateKey = (key: string): string => translateApiMessage({ key })
+    const { translateMessage } = useApiErrorMessage()
     const billingAddress = reactive<Address>(createAddress())
     const shippingAddress = reactive<Address>(createAddress())
     const billingErrors = reactive<AddressErrors>(createAddressErrors())
@@ -56,10 +55,10 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
         clearValidationErrors(errors)
 
         for (const field of addressFields) {
-            errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translateKey)
+            errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translateMessage)
         }
 
-        errors.phone = runValidationRules(address.phone, [checkoutAddressRules.required, checkoutAddressRules.phone], translateKey)
+        errors.phone = runValidationRules(address.phone, [checkoutAddressRules.required, checkoutAddressRules.phone], translateMessage)
 
         return !Object.values(errors).some(Boolean)
     }

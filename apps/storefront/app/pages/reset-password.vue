@@ -11,7 +11,7 @@ import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { getPasswordError, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 const { t } = useI18n()
-const { apiErrorMessage, translateApiMessage } = useApiErrorMessage()
+const { apiErrorMessage, translateMessage } = useApiErrorMessage()
 
 const route = useRoute()
 const router = useRouter()
@@ -35,7 +35,7 @@ const RESET_FAILED_MESSAGE = t("auth.reset.failed")
 
 function validatePassword(): boolean {
     const errorKey = getPasswordError(password.value)
-    passwordError.value = errorKey ? translateApiMessage({ key: errorKey }) : ""
+    passwordError.value = errorKey ? translateMessage(errorKey) : ""
     return !passwordError.value
 }
 

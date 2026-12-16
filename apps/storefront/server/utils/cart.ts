@@ -1,4 +1,5 @@
 import type { H3Event } from "h3"
+import type { ApiMessageKey } from "~~/shared/api-errors"
 
 import { serverFailure, customerError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
@@ -47,7 +48,7 @@ type RecoveryResponse = {
     success: true
     cart: StoreCartLike
     recovered: true
-    recoveryMessage: string
+    recoveryMessage: ApiMessageKey
 }
 
 type RecoverPoisonedCartOptions = {
@@ -56,8 +57,8 @@ type RecoverPoisonedCartOptions = {
     nextItems: RecoverableCartItem[]
     countryCode: string | null
     // Message keys (i18n/locales/*.json) for a fresh cart left empty, and one that kept the items.
-    emptyMessage: string
-    preservedMessage: string
+    emptyMessage: ApiMessageKey
+    preservedMessage: ApiMessageKey
 }
 
 // Medusa refuses to change a cart whose payment session it cannot clear; the line-item routes then rebuild the cart.

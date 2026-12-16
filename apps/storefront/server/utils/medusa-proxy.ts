@@ -2,7 +2,7 @@ import type { H3Event } from "h3"
 
 import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, type ApiMessageKey } from "~~/shared/api-errors"
 
 type ErrorPayload = {
     message?: string
@@ -213,7 +213,7 @@ export function toUpstreamError(error: unknown, logMessage: string) {
 
 // Medusa (and its loyalty plugin) refusals a shopper can act on, matched on Medusa's message, with the message
 // key of the shopper's copy. Any other refusal gets generic copy, and the page shows its own fallback instead.
-const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, ApiMessageKey]> = [
     [/required inventory/i, "api.refusal.insufficientStock"],
     [/already being completed/i, "api.refusal.orderInProgress"],
     [/promotion code.*(invalid|not found)/i, "api.refusal.promoInvalid"],
@@ -224,7 +224,7 @@ const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
     [/gift card(\s*\([^)]*\))? not found$/i, "api.refusal.giftCardNotFound"]
 ]
 
-function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): string | undefined {
+function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): ApiMessageKey | undefined {
     // Medusa's payment error types are payment_authorization_error and payment_requires_more_error.
     if (payload.type?.startsWith("payment_")) {
         return API_ERROR_MESSAGES.paymentDeclined

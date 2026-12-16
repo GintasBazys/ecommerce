@@ -1,6 +1,6 @@
 import type { OrderDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
-import type { MessageParams } from "~~/shared/api-errors"
+import type { ApiMessageKey, MessageParams } from "~~/shared/api-errors"
 
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
@@ -121,7 +121,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function badRequest(message: string, params?: MessageParams): never {
+function badRequest(message: ApiMessageKey, params?: MessageParams): never {
     throw customerError(400, message, { params })
 }
 

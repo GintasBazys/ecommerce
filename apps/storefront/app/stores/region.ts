@@ -1,7 +1,5 @@
 import type { RegionCountryDTO, RegionDTO } from "@medusajs/types"
 
-import { REGION_ERROR_MESSAGE } from "~/utils/region"
-
 export type RegionStatus = "idle" | "loading" | "ready" | "error"
 
 export type RegionFetchResult =
@@ -175,7 +173,7 @@ export const useRegionStore = defineStore("regionStore", () => {
 
             return { success: true }
         } catch {
-            errorMessage.value = t(REGION_ERROR_MESSAGE)
+            errorMessage.value = t("errors.region.unavailable")
             status.value = hadReadyState ? "ready" : "error"
 
             return { success: false }

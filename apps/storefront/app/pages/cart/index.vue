@@ -51,7 +51,7 @@ const giftCardCodes = computed<string[]>(() => getGiftCardCodes(cart.value))
 // Gift cards, and store credit applied at checkout when the shopper comes back to the cart.
 const creditRows = computed<CreditRow[]>(() => getCreditRows(cart.value))
 const displayCredits = computed<{ label: string; value: string }[]>(() =>
-    creditRows.value.map(({ kind, amount }) => ({ label: t(`cart.credits.${kind}`), value: formatPrice(amount, currencyCode.value) }))
+    creditRows.value.map(({ labelKey, amount }) => ({ label: t(labelKey), value: formatPrice(amount, currencyCode.value) }))
 )
 const displayTotal = computed<string>(() => formatPrice(totalAmount.value, currencyCode.value))
 

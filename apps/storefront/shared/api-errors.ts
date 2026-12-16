@@ -9,6 +9,9 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES]
 
+// A message key the server sends for the shopper: always under "api." in i18n/locales/*.json.
+export type ApiMessageKey = `api.${string}`
+
 // Values for a message's placeholders, e.g. { title: "Yoga Pants" } for "Choose a reason for returning {title}".
 export type MessageParams = Record<string, string | number>
 
@@ -17,7 +20,7 @@ export type MessageParams = Record<string, string | number>
 // The server never words copy itself: customerMessage is a message key from i18n/locales/*.json, under "api.",
 // and the browser shows it in the page's language (app/composables/shared/useApiErrorMessage.ts).
 export type ApiErrorData = {
-    customerMessage?: string
+    customerMessage?: ApiMessageKey
     params?: MessageParams
     code?: ApiErrorCode
 }
@@ -35,7 +38,7 @@ export const API_ERROR_MESSAGES = {
 
 // A message for the shopper: a key from i18n/locales/*.json and the values for its placeholders.
 export type ApiMessage = {
-    key: string
+    key: ApiMessageKey
     params?: MessageParams
 }
 
@@ -86,11 +89,15 @@ export function getApiErrorMessage(error: unknown): ApiMessage | null {
     }
 
     const { customerMessage, params } = asFetchError(error).data?.data ?? {}
-    if (typeof customerMessage !== "string" || !customerMessage.startsWith("api.")) {
+    if (!isApiMessageKey(customerMessage)) {
         return null
     }
 
     return isMessageParams(params) ? { key: customerMessage, params } : { key: customerMessage }
+}
+
+function isApiMessageKey(value: unknown): value is ApiMessageKey {
+    return typeof value === "string" && value.startsWith("api.")
 }
 
 function isMessageParams(value: unknown): value is MessageParams {

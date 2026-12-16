@@ -108,8 +108,8 @@ function price(amount: BigNumberValue | null | undefined): string {
                     <dd v-if="hasShippingMethod" class="font-semibold text-ink-primary">{{ price(cart.shipping_total) }}</dd>
                     <dd v-else class="text-ink-muted">{{ $t("checkout.summary.shippingNext") }}</dd>
                 </div>
-                <div v-for="row in creditRows" :key="row.kind" class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">{{ $t(`cart.credits.${row.kind}`) }}</dt>
+                <div v-for="row in creditRows" :key="row.labelKey" class="flex items-center justify-between gap-3">
+                    <dt class="text-ink-muted">{{ $t(row.labelKey) }}</dt>
                     <dd class="font-semibold text-success-700">−{{ price(row.amount) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">

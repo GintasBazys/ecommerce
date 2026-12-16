@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { useNuxtApp } from '#app'
 import { hasReadyRegionalContext } from '~/plugins/init-app'
 import { useRegionStore } from '~/stores/region'
-import { REGION_ERROR_MESSAGE } from '~/utils/region'
+
+const REGION_ERROR_MESSAGE = 'Regional pricing is temporarily unavailable.'
 
 describe('init-app regional hydration', () => {
     it('preserves an SSR regional failure and blocks dependent initialization after hydration', async () => {

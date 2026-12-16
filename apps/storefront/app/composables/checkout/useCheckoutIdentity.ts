@@ -25,8 +25,7 @@ export function useCheckoutIdentity(options: {
 }) {
     const localePath = useLocalePath()
     const { t } = useNuxtApp().$i18n
-    const { apiErrorMessage, translateApiMessage } = useApiErrorMessage()
-    const translateKey = (key: string): string => translateApiMessage({ key })
+    const { apiErrorMessage, translateMessage } = useApiErrorMessage()
     // Guest comes first: requiring an account is a common reason shoppers leave checkout.
     const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
@@ -56,24 +55,24 @@ export function useCheckoutIdentity(options: {
 
     function validateLoginForm(): boolean {
         clearValidationErrors(loginErrors)
-        loginErrors.email = runValidationRules(loginEmail.value, checkoutEmailRules, translateKey)
-        loginErrors.password = runValidationRules(loginPassword.value, checkoutPasswordRules, translateKey)
+        loginErrors.email = runValidationRules(loginEmail.value, checkoutEmailRules, translateMessage)
+        loginErrors.password = runValidationRules(loginPassword.value, checkoutPasswordRules, translateMessage)
         return !loginErrors.email && !loginErrors.password
     }
 
     function validateRegisterForm(): boolean {
         clearValidationErrors(registerErrors)
-        registerErrors.first_name = runValidationRules(regFirstName.value, [checkoutAddressRules.required], translateKey)
-        registerErrors.last_name = runValidationRules(regLastName.value, [checkoutAddressRules.required], translateKey)
-        registerErrors.email = runValidationRules(regEmail.value, checkoutEmailRules, translateKey)
-        registerErrors.password = runValidationRules(regPassword.value, checkoutNewPasswordRules, translateKey)
+        registerErrors.first_name = runValidationRules(regFirstName.value, [checkoutAddressRules.required], translateMessage)
+        registerErrors.last_name = runValidationRules(regLastName.value, [checkoutAddressRules.required], translateMessage)
+        registerErrors.email = runValidationRules(regEmail.value, checkoutEmailRules, translateMessage)
+        registerErrors.password = runValidationRules(regPassword.value, checkoutNewPasswordRules, translateMessage)
 
         return !Object.values(registerErrors).some(Boolean)
     }
 
     function validateGuestForm(): boolean {
         clearValidationErrors(guestErrors)
-        guestErrors.email = runValidationRules(guestEmail.value, checkoutEmailRules, translateKey)
+        guestErrors.email = runValidationRules(guestEmail.value, checkoutEmailRules, translateMessage)
         return !guestErrors.email
     }
 
