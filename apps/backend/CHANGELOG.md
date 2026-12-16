@@ -1,5 +1,11 @@
 # @ecommerce/backend
 
+## 0.3.1
+
+### Patch Changes
+
+- 4b04add: Add a local Playwright page check (`pnpm check:pages`) with a dev test-account seed script, and accept Cloudflare's current Turnstile test-key responses outside production.
+
 ## 0.3.0
 
 ### Minor Changes
