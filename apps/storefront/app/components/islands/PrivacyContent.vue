@@ -2,12 +2,8 @@
 import type { InfoPageSection } from "~/types/info-page"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_EMAIL, SUPPORT_LOCATION } from "~/utils/support"
-
-const { locale = "en" } = defineProps<{ locale?: string }>()
-await useIslandLocale(locale)
 
 const EFFECTIVE_DATE = "25 April 2026"
 

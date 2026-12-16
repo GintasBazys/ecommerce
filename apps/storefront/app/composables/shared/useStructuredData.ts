@@ -66,6 +66,7 @@ export function useSiteIdentity(): {
     websiteId: ComputedRef<string>
     absoluteUrl: (path?: string) => string
     pageUrl: (path: string) => string
+    breadcrumbListSchema: (items: BreadcrumbItem[]) => SchemaNode
     organizationSchema: ComputedRef<SchemaNode>
     websiteSchema: ComputedRef<SchemaNode>
 } {
@@ -94,7 +95,14 @@ export function useSiteIdentity(): {
     const absoluteUrl = (path = ""): string => buildAbsoluteUrl(siteUrl.value, path)
     // A page of this site, written as its English path, in the current locale (for canonical and schema URLs).
     // Use absoluteUrl for files such as images, which have no language version.
-    const pageUrl = (path: string): string => absoluteUrl(localePath(path) || path)
+    const pageUrl = (path: string): string => {
+        const localizedPath = localePath(path)
+        if (!localizedPath && import.meta.dev) {
+            console.warn(`pageUrl: no page matches "${path}"; using it unlocalized.`)
+        }
+        return absoluteUrl(localizedPath || path)
+    }
+    const breadcrumbListSchema = (items: BreadcrumbItem[]): SchemaNode => createBreadcrumbSchema(items, pageUrl)
 
     const organizationSchema = computed<SchemaNode>(() => ({
         "@type": "OnlineStore",
@@ -124,19 +132,21 @@ export function useSiteIdentity(): {
         websiteId,
         absoluteUrl,
         pageUrl,
+        breadcrumbListSchema,
         organizationSchema,
         websiteSchema
     }
 }
 
-export function createBreadcrumbSchema(items: BreadcrumbItem[], absoluteUrl: (path: string) => string): SchemaNode {
+// Pure form of breadcrumbListSchema, for tests: pageUrl turns each item's path into its absolute URL.
+export function createBreadcrumbSchema(items: BreadcrumbItem[], pageUrl: (path: string) => string): SchemaNode {
     return {
         "@type": "BreadcrumbList",
         itemListElement: items.map((item, index) => ({
             "@type": "ListItem",
             position: index + 1,
             name: item.name,
-            item: absoluteUrl(item.path)
+            item: pageUrl(item.path)
         }))
     }
 }

@@ -18,6 +18,8 @@ describe("LanguageSwitcher", () => {
         expect(links[1]?.attributes("aria-current")).toBeUndefined()
         expect(links[1]?.attributes("hreflang")).toBe("lt-LT")
         expect(links[1]?.attributes("aria-label")).toBe("Switch language to Lietuvių")
+        expect(wrapper.get("nav").attributes("aria-labelledby")).toBe(wrapper.get("p").attributes("id"))
+        expect(wrapper.get("p").text()).toBe("Language")
     })
 
     it("emits navigate when a language is chosen", async () => {

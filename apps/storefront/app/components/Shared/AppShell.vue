@@ -7,15 +7,14 @@ import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStru
 import { MAIN_CONTENT_ID } from "~/utils/mainContent"
 
 const { organizationSchema, websiteSchema, absoluteUrl } = useSiteIdentity()
-const { locales, defaultLocale } = useI18n()
+const { locales, defaultLocale, localeProperties } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
-// `lang` follows the active locale. The module's own SEO tags are left off: pages set their canonical URL
-// themselves, and the alternates below use the configured site URL rather than a separate i18n base URL.
-const localeHead = useLocaleHead({ lang: true, dir: false, seo: false })
 
 type AlternateLink = { key: string, rel: "alternate", hreflang: string, href: string }
 
-// One hreflang link per language version of this page, plus x-default for the English one.
+// One hreflang link per language version of this page, plus x-default for the English one. Built here rather
+// than with useLocaleHead's SEO tags: pages set their own canonical URL, and these use the configured site URL
+// rather than a separate i18n base URL.
 const alternateLinks = computed<AlternateLink[]>(() =>
     locales.value.flatMap((locale): AlternateLink[] => {
         const path = switchLocalePath(locale.code)
@@ -46,7 +45,7 @@ useHead({
 })
 
 useHead(() => ({
-    htmlAttrs: { lang: localeHead.value.htmlAttrs.lang },
+    htmlAttrs: { lang: localeProperties.value.language },
     link: alternateLinks.value
 }))
 

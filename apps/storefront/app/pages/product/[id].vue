@@ -21,7 +21,6 @@ import { useProductPageSchema } from "~/composables/product/useProductPageSchema
 import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
 import { routeParamString } from "~/utils/routeParams"
@@ -30,7 +29,6 @@ import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
 const router = useRouter()
-const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
 
@@ -59,8 +57,7 @@ const {
     routePath,
     regionStoreId,
     selectedCountryCode,
-    regionStatus,
-    pageUrl
+    regionStatus
 })
 
 const { recentlyViewedProducts, recentlyViewedPending } = useRecentlyViewedProducts({
@@ -146,11 +143,7 @@ useProductPageSchema({
     reviewAverage,
     displayedReviewAverage,
     displayedReviewCount,
-    inStock,
-    siteName,
-    organizationId,
-    absoluteUrl,
-    pageUrl
+    inStock
 })
 
 watch(selectedVariant, () => {

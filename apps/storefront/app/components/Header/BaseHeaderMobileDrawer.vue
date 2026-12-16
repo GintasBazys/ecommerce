@@ -91,8 +91,8 @@ function closeDrawer(): void {
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-6">
-                    <label class="shadow-panel mt-1 block rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4">
-                        <span class="text-label-xs tracking-label text-ink-subtle mb-2 block font-semibold uppercase">Country</span>
+                    <label class="ui-drawer-panel mt-1 block">
+                        <span class="ui-drawer-panel-label">Country</span>
 
                         <BaseSelect
                             v-model="locationModel"
@@ -103,10 +103,7 @@ function closeDrawer(): void {
                         />
                     </label>
 
-                    <div class="shadow-panel mt-3 rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4">
-                        <p class="text-label-xs tracking-label text-ink-subtle mb-2 font-semibold uppercase">{{ $t("language.label") }}</p>
-                        <LanguageSwitcher variant="panel" @navigate="closeDrawer" />
-                    </div>
+                    <LanguageSwitcher variant="panel" class="ui-drawer-panel mt-3" @navigate="closeDrawer" />
 
                     <nav class="mt-5 grid gap-6" aria-label="Mobile links">
                         <div class="grid gap-2">

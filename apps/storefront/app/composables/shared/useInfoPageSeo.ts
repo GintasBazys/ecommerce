@@ -1,10 +1,10 @@
 import type { InfoPageContent } from "~/utils/info-pages"
 
-import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 
 // Meta tags, a self-canonical, and breadcrumb structured data for a help or policy page.
 export function useInfoPageSeo(page: InfoPageContent): void {
-    const { siteName, pageUrl } = useSiteIdentity()
+    const { siteName, pageUrl, breadcrumbListSchema } = useSiteIdentity()
 
     const canonicalUrl = computed<string>(() => pageUrl(page.path))
     const metaTitle = computed<string>(() => `${page.metaTitle ?? page.title} | ${siteName.value}`)
@@ -24,12 +24,11 @@ export function useInfoPageSeo(page: InfoPageContent): void {
 
     useStructuredData(
         () =>
-            createBreadcrumbSchema(
+            breadcrumbListSchema(
                 [
                     { name: "Home", path: "/" },
                     { name: page.breadcrumbLabel, path: page.path }
-                ],
-                pageUrl
+                ]
             ),
         "info-page-structured-data"
     )

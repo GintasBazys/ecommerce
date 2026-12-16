@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import type { PolicyItem } from "~/types/content-pages"
 
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
-
-const { locale = "en" } = defineProps<{ locale?: string }>()
-await useIslandLocale(locale)
-
 const policies: PolicyItem[] = [
     {
         icon: "/images/policies/shipping.svg",

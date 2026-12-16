@@ -4,13 +4,9 @@ import type { InfoPageSection } from "~/types/info-page"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { createFaqSchema, FAQ_TOPICS } from "~/utils/faq"
 import { INFO_PAGES } from "~/utils/info-pages"
-
-const { locale = "en" } = defineProps<{ locale?: string }>()
-await useIslandLocale(locale)
 
 const sections: InfoPageSection[] = FAQ_TOPICS.map((topic) => ({ id: topic.id, label: topic.title }))
 const page = INFO_PAGES.faq

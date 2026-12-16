@@ -1,9 +1,9 @@
-import { readdirSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
-import { LOCALIZED_PAGES, withLithuanianPaths } from "~~/i18n/pages"
+import { NOINDEX_PATHS, PAGES, PRIVATE_PATHS } from "~~/i18n/pages"
 
 const pagesDir = fileURLToPath(new URL("../../../app/pages", import.meta.url))
 
@@ -15,13 +15,13 @@ function pageKeys(): string[] {
 
 describe("localized page paths", () => {
     it("names a Lithuanian path for every page except the 404 catch-all", () => {
-        const missing = pageKeys().filter((key) => key !== "[...404]" && !(key in LOCALIZED_PAGES))
+        const missing = pageKeys().filter((key) => key !== "[...404]" && !(key in PAGES))
 
         expect(missing).toEqual([])
     })
 
     it("keeps each page's English path and its dynamic segments in both languages", () => {
-        for (const { en, lt } of Object.values(LOCALIZED_PAGES)) {
+        for (const { en, lt } of Object.values(PAGES)) {
             const enParams = en.match(/\[[^\]]+\]/g) ?? []
             const ltParams = lt.match(/\[[^\]]+\]/g) ?? []
 
@@ -29,16 +29,19 @@ describe("localized page paths", () => {
         }
     })
 
-    it("adds the translated /lt form of each path pattern", () => {
-        expect(withLithuanianPaths(["/account", "/account/**", "/register/**", "/signin"])).toEqual([
-            "/account",
-            "/account/**",
-            "/register/**",
-            "/signin",
-            "/lt/paskyra",
-            "/lt/paskyra/**",
-            "/lt/registracija/**",
-            "/lt/prisijungti"
-        ])
+    it("marks every page whose own robots meta says noindex", () => {
+        const unmarked = pageKeys().filter((key) => {
+            const source = readFileSync(`${pagesDir}/${key}.vue`, "utf8")
+            return /name: "robots"[^}]*noindex/.test(source) && !PAGES[key]?.robots
+        })
+
+        expect(unmarked).toEqual([])
+    })
+
+    it("lists the static paths of marked pages in both languages", () => {
+        expect(PRIVATE_PATHS).toEqual(expect.arrayContaining(["/account/orders", "/lt/paskyra/uzsakymai", "/signin", "/lt/prisijungti"]))
+        expect(NOINDEX_PATHS).toEqual(expect.arrayContaining(["/search", "/lt/paieska"]))
+        expect([...PRIVATE_PATHS, ...NOINDEX_PATHS].filter((path) => path.includes("["))).toEqual([])
+        expect(NOINDEX_PATHS).not.toContain("/signin")
     })
 })

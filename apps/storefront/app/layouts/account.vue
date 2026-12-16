@@ -23,17 +23,19 @@ type AccountSection = {
     // The page's h1; the dashboard's differs from its nav label.
     title: string
     to: string
+    // Base names (the same in every language) of the pages this section covers.
+    routes: string[]
     icon: AccountIcon
 }
 
-const dashboardSection: AccountSection = { label: "Overview", title: "My account", to: "/account", icon: "dashboard" }
+const dashboardSection: AccountSection = { label: "Overview", title: "My account", to: "/account", routes: ["account"], icon: "dashboard" }
 
 const accountNav: AccountSection[] = [
     dashboardSection,
-    { label: "Orders", title: "Orders", to: "/account/orders", icon: "orders" },
-    { label: "Wishlist", title: "Wishlist", to: "/account/wishlist", icon: "wishlist" },
-    { label: "Addresses", title: "Addresses", to: "/account/address", icon: "addresses" },
-    { label: "Profile", title: "Profile", to: "/account/profile", icon: "profile" }
+    { label: "Orders", title: "Orders", to: "/account/orders", routes: ["account-orders", "account-orders-id"], icon: "orders" },
+    { label: "Wishlist", title: "Wishlist", to: "/account/wishlist", routes: ["account-wishlist"], icon: "wishlist" },
+    { label: "Addresses", title: "Addresses", to: "/account/address", routes: ["account-address"], icon: "addresses" },
+    { label: "Profile", title: "Profile", to: "/account/profile", routes: ["account-profile"], icon: "profile" }
 ]
 
 const ICON_PATHS: Record<AccountIcon, string[]> = {
@@ -44,8 +46,9 @@ const ICON_PATHS: Record<AccountIcon, string[]> = {
     orders: ["M6 7h12", "M8 4h8v4H8z", "M5 7h14v11H5z", "M9 11h6", "M9 15h4"]
 }
 
-const isOrderDetails = computed<boolean>(() => routeBaseName(route) === "account-orders-id")
-const activeSection = computed<AccountSection>(() => accountNav.find((item) => isActivePath(item.to)) ?? dashboardSection)
+const currentRoute = computed<string>(() => String(routeBaseName(route) ?? ""))
+const isOrderDetails = computed<boolean>(() => currentRoute.value === "account-orders-id")
+const activeSection = computed<AccountSection>(() => accountNav.find((item) => item.routes.includes(currentRoute.value)) ?? dashboardSection)
 
 // A single order's number comes from the order itself; the order page reads the same shared request.
 const { data: order } = await useAccountOrder()
@@ -77,17 +80,6 @@ useSeoMeta({
     title: () => `${pageTitle.value} | ${siteName.value}`,
     robots: "noindex,nofollow"
 })
-
-// Section paths are written in English; compare them in the current locale's form.
-function isActivePath(path: string): boolean {
-    const localizedPath = localePath(path)
-
-    if (path === "/account") {
-        return route.path === localizedPath
-    }
-
-    return route.path === localizedPath || route.path.startsWith(`${localizedPath}/`)
-}
 
 async function handleLogout(): Promise<void> {
     try {
@@ -130,16 +122,16 @@ async function handleLogout(): Promise<void> {
                                         :to="item.to"
                                         class="flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none lg:rounded-xl lg:border-0 lg:px-3"
                                         :class="
-                                            isActivePath(item.to)
+                                            item === activeSection
                                                 ? 'border-accent-300 bg-accent-50 text-ink-primary'
                                                 : 'border-slate-200 bg-white text-ink-secondary hover:bg-slate-50 hover:text-ink-primary'
                                         "
-                                        :aria-current="isActivePath(item.to) ? 'page' : undefined"
+                                        :aria-current="item === activeSection ? 'page' : undefined"
                                     >
                                         <svg
                                             viewBox="0 0 24 24"
                                             class="h-4.5 w-4.5 shrink-0"
-                                            :class="isActivePath(item.to) ? 'text-accent-700' : 'text-slate-400'"
+                                            :class="item === activeSection ? 'text-accent-700' : 'text-slate-400'"
                                             fill="none"
                                             stroke="currentColor"
                                             stroke-width="1.8"

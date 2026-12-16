@@ -44,6 +44,15 @@
         @apply bg-danger-600 inline-flex items-center rounded-lg px-2 py-1 text-sm leading-none font-bold text-white;
     }
 
+    /* A settings panel in the mobile drawer (Country, Language) and its small uppercase label. */
+    .ui-drawer-panel {
+        @apply shadow-panel rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4;
+    }
+
+    .ui-drawer-panel-label {
+        @apply text-label-xs tracking-label text-ink-subtle mb-2 block font-semibold uppercase;
+    }
+
     /* Small uppercase kicker above a heading. */
     .ui-eyebrow {
         @apply text-label-xs tracking-label-tight text-accent-800 font-bold uppercase;

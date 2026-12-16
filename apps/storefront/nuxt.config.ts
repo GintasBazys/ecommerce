@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite"
 
-import { LOCALIZED_PAGES, withLithuanianPaths } from "./i18n/pages"
+import { LOCALIZED_PAGES, NOINDEX_PATHS, PRIVATE_PATHS } from "./i18n/pages"
 
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
 // production backend or file storage host.
@@ -16,10 +16,6 @@ const imageDomains = [
 ]
 const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
 const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
-const privateRobotsPaths = withLithuanianPaths(["/account", "/account/**", "/cart", "/checkout", "/order-completed", "/register/**", "/signin"])
-// Pages whose own head sets noindex but robots.txt allows, kept out of the sitemap together with the paths
-// disallowed above. Keep this in step when a page adds a robots noindex meta.
-const noindexSitemapPaths = withLithuanianPaths(["/register", "/register/**", "/reset-password", "/search", "/signin"])
 
 export default defineNuxtConfig({
     compatibilityDate: "2025-07-15",
@@ -107,7 +103,8 @@ export default defineNuxtConfig({
 
     sitemap: {
         sources: ["/api/__sitemap__/urls"],
-        exclude: [...noindexSitemapPaths, ...privateRobotsPaths]
+        // Pages marked private or noindex in i18n/pages.ts, in both languages.
+        exclude: [...NOINDEX_PATHS, ...PRIVATE_PATHS]
     },
 
     site: {
@@ -119,10 +116,10 @@ export default defineNuxtConfig({
     },
 
     robots: {
-        // The /lt forms come from withLithuanianPaths with the translated segments; the module's own i18n
-        // expansion only adds the prefix (giving /lt/account/** instead of /lt/paskyra/**), so it is off.
+        // PRIVATE_PATHS already holds each page's translated /lt path; the module's own i18n expansion only
+        // adds the prefix (giving /lt/account instead of /lt/paskyra), so it is off.
         autoI18n: false,
-        disallow: privateRobotsPaths
+        disallow: PRIVATE_PATHS
     },
 
     runtimeConfig: {

@@ -2,13 +2,9 @@
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
 import { INFO_PAGES } from "~/utils/info-pages"
 import { SUPPORT_LOCATION } from "~/utils/support"
-
-const { locale = "en" } = defineProps<{ locale?: string }>()
-await useIslandLocale(locale)
 
 const facts = [
     { value: "Since 2012", label: "selling online" },

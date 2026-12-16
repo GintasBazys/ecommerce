@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Links to this page in each language. Plain links keep every version reachable without JavaScript
 // and let search engines follow them; the module stores the choice in its cookie on navigation.
+type Variant = "inline" | "panel"
+
 const { variant = "inline" } = defineProps<{
-    variant?: "inline" | "panel"
+    variant?: Variant
 }>()
 
 const emit = defineEmits<{
@@ -11,6 +13,7 @@ const emit = defineEmits<{
 
 const { locale, locales, t } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
+const labelId = useId()
 
 const items = computed(() =>
     locales.value.map((item) => ({
@@ -22,35 +25,50 @@ const items = computed(() =>
     }))
 )
 
-const linkClass = computed<string>(() =>
-    variant === "panel"
-        ? "inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-        : "inline-flex min-h-9 items-center rounded-full px-2 font-semibold uppercase transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-)
+const FOCUS = "transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
 
-function stateClass(current: boolean): string {
-    if (variant === "panel") {
-        return current ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-ink-secondary hover:border-accent-300 hover:text-accent-900"
+// Inline sits in the desktop header and shows language codes; panel fills a mobile drawer panel with
+// full names and a visible label. Both name the nav with the same label element.
+type VariantStyle = { label: string, list: string, item?: string, link: string, current: string, other: string, text: "code" | "name" }
+
+const STYLES: Record<Variant, VariantStyle> = {
+    inline: {
+        label: "sr-only",
+        list: "flex items-center gap-1",
+        link: `inline-flex min-h-9 items-center rounded-full px-2 font-semibold uppercase ${FOCUS}`,
+        current: "text-ink-primary underline decoration-slate-300 underline-offset-4",
+        other: "text-ink-subtle hover:text-accent-900",
+        text: "code"
+    },
+    panel: {
+        label: "ui-drawer-panel-label",
+        list: "flex gap-2",
+        item: "flex flex-1",
+        link: `inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border px-3 text-sm font-semibold ${FOCUS}`,
+        current: "border-brand bg-brand text-white",
+        other: "border-slate-200 bg-white text-ink-secondary hover:border-accent-300 hover:text-accent-900",
+        text: "name"
     }
-
-    return current ? "text-ink-primary underline decoration-slate-300 underline-offset-4" : "text-ink-subtle hover:text-accent-900"
 }
+
+const styles = computed(() => STYLES[variant])
 </script>
 
 <template>
-    <nav :aria-label="t('language.label')">
-        <ul :class="variant === 'panel' ? 'flex gap-2' : 'flex items-center gap-1'">
-            <li v-for="item in items" :key="item.code" :class="variant === 'panel' ? 'flex flex-1' : undefined">
+    <nav :aria-labelledby="labelId">
+        <p :id="labelId" :class="styles.label">{{ t("language.label") }}</p>
+        <ul :class="styles.list">
+            <li v-for="item in items" :key="item.code" :class="styles.item">
                 <NuxtLink
                     :to="item.path"
                     :lang="item.language"
                     :hreflang="item.language"
                     :aria-current="item.current ? 'true' : undefined"
                     :aria-label="item.current ? item.name : t('language.switchTo', { name: item.name })"
-                    :class="[linkClass, stateClass(item.current)]"
+                    :class="[styles.link, item.current ? styles.current : styles.other]"
                     @click="emit('navigate')"
                 >
-                    {{ variant === "panel" ? item.name : item.code }}
+                    {{ item[styles.text] }}
                 </NuxtLink>
             </li>
         </ul>

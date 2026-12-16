@@ -1,7 +1,7 @@
 import type { Ref } from "vue"
 import type { CategoryProductsResponse } from "~/types/category-listing"
 
-import { useSiteIdentity, type SchemaNode, createBreadcrumbSchema, useStructuredData } from "~/composables/shared/useStructuredData"
+import { useSiteIdentity, type SchemaNode, useStructuredData } from "~/composables/shared/useStructuredData"
 import { listingPagePath } from "~/utils/categoryListing"
 import { productPagePath } from "~/utils/consts"
 
@@ -31,7 +31,7 @@ export function useCategoryPageSeo({
     products,
     offset
 }: UseCategoryPageSeoOptions) {
-    const { pageUrl } = useSiteIdentity()
+    const { pageUrl, breadcrumbListSchema } = useSiteIdentity()
 
     // Filtered and re-sorted views point search engines at the plain listing; each page is its own canonical URL.
     const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
@@ -80,12 +80,11 @@ export function useCategoryPageSeo({
     })
 
     const breadcrumbSchema = computed<SchemaNode>(() =>
-        createBreadcrumbSchema(
+        breadcrumbListSchema(
             [
                 { name: "Home", path: "/" },
                 { name: pageHeading.value, path: categoryPath.value }
-            ],
-            pageUrl
+            ]
         )
     )
 

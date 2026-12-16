@@ -4,11 +4,7 @@ import type { InfoPageSection, InfoQuestion } from "~/types/info-page"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoQuestionList from "~/components/Shared/InfoQuestionList.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
-import { useIslandLocale } from "~/composables/shared/useIslandLocale"
 import { INFO_PAGES } from "~/utils/info-pages"
-
-const { locale = "en" } = defineProps<{ locale?: string }>()
-await useIslandLocale(locale)
 
 const sections: InfoPageSection[] = [
     { id: "return-policy", label: "Return policy" },

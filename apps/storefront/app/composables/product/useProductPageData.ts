@@ -4,6 +4,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 
+import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { productPagePath } from "~/utils/consts"
 
 // Related products shown in the slider; one extra is fetched because the current product may be among them.
@@ -23,8 +24,8 @@ export async function useProductPageData(options: {
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
-    pageUrl: (_path: string) => string
 }) {
+    const { pageUrl } = useSiteIdentity()
     const productParams = computed(() => ({
         handle: options.handle.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
@@ -87,7 +88,7 @@ export async function useProductPageData(options: {
         return options.routePath.value
     })
 
-    const productUrl = computed<string>(() => options.pageUrl(productPath.value))
+    const productUrl = computed<string>(() => pageUrl(productPath.value))
 
     const relatedData = shallowRef<ProductListResponse>()
     // Related products load in the browser after mount; server and hydration both render the loading state.
