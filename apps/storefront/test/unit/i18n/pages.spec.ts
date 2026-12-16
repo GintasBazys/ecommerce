@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
-import { NOINDEX_PATHS, PAGES, PRIVATE_PATHS } from "~~/i18n/pages"
+import { LOCALIZED_PAGES, NOINDEX_PATHS, PAGES, PRIVATE_PATHS } from "~~/i18n/pages"
 
 const pagesDir = fileURLToPath(new URL("../../../app/pages", import.meta.url))
 
@@ -20,10 +20,15 @@ describe("localized page paths", () => {
         expect(missing).toEqual([])
     })
 
-    it("keeps each page's file route as its English path and its dynamic segments in both languages", () => {
-        for (const [key, { en, lt }] of Object.entries(PAGES)) {
-            expect(en).toBe(`/${key.replace(/(^|\/)index$/, "")}`)
-            expect(lt.match(/\[[^\]]+\]/g) ?? []).toEqual(en.match(/\[[^\]]+\]/g) ?? [])
+    it("takes each page's file route as its English path", () => {
+        expect(LOCALIZED_PAGES.index).toEqual({ en: "/", lt: "/" })
+        expect(LOCALIZED_PAGES["account/orders/index"]).toEqual({ en: "/account/orders", lt: "/paskyra/uzsakymai" })
+        expect(LOCALIZED_PAGES["product/[id]"]).toEqual({ en: "/product/[id]", lt: "/preke/[id]" })
+    })
+
+    it("keeps each page's dynamic segments in both languages", () => {
+        for (const [key, { lt }] of Object.entries(PAGES)) {
+            expect(lt.match(/\[[^\]]+\]/g) ?? []).toEqual(key.match(/\[[^\]]+\]/g) ?? [])
         }
     })
 
