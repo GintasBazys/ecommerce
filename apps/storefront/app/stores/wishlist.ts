@@ -54,13 +54,9 @@ export const useWishlistStore = defineStore("wishlist", () => {
         loading.value = true
 
         try {
-            const params = new URLSearchParams({
-                region_id: regionStore.regionStoreId,
-                country_code: regionStore.selectedCountryCode,
-                ...(locale ? { locale } : {})
-            })
-            const response = await $fetch<WishlistResponse>(`/api/wishlist?${params.toString()}`, {
-                credentials: "include"
+            const response = await $fetch<WishlistResponse>("/api/wishlist", {
+                credentials: "include",
+                query: { region_id: regionStore.regionStoreId, country_code: regionStore.selectedCountryCode, locale }
             })
 
             items.value = response.wishlist.items ?? []

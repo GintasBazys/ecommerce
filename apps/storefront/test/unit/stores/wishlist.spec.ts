@@ -59,7 +59,10 @@ describe('useWishlistStore', () => {
 
         await store.loadWishlist()
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/wishlist?region_id=reg_123&country_code=de&locale=en-US', { credentials: 'include' })
+        expect(fetchMock).toHaveBeenCalledWith('/api/wishlist', {
+            credentials: 'include',
+            query: { region_id: 'reg_123', country_code: 'de', locale: 'en-US' }
+        })
         expect(store.itemCount.value).toBe(1)
         expect(store.isProductSaved('prod_1')).toBe(true)
     })

@@ -125,17 +125,14 @@ export default defineNuxtPlugin(async () => {
             }
 
             try {
-                const query = new URLSearchParams({ region_id: regionStore.regionStoreId, ...(locale ? { locale } : {}) })
-                const { cart } = await $fetch<{ cart: CartDTO | null | undefined }>(
-                    `/api/cart/cart?${query.toString()}`,
-                    {
-                        headers: {
-                            ...requestHeaders,
-                            "Content-Type": "application/json",
-                            "x-publishable-api-key": config.public.PUBLISHABLE_KEY
-                        }
+                const { cart } = await $fetch<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
+                    query: { region_id: regionStore.regionStoreId, locale },
+                    headers: {
+                        ...requestHeaders,
+                        "Content-Type": "application/json",
+                        "x-publishable-api-key": config.public.PUBLISHABLE_KEY
                     }
-                )
+                })
                 cartState.value = cart ?? null
             } catch {
                 cartState.value = null

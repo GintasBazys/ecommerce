@@ -135,8 +135,9 @@ type CartRequestOptions = {
 }
 
 // A new cart in the region with the same variants and quantities as `items`, and nothing else: no email,
-// addresses, customer, promotions or shipping methods. The items, country and the request's locale are set in the create request; the
-// cart is then read back because Medusa's create response lacks the expanded item fields the other cart responses have.
+// addresses, customer, promotions or shipping methods. The items, country and the request's locale are set in the
+// create request; the cart is then read back because Medusa's create response lacks the expanded item fields the
+// other cart responses have.
 export async function createCartWithItems(
     event: H3Event,
     regionId: string,
