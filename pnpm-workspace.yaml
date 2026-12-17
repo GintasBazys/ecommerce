@@ -33,8 +33,6 @@ overrides:
   minimatch@>=7.0.0 <11.0.10: ^11.0.10
   tar: ^8.0.2
 minimumReleaseAgeExclude:
-  - '@posthog/core@1.35.3'
-  - '@posthog/types@1.390.2'
   - '@sentry/browser-utils@10.59.0'
   - '@sentry/browser@10.59.0'
   - '@sentry/cloudflare@10.59.0'
@@ -48,15 +46,11 @@ minimumReleaseAgeExclude:
   - '@sentry/replay@10.59.0'
   - '@sentry/server-utils@10.59.0'
   - '@sentry/vue@10.59.0'
-  - posthog-js@1.391.2
-  - posthog-node@5.38.2
   - prettier@3.9.1
 permissions:
   '@nuxtjs/robots':
     skills: true
   '@nuxtjs/sitemap':
-    skills: true
-  posthog-js:
     skills: true
 skills:
   dirs:

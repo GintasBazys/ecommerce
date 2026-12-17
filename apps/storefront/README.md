@@ -20,7 +20,7 @@ Medusa Commerce is a Nuxt 4 ecommerce storefront built for product discovery, ac
 - Tailwind CSS v4 (`@tailwindcss/vite`)
 - Medusa APIs via Nuxt server routes
 - Stripe
-- PostHog
+- Google Analytics 4
 - Sentry
 - Cloudflare Turnstile
 
@@ -38,7 +38,7 @@ Medusa Commerce is a Nuxt 4 ecommerce storefront built for product discovery, ac
 
 - Medusa for catalog, cart, region, customer, and order data
 - Stripe for payment-related checkout flows
-- PostHog for product analytics
+- Google Analytics 4 for shop analytics, loaded only after the shopper accepts analytics cookies
 - Cloudflare Turnstile for bot protection on public-facing forms
 - Mailchimp for newsletter subscriptions
 - `@nuxtjs/sitemap` for dynamic sitemap generation
@@ -73,8 +73,7 @@ SITE_NAME=Medusa Commerce
 NUXT_PUBLIC_SITE_URL=
 MAILCHIMP_API_KEY=
 MAILCHIMP_AUDIENCE_ID=
-NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN=  # or NUXT_PUBLIC_POSTHOG_PUBLIC_KEY
-NUXT_PUBLIC_POSTHOG_HOST=           # defaults to https://eu.i.posthog.com
+NUXT_PUBLIC_GOOGLE_ANALYTICS_ID=    # G-XXXXXXXXXX; empty turns analytics off
 NUXT_PUBLIC_SENTRY_DSN=
 NUXT_SENTRY_DSN=
 ```
@@ -141,7 +140,7 @@ Notes:
 - The container serves the Nuxt production output on port `3000`.
 - `docker-compose.prod.yml` expects an `apps/storefront/.env.production` file. It is git-ignored and supplied only at runtime.
 - `NUXT_PUBLIC_STRIPE_PUBLIC_KEY` is passed as a build argument during image creation. Never pass secrets as build arguments.
-- Runtime configuration such as Medusa, PostHog, Turnstile, and site settings should be provided through the environment file.
+- Runtime configuration such as Medusa, Google Analytics, Turnstile, and site settings should be provided through the environment file.
 
 ## TODO
 

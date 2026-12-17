@@ -32,7 +32,6 @@
     "dependencies": {
         "@medusajs/admin-sdk": "2.23.2",
         "@medusajs/admin-shared": "2.23.2",
-        "@medusajs/analytics-posthog": "2.23.2",
         "@medusajs/caching-redis": "2.23.2",
         "@medusajs/cli": "2.23.2",
         "@medusajs/cloud": "2.23.2",
@@ -53,7 +52,6 @@
         "@tiptap/starter-kit": "^3.35.2",
         "multer": "2.5.0",
         "pdfmake": "^0.3.16",
-        "posthog-node": "5.74.0",
         "react-email": "6.11.20",
         "react-router": "7.18.5",
         "react-router-dom": "7.18.5",

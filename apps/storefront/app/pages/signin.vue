@@ -7,7 +7,7 @@ import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
@@ -46,7 +46,7 @@ const resetPasswordTitleId = useId()
 const resetPasswordDescriptionId = useId()
 
 const auth = useCustomerAuth()
-const posthog = usePostHog()
+const { track } = useAnalytics()
 const { showSnackbar } = useSnackbar()
 const INVALID_CREDENTIALS_MESSAGE = t("api.signIn.invalidCredentials")
 
@@ -103,9 +103,7 @@ async function handleLogin(event: Event): Promise<void> {
             return
         }
 
-        // Identified by customer id; the email stays out of analytics.
-        posthog?.identify(customer.id)
-        posthog?.capture("user_signed_in", { method: "email" })
+        track("login", { method: "email" })
 
         await router.push(localePath("/"))
     } finally {
@@ -114,7 +112,7 @@ async function handleLogin(event: Event): Promise<void> {
 }
 
 async function handleSocialLogin(provider: "google" | "facebook") {
-    posthog?.capture("user_signed_in", { method: provider })
+    track("login", { method: provider })
     await auth.startSocialLogin(provider, localePath("/"))
 }
 

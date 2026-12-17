@@ -8,4 +8,4 @@ These instructions apply within `apps/storefront/` and add to the repository roo
 - Runtime configuration comes from `apps/storefront/.env` (see `.env.example`). Only `NUXT_PUBLIC_*` values may reach the client.
 - Do not edit generated outputs such as `.nuxt/`, `.output/`, `.data/`, or `node_modules/`.
 - The production image is built from the repository root with `Dockerfile` here (`docker compose -f apps/storefront/docker-compose.prod.yml build`). Keep `Dockerfile.dockerignore` in step when adding files the build needs.
-- Relevant skills: `project-*` (storefront sections), `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `web-design-guidelines`, `integration-nuxt-4`.
+- Relevant skills: `project-*` (storefront sections), `vue`, `vue-best-practices`, `vue-router-best-practices`, `vue-testing-best-practices`, `vueuse-functions`, `pinia`, `vitest`, `web-design-guidelines`.

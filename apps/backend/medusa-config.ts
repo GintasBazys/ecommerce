@@ -190,20 +190,6 @@ module.exports = defineConfig({
             resolve: "./src/modules/restock",
         },
         {
-            resolve: "@medusajs/medusa/analytics",
-            options: {
-                providers: [
-                    {
-                        resolve: "@medusajs/analytics-posthog",
-                        options: {
-                            posthogEventsKey: process.env.POSTHOG_API_KEY,
-                            posthogHost: process.env.POSTHOG_HOST,
-                        },
-                    },
-                ],
-            },
-        },
-        {
             resolve: "@medusajs/translation",
         },
         {

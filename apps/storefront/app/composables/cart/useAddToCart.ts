@@ -1,21 +1,20 @@
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
 
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
-
-type AddToCartSource = "product_page" | "product_card"
+import { addToCartParams } from "~/utils/analytics"
+import { DEFAULT_CURENCY } from "~/utils/consts"
 
 type UseAddToCartOptions = {
     product?: MaybeRefOrGetter<ProductDTO | null | undefined>
-    source?: AddToCartSource
 }
 
 
 export function useAddToCart(options: UseAddToCartOptions = {}) {
     const cartStore = useCartStore()
-    const posthog = usePostHog()
+    const { track } = useAnalytics()
     const { showSnackbar } = useSnackbar()
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
@@ -51,16 +50,11 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
             showSnackbar(t("cart.added"), "success")
 
             const product = options.product ? toValue(options.product) : null
+            const params = addToCartParams(variant.calculated_price?.currency_code || DEFAULT_CURENCY, product, variant, quantity)
 
-            posthog?.capture("product_added_to_cart", {
-                source: options.source,
-                product_id: product?.id,
-                product_name: product?.title,
-                variant_id: variant.id,
-                variant_name: variant.title,
-                quantity,
-                price: variant.calculated_price?.calculated_amount
-            })
+            if (params) {
+                track("add_to_cart", params)
+            }
         } catch (error) {
             if (!controller.signal.aborted) {
                 console.error("Product add to cart failed", error)

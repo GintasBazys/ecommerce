@@ -2,19 +2,19 @@
 import type { Review, ReviewApiResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
-import type { PostHogTracker } from "~/composables/analytics/usePostHog"
 
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 
 export function useProductReviews(options: {
     product: ComputedRef<ProductDTO | null>
     productMetadata: ComputedRef<Record<string, unknown>>
-    posthog?: PostHogTracker | null
     onSubmitted?: () => void
 }) {
     const submitError = ref<string | null>(null)
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
+    const { track } = useAnalytics()
     const productId = computed<string>(() => options.product.value?.id ?? "")
 
     // Loaded with the page (server-rendered and hydrated), so the rating and count are right on first paint
@@ -98,10 +98,7 @@ export function useProductReviews(options: {
             if (options.product.value?.id === review.productId) {
                 await refreshReviews()
             }
-            options.posthog?.capture("product_review_submitted", {
-                product_id: review.productId,
-                rating: review.rating
-            })
+            track("review_submitted", { item_id: review.productId, rating: review.rating })
             if (options.product.value?.id === review.productId) {
                 options.onSubmitted?.()
             }

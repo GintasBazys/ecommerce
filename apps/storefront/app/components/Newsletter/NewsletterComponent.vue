@@ -3,14 +3,14 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
-const posthog = usePostHog()
+const { track } = useAnalytics()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
 const { pending, submit } = useTurnstileSubmit(challenge)
 const errorMessage = ref<string | null>(null)
@@ -38,7 +38,7 @@ async function handleSubscribe(e: Event): Promise<void> {
             })
 
             successMessage.value = t("newsletter.confirm")
-            posthog?.capture("newsletter_subscribed")
+            track("newsletter_subscribed", {})
             form.reset()
         })
     } catch (error: unknown) {

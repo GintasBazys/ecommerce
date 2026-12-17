@@ -1,9 +1,10 @@
 import type { CartLineItemDTO } from "@medusajs/types"
 import type { DebouncedFunction } from "~/utils/debounce"
 
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { lineItemsParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
 
@@ -18,7 +19,7 @@ export function useCartLineEditing() {
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
     const { quantities, isDirty, isSaving, isItemSaving, startSaving, finishSaving } = useCartQuantityDrafts(cart)
-    const posthog = usePostHog()
+    const { track } = useAnalytics()
 
     const actionError = shallowRef<string | null>(null)
     const scheduledSaves = new Map<string, DebouncedFunction<[]>>()
@@ -113,13 +114,9 @@ export function useCartLineEditing() {
 
         try {
             await cartStore.removeLineItem(itemId)
-            posthog?.capture("cart_item_removed", {
-                product_id: item?.product_id,
-                product_name: item?.product_title,
-                variant_id: item?.variant_id,
-                variant_name: item?.variant_title,
-                quantity: item?.quantity
-            })
+            if (item) {
+                track("remove_from_cart", lineItemsParams(currencyCode.value, [item]))
+            }
         } catch (error) {
             console.error("Failed to remove item:", error)
             actionError.value = apiErrorMessage(error, t("cart.removeFailed"))

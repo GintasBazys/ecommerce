@@ -14,8 +14,6 @@ const imageDomains = [
         .map((domain) => domain.trim())
         .filter(Boolean)
 ]
-const posthogPublicKey = process.env.NUXT_PUBLIC_POSTHOG_PUBLIC_KEY || process.env.NUXT_PUBLIC_POSTHOG_PROJECT_TOKEN || ""
-const posthogHost = process.env.NUXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com"
 
 export default defineNuxtConfig({
     compatibilityDate: "2025-07-15",
@@ -132,11 +130,8 @@ export default defineNuxtConfig({
         // Encrypts the order-access cookie that lets guests see their own orders.
         orderAccessSecret: "",
         public: {
-            posthog: {
-                publicKey: posthogPublicKey,
-                host: posthogHost,
-                captureExceptions: true
-            },
+            // Google Analytics 4 measurement ID (NUXT_PUBLIC_GOOGLE_ANALYTICS_ID, G-XXXXXXXXXX); empty turns GA off.
+            googleAnalyticsId: "",
             sentry: {
                 dsn: process.env.NUXT_PUBLIC_SENTRY_DSN || ""
             },

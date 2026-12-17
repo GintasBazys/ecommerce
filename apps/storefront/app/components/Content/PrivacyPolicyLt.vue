@@ -114,7 +114,7 @@ import { SUPPORT_EMAIL } from "~/utils/support"
                     <tr>
                         <td>Analitiniai</td>
                         <td>Supratimas, kaip lankytojai naudojasi svetaine, tik gavus jūsų sutikimą</td>
-                        <td>PostHog analitika, naudojama prekių paieškai, naršymui ir atsiskaitymui tobulinti</td>
+                        <td>„Google Analytics“ („Google Ireland Ltd.“): slapukai <code>_ga</code> ir <code>_ga_*</code>, saugomi iki 2 metų</td>
                     </tr>
                 </tbody>
             </table>

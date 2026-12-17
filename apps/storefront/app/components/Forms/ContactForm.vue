@@ -4,13 +4,13 @@ import type { ContactFormErrors, ContactFormState } from "~/types/contact"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { isValidEmail } from "~~/shared/validation"
 
 const { t } = useI18n()
 
-const posthog = usePostHog()
+const { track } = useAnalytics()
 const route = useRoute()
 const router = useRouter()
 const requestUrl = useRequestURL()
@@ -69,7 +69,7 @@ function handleSubmit(event: Event): void {
     }
 
     errorMessage.value = null
-    posthog?.capture("contact_form_submitted", { has_subject: !!form.subject, has_order_number: !!form.orderNumber })
+    track("contact_form_submitted", { has_subject: !!form.subject, has_order_number: !!form.orderNumber })
 }
 
 onMounted(() => {

@@ -6,7 +6,8 @@ import { formatPaymentStatus, formatStorefrontOrderStatus } from "@/enumerators/
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
+import { purchaseParams } from "~/utils/analytics"
 import { getCreditRows } from "~/utils/cartCredits"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { countryName } from "~/utils/countryName"
@@ -23,7 +24,7 @@ useHead({
 
 const route = useRoute()
 const orderId = computed<string>(() => String(route.query.orderId || ""))
-const posthog = usePostHog()
+const { track } = useAnalytics()
 
 const { customerEmail } = storeToRefs(useCustomerStore())
 
@@ -92,18 +93,31 @@ const totals = computed<{ label: string; value: string; tone?: "discount" }[]>((
     ]
 })
 
+// The purchase is sent once per order in this tab, so reloading the confirmation page does not repeat it.
 watch(
     order,
     (currentOrder) => {
-        if (currentOrder) {
-            posthog?.capture("order_completed", {
-                order_id: currentOrder.id,
-                display_id: currentOrder.display_id,
-                total: currentOrder.total,
-                subtotal: currentOrder.subtotal,
-                currency_code: currentOrder.currency_code,
-                item_count: currentOrder.items?.length
-            })
+        if (!currentOrder || import.meta.server) {
+            return
+        }
+
+        const sentKey = `ga-purchase:${currentOrder.id}`
+        let alreadySent = false
+
+        try {
+            alreadySent = sessionStorage.getItem(sentKey) !== null
+        } catch {
+            // Storage blocked: GA's own transaction ID check still drops a repeat.
+        }
+
+        if (alreadySent || !track("purchase", purchaseParams(currentOrder, DEFAULT_CURENCY))) {
+            return
+        }
+
+        try {
+            sessionStorage.setItem(sentKey, "1")
+        } catch {
+            // As above.
         }
     },
     { immediate: true }

@@ -25,7 +25,6 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
     toUpstreamError: (error: unknown) => error
 }))
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile: vi.fn() }))
-vi.mock("../../../../server/utils/posthog", () => ({ canTrackServerAnalytics: () => false, useServerPostHog: () => null }))
 
 const body = { email: "new@example.com", password: "Long-enough-pass1", first_name: "Ada", last_name: "Lovelace", turnstileToken: "t" }
 

@@ -20,8 +20,7 @@ const { product, compact = false } = defineProps<{
 }>()
 
 const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCart({
-    product: () => product,
-    source: "product_card"
+    product: () => product
 })
 
 // The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
