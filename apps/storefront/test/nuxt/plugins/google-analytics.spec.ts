@@ -21,6 +21,10 @@ function gtagCalls(): unknown[][] {
     return (window.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
 }
 
+function pageViews(): unknown[][] {
+    return gtagCalls().filter(([command, name]) => command === 'event' && name === 'page_view')
+}
+
 function gtagScript(): HTMLScriptElement | null {
     return document.head.querySelector<HTMLScriptElement>('script[src^="https://www.googletagmanager.com/gtag/js"]')
 }
@@ -94,32 +98,62 @@ describe('Google Analytics plugin', () => {
         expect(gtagScript()).toBeNull()
     })
 
-    it('starts for a shopper who accepted earlier and sends the first page view', async () => {
+    it('starts for a shopper who accepted earlier, leaving page views to GA', async () => {
         useCookieConsent().accept()
         await runPlugin()
 
         expect((await renderedGtagScript()).async).toBe(true)
-        expect(gtagCalls()).toContainEqual(['event', 'page_view', expect.objectContaining({ site_language: 'en' })])
+        // GA counts the page itself when it starts; one sent here as well would count it twice.
+        expect(pageViews()).toEqual([])
     })
 
-    it('starts on Accept, and declining later stops it and deletes its cookies', async () => {
+    it('sends a page view with the new title after each navigation, but not for the page GA counted or a hash link', async () => {
+        useCookieConsent().accept()
+        await runPlugin()
+        const finishPage = async (path: string) => {
+            await useRouter().push(path)
+            await useNuxtApp().callHook('page:finish')
+            await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+
+        await finishPage(useRouter().currentRoute.value.fullPath)
+        expect(pageViews()).toEqual([])
+
+        document.title = 'All Products'
+        await finishPage('/category/all-products')
+        await finishPage('/category/all-products#reviews')
+
+        expect(pageViews()).toEqual([
+            ['event', 'page_view', { page_location: `${window.location.origin}/category/all-products`, page_title: 'All Products', site_language: 'en' }]
+        ])
+    })
+
+    it('starts on Accept, and declining later opts out first, then denies consent and deletes its cookies', async () => {
         await runPlugin()
         await answerBanner('accept')
 
         expect(await renderedGtagScript()).toBeTruthy()
-        expect(gtagCalls().some(([command, name]) => command === 'event' && name === 'page_view')).toBe(true)
 
+        // Each gtag call with the opt-out flag as it stood then: it must already be set when consent is denied,
+        // so the update itself sends nothing.
+        const callsWithOptOut: [unknown[], unknown][] = []
+        const gtag = window.gtag!
+        window.gtag = (...args: unknown[]) => {
+            callsWithOptOut.push([args, gaWindow()[OPT_OUT_FLAG]])
+            gtag(...args)
+        }
         document.cookie = '_ga=GA1.1.123; path=/'
         await answerBanner('decline')
 
-        expect(gtagCalls()).toContainEqual(['consent', 'update', { analytics_storage: 'denied' }])
-        expect(gaWindow()[OPT_OUT_FLAG]).toBe(true)
+        expect(callsWithOptOut).toContainEqual([['consent', 'update', { analytics_storage: 'denied' }], true])
         expect(document.cookie).not.toContain('_ga=')
 
         await answerBanner('accept')
 
         expect(gaWindow()[OPT_OUT_FLAG]).toBe(false)
         expect(gtagCalls()).toContainEqual(['consent', 'update', { analytics_storage: 'granted' }])
+        // GA started earlier on this page load and counts nothing itself, so the page is counted here.
+        expect(gtagCalls().at(-1)).toEqual(['event', 'page_view', expect.objectContaining({ page_title: document.title })])
     })
 })
 

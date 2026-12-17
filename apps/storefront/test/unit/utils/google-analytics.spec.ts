@@ -42,7 +42,7 @@ describe("google analytics setup", () => {
         expect(calls[2]).toEqual([
             "config",
             "G-TEST",
-            { allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: false }
+            { allow_google_signals: false, allow_ad_personalization_signals: false }
         ])
         expect(calls[3]).toEqual(["event", "page_view"])
         // gtag.js only reads Arguments objects from the data layer.

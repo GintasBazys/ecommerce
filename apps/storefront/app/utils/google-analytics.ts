@@ -21,12 +21,8 @@ export function initGtag(measurementId: string): void {
         ad_personalization: "denied"
     })
     window.gtag("js", new Date())
-    window.gtag("config", measurementId, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        // Page views are sent by the plugin, after each navigation has set the new page's title.
-        send_page_view: false
-    })
+    // No send_page_view: false: gtag.js counts the first page regardless, so the plugin sends only later ones.
+    window.gtag("config", measurementId, { allow_google_signals: false, allow_ad_personalization_signals: false })
 }
 
 // Google's opt-out flag: while it is true, gtag.js sends nothing for this measurement ID.
