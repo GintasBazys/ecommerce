@@ -2,6 +2,7 @@ import type { ProductDTO, CartDTO } from "@medusajs/types"
 import type { NavigationCategory } from "~/types/navigation"
 
 import { LIMIT } from "@/utils/consts"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 
 interface ProductResponse {
     products: ProductDTO[]
@@ -22,6 +23,7 @@ export interface CartResponse {
 }
 
 export const useProductStore = defineStore("product", () => {
+    const locale = useMedusaLocale()
     const products = ref<ProductDTO[]>([])
     const limit = ref<number>(LIMIT)
     const offset = ref<number>(0)
@@ -61,6 +63,7 @@ export const useProductStore = defineStore("product", () => {
         try {
             const response = await $fetch<ProductResponse>("/api/products/products", {
                 query: {
+                    locale,
                     limit: requestLimit,
                     offset: requestOffset,
                     ...(options.view ? { view: options.view } : {}),
@@ -83,7 +86,8 @@ export const useProductStore = defineStore("product", () => {
     const fetchLinks = async () => {
         try {
             const categoriesResponse = await $fetch<NavigationCategory[]>("/api/categories/navigation", {
-                credentials: "include"
+                credentials: "include",
+                query: { locale }
             })
             setCategories(categoriesResponse)
         } catch (error) {
@@ -102,6 +106,7 @@ export const useProductStore = defineStore("product", () => {
         try {
             const { products } = await $fetch<{ products: ProductDTO[] }>(`/api/categories/best-selling`, {
                 query: {
+                    locale,
                     limit: requestLimit,
                     offset: requestOffset,
                     ...(options.view ? { view: options.view } : {}),

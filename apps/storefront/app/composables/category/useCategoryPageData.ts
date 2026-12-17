@@ -2,6 +2,7 @@ import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
 
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { ALL_PRODUCTS_SLUG, categoryPagePath } from "~/utils/consts"
 import { routeParamString } from "~/utils/routeParams"
 
@@ -13,12 +14,13 @@ const ALL_PRODUCTS_DESCRIPTION = "Shop every product in the store. Filter by cat
 // backend a 503), as the blog does.
 export async function useCategoryPageData() {
     const route = useRoute()
+    const locale = useMedusaLocale()
 
     const categorySlug = computed<string>(() => routeParamString(route.params.slug))
     const isAllProductsPage = computed<boolean>(() => categorySlug.value === ALL_PRODUCTS_SLUG)
 
     const request = useAsyncData<ProductCategoryDTO | null>(`category:${categorySlug.value}`, () =>
-        isAllProductsPage.value ? Promise.resolve(null) : $fetch<ProductCategoryDTO | null>(`/api/categories/${categorySlug.value}`)
+        isAllProductsPage.value ? Promise.resolve(null) : $fetch<ProductCategoryDTO | null>(`/api/categories/${categorySlug.value}`, { query: { locale } })
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
     const categoryImage = computed<string | null>(() => {

@@ -1,4 +1,4 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartCountry, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
+import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartContext, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
 
         return {
             success: true,
-            cart: await syncCartCountry(event, updatedCart, countryCode)
+            cart: await syncCartContext(event, updatedCart, countryCode)
         }
     } catch (error: unknown) {
         if (isPoisonedPaymentSessionError(error)) {

@@ -16,7 +16,7 @@ vi.mock("../../../../server/utils/cart", () => ({
     isPoisonedPaymentSessionError: (error: unknown) => error instanceof Error && error.message === "payment session",
     retrieveExpandedCart,
     recoverPoisonedCart,
-    syncCartCountry: (_event: unknown, cart: unknown) => cart
+    syncCartContext: (_event: unknown, cart: unknown) => cart
 }))
 
 describe("cart line-item quantity update", () => {
