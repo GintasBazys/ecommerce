@@ -18,7 +18,7 @@ describe('CSP server plugin', () => {
             csp: { reportOnly, reportUri: '' },
             public: {
                 MEDUSA_URL: 'https://api.shop.example',
-                posthog: { host: 'https://eu.i.posthog.com' },
+                googleAnalyticsId: '',
                 sentry: { dsn: '' },
             },
         }))

@@ -8,7 +8,7 @@ const baseConfig: CspConfig = {
     reportOnly: true,
     reportUri: '',
     medusaUrl: 'http://localhost:9000/',
-    posthogHost: 'https://eu.i.posthog.com',
+    googleAnalytics: true,
     sentryDsn: 'https://pub@o1.ingest.de.sentry.io/42',
 }
 
@@ -78,18 +78,19 @@ describe('CSP headers', () => {
         expect(policy.get('connect-src')).toEqual([
             "'self'",
             'http://localhost:9000',
-            'https://eu.i.posthog.com',
-            'https://eu-assets.i.posthog.com',
             'https://o1.ingest.de.sentry.io',
             'https://*.stripe.com',
+            'https://*.google-analytics.com',
+            'https://*.analytics.google.com',
+            'https://www.googletagmanager.com',
         ])
         expect(policy.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https:', 'http://localhost:9000'])
     })
 
-    it('adds only the host of a PostHog reverse proxy and skips missing or non-http origins', () => {
-        const policy = policyOf({ posthogHost: 'https://ph.shop.example/ingest', medusaUrl: 'javascript:alert(1)', sentryDsn: '' })
+    it('leaves Google Analytics out without a measurement ID and skips missing or non-http origins', () => {
+        const policy = policyOf({ googleAnalytics: false, medusaUrl: 'javascript:alert(1)', sentryDsn: '' })
 
-        expect(policy.get('connect-src')).toEqual(["'self'", 'https://ph.shop.example', 'https://*.stripe.com'])
+        expect(policy.get('connect-src')).toEqual(["'self'", 'https://*.stripe.com'])
     })
 
     it('sends everything report-only, Trusted Types included, by default', () => {

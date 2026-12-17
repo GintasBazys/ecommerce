@@ -7,6 +7,7 @@ import type { ProductVariantDTO } from "@medusajs/types"
 
 import { clearNuxtState } from "#app"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
+import { COOKIE_CONSENT_COOKIE_KEY, useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { useCartStore } from "~/stores/cart"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
@@ -15,7 +16,7 @@ const variant = {
     id: "variant_motion",
     title: "Medium",
     inventory_quantity: 4,
-    calculated_price: { calculated_amount: 4200 }
+    calculated_price: { calculated_amount: 4200, currency_code: "eur" }
 } as ProductVariantDTO
 
 const AddToCartHarness = defineComponent({
@@ -102,5 +103,36 @@ describe("useAddToCart feedback", () => {
         expect(signal?.aborted).toBe(true)
         expect(cartStore.openCartDrawer).toBe(false)
         expect(useSnackbar().snackbar.value.visible).toBe(false)
+    })
+
+    it("reports the add to Google Analytics once the shopper accepted analytics cookies", async () => {
+        const sent: unknown[][] = []
+        window.gtag = (...args: unknown[]) => sent.push(args)
+        useRuntimeConfig().public.googleAnalyticsId = "G-TEST"
+        useCookieConsent().accept()
+        vi.spyOn(useCartStore(), "addLineItem").mockResolvedValue()
+
+        try {
+            const wrapper = trackWrapper(await mountSuspended(AddToCartHarness))
+            await wrapper.get("button").trigger("click")
+            await flushPromises()
+
+            expect(sent).toEqual([
+                [
+                    "event",
+                    "add_to_cart",
+                    {
+                        currency: "EUR",
+                        value: 4200,
+                        items: [{ item_id: "variant_motion", item_variant: "Medium", price: 4200, quantity: 1 }],
+                        site_language: "en"
+                    }
+                ]
+            ])
+        } finally {
+            delete window.gtag
+            useRuntimeConfig().public.googleAnalyticsId = ""
+            useCookie(COOKIE_CONSENT_COOKIE_KEY).value = null
+        }
     })
 })

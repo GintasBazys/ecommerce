@@ -15,7 +15,6 @@ vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
 }))
 vi.mock("../../../../server/utils/cart", () => ({ assertCartOwnership: (_event: unknown, id: string) => id }))
 vi.mock("../../../../server/utils/order-access", () => ({ grantOrderAccess }))
-vi.mock("../../../../server/utils/posthog", () => ({ canTrackServerAnalytics: () => false, useServerPostHog: () => null }))
 
 describe("complete cart route", () => {
     const deleteCookie = vi.fn()

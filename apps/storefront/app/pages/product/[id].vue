@@ -13,7 +13,6 @@ import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { useProductGallery } from "~/composables/product/useProductGallery"
 import { useProductPageData } from "~/composables/product/useProductPageData"
@@ -122,15 +121,13 @@ const inStock = computed<boolean>(() => isVariantAvailable(selectedVariant.value
 const { reviews, reviewsLoading, reviewAverage, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
     product,
     productMetadata,
-    posthog: usePostHog(),
     onSubmitted: () => {
         showReviewForm.value = false
     }
 })
 
 const { adding, errorMessage: addToCartError, addToCart: addSelectedVariantToCart } = useAddToCart({
-    product,
-    source: "product_page"
+    product
 })
 
 useProductPageSchema({

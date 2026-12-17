@@ -37,8 +37,6 @@
         "jwt-decode": "^4.0.0",
         "nuxt": "^4.7.1",
         "pinia": "^4.1.0",
-        "posthog-js": "^1.458.8",
-        "posthog-node": "^6.9.0",
         "querystring-es3": "^0.2.1",
         "vue": "^3.5.47"
     },

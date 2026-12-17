@@ -76,6 +76,7 @@ Compare storefront totals with Medusa orders and Stripe test records. A success 
 - [ ] SEC-08 — Google and Facebook sign-in work in staging and, for production, the apps are in live (published) mode with only the production callback URLs registered. Signing in links to the existing customer with that email or creates one, and never exposes another customer's account. If a provider is not launched, its keys are unset and its button is hidden.
 - [ ] SEC-09 — Operator confirms server hardening: SSH accepts keys only and no root login, unattended security upgrades are active, the Hetzner Cloud Firewall allows only the ports in the runbook (web ports limited to Cloudflare if proxied), and env files are `chmod 600`.
 - [ ] SEC-10 — `pnpm audit --prod` and a vulnerability scan of both release images show no unresolved high or critical findings, or each has an owner-approved exemption. A rotation procedure exists for every secret (Medusa JWT and cookie, proxy and order access secrets, Stripe, Resend, OAuth, Turnstile, Storage Box, backup key).
+- [ ] SEC-11 — Production sets `NUXT_PUBLIC_GOOGLE_ANALYTICS_ID` to the production GA4 property; staging uses another property or none. In the property: data retention 2 months, Google Signals off, granular location and device data off, and in the web stream's enhanced measurement "Page changes based on browser history events" off (the storefront sends its own page views, so it would count them twice). Register `site_language` as an event-scoped custom dimension. In DebugView, confirm that nothing arrives before Accept, that `page_view`, `add_to_cart`, `begin_checkout` and `purchase` arrive after it, and that nothing arrives after declining in "Cookie settings".
 
 ### Accessibility and customer obligations
 
@@ -97,7 +98,7 @@ Compare storefront totals with Medusa orders and Stripe test records. A success 
 - [ ] OPS-03 — Test alerts reach the designated responder for downtime, application errors, resource exhaustion, failed backups and payment reconciliation failures.
 - [ ] OPS-04 — Agree on peak traffic, latency and error limits before staging load tests. Record measured latency, errors, memory and restarts on comparable hardware; results meet those limits.
 - [ ] OPS-05 — Name the launch responder, monitoring window, stop conditions and rollback owner. Include a procedure for reconciling orders received during an incident.
-- [ ] OPS-06 — Error monitoring covers both apps. The storefront reports to Sentry with source maps uploaded for this release. The backend has no Sentry integration: either add backend error reporting or have the owner accept log-based alerting for backend errors, and verify that path in OPS-03. Production PostHog and Sentry projects are separate from staging and development.
+- [ ] OPS-06 — Error monitoring covers both apps. The storefront reports to Sentry with source maps uploaded for this release. The backend has no Sentry integration: either add backend error reporting or have the owner accept log-based alerting for backend errors, and verify that path in OPS-03. Production Google Analytics property and Sentry projects are separate from staging and development.
 - [ ] OPS-07 — Disk usage on the server has an alert threshold. Old images are pruned after deploys (`deploy.sh` does this), container logs stay capped, and local dumps plus database growth fit the 40 GB disk with headroom.
 - [ ] OPS-08 — On staging, mobile Lighthouse or field data for the homepage, a product page, a category page and checkout meet agreed Core Web Vitals targets (for example LCP under 2.5 s, INP under 200 ms, CLS under 0.1). Record the results.
 
@@ -112,7 +113,7 @@ These are operator checks, not pre-launch gates. Escalate failures to the respon
 ## Follow-up work (non-blocking)
 
 - [ ] NEXT-01 — Add any missing production build and critical checkout regression checks to CI.
-- [ ] NEXT-02 — If CSP is report-only, assign an owner and review date. Verify Stripe, Turnstile, Cloudflare, consented PostHog and Sentry before enforcement. Track Trusted Types separately.
+- [ ] NEXT-02 — If CSP is report-only, assign an owner and review date. Verify Stripe, Turnstile, Cloudflare, consented Google Analytics and Sentry before enforcement. Track Trusted Types separately.
 - [ ] NEXT-03 — Revisit backup frequency, point-in-time recovery and single-server capacity as order volume grows.
 - [ ] NEXT-04 — If OPS-06 was accepted without it, add backend error reporting (Sentry or equivalent) to Medusa.
 

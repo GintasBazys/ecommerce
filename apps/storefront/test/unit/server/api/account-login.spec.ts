@@ -23,7 +23,6 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
     toUpstreamError: (error: unknown) => error
 }))
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile: vi.fn() }))
-vi.mock("../../../../server/utils/posthog", () => ({ canTrackServerAnalytics: () => false, useServerPostHog: () => null }))
 
 function token(payload: Record<string, unknown>): string {
     return `header.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.signature`

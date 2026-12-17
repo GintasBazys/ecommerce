@@ -6,7 +6,7 @@ import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
@@ -28,7 +28,7 @@ definePageMeta({
 
 const router = useRouter()
 const localePath = useLocalePath()
-const posthog = usePostHog()
+const { track } = useAnalytics()
 const auth = useCustomerAuth()
 const { showSnackbar } = useSnackbar()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
@@ -106,9 +106,7 @@ async function handleRegister(event: Event): Promise<void> {
             return
         }
 
-        // Identified by customer id; the email stays out of analytics.
-        posthog?.identify(customer.id)
-        posthog?.capture("user_registered")
+        track("sign_up", { method: "email" })
         await router.push(localePath("/"))
     } finally {
         isLoading.value = false

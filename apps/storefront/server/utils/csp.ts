@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto"
 // the page's script tags through unhead (app/plugins/csp-nonce.server.ts).
 //
 // Scripts are allowed by a per-request nonce plus 'strict-dynamic': Nuxt's inline scripts carry the
-// nonce, and every script they load in turn (Nuxt chunks, Stripe.js, Turnstile, PostHog, Sentry) is
+// nonce, and every script they load in turn (Nuxt chunks, Stripe.js, Turnstile, Google Analytics, Sentry) is
 // trusted through them, so no script host needs listing. Cloudflare's JavaScript detections script is
 // different: the edge inserts it into the HTML, so it only runs if Cloudflare copies the nonce from
 // this header onto it, which Cloudflare documents for nonce-based policies.
@@ -18,7 +18,8 @@ export type CspConfig = {
     // Where browsers send violation reports (NUXT_CSP_REPORT_URI); empty uses Sentry's security endpoint.
     reportUri: string
     medusaUrl: string | undefined
-    posthogHost: string | undefined
+    // Whether a Google Analytics measurement ID is set (NUXT_PUBLIC_GOOGLE_ANALYTICS_ID).
+    googleAnalytics: boolean
     sentryDsn: string | undefined
 }
 
@@ -38,6 +39,10 @@ const THIRD_PARTY_SOURCES = {
     ]
 }
 
+// Where gtag.js sends hits: regional collection hosts (region1.google-analytics.com and the like) and
+// Google's tag host. gtag.js itself loads through 'strict-dynamic'.
+const GOOGLE_ANALYTICS_CONNECT_SOURCES = ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"]
+
 const TRUSTED_TYPES = "require-trusted-types-for 'script'"
 const REPORT_GROUP = "csp-endpoint"
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
@@ -54,18 +59,6 @@ function toOrigin(value: string | undefined): string | null {
     } catch {
         return null
     }
-}
-
-// PostHog loads its extensions from a sibling assets host (eu.i.posthog.com -> eu-assets.i.posthog.com).
-function postHogOrigins(host: string | undefined): string[] {
-    const origin = toOrigin(host)
-
-    if (!origin) {
-        return []
-    }
-
-    const cloud = /^https:\/\/(eu|us)\.i\.posthog\.com$/.exec(origin)
-    return cloud ? [origin, `https://${cloud[1]}-assets.i.posthog.com`] : [origin]
 }
 
 // Sentry's security endpoint for a DSN, keeping any path before the project id the way the Sentry SDK
@@ -128,9 +121,9 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
         directive("connect-src", [
             "'self'",
             medusaOrigin,
-            ...postHogOrigins(config.posthogHost),
             toOrigin(config.sentryDsn),
-            ...THIRD_PARTY_SOURCES["connect-src"]
+            ...THIRD_PARTY_SOURCES["connect-src"],
+            ...(config.googleAnalytics ? GOOGLE_ANALYTICS_CONNECT_SOURCES : [])
         ]),
         directive("frame-src", THIRD_PARTY_SOURCES["frame-src"]),
         "worker-src 'self' blob:",

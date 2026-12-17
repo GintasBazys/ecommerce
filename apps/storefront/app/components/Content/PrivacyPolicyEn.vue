@@ -113,7 +113,7 @@ import { SUPPORT_EMAIL } from "~/utils/support"
                     <tr>
                         <td>Analytics</td>
                         <td>Understanding how visitors use the site, only with your consent</td>
-                        <td>PostHog analytics, used to improve product discovery, navigation and checkout</td>
+                        <td>Google Analytics (Google Ireland Ltd.): the <code>_ga</code> and <code>_ga_*</code> cookies, kept for up to 2 years</td>
                     </tr>
                 </tbody>
             </table>

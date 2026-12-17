@@ -1,0 +1,171 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, type EffectScope } from 'vue'
+
+import { useNuxtApp } from '#app'
+import { useAnalytics } from '~/composables/analytics/useAnalytics'
+import { COOKIE_CONSENT_COOKIE_KEY, useCookieConsent } from '~/composables/shared/useCookieConsent'
+import googleAnalyticsPlugin from '~/plugins/google-analytics.client'
+import { flushNuxtUpdates } from '~~/test/utils/async'
+
+const MEASUREMENT_ID = 'G-TEST'
+const OPT_OUT_FLAG = `ga-disable-${MEASUREMENT_ID}`
+
+type GaWindow = Window & Record<string, unknown>
+
+function gaWindow(): GaWindow {
+    return window as unknown as GaWindow
+}
+
+// What the page handed to gtag, as plain arrays.
+function gtagCalls(): unknown[][] {
+    return (window.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+}
+
+function gtagScript(): HTMLScriptElement | null {
+    return document.head.querySelector<HTMLScriptElement>('script[src^="https://www.googletagmanager.com/gtag/js"]')
+}
+
+// The head is written to the DOM on the next frame.
+async function renderedGtagScript(): Promise<HTMLScriptElement> {
+    return vi.waitFor(() => gtagScript() ?? Promise.reject(new Error('gtag.js was not added')))
+}
+
+describe('Google Analytics plugin', () => {
+    let scope: EffectScope
+
+    function setMeasurementId(id: string): void {
+        useRuntimeConfig().public.googleAnalyticsId = id
+    }
+
+    async function runPlugin(): Promise<void> {
+        // The consent cookie is written after the current tick; the plugin reads it as a page load would.
+        await flushNuxtUpdates()
+        const nuxtApp = useNuxtApp()
+        scope = effectScope()
+        await scope.run(() => nuxtApp.runWithContext(() => googleAnalyticsPlugin(nuxtApp)))
+        await flushNuxtUpdates()
+    }
+
+    // Answers the banner from another component's cookie ref, as CookieBanner does. A browser's cookieStore
+    // announces the change and Nuxt updates the plugin's ref from it; happy-dom's does not, so the test does.
+    async function answerBanner(answer: 'accept' | 'decline'): Promise<void> {
+        useCookieConsent()[answer]()
+        await flushNuxtUpdates()
+        const change = Object.assign(new Event('change'), {
+            changed: [{ name: COOKIE_CONSENT_COOKIE_KEY, value: answer === 'accept' ? 'accepted' : 'declined' }],
+            deleted: []
+        })
+        ;(globalThis as unknown as { cookieStore: EventTarget }).cookieStore.dispatchEvent(change)
+        await flushNuxtUpdates()
+    }
+
+    beforeEach(() => setMeasurementId(MEASUREMENT_ID))
+
+    afterEach(async () => {
+        scope?.stop()
+        useCookie(COOKIE_CONSENT_COOKIE_KEY).value = null
+        setMeasurementId('')
+        delete window.gtag
+        delete window.dataLayer
+        Reflect.deleteProperty(window, OPT_OUT_FLAG)
+        document.cookie = '_ga=; Max-Age=0; path=/'
+        // Stopping the plugin's scope drops its head entry, and unhead removes the tag.
+        await vi.waitFor(() => expect(gtagScript()).toBeNull())
+    })
+
+    it('loads nothing until the shopper accepts analytics cookies', async () => {
+        await runPlugin()
+
+        expect(window.gtag).toBeUndefined()
+        expect(gtagScript()).toBeNull()
+
+        await answerBanner('decline')
+
+        expect(window.gtag).toBeUndefined()
+        expect(gtagScript()).toBeNull()
+    })
+
+    it('loads nothing without a measurement ID, even with consent', async () => {
+        setMeasurementId('')
+        useCookieConsent().accept()
+        await runPlugin()
+
+        expect(window.gtag).toBeUndefined()
+        expect(gtagScript()).toBeNull()
+    })
+
+    it('starts for a shopper who accepted earlier and sends the first page view', async () => {
+        useCookieConsent().accept()
+        await runPlugin()
+
+        expect((await renderedGtagScript()).async).toBe(true)
+        expect(gtagCalls()).toContainEqual(['event', 'page_view', expect.objectContaining({ site_language: 'en' })])
+    })
+
+    it('starts on Accept, and declining later stops it and deletes its cookies', async () => {
+        await runPlugin()
+        await answerBanner('accept')
+
+        expect(await renderedGtagScript()).toBeTruthy()
+        expect(gtagCalls().some(([command, name]) => command === 'event' && name === 'page_view')).toBe(true)
+
+        document.cookie = '_ga=GA1.1.123; path=/'
+        await answerBanner('decline')
+
+        expect(gtagCalls()).toContainEqual(['consent', 'update', { analytics_storage: 'denied' }])
+        expect(gaWindow()[OPT_OUT_FLAG]).toBe(true)
+        expect(document.cookie).not.toContain('_ga=')
+
+        await answerBanner('accept')
+
+        expect(gaWindow()[OPT_OUT_FLAG]).toBe(false)
+        expect(gtagCalls()).toContainEqual(['consent', 'update', { analytics_storage: 'granted' }])
+    })
+})
+
+describe('useAnalytics', () => {
+    let sent: unknown[][]
+
+    function track(): boolean {
+        return useAnalytics().track('login', { method: 'email' })
+    }
+
+    beforeEach(() => {
+        sent = []
+        window.gtag = (...args: unknown[]) => sent.push(args)
+        useRuntimeConfig().public.googleAnalyticsId = MEASUREMENT_ID
+    })
+
+    afterEach(() => {
+        delete window.gtag
+        useRuntimeConfig().public.googleAnalyticsId = ''
+        useCookie(COOKIE_CONSENT_COOKIE_KEY).value = null
+    })
+
+    it('sends nothing before the shopper answers or after declining', async () => {
+        expect(track()).toBe(false)
+
+        useCookieConsent().decline()
+        await flushNuxtUpdates()
+
+        expect(track()).toBe(false)
+        expect(sent).toEqual([])
+    })
+
+    it('sends nothing without a measurement ID', async () => {
+        useRuntimeConfig().public.googleAnalyticsId = ''
+        useCookieConsent().accept()
+        await flushNuxtUpdates()
+
+        expect(track()).toBe(false)
+        expect(sent).toEqual([])
+    })
+
+    it('sends the event with the page language once the shopper accepted', async () => {
+        useCookieConsent().accept()
+        await flushNuxtUpdates()
+
+        expect(track()).toBe(true)
+        expect(sent).toEqual([['event', 'login', { method: 'email', site_language: 'en' }]])
+    })
+})

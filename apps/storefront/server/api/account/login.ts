@@ -1,5 +1,3 @@
-import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
-
 import type { CustomerDTO } from "@medusajs/types"
 
 import { fetchPasswordLoginToken, tokenHasCustomer } from "#server/utils/auth-token"
@@ -79,21 +77,6 @@ export default defineEventHandler(async (event) => {
             method: "GET",
             cookie: mergeCookieHeader(incomingCookie, setCookieHeaders)
         })
-
-        const sessionId = getHeader(event, "x-posthog-session-id")
-        const distinctId = getHeader(event, "x-posthog-distinct-id")
-
-        if (distinctId && canTrackServerAnalytics(event)) {
-            const posthog = useServerPostHog()
-            posthog?.capture({
-                distinctId,
-                event: "server_user_signed_in",
-                // No email: analytics identify customers by id only.
-                properties: {
-                    $session_id: sessionId
-                }
-            })
-        }
 
         return {
             success: true,

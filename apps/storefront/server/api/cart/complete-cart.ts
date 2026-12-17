@@ -1,5 +1,3 @@
-import { canTrackServerAnalytics, useServerPostHog } from "../../utils/posthog"
-
 import { assertCartOwnership } from "#server/utils/cart"
 import { serverFailure } from "#server/utils/errors"
 import {
@@ -50,22 +48,6 @@ export default defineEventHandler(async (event) => {
 
     // The browser that placed the order may open its confirmation page without signing in.
     await grantOrderAccess(event, orderId)
-
-    const sessionId = getHeader(event, "x-posthog-session-id")
-    const distinctId = getHeader(event, "x-posthog-distinct-id")
-
-    if (distinctId && canTrackServerAnalytics(event)) {
-        const posthog = useServerPostHog()
-        posthog?.capture({
-            distinctId,
-            event: "server_cart_completed",
-            properties: {
-                $session_id: sessionId,
-                cart_id: trustedCartId,
-                order_id: orderId
-            }
-        })
-    }
 
     return result
 })

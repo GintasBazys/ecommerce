@@ -12,7 +12,7 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
-import { usePostHog } from "~/composables/analytics/usePostHog"
+import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
@@ -20,6 +20,7 @@ import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
+import { lineItemsParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 const { t } = useI18n()
@@ -42,7 +43,7 @@ const { regionCountries, status: regionStatus } = storeToRefs(regionStore)
 const auth = useCustomerAuth()
 const router = useRouter()
 const localePath = useLocalePath()
-const posthog = usePostHog()
+const { track } = useAnalytics()
 
 const currentStep = shallowRef<CheckoutStep>("account")
 const checkoutAccountStep = shallowRef<CheckoutAccountStepInstance | null>(null)
@@ -200,11 +201,9 @@ onMounted(async () => {
 
         isBooting.value = false
         payment.isCheckoutReady.value = true
-        posthog?.capture("checkout_started", {
-            cart_id: checkoutCart.value?.id,
-            item_count: checkoutCart.value?.items?.length,
-            cart_total: checkoutCart.value?.total
-        })
+        if (checkoutCart.value) {
+            track("begin_checkout", lineItemsParams(checkoutCart.value.currency_code || DEFAULT_CURENCY, checkoutCart.value.items, checkoutCart.value.total))
+        }
 
         if (currentStep.value === "payment" && addressCompleted.value) {
             await payment.preparePaymentStep()

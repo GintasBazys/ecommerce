@@ -9,7 +9,7 @@ export default defineNitroPlugin((nitroApp) => {
         reportOnly: config.csp.reportOnly,
         reportUri: config.csp.reportUri,
         medusaUrl: config.public.MEDUSA_URL,
-        posthogHost: config.public.posthog.host,
+        googleAnalytics: Boolean(config.public.googleAnalyticsId),
         sentryDsn: config.public.sentry.dsn
     })
     let warnedUnstamped = false
