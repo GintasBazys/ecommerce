@@ -686,7 +686,8 @@
         "pagination": "Category pagination",
         "showLess": "Show less",
         "showAll": "Show all ({count})",
-        "perPage": "Per page"
+        "perPage": "Per page",
+        "removeFilter": "Remove filter: {label}"
     },
     "quantity": {
         "quantity": "Quantity",
@@ -737,6 +738,10 @@
         "featured": "Featured offers",
         "previousSlide": "Previous slide",
         "nextSlide": "Next slide",
+        "carousel": "carousel",
+        "slide": "slide",
+        "slideOf": "{current} of {total}",
+        "showSlide": "Show slide {number}: {title}",
         "promotions": "Promotions",
         "showMore": "Show more",
         "usp": {
@@ -803,7 +808,8 @@
             "imageOf": "{title}, image {index} of {total}",
             "images": "Product images",
             "previous": "Previous image",
-            "next": "Next image"
+            "next": "Next image",
+            "showImage": "Show image {number}"
         },
         "loading": "Loading product…",
         "loadErrorTitle": "This product could not be loaded",
@@ -813,7 +819,8 @@
         "fallbackTitle": "Product",
         "fallbackDescription": "Explore this product with clear pricing, availability, and checkout details.",
         "notFound": "Product Not Found",
-        "inclTax": "Incl. {tax} tax"
+        "inclTax": "Incl. {tax} tax",
+        "imageFallback": "Product image"
     },
     "restock": {
         "maybeAvailable": "This option may be available now. Refresh the page to check.",

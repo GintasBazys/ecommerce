@@ -9,11 +9,10 @@ import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 const config = useRuntimeConfig()
-const locale = useMedusaLocale()
+const locale = pageLanguage()
 const router = useRouter()
 const route = useRoute()
 const customerStore = useCustomerStore()

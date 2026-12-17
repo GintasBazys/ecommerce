@@ -1,7 +1,6 @@
 import type { CustomerDTO } from "@medusajs/types"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { type ApiErrorCode, getApiErrorCode } from "~~/shared/api-errors"
 
 type SocialProvider = "google" | "facebook"
@@ -17,7 +16,6 @@ export function useCustomerAuth() {
     const wishlistStore = useWishlistStore()
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
-    const locale = useMedusaLocale()
 
     const loading = ref<boolean>(false)
     const error = ref<string | null>(null)
@@ -103,11 +101,10 @@ export function useCustomerAuth() {
         loading.value = true
         clearError()
         try {
-            // The locale is saved on the customer, so their emails are in the language they signed up in.
+            // The server saves the page's language on the customer, so their emails are in the language they signed up in.
             const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/register", {
                 method: "POST",
                 credentials: "include",
-                query: { locale },
                 body: payload
             })
 

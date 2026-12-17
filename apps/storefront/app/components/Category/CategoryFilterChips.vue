@@ -19,7 +19,7 @@ const emit = defineEmits<{
                 <button
                     type="button"
                     class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-slate-300 bg-white pr-2.5 pl-3.5 text-sm font-medium text-slate-800 transition hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                    :aria-label="`Remove filter: ${chip.label}`"
+                    :aria-label="$t('listing.removeFilter', { label: chip.label })"
                     @click="emit('remove', chip)"
                 >
                     <span class="truncate">{{ chip.label }}</span>

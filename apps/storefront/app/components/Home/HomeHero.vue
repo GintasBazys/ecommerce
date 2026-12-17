@@ -125,7 +125,7 @@ const trackStyle = computed(() => ({
             v-if="slides.length"
             class="relative overflow-hidden rounded-3xl bg-slate-100"
             :class="visibleSideBanners.length ? 'lg:col-span-2' : 'lg:col-span-3'"
-            aria-roledescription="carousel"
+            :aria-roledescription="$t('home.carousel')"
             :aria-label="$t('home.featured')"
         >
             <div
@@ -150,8 +150,8 @@ const trackStyle = computed(() => ({
                         :key="key"
                         class="w-full shrink-0"
                         :role="clone ? undefined : 'group'"
-                        :aria-roledescription="clone ? undefined : 'slide'"
-                        :aria-label="clone ? undefined : `${index + 1} of ${slides.length}`"
+                        :aria-roledescription="clone ? undefined : $t('home.slide')"
+                        :aria-label="clone ? undefined : $t('home.slideOf', { current: index + 1, total: slides.length })"
                         :aria-hidden="!clone && index === activeIndex ? undefined : 'true'"
                         :inert="clone || index !== activeIndex"
                     >
@@ -198,7 +198,7 @@ const trackStyle = computed(() => ({
                         :key="slide.id"
                         type="button"
                         class="group rounded-full p-2 focus-visible:outline-hidden"
-                        :aria-label="`Show slide ${index + 1}: ${slide.title}`"
+                        :aria-label="$t('home.showSlide', { number: index + 1, title: slide.title })"
                         :aria-current="index === activeIndex ? 'true' : undefined"
                         :aria-controls="carouselId"
                         @click="showSlide(index)"

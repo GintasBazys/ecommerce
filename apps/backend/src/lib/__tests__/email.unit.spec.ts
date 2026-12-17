@@ -8,10 +8,10 @@ describe("isTemplate", () => {
 })
 
 describe("formatting", () => {
-  it("formats prices in the order currency and dates in en-GB", () => {
+  it("formats prices in the order currency and dates as the storefront does", () => {
     expect(formatPrice(133.99, "eur")).toBe("€133.99")
     expect(formatPrice(5, "GBP")).toBe("£5.00")
-    expect(formatDate("2026-12-03T10:00:00.000Z")).toBe("3 December 2026")
+    expect(formatDate("2026-12-03T10:00:00.000Z")).toBe("December 3, 2026")
     expect(formatDate(null)).toBeNull()
     expect(formatPrice(133.99, "eur", "lt")).toBe("133,99\u00a0€")
     expect(formatDate("2026-12-03T10:00:00.000Z", "lt")).toBe("2026 m. gruodžio 3 d.")

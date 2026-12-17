@@ -5,7 +5,6 @@ import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
 
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { productPagePath } from "~/utils/consts"
 
@@ -27,13 +26,11 @@ export async function useProductPageData(options: {
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
 }) {
     const { pageUrl } = useSiteIdentity()
-    const locale = useMedusaLocale()
     const { t } = useNuxtApp().$i18n
     const productParams = computed(() => ({
         handle: options.handle.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
         ...(options.selectedCountryCode.value ? { country_code: options.selectedCountryCode.value } : {}),
-        locale
     }))
 
     const regionReady = computed(() => options.regionStatus.value === "ready")
@@ -123,7 +120,6 @@ export async function useProductPageData(options: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
-                    locale,
                     limit: RELATED_LIMIT + 1
                 }
             })

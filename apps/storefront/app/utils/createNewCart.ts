@@ -6,23 +6,14 @@ export const createNewCart = async (cartStore: { $patch: (arg0: { cart: CartResp
 
     try {
         cartStore.$patch({ cart: null })
-        const query = new URLSearchParams({ region_id: regionStore.regionStoreId, force_new: "1" })
-        const response = await fetch(`/api/cart/cart?${query.toString()}`, {
+        const { cart } = await $fetch<{ cart: CartResponse }>("/api/cart/cart", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include"
+            credentials: "include",
+            query: { region_id: regionStore.regionStoreId, force_new: "1" }
         })
+        cartStore.$patch({ cart })
 
-        if (!response.ok) {
-            console.error("Error creating new cart:", await response.text())
-            return null
-        }
-
-        const newCart = await response.json()
-        const nextCart = newCart.cart ?? newCart
-        cartStore.$patch({ cart: nextCart })
-
-        return nextCart
+        return cart
     } catch (error) {
         console.error("Error initializing new cart:", error)
         return null

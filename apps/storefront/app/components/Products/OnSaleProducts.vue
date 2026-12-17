@@ -2,10 +2,8 @@
 import type { OnSaleProductsResponse } from "~~/shared/on-sale"
 
 import ProductCarousel from "~/components/Product/ProductCarousel.vue"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-const locale = useMedusaLocale()
 
 // The newest offers; the on-sale endpoint only returns products priced from a sale price list.
 const { data } = await useFetch<OnSaleProductsResponse>("/api/products/on-sale", {
@@ -13,7 +11,6 @@ const { data } = await useFetch<OnSaleProductsResponse>("/api/products/on-sale",
     params: computed(() => ({
         region_id: regionStoreId.value ?? "",
         country_code: selectedCountryCode.value ?? "",
-        locale,
         limit: 16,
         offset: 0,
         sort: "newest"

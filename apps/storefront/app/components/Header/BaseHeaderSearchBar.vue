@@ -137,7 +137,7 @@ function onFocusOut(event: FocusEvent): void {
                     >
                         <NuxtImage
                             :src="getProductImage(product)"
-                            :alt="product.title || 'Product image'"
+                            :alt="product.title || $t('product.imageFallback')"
                             width="56"
                             height="56"
                             class="h-14 w-14 shrink-0 rounded-xl bg-slate-100 object-cover"

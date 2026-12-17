@@ -76,7 +76,7 @@ type EmailLayoutProps = {
   label: string
   heading: string
   intro?: ReactNode
-  // The order the email is about, and its key date ("Shipped 3 December 2026"), on one line under the
+  // The order the email is about, and its key date ("Shipped December 3, 2026"), on one line under the
   // intro. The date is left out when unknown.
   order?: EmailOrder
   date?: { label: string; iso: string | null }

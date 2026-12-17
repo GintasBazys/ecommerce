@@ -3,6 +3,7 @@ import type { H3Event } from "h3"
 import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
 import { API_ERROR_MESSAGES, type ApiMessageKey } from "~~/shared/api-errors"
+import { isStorefrontLanguage, STOREFRONT_LOCALE_HEADER, type StorefrontLanguage } from "~~/shared/locales"
 
 type ErrorPayload = {
     message?: string
@@ -44,7 +45,6 @@ export const STOREFRONT_PROXY_SECRET_HEADER = "x-storefront-proxy-secret"
 // Medusa returns translated product, category and option text for the locale in this header, and the original
 // text where it has no translation.
 const MEDUSA_LOCALE_HEADER = "x-medusa-locale"
-const LOCALE_CODE_PATTERN = /^[a-z]{2}-[A-Z]{2}$/
 
 const NETWORK_ERROR_CODES = new Set(["EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ENETUNREACH", "ENOTFOUND"])
 const TIMEOUT_ERROR_CODES = new Set(["ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT"])
@@ -53,11 +53,13 @@ export function getIncomingCookie(event: H3Event) {
     return event.node.req.headers.cookie || ""
 }
 
-// The shopper's language as a Medusa locale code ("lt-LT"). The storefront sends it as `?locale=` on every
-// request whose answer holds catalog or cart text, the same way it sends the region.
-export function getRequestLocale(event: H3Event): string | null {
-    const { locale } = getQuery(event)
-    return typeof locale === "string" && LOCALE_CODE_PATTERN.test(locale) ? locale : null
+// The shopper's language as a Medusa locale code ("lt-LT"): the language of the page the request comes from,
+// which app/plugins/api-locale.ts adds to every API request, as `?locale=` from the browser and as a header
+// while rendering on the server. Only the storefront's own languages are accepted, since it is stored on carts
+// and customers and picks their emails' language.
+export function getRequestLocale(event: H3Event): StorefrontLanguage | null {
+    const language = getQuery(event).locale ?? getHeader(event, STOREFRONT_LOCALE_HEADER)
+    return isStorefrontLanguage(language) ? language : null
 }
 
 export function getMedusaUrl(event: H3Event, path: string) {

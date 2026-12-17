@@ -1,7 +1,6 @@
 import type { CartDTO as MedusaCart } from "@medusajs/types"
 
 import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 
 interface CartResponseInterface {
     cart: MedusaCart
@@ -10,9 +9,8 @@ interface CartResponseInterface {
 }
 
 export const useCartStore = defineStore("cart", () => {
-    // Every cart request carries the locale: the server keeps the cart's own locale in step, and Medusa
-    // translates the items into it.
-    const locale = useMedusaLocale()
+    // Every cart request carries the page's language (app/plugins/api-locale.ts): the server keeps the cart's own
+    // locale in step, and Medusa translates the items into it.
     const { t } = useNuxtApp().$i18n
     const cart = ref<MedusaCart>()
     const openCartDrawer = ref<boolean>(false)
@@ -63,15 +61,7 @@ export const useCartStore = defineStore("cart", () => {
         }
 
         try {
-            const query = new URLSearchParams({ region_id: regionStore.regionStoreId, ...(locale ? { locale } : {}) })
-            const res = await fetch(`/api/cart/cart?${query.toString()}`, {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json"
-                }
-            })
-
-            const response: CartResponseInterface = await res.json()
+            const response = await $fetch<CartResponseInterface>("/api/cart/cart", { query: { region_id: regionStore.regionStoreId } })
             if (response.cart) {
                 cart.value = response.cart
             }
@@ -99,7 +89,6 @@ export const useCartStore = defineStore("cart", () => {
             headers: {
                 "Content-Type": "application/json"
             },
-            query: { locale },
             body,
             signal
         })
@@ -174,7 +163,6 @@ export const useCartStore = defineStore("cart", () => {
         const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cartId}/${lineItemId}`, {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
-            query: { locale }
         })
 
         // The server sends a message key (server/utils/cart.ts recoverPoisonedCart).

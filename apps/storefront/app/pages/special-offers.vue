@@ -8,7 +8,6 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import ProductGrid from "~/components/Shared/ProductGrid.vue"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { allProductsPath } from "~/utils/consts"
@@ -31,7 +30,6 @@ const route = useRoute()
 const router = useRouter()
 const { siteName, pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-const locale = useMedusaLocale()
 
 const offersPath = "/special-offers"
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: t("nav.home"), to: "/" }, { label: t("nav.specialOffers") }])
@@ -44,7 +42,6 @@ const { data, pending, error, refresh } = await useFetch<OnSaleProductsResponse>
     params: computed(() => ({
         ...(regionStoreId.value ? { region_id: regionStoreId.value } : {}),
         ...(selectedCountryCode.value ? { country_code: selectedCountryCode.value } : {}),
-        locale,
         limit: PAGE_SIZE,
         offset: offset.value,
         sort: sort.value

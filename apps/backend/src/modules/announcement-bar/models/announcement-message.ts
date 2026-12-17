@@ -1,10 +1,13 @@
 import { model } from "@medusajs/framework/utils";
 
+// One message in the storefront's announcement bar. The message and link are translatable, like the homepage
+// banners: `link_url` is a storefront path written in English, which the storefront turns into the shopper's
+// language, so a translation only needs to change it to swap in a localized handle.
 const AnnouncementMessage = model
   .define("announcement_message", {
     id: model.id().primaryKey(),
-    message: model.text(),
-    link_url: model.text().nullable(),
+    message: model.text().translatable(),
+    link_url: model.text().translatable().nullable(),
     is_active: model.boolean().default(true),
     starts_at: model.dateTime().nullable(),
     ends_at: model.dateTime().nullable(),

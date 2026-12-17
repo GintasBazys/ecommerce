@@ -135,7 +135,7 @@ async function submitSearch(): Promise<void> {
                     >
                         <NuxtImage
                             :src="getProductImage(product)"
-                            :alt="product.title || 'Product image'"
+                            :alt="product.title || $t('product.imageFallback')"
                             width="80"
                             height="80"
                             class="h-20 w-20 rounded-xl bg-slate-100 object-cover"

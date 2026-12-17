@@ -12,7 +12,8 @@ const regionState: { regionStoreId: string | null; status: string } = {
     status: 'ready',
 }
 
-let fetchMock: ReturnType<typeof vi.fn>
+// Loading the cart (GET /api/cart/cart) and every other request are mocked apart.
+let loadCartMock: ReturnType<typeof vi.fn>
 let $fetchMock: ReturnType<typeof vi.fn>
 
 function cart(overrides: Partial<MedusaCart> = {}): MedusaCart {
@@ -49,28 +50,20 @@ describe('useCartStore', () => {
     beforeEach(() => {
         regionState.regionStoreId = 'reg_123'
         regionState.status = 'ready'
-        fetchMock = vi.fn()
+        loadCartMock = vi.fn()
         $fetchMock = vi.fn()
-        vi.stubGlobal('fetch', fetchMock)
-        vi.stubGlobal('$fetch', $fetchMock)
+        vi.stubGlobal('$fetch', (url: string, options: unknown) => (url === '/api/cart/cart' ? loadCartMock : $fetchMock)(url, options))
         vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
     it('loads cart for the selected region', async () => {
         const loadedCart = cart({ id: 'cart_loaded' })
-        fetchMock.mockResolvedValueOnce({
-            json: vi.fn().mockResolvedValueOnce({ cart: loadedCart }),
-        })
+        loadCartMock.mockResolvedValueOnce({ cart: loadedCart })
         const store = await createCartStore()
 
         await store.loadCart()
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123&locale=en-US', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        })
+        expect(loadCartMock).toHaveBeenCalledWith('/api/cart/cart', { query: { region_id: 'reg_123' } })
         expect(store.cart.value).toEqual(loadedCart)
     })
 
@@ -81,7 +74,7 @@ describe('useCartStore', () => {
 
         await store.loadCart()
 
-        expect(fetchMock).not.toHaveBeenCalled()
+        expect(loadCartMock).not.toHaveBeenCalled()
     })
 
     it('sums cart item quantities', async () => {
@@ -97,7 +90,7 @@ describe('useCartStore', () => {
     })
 
     it('rejects adding a line item when no cart can be loaded', async () => {
-        fetchMock.mockResolvedValueOnce({ json: vi.fn().mockResolvedValueOnce({}) })
+        loadCartMock.mockResolvedValueOnce({})
         const store = await createCartStore()
 
         await expect(store.addLineItem(variant())).rejects.toThrow('Cart is not ready yet. Please try again.')
@@ -106,7 +99,7 @@ describe('useCartStore', () => {
 
     it('waits for a cart load already running before adding a line item', async () => {
         let resolveLoad: (value: unknown) => void = () => {}
-        fetchMock.mockReturnValueOnce(new Promise((resolve) => {
+        loadCartMock.mockReturnValueOnce(new Promise((resolve) => {
             resolveLoad = resolve
         }))
         $fetchMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded', items: [lineItem('item_1', 'variant_123', 1)] as MedusaCart['items'] }) })
@@ -114,23 +107,23 @@ describe('useCartStore', () => {
 
         const load = store.loadCart()
         const add = store.addLineItem(variant())
-        resolveLoad({ json: vi.fn().mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) }) })
+        resolveLoad({ cart: cart({ id: 'cart_loaded' }) })
         await Promise.all([load, add])
 
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(loadCartMock).toHaveBeenCalledTimes(1)
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.objectContaining({
             body: { cartId: 'cart_loaded', variant_id: 'variant_123', quantity: 1 },
         }))
     })
 
     it('loads the cart first when adding a line item before any load started', async () => {
-        fetchMock.mockResolvedValueOnce({ json: vi.fn().mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) }) })
+        loadCartMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) })
         $fetchMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_loaded' }) })
         const store = await createCartStore()
 
         await store.addLineItem(variant())
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_123&locale=en-US', expect.anything())
+        expect(loadCartMock).toHaveBeenCalledWith('/api/cart/cart', expect.anything())
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items', expect.objectContaining({
             body: { cartId: 'cart_loaded', variant_id: 'variant_123', quantity: 1 },
         }))
@@ -164,7 +157,6 @@ describe('useCartStore', () => {
                 variant_id: 'variant_123',
                 quantity: 2,
             },
-            query: { locale: 'en-US' },
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
@@ -189,7 +181,6 @@ describe('useCartStore', () => {
                 'Content-Type': 'application/json',
             },
             body: { quantity: 5 },
-            query: { locale: 'en-US' },
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
@@ -272,7 +263,7 @@ describe('useCartStore', () => {
             return Promise.reject(new Error('aborted'))
         })
         const serverCart = cart({ id: 'cart_123', items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] })
-        fetchMock.mockResolvedValueOnce({ json: async () => ({ cart: serverCart }) })
+        loadCartMock.mockResolvedValueOnce({ cart: serverCart })
         const store = await createCartStore()
         store.cart.value = cart()
 
@@ -297,7 +288,6 @@ describe('useCartStore', () => {
         expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/delete/cart_123/item_123', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
-            query: { locale: 'en-US' },
         })
         expect(store.cart.value).toEqual(recoveredCart)
         expect(store.recoveryMessage.value).toBe('Some unavailable items were removed.')
