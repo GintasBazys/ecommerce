@@ -34,13 +34,16 @@ const items = computed<CategoryNavItem[]>(() => [
 </script>
 
 <template>
-    <nav :aria-label="$t('blog.categories')" class="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+    <nav
+        :aria-label="$t('blog.categories')"
+        class="-mx-4 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--color-slate-200)] sm:mx-0 sm:px-0"
+    >
         <ul class="flex min-w-max gap-6">
             <li v-for="item in items" :key="item.key">
                 <NuxtLinkLocale
                     :to="item.to"
                     :aria-current="item.active ? 'page' : undefined"
-                    class="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap transition focus-visible:text-accent-900 focus-visible:outline-hidden"
+                    class="inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-semibold whitespace-nowrap transition focus-visible:text-accent-900 focus-visible:outline-hidden"
                     :class="item.active ? 'border-accent-600 text-ink-primary' : 'border-transparent text-ink-subtle hover:border-slate-300 hover:text-ink-primary'"
                 >
                     {{ item.label }}
