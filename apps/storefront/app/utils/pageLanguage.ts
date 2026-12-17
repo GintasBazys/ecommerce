@@ -3,3 +3,16 @@
 export function pageLanguage(): string {
     return tryUseNuxtApp()?.$i18n.localeProperties.value.language ?? "en-US"
 }
+
+// A URL of this storefront's API with the page's language as `?locale=`, for app/plugins/api-locale.ts; any
+// other URL unchanged.
+export function withPageLanguage(url: string, language: string, origin: string): string {
+    const parsed = new URL(url, origin)
+    if (parsed.origin !== origin || !parsed.pathname.startsWith("/api/")) {
+        return url
+    }
+
+    parsed.searchParams.set("locale", language)
+    // A relative URL stays relative, as the caller wrote it.
+    return url.startsWith("/") ? `${parsed.pathname}${parsed.search}${parsed.hash}` : parsed.href
+}

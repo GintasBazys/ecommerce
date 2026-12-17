@@ -15,12 +15,11 @@ export default defineNuxtPlugin(() => {
     }
 
     // In the browser it goes in the URL rather than a header, so publicly cached responses (home content, blog)
-    // are cached per language.
-    globalThis.$fetch = globalThis.$fetch.create({
-        onRequest({ request, options }) {
-            if (typeof request === "string" && request.startsWith("/api/")) {
-                options.query = { ...options.query, locale: language }
-            }
-        }
-    })
+    // are cached per language. It is added in `fetch` itself: the `$fetch` app code uses is created by Nuxt before
+    // any plugin runs (#build/fetch), but it calls `globalThis.fetch` for every request, as `useFetch` and plain
+    // `fetch` calls do.
+    const nativeFetch = globalThis.fetch
+    const origin = window.location.origin
+    globalThis.fetch = (input, init) =>
+        nativeFetch(typeof input === "string" || input instanceof URL ? withPageLanguage(String(input), language, origin) : input, init)
 })
