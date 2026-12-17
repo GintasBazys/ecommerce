@@ -1,6 +1,7 @@
 import { WorkflowResponse, createWorkflow, transform, when } from "@medusajs/framework/workflows-sdk";
 import { deleteFilesWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows";
 import { deleteBlogPostImagesStep } from "./steps/delete-blog-post-images";
+import { deleteLocalizedHandlesStep } from "./steps/delete-localized-handles";
 import { deleteBlogPostStep, DeleteBlogPostStepInput } from "./steps/delete-blog-post";
 
 export const deleteBlogPostWorkflow = createWorkflow("delete-blog-post", function (input: DeleteBlogPostStepInput) {
@@ -46,5 +47,6 @@ export const deleteBlogPostWorkflow = createWorkflow("delete-blog-post", functio
   });
 
   const result = deleteBlogPostStep(input);
+  deleteLocalizedHandlesStep({ entity_ids: [input.id] });
   return new WorkflowResponse({ result });
 });

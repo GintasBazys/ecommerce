@@ -22,6 +22,7 @@ const NON_AUTH_COOKIE_KEYS = new Set([
     "cart_id",
     "cookie_consent",
     "country_code",
+    // No longer written (the URL alone sets the language), but browsers that visited before still send it.
     "i18n_redirected",
     "region_id"
 ])

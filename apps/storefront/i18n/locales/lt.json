@@ -813,7 +813,7 @@
         "fallbackTitle": "Prekė",
         "fallbackDescription": "Peržiūrėkite prekės kainą, prieinamumą ir atsiskaitymo informaciją.",
         "notFound": "Prekė nerasta",
-        "inclTax": "Įskaitant {tax} mokesčių"
+        "inclTax": "Įskaitant {tax} PVM"
     },
     "restock": {
         "maybeAvailable": "Šis variantas jau gali būti prieinamas. Atnaujinkite puslapį ir patikrinkite.",
@@ -872,7 +872,7 @@
         "emptyTitle": "Jūsų krepšelis tuščias",
         "emptyText": "Čia matysite į krepšelį įdėtas prekes.",
         "subtotal": "Tarpinė suma",
-        "taxNote": "Įskaitant {tax} mokesčių. Pristatymo kaina apskaičiuojama atsiskaitant.",
+        "taxNote": "Įskaitant {tax} PVM. Pristatymo kaina apskaičiuojama atsiskaitant.",
         "checkout": "Apmokėti",
         "saving": "Išsaugomas krepšelis...",
         "view": "Peržiūrėti krepšelį",

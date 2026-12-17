@@ -1,4 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { applyTranslations } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { countPostsByCategory } from "../../../../lib/blog";
@@ -9,7 +10,7 @@ export const GetStoreBlogCategoriesSchema = createFindParams();
 
 type GetStoreBlogCategoriesQuery = z.infer<typeof GetStoreBlogCategoriesSchema>;
 
-// Active categories in admin order, each with its published post count.
+// Active categories in admin order, each with its published post count, in the request's locale where translated.
 export async function GET(req: MedusaRequest<GetStoreBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const query = req.validatedQuery ?? {};
@@ -33,6 +34,7 @@ export async function GET(req: MedusaRequest<GetStoreBlogCategoriesQuery>, res: 
   ]);
 
   const postCounts = countPostsByCategory(publishedPosts);
+  await applyTranslations({ localeCode: req.locale, objects: categories, container: req.scope });
 
   res.status(200).json({
     categories: categories.map((category) => ({

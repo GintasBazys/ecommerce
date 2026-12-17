@@ -7,6 +7,8 @@ import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import BlogToc from "~/components/Blog/BlogToc.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import {
     createBreadcrumbSchema,
     normalizeSchemaDate,
@@ -29,8 +31,10 @@ const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const slug = computed<string>(() => routeParamString(route.params.slug))
 
+const locale = useMedusaLocale()
 const { data: postResponse, error: postError } = await useFetch<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
-    key: computed(() => `blog-post-${slug.value}`)
+    key: computed(() => `blog-post-${locale}-${slug.value}`),
+    query: { locale }
 })
 
 const post = computed<BlogPost | null>(() => postResponse.value?.post ?? null)
@@ -43,6 +47,8 @@ if (!post.value) {
         fatal: true
     })
 }
+
+useLocalizedRouteSlug(() => postResponse.value?.handles, "slug")
 
 // "Keep reading": the same category first, then the newest posts. The post route picks them.
 const relatedPosts = computed<BlogPostSummary[]>(() => postResponse.value?.related ?? [])

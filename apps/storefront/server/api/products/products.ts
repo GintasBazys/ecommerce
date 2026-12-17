@@ -1,4 +1,5 @@
 import { genericError, serverFailure } from "#server/utils/errors"
+import { resolveLocalizedHandle } from "#server/utils/localized-handles"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
@@ -7,6 +8,8 @@ import { LIMIT } from "@/utils/consts"
 type ProductsResponse = {
     products?: unknown[]
     count?: number
+    // With `handle`: the product's handle in every language (useLocalizedRouteSlug).
+    handles?: Record<string, string>
 }
 
 const DEFAULT_LIMIT = Number(LIMIT) || 12
@@ -41,8 +44,8 @@ export default defineEventHandler(async (event) => {
     const limit = parseBoundedInteger(query.limit, DEFAULT_LIMIT, MAX_LIMIT)
     const offset = parseBoundedInteger(query.offset, 0, Number.MAX_SAFE_INTEGER)
     const categoryId = query.category_id != null ? String(query.category_id) : null
-    const handle = query.handle ? String(query.handle) : null
-    const handles = parseHandles(query.handles)
+    const requestedHandle = query.handle ? String(query.handle) : null
+    const requestedHandles = parseHandles(query.handles)
     const order = query.order ? String(query.order) : "-created_at"
     const view = query.view ? String(query.view) : "default"
 
@@ -60,12 +63,43 @@ export default defineEventHandler(async (event) => {
         order
     })
 
-    if (handle) {queryParams.set("handle", handle)}
     if (categoryId) {queryParams.set("category_id", categoryId)}
     if (countryCode) {queryParams.set("country_code", countryCode)}
 
     if (!countryCode) {
         throw genericError(400)
+    }
+
+    // Handles may be in any language (a Lithuanian page's URL, a recently viewed product saved from one);
+    // Medusa finds products by their own handle only.
+    let localizedHandles: Record<string, string> | undefined
+    let handles: string[] = []
+
+    try {
+        if (requestedHandle) {
+            const resolved = await resolveLocalizedHandle(event, "product", requestedHandle)
+
+            if (!resolved) {
+                setHeader(event, "Cache-Control", "no-store")
+                return { products: [], count: 0 }
+            }
+
+            queryParams.set("handle", resolved.ownHandle)
+            localizedHandles = resolved.handles
+        }
+
+        if (requestedHandles.length) {
+            const resolved = await Promise.all(requestedHandles.map((item) => resolveLocalizedHandle(event, "product", item)))
+            handles = resolved.flatMap((item) => (item ? [item.ownHandle] : []))
+
+            if (!handles.length) {
+                setHeader(event, "Cache-Control", "no-store")
+                return { products: [], count: 0 }
+            }
+        }
+    } catch (error: unknown) {
+        setHeader(event, "Cache-Control", "no-store")
+        throw toUpstreamError(error, "Failed to resolve product handles")
     }
 
     if (handles.length) {
@@ -119,7 +153,7 @@ export default defineEventHandler(async (event) => {
             throw serverFailure(502, "Medusa returned an unreadable products response")
         }
 
-        return payload
+        return localizedHandles ? { ...payload, handles: localizedHandles } : payload
     } catch (error: unknown) {
         setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch products")

@@ -13,6 +13,7 @@ import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { useCategoryListing } from "~/composables/category/useCategoryListing"
 import { useCategoryPageData } from "~/composables/category/useCategoryPageData"
 import { useCategoryPageSeo } from "~/composables/category/useCategoryPageSeo"
+import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 
 definePageMeta({ layout: "default" })
@@ -24,8 +25,10 @@ const isFilterDrawerOpen = ref<boolean>(false)
 // The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
 const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
 
-const { category, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
+const { category, categoryHandles, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
     await useCategoryPageData()
+// After the data loads, so a server render opened with another language's slug answers with the redirect.
+useLocalizedRouteSlug(categoryHandles, "slug")
 const {
     products,
     totalCount,

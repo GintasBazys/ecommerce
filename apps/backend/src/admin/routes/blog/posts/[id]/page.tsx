@@ -8,6 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import { Button, Container, Heading, Input, Label, Select, Text, Textarea, Toaster, toast } from "@medusajs/ui";
 import { sdk } from "../../../../lib/sdk";
+import { LocalizedHandlesSection } from "../../../../components/localized-handles/localized-handles-section";
 
 type BlogPost = {
   id: string;
@@ -535,6 +536,7 @@ const BlogPostEditorPage = () => {
   }
 
   return (
+    <>
     <Container>
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{isCreate ? "Create blog post" : "Edit blog post"}</Heading>
@@ -772,6 +774,12 @@ const BlogPostEditorPage = () => {
 
       <Toaster />
     </Container>
+    {!isCreate && params.id ? (
+      <div className="mt-2">
+        <LocalizedHandlesSection entityType="blog_post" entityId={params.id} ownHandle={slug} />
+      </div>
+    ) : null}
+    </>
   );
 };
 

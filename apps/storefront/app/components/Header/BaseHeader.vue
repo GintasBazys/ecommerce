@@ -8,6 +8,7 @@ import LanguageSwitcher from "./LanguageSwitcher.vue"
 import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from "~/types/navigation"
 
 import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { countryName } from "~/utils/countryName"
 
 const { t } = useI18n()
 
@@ -59,7 +60,7 @@ useHead(() => ({
 
 const locationItems = computed<LocationItem[]>(() =>
     availableCountries.value.map((country) => ({
-        title: country.display_name || country.iso_2.toUpperCase(),
+        title: countryName(country.iso_2, country.display_name),
         value: country.iso_2
     }))
 )

@@ -4,6 +4,7 @@ import type { HomeContentResponse } from "~~/shared/home-content"
 import HomeCategoryTiles from "~/components/Home/HomeCategoryTiles.vue"
 import HomeHero from "~/components/Home/HomeHero.vue"
 import HomeUspStrip from "~/components/Home/HomeUspStrip.vue"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 
 const { t } = useI18n()
@@ -22,8 +23,10 @@ const DeferredPromoTiles = defineLazyHydrationComponent("visible", () => import(
 const DeferredLatestPosts = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeLatestPosts.vue"))
 const DeferredSeoContent = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeSeoContent.vue"))
 
+const locale = useMedusaLocale()
 const { data: homeContent } = await useFetch<HomeContentResponse>("/api/home-content", {
-    key: "home-content",
+    key: `home-content-${locale}`,
+    query: { locale },
     default: () => ({ hero: [], hero_side: [], promo: [], seo: null })
 })
 

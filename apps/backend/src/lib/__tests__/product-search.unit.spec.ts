@@ -1,5 +1,6 @@
 import {
   eventIds,
+  groupTranslatedText,
   isProductDeleteEvent,
   isRowInStock,
   lowestCalculatedPrice,
@@ -50,6 +51,11 @@ describe("toProductSearchDocument", () => {
       tag_ids: ["ptag_1"],
       in_stock: true,
       created_at: new Date("2026-01-02T00:00:00.000Z"),
+      translated_titles: [],
+      translated_subtitles: [],
+      translated_descriptions: [],
+      translated_variant_titles: [],
+      localized_handles: [],
       price_eur: 19.5,
     })
   })
@@ -97,5 +103,41 @@ describe("event helpers", () => {
     expect(isProductDeleteEvent({ name: "product.deleted" })).toBe(true)
     expect(isProductDeleteEvent({ name: "product-variant.deleted" })).toBe(false)
     expect(isProductDeleteEvent({ name: "inventory-level.deleted" })).toBe(false)
+  })
+})
+
+describe("groupTranslatedText", () => {
+  it("collects product and variant translations and localized handles per product", () => {
+    const grouped = groupTranslatedText(
+      [
+        { reference: "product", reference_id: "prod_1", translations: { title: "Medusa sportinės kelnės", description: " Medvilninės " } },
+        { reference: "product_variant", reference_id: "variant_1", translations: { title: "S / Juoda" } },
+        { reference: "product_category", reference_id: "pcat_1", translations: { name: "Kelnės" } },
+      ],
+      [{ entity_id: "prod_1", handle: "medusa-sportines-kelnes" }],
+      new Map([["variant_1", "prod_1"]])
+    )
+
+    expect(grouped.get("prod_1")).toEqual({
+      titles: ["Medusa sportinės kelnės"],
+      subtitles: [],
+      descriptions: ["Medvilninės"],
+      variant_titles: ["S / Juoda"],
+      handles: ["medusa-sportines-kelnes"],
+    })
+    expect(grouped.size).toBe(1)
+  })
+
+  it("indexes the grouped text on the product's document", () => {
+    const document = toProductSearchDocument(row(), new Map(), new Set(), {
+      titles: ["Lino marškiniai"],
+      subtitles: [],
+      descriptions: [],
+      variant_titles: [],
+      handles: ["lino-marskiniai"],
+    })
+
+    expect(document.translated_titles).toEqual(["Lino marškiniai"])
+    expect(document.localized_handles).toEqual(["lino-marskiniai"])
   })
 })

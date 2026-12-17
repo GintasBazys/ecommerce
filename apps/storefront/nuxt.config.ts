@@ -92,13 +92,10 @@ export default defineNuxtConfig({
         strategy: "prefix_except_default",
         customRoutes: "config",
         pages: LOCALIZED_PAGES,
-        // A first visit to the home page follows the browser language once; the choice is kept in a cookie and
-        // every other URL keeps its own language, so links and search engines always get the page they asked for.
-        detectBrowserLanguage: {
-            useCookie: true,
-            cookieKey: "i18n_redirected",
-            redirectOn: "root"
-        }
+        // The URL alone decides the language: / is always English and /lt Lithuanian. Redirecting the home page
+        // by browser language or a remembered cookie sent anyone who had opened one /lt link to /lt on every
+        // later visit, and search engines expect each URL to keep its language. The switcher links to the other one.
+        detectBrowserLanguage: false
     },
 
     sitemap: {

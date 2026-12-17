@@ -9,6 +9,7 @@ import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { getCreditRows } from "~/utils/cartCredits"
 import { DEFAULT_CURENCY } from "~/utils/consts"
+import { countryName } from "~/utils/countryName"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
 
 const { t } = useI18n()
@@ -121,7 +122,7 @@ function formatAddressLines(address: OrderAddress): string[] {
         address.address_2,
         cityLine,
         address.postal_code,
-        address.country?.display_name
+        countryName(address.country_code, address.country?.display_name)
     ].filter((value): value is string => Boolean(value))
 }
 </script>

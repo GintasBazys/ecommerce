@@ -37,6 +37,10 @@ import { GetAdminBlogCategoriesSchema } from "./admin/blog/categories/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
+import { localizeStoreHandles } from "../lib/localized-handles"
+import { translateStoreReturnReasons } from "../lib/return-reason-translations"
+import { GetStoreLocalizedHandleSchema } from "./store/localized-handles/route"
+import { GetAdminLocalizedHandlesSchema, PostAdminLocalizedHandlesSchema } from "./admin/localized-handles/route"
 import { PostAdminDeclineReturnSchema, PostAdminReturnLabelSchema } from "./admin/return-requests/validators"
 
 // Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
@@ -82,6 +86,33 @@ const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
 
 export default defineMiddlewares({
   routes: [
+    // Product, category and blog handles in store responses follow the request's locale
+    // (src/modules/localized-handle).
+    {
+      matcher: "/store/*",
+      middlewares: [localizeStoreHandles],
+    },
+    // Medusa's store route returns return reasons untranslated.
+    {
+      matcher: "/store/return-reasons",
+      methods: ["GET"],
+      middlewares: [translateStoreReturnReasons],
+    },
+    {
+      matcher: "/store/localized-handles",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetStoreLocalizedHandleSchema, {})],
+    },
+    {
+      matcher: "/admin/localized-handles",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetAdminLocalizedHandlesSchema, {})],
+    },
+    {
+      matcher: "/admin/localized-handles",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminLocalizedHandlesSchema)],
+    },
     ...STOREFRONT_ONLY_ROUTES.map(({ matcher, method }) => ({
       matcher,
       methods: [method],

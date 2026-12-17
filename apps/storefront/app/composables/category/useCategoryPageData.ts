@@ -1,6 +1,7 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
+import type { LocalizedHandles } from "~~/shared/localized-handles"
 
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { ALL_PRODUCTS_SLUG, categoryPagePath } from "~/utils/consts"
@@ -10,6 +11,8 @@ import { routeParamString } from "~/utils/routeParams"
 // for each slug (NuxtPage keys on the path), so this loads once per page. It loads through useAsyncData, so
 // the server's result is reused on hydration. Await it: an unknown category throws a 404 (an unreachable
 // backend a 503), as the blog does.
+type CategoryWithHandles = ProductCategoryDTO & { handles?: LocalizedHandles }
+
 export async function useCategoryPageData() {
     const route = useRoute()
     const locale = useMedusaLocale()
@@ -18,10 +21,12 @@ export async function useCategoryPageData() {
     const categorySlug = computed<string>(() => routeParamString(route.params.slug))
     const isAllProductsPage = computed<boolean>(() => categorySlug.value === ALL_PRODUCTS_SLUG)
 
-    const request = useAsyncData<ProductCategoryDTO | null>(`category:${categorySlug.value}`, () =>
-        isAllProductsPage.value ? Promise.resolve(null) : $fetch<ProductCategoryDTO | null>(`/api/categories/${categorySlug.value}`, { query: { locale } })
+    const request = useAsyncData<CategoryWithHandles | null>(`category:${categorySlug.value}`, () =>
+        isAllProductsPage.value ? Promise.resolve(null) : $fetch<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`, { query: { locale } })
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
+    // The category's handle per language, for the page's useLocalizedRouteSlug.
+    const categoryHandles = computed<LocalizedHandles | null>(() => request.data.value?.handles ?? null)
     const categoryImage = computed<string | null>(() => {
         if (isAllProductsPage.value) {
             return null
@@ -56,6 +61,7 @@ export async function useCategoryPageData() {
 
     return {
         category,
+        categoryHandles,
         isAllProductsPage,
         categoryPath,
         pageHeading,

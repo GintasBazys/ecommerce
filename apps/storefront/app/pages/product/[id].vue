@@ -21,6 +21,7 @@ import { useProductPageSchema } from "~/composables/product/useProductPageSchema
 import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
+import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
 import { routeParamString } from "~/utils/routeParams"
@@ -37,6 +38,7 @@ const handle = computed<string>(() => routeParamString(route.params.id))
 
 const {
     product,
+    productHandles,
     productPending,
     productError,
     productNotFound,
@@ -58,6 +60,8 @@ const {
     selectedCountryCode,
     regionStatus
 })
+
+useLocalizedRouteSlug(productHandles, "id")
 
 const { recentlyViewedProducts, recentlyViewedPending } = useRecentlyViewedProducts({
     product,

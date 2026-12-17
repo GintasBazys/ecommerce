@@ -3,6 +3,7 @@ import { onScopeDispose, shallowRef } from "vue"
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
+import type { LocalizedHandles } from "~~/shared/localized-handles"
 
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
@@ -50,6 +51,8 @@ export async function useProductPageData(options: {
     })
 
     const product = computed<ProductDTO | null>(() => data.value?.products?.[0] ?? null)
+    // The product's handle in every language, for useLocalizedRouteSlug.
+    const productHandles = computed<LocalizedHandles | null>(() => (product.value ? (data.value?.handles ?? null) : null))
     const productNotFound = computed<boolean>(
         () => options.regionStatus.value === "ready" && !productPending.value && !productError.value && !product.value
     )
@@ -162,6 +165,7 @@ export async function useProductPageData(options: {
 
     return {
         product,
+        productHandles,
         productPending,
         productError,
         productNotFound,

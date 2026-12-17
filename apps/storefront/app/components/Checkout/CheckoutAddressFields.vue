@@ -4,6 +4,7 @@ import type { AddressErrors, CountryOption, EditableAddressField } from "~/types
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import FormField from "~/components/Forms/FormField.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { countryName } from "~/utils/countryName"
 
 const { t } = useI18n()
 
@@ -28,7 +29,7 @@ const emit = defineEmits<{
 const countryOptions = computed<{ title: string; value: string }[]>(() => [
     { title: t("address.selectCountry"), value: "" },
     ...props.countries.map((country) => ({
-        title: country.display_name || country.iso_2.toUpperCase(),
+        title: countryName(country.iso_2, country.display_name),
         value: country.iso_2
     }))
 ])

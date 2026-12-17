@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Links to this page in each language. Plain links keep every version reachable without JavaScript
-// and let search engines follow them; the module stores the choice in its cookie on navigation.
+// and let search engines follow them. The URL alone sets the language (no cookie or browser redirect).
 // Switching loads the page afresh, so the cart, header categories and everything else already fetched come
 // back from Medusa in the new language (see useMedusaLocale).
 type Variant = "inline" | "panel"

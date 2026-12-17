@@ -81,7 +81,76 @@ export type ProductSearchDocument = {
   tag_ids: string[]
   in_stock: boolean
   created_at?: Date
+  // The same text and handles in every other language (Translation Module, localized-handle module), so
+  // a shopper finds "Medusa sportinės kelnės" by typing "sportinės".
+  translated_titles: string[]
+  translated_subtitles: string[]
+  translated_descriptions: string[]
+  translated_variant_titles: string[]
+  localized_handles: string[]
 } & Partial<Record<SearchPriceField, number>>
+
+/** A product's text and handles in other languages, gathered from every locale. */
+export type ProductTranslatedText = {
+  titles: string[]
+  subtitles: string[]
+  descriptions: string[]
+  variant_titles: string[]
+  handles: string[]
+}
+
+type TranslationRow = { reference?: string | null; reference_id?: string | null; translations?: Record<string, unknown> | null }
+type LocalizedHandleRow = { entity_id?: string | null; handle?: string | null }
+
+function textOf(translations: Record<string, unknown> | null | undefined, key: string): string[] {
+  const value = translations?.[key]
+  return typeof value === "string" && value.trim() ? [value.trim()] : []
+}
+
+/**
+ * Groups translation rows (products and their variants) and localized handles by product. Pass the
+ * variant-to-product map so variant translations land on their product.
+ */
+export function groupTranslatedText(
+  translations: TranslationRow[],
+  handles: LocalizedHandleRow[],
+  productIdByVariantId: ReadonlyMap<string, string>
+): Map<string, ProductTranslatedText> {
+  const grouped = new Map<string, ProductTranslatedText>()
+  const entry = (productId: string) => {
+    let text = grouped.get(productId)
+    if (!text) {
+      text = { titles: [], subtitles: [], descriptions: [], variant_titles: [], handles: [] }
+      grouped.set(productId, text)
+    }
+    return text
+  }
+
+  for (const row of translations) {
+    if (!row.reference_id) {
+      continue
+    }
+    if (row.reference === "product") {
+      const text = entry(row.reference_id)
+      text.titles.push(...textOf(row.translations, "title"))
+      text.subtitles.push(...textOf(row.translations, "subtitle"))
+      text.descriptions.push(...textOf(row.translations, "description"))
+    } else if (row.reference === "product_variant") {
+      const productId = productIdByVariantId.get(row.reference_id)
+      if (productId) {
+        entry(productId).variant_titles.push(...textOf(row.translations, "title"))
+      }
+    }
+  }
+
+  for (const row of handles) {
+    if (row.entity_id && row.handle) {
+      entry(row.entity_id).handles.push(row.handle)
+    }
+  }
+
+  return grouped
+}
 
 /** Per product: the lowest positive price in each currency. */
 export type ProductPrices = Map<string, Partial<Record<SearchPriceCurrency, number>>>
@@ -138,7 +207,12 @@ export function isRowInStock(row: ProductSearchRow, availableVariantIds: Readonl
   )
 }
 
-export function toProductSearchDocument(row: ProductSearchRow, prices: ProductPrices, availableVariantIds: ReadonlySet<string>): ProductSearchDocument {
+export function toProductSearchDocument(
+  row: ProductSearchRow,
+  prices: ProductPrices,
+  availableVariantIds: ReadonlySet<string>,
+  translated?: ProductTranslatedText
+): ProductSearchDocument {
   const variants = (row.variants ?? []).filter((variant): variant is NonNullable<typeof variant> => Boolean(variant))
   const title = present(row.title) ?? ""
   const categoryIds = ids(row.categories)
@@ -161,6 +235,11 @@ export function toProductSearchDocument(row: ProductSearchRow, prices: ProductPr
     tag_ids: ids(row.tags),
     in_stock: isRowInStock(row, availableVariantIds),
     created_at: row.created_at ? new Date(row.created_at) : undefined,
+    translated_titles: strings(translated?.titles ?? []),
+    translated_subtitles: strings(translated?.subtitles ?? []),
+    translated_descriptions: strings(translated?.descriptions ?? []),
+    translated_variant_titles: strings(translated?.variant_titles ?? []),
+    localized_handles: strings(translated?.handles ?? []),
   }
 
   const productPrices = prices.get(row.id)
@@ -198,4 +277,9 @@ export const PRODUCT_SEARCH_EVENTS = [
   "inventory-level.updated",
   "inventory-level.deleted",
   "inventory-item.updated",
+  // Translated text and localized handles are indexed too.
+  "translation.created",
+  "translation.updated",
+  "translation.deleted",
+  "localized-handle.updated",
 ]
