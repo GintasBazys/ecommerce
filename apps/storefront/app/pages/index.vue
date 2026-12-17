@@ -4,7 +4,10 @@ import type { HomeContentResponse } from "~~/shared/home-content"
 import HomeCategoryTiles from "~/components/Home/HomeCategoryTiles.vue"
 import HomeHero from "~/components/Home/HomeHero.vue"
 import HomeUspStrip from "~/components/Home/HomeUspStrip.vue"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
+
+const { t } = useI18n()
 
 definePageMeta({
     hidePolicies: true
@@ -20,15 +23,17 @@ const DeferredPromoTiles = defineLazyHydrationComponent("visible", () => import(
 const DeferredLatestPosts = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeLatestPosts.vue"))
 const DeferredSeoContent = defineLazyHydrationComponent("visible", () => import("@/components/Home/HomeSeoContent.vue"))
 
+const locale = useMedusaLocale()
 const { data: homeContent } = await useFetch<HomeContentResponse>("/api/home-content", {
-    key: "home-content",
+    key: `home-content-${locale}`,
+    query: { locale },
     default: () => ({ hero: [], hero_side: [], promo: [], seo: null })
 })
 
-const fallbackHeading = computed<string>(() => `${siteName.value} online shop`)
+const fallbackHeading = computed<string>(() => t("home.fallbackHeading", { site: siteName.value }))
 
 useHead({
-    title: "Shop | Medusa Commerce"
+    title: `${t("home.metaTitle")} | Medusa Commerce`
 })
 
 useStructuredData(
@@ -36,8 +41,8 @@ useStructuredData(
         {
             "@type": "WebPage",
             "@id": `${pageUrl("/")}#webpage`,
-            name: `${siteName.value} Shop`,
-            description: "Browse the latest products, best sellers, and editorial picks across the store.",
+            name: `${siteName.value} ${t("home.metaTitle")}`,
+            description: t("home.metaDescription"),
             url: pageUrl("/"),
             isPartOf: {
                 "@id": websiteId.value
@@ -45,7 +50,7 @@ useStructuredData(
         },
         createBreadcrumbSchema(
             [
-                { name: "Home", path: "/" },
+                { name: t("nav.home"), path: "/" },
                 { name: "Shop", path: "/" }
             ],
             pageUrl

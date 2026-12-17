@@ -28,9 +28,8 @@ type CustomerResponse = {
     customer?: CustomerDTO | null
 }
 
-const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
-const PASSWORD_SETUP_REQUIRED_MESSAGE =
-    "Password sign-in isn't set up for this email yet. Reset your password to add it to your account, or create an account to finish signing up."
+const INVALID_CREDENTIALS_MESSAGE = "api.signIn.invalidCredentials"
+const PASSWORD_SETUP_REQUIRED_MESSAGE = "api.signIn.passwordSetupRequired"
 
 export default defineEventHandler(async (event) => {
     const body = await readBody<LoginBody>(event)
@@ -39,11 +38,11 @@ export default defineEventHandler(async (event) => {
     const password = toPassword(body?.password)
 
     if (!email || !password) {
-        throw customerError(400, "Email and password are required")
+        throw customerError(400, "api.signIn.required")
     }
 
     if (!isValidEmail(email)) {
-        throw customerError(400, "Enter a valid email address")
+        throw customerError(400, "api.validation.email")
     }
 
     await requireTurnstile(event, body?.turnstileToken, "login")
@@ -52,14 +51,14 @@ export default defineEventHandler(async (event) => {
         const authToken = await fetchPasswordLoginToken(event, email, password)
 
         if (!authToken) {
-            throw customerError(401, INVALID_CREDENTIALS_MESSAGE, API_ERROR_CODES.invalidCredentials)
+            throw customerError(401, INVALID_CREDENTIALS_MESSAGE, { code: API_ERROR_CODES.invalidCredentials })
         }
 
         // The password is right but the login has no customer: a sign-up that stopped before the
         // customer was created, or a password added to an email whose account came from Google or
         // Facebook sign-in. A password reset links the latter (backend: linkEmailpassIdentityToCustomer).
         if (!tokenHasCustomer(authToken)) {
-            throw customerError(403, PASSWORD_SETUP_REQUIRED_MESSAGE, API_ERROR_CODES.passwordSetupRequired)
+            throw customerError(403, PASSWORD_SETUP_REQUIRED_MESSAGE, { code: API_ERROR_CODES.passwordSetupRequired })
         }
 
         const incomingCookie = getIncomingCookie(event)

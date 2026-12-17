@@ -3,9 +3,9 @@ import { model } from "@medusajs/framework/utils";
 const BlogCategory = model
   .define("blog_category", {
     id: model.id().primaryKey(),
-    name: model.text(),
+    name: model.text().translatable(),
     slug: model.text(),
-    description: model.text().nullable(),
+    description: model.text().translatable().nullable(),
     is_active: model.boolean().default(true),
     sort_order: model.float().default(0),
   })

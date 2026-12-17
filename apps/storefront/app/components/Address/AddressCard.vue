@@ -4,6 +4,8 @@ import type { CustomerAddress } from "~/types/checkout"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 
+const { t } = useI18n()
+
 const { address, deleting = false } = defineProps<{
     address: CustomerAddress
     deleting?: boolean
@@ -17,7 +19,7 @@ const confirmOpen = ref<boolean>(false)
 const confirmTitleId = useId()
 const confirmDescriptionId = useId()
 
-const recipientName = computed<string>(() => [address.first_name, address.last_name].filter(Boolean).join(" ") || "No name")
+const recipientName = computed<string>(() => [address.first_name, address.last_name].filter(Boolean).join(" ") || t("address.noName"))
 const addressLabel = computed<string>(() => address.address_name || recipientName.value)
 
 type AddressRow = { label: string; value: string }
@@ -30,10 +32,10 @@ const localityLine = computed<string>(() =>
 // Every card shows the same labelled rows, so cards line up and it is clear what each value is
 // and what can still be added.
 const addressRows = computed<AddressRow[]>(() => [
-    { label: "Company", value: address.company ?? "" },
-    { label: "Street", value: streetLine.value },
-    { label: "City", value: localityLine.value },
-    { label: "Phone", value: address.phone ?? "" }
+    { label: t("address.company"), value: address.company ?? "" },
+    { label: t("address.street"), value: streetLine.value },
+    { label: t("address.city"), value: localityLine.value },
+    { label: t("common.phone"), value: address.phone ?? "" }
 ])
 
 // The filled-in values only, for the delete confirmation.
@@ -43,11 +45,11 @@ const defaultBadges = computed<string[]>(() => {
     const badges: string[] = []
 
     if (address.is_default_shipping) {
-        badges.push("Default shipping")
+        badges.push(t("address.defaultShipping"))
     }
 
     if (address.is_default_billing) {
-        badges.push("Default billing")
+        badges.push(t("address.defaultBilling"))
     }
 
     return badges
@@ -72,15 +74,15 @@ function confirmDelete(): void {
             <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 text-sm leading-6">
                 <template v-for="row in addressRows" :key="row.label">
                     <dt class="text-ink-subtle">{{ row.label }}</dt>
-                    <dd class="wrap-break-word" :class="row.value ? 'text-slate-800' : 'text-slate-400'">{{ row.value || "Not added" }}</dd>
+                    <dd class="wrap-break-word" :class="row.value ? 'text-slate-800' : 'text-slate-400'">{{ row.value || $t("address.notAdded") }}</dd>
                 </template>
             </dl>
         </address>
 
-        <p v-if="!address.address_1" class="mt-2 text-sm text-danger-700">Address details are incomplete. Edit this address before using it at checkout.</p>
+        <p v-if="!address.address_1" class="mt-2 text-sm text-danger-700">{{ $t("address.incomplete") }}</p>
 
         <div class="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-2">
-            <ul v-if="defaultBadges.length" class="flex flex-wrap gap-1.5" aria-label="Defaults">
+            <ul v-if="defaultBadges.length" class="flex flex-wrap gap-1.5" :aria-label="$t('address.defaults')">
                 <li v-for="badge in defaultBadges" :key="badge" class="rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-900">
                     {{ badge }}
                 </li>
@@ -90,19 +92,19 @@ function confirmDelete(): void {
                 <button
                     type="button"
                     class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                    :aria-label="`Edit ${addressLabel}`"
+                    :aria-label="$t('address.editNamed', { name: addressLabel })"
                     @click="emit('edit', address)"
                 >
-                    Edit
+                    {{ $t("common.edit") }}
                 </button>
                 <button
                     type="button"
                     class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-danger-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:outline-hidden disabled:cursor-wait disabled:opacity-60"
-                    :aria-label="`Delete ${addressLabel}`"
+                    :aria-label="$t('address.deleteNamed', { name: addressLabel })"
                     :disabled="deleting"
                     @click="confirmOpen = true"
                 >
-                    {{ deleting ? "Deleting..." : "Delete" }}
+                    {{ deleting ? $t("address.deleting") : $t("address.delete") }}
                 </button>
             </div>
         </div>
@@ -111,17 +113,17 @@ function confirmDelete(): void {
             v-model="confirmOpen"
             :title-id="confirmTitleId"
             :description-id="confirmDescriptionId"
-            close-label="Keep address"
+            :close-label="$t('address.keep')"
             size="sm"
             content-class="p-5 sm:p-6"
         >
-            <h2 :id="confirmTitleId" class="pr-12 text-xl font-bold text-ink-primary">Delete this address?</h2>
+            <h2 :id="confirmTitleId" class="pr-12 text-xl font-bold text-ink-primary">{{ $t("address.deleteTitle") }}</h2>
             <p :id="confirmDescriptionId" class="mt-2 text-sm leading-6 text-ink-muted">
-                {{ [recipientName, ...addressLines].join(", ") }} will be removed from your saved addresses.
+                {{ $t("address.deleteText", { address: [recipientName, ...addressLines].join(", ") }) }}
             </p>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-                <BaseButton type="button" variant="secondary" data-autofocus @click="confirmOpen = false">Cancel</BaseButton>
-                <BaseButton variant="danger" @click="confirmDelete">Delete address</BaseButton>
+                <BaseButton type="button" variant="secondary" data-autofocus @click="confirmOpen = false">{{ $t("common.cancel") }}</BaseButton>
+                <BaseButton variant="danger" @click="confirmDelete">{{ $t("address.deleteConfirm") }}</BaseButton>
             </div>
         </BaseModal>
     </article>

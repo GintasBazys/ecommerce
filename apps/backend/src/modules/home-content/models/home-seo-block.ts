@@ -4,8 +4,8 @@ import { model } from "@medusajs/framework/utils";
 const HomeSeoBlock = model
   .define("home_seo_block", {
     id: model.id().primaryKey(),
-    heading: model.text(),
-    content_html: model.text(),
+    heading: model.text().translatable(),
+    content_html: model.text().translatable(),
     is_active: model.boolean().default(true),
   });
 

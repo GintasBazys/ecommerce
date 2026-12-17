@@ -42,12 +42,12 @@ const controlInvalid = computed<true | undefined>(() => (invalid || Boolean(erro
     <div>
         <div v-if="$slots['label-action']" class="mb-1.5 flex items-center justify-between gap-3">
             <label :for="id" class="ui-label mb-0">
-                {{ label }}<span v-if="optional" class="text-ink-subtle font-normal"> (optional)</span>
+                {{ label }}<span v-if="optional" class="text-ink-subtle font-normal">{{ ` ${$t("common.optionalSuffix")}` }}</span>
             </label>
             <slot name="label-action" />
         </div>
         <label v-else :for="id" class="ui-label">
-            {{ label }}<span v-if="optional" class="text-ink-subtle font-normal"> (optional)</span>
+            {{ label }}<span v-if="optional" class="text-ink-subtle font-normal">{{ ` ${$t("common.optionalSuffix")}` }}</span>
         </label>
 
         <slot :id="id" :described-by="controlDescribedBy" :invalid="controlInvalid" />

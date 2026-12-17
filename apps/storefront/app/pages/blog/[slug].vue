@@ -7,6 +7,8 @@ import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import BlogToc from "~/components/Blog/BlogToc.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import {
     createBreadcrumbSchema,
     normalizeSchemaDate,
@@ -19,6 +21,8 @@ import { formatDate } from "~/utils/formatDate"
 import { routeParamString } from "~/utils/routeParams"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
 
+const { t } = useI18n()
+
 // The table of contents is only worth showing for longer articles.
 const MIN_TOC_ITEMS = 3
 
@@ -27,8 +31,10 @@ const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const slug = computed<string>(() => routeParamString(route.params.slug))
 
+const locale = useMedusaLocale()
 const { data: postResponse, error: postError } = await useFetch<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
-    key: computed(() => `blog-post-${slug.value}`)
+    key: computed(() => `blog-post-${locale}-${slug.value}`),
+    query: { locale }
 })
 
 const post = computed<BlogPost | null>(() => postResponse.value?.post ?? null)
@@ -41,6 +47,8 @@ if (!post.value) {
         fatal: true
     })
 }
+
+useLocalizedRouteSlug(() => postResponse.value?.handles, "slug")
 
 // "Keep reading": the same category first, then the newest posts. The post route picks them.
 const relatedPosts = computed<BlogPostSummary[]>(() => postResponse.value?.related ?? [])
@@ -61,14 +69,14 @@ const updatedAt = computed<string | null>(() => {
 })
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-    { label: "Home", to: "/" },
+    { label: t("nav.home"), to: "/" },
     { label: "Blog", to: BLOG_PATH },
     ...(post.value?.category && categoryPath.value ? [{ label: post.value.category.name, to: categoryPath.value }] : []),
     { label: post.value?.title ?? "Article" }
 ])
 
-const metaTitle = computed<string>(() => `${post.value?.title ?? "Article"} | ${siteName.value}`)
-const metaDescription = computed<string>(() => post.value?.excerpt || `Read ${post.value?.title ?? "this article"} on the ${siteName.value} blog.`)
+const metaTitle = computed<string>(() => `${post.value?.title ?? t("blog.article")} | ${siteName.value}`)
+const metaDescription = computed<string>(() => post.value?.excerpt || t("blog.metaDescription", { title: post.value?.title ?? t("blog.article"), site: siteName.value }))
 const imageUrl = computed<string | undefined>(() => (post.value?.thumbnail ? absoluteUrl(post.value.thumbnail) : undefined))
 
 useSeoMeta({
@@ -156,7 +164,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                         <BlogMeta :published-at="post.publishedAt" :reading-minutes="post.readingMinutes" />
                     </div>
                     <span v-if="updatedAt" class="text-xs text-ink-subtle">
-                        Updated <time :datetime="updatedAt">{{ formatDate(updatedAt) }}</time>
+                        <i18n-t keypath="blog.updated" scope="global"><template #date><time :datetime="updatedAt">{{ formatDate(updatedAt) }}</time></template></i18n-t>
                     </span>
                 </div>
             </header>
@@ -180,11 +188,11 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                     <!-- Blog HTML is sanitized by the backend blog workflows on every save; sanitizeBlogHtml adds a best-effort second pass on tags. -->
                     <div v-if="post.html" class="richtext max-w-measure" v-html="post.html"></div>
                     <!-- eslint-enable vue/no-v-html -->
-                    <p v-else class="text-sm text-ink-muted">This article does not have content yet.</p>
+                    <p v-else class="text-sm text-ink-muted">{{ $t("blog.noContent") }}</p>
 
                     <footer class="mt-10 flex max-w-measure flex-wrap items-center gap-3 border-t border-slate-200 pt-6 text-sm">
                         <template v-if="post.category && categoryPath">
-                            <span class="text-ink-subtle">Filed under</span>
+                            <span class="text-ink-subtle">{{ $t("blog.filedUnder") }}</span>
                             <NuxtLinkLocale
                                 :to="categoryPath"
                                 class="rounded-full border border-accent-200 bg-accent-50 px-3 py-1 font-semibold text-accent-900 hover:border-accent-300"
@@ -193,19 +201,19 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                             </NuxtLinkLocale>
                         </template>
                         <NuxtLinkLocale :to="BLOG_PATH" class="ml-auto font-semibold text-ink-secondary hover:text-accent-900">
-                            <span aria-hidden="true">←</span> All articles
+                            <span aria-hidden="true">←</span> {{ $t("blog.allArticles") }}
                         </NuxtLinkLocale>
                     </footer>
                 </div>
 
-                <aside class="hidden lg:block" aria-label="Article tools">
+                <aside class="hidden lg:block" :aria-label="$t('blog.tools')">
                     <div class="sticky top-6 grid gap-6">
                         <BlogToc v-if="showToc" :items="post.toc" variant="rail" />
 
                         <div class="rounded-2xl border border-accent-200 bg-accent-50 p-5">
-                            <p class="text-base font-bold text-ink-primary">Shop the store</p>
-                            <p class="mt-1 text-sm leading-6 text-ink-muted">Tees, sweatshirts, pants and merch with delivery across the EU.</p>
-                            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">Browse products</NuxtLinkLocale>
+                            <p class="text-base font-bold text-ink-primary">{{ $t("blog.shopTitle") }}</p>
+                            <p class="mt-1 text-sm leading-6 text-ink-muted">{{ $t("blog.shopText") }}</p>
+                            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">{{ $t("search.browse") }}</NuxtLinkLocale>
                         </div>
                     </div>
                 </aside>
@@ -214,9 +222,9 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
 
         <section v-if="relatedPosts.length" class="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6" aria-labelledby="blog-related-heading">
             <div class="mb-4 flex items-end justify-between gap-4 border-t border-slate-200 pt-8">
-                <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">Keep reading</h2>
+                <h2 id="blog-related-heading" class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">{{ $t("blog.keepReading") }}</h2>
                 <NuxtLinkLocale :to="BLOG_PATH" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-900 hover:underline">
-                    All articles <span aria-hidden="true">→</span>
+                    {{ $t("blog.allArticles") }} <span aria-hidden="true">→</span>
                 </NuxtLinkLocale>
             </div>
             <ul class="grid gap-6 md:grid-cols-3" role="list">

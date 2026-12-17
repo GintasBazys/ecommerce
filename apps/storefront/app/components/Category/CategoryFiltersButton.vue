@@ -16,9 +16,9 @@ defineProps<{
             <path d="M6 10H14" stroke-linecap="round" />
             <path d="M8 15H12" stroke-linecap="round" />
         </svg>
-        Filters
+        {{ $t("listing.filters") }}
         <span v-if="activeFilterCount" class="inline-flex min-w-5 items-center justify-center rounded-full bg-slate-950 px-1.5 text-xs leading-5 font-bold text-white">
-            {{ activeFilterCount }}<span class="sr-only"> active</span>
+            {{ activeFilterCount }}<span class="sr-only"> {{ $t("listing.active") }}</span>
         </span>
     </button>
 </template>

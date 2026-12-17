@@ -1,13 +1,14 @@
 import type { H3Event } from "h3"
+import type { ApiMessageKey } from "~~/shared/api-errors"
 
 import { serverFailure, customerError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
 import { isSecureRequest } from "#server/utils/request"
 
-const CART_NOT_FOUND_MESSAGE = "We couldn't find your cart. Please refresh the page and try again."
+const CART_NOT_FOUND_MESSAGE = "api.cart.notFound"
 
 // Shared by the line-item routes.
-export const CART_ITEM_NOT_FOUND_MESSAGE = "We couldn't find that item in your cart. Please refresh the page and try again."
+export const CART_ITEM_NOT_FOUND_MESSAGE = "api.cart.itemNotFound"
 
 type CartAddress = {
     country_code?: string | null
@@ -47,7 +48,7 @@ type RecoveryResponse = {
     success: true
     cart: StoreCartLike
     recovered: true
-    recoveryMessage: string
+    recoveryMessage: ApiMessageKey
 }
 
 type RecoverPoisonedCartOptions = {
@@ -55,8 +56,9 @@ type RecoverPoisonedCartOptions = {
     currentCart: StoreCartLike
     nextItems: RecoverableCartItem[]
     countryCode: string | null
-    emptyMessage: string
-    preservedMessage: string
+    // Message keys (i18n/locales/*.json) for a fresh cart left empty, and one that kept the items.
+    emptyMessage: ApiMessageKey
+    preservedMessage: ApiMessageKey
 }
 
 // Medusa refuses to change a cart whose payment session it cannot clear; the line-item routes then rebuild the cart.

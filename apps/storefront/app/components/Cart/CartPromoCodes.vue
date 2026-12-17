@@ -2,8 +2,11 @@
 import type { PromotionSummary } from "~/types/checkout"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { formatPrice } from "~/utils/formatPrice"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 // Promo codes on the cart: the applied promotions, each removable by code, and a collapsible field to apply
 // another. Used by the cart and checkout summaries, so a shopper who goes straight to checkout can still
@@ -54,7 +57,7 @@ async function apply(): Promise<void> {
         code.value = ""
     } catch (err) {
         console.error("Coupon application error:", err)
-        error.value = getApiErrorMessage(err, "Could not apply this promo code. Check the code and try again.")
+        error.value = apiErrorMessage(err, t("cart.promo.applyFailed"))
     } finally {
         isApplying.value = false
     }
@@ -73,7 +76,7 @@ async function remove(promoCode: string): Promise<void> {
         await cartStore.loadCart()
     } catch (err) {
         console.error("Failed to remove promotion:", err)
-        error.value = getApiErrorMessage(err, "Could not remove this promotion. Please try again.")
+        error.value = apiErrorMessage(err, t("cart.promo.removeFailed"))
     } finally {
         removingCode.value = null
     }
@@ -85,13 +88,13 @@ async function remove(promoCode: string): Promise<void> {
         <summary
             class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
         >
-            Promo code
+            {{ $t("cart.promo.title") }}
             <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </summary>
 
-        <ul v-if="promotions.length" class="mt-3 flex flex-wrap gap-2" aria-label="Applied promotions">
+        <ul v-if="promotions.length" class="mt-3 flex flex-wrap gap-2" :aria-label="$t('cart.promo.applied')">
             <li
                 v-for="promo in promotions"
                 :key="promo.id"
@@ -104,7 +107,7 @@ async function remove(promoCode: string): Promise<void> {
                     v-if="promo.code"
                     type="button"
                     class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-success-300 focus-visible:outline-hidden disabled:opacity-50"
-                    :aria-label="`Remove promotion ${promo.code}`"
+                    :aria-label="$t('cart.promo.remove', { code: promo.code })"
                     :disabled="disabled || removingCode !== null"
                     @click="remove(promo.code)"
                 >
@@ -118,7 +121,7 @@ async function remove(promoCode: string): Promise<void> {
         </ul>
 
         <form class="mt-3 flex gap-2" novalidate @submit.prevent="apply">
-            <label :for="inputId" class="sr-only">Promo code</label>
+            <label :for="inputId" class="sr-only">{{ $t("cart.promo.title") }}</label>
             <input
                 :id="inputId"
                 v-model="code"
@@ -127,13 +130,13 @@ async function remove(promoCode: string): Promise<void> {
                 autocomplete="off"
                 autocapitalize="characters"
                 spellcheck="false"
-                placeholder="Enter code"
+                :placeholder="$t('cart.promo.placeholder')"
                 class="ui-field min-h-11 min-w-0 flex-1"
                 :aria-invalid="error ? 'true' : undefined"
                 :aria-describedby="error ? `${inputId}-error` : undefined"
             />
             <BaseButton type="submit" variant="secondary" class="min-h-11 rounded-xl px-4" :disabled="isApplyDisabled">
-                {{ isApplying ? "Applying..." : "Apply" }}
+                {{ isApplying ? $t("cart.applying") : $t("cart.apply") }}
             </BaseButton>
         </form>
         <p v-if="error" :id="`${inputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ error }}</p>

@@ -6,6 +6,8 @@ import PageHeader from "~/components/Shared/PageHeader.vue"
 import { ACCOUNT_ORDER_ROUTE, useAccountOrder } from "~/composables/account/useAccountOrder"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
+const { t } = useI18n()
+
 const route = useRoute()
 const router = useRouter()
 const localePath = useLocalePath()
@@ -26,14 +28,14 @@ type AccountSection = {
     icon: AccountIcon
 }
 
-const dashboardSection: AccountSection = { label: "Overview", title: "My account", to: "/account", icon: "dashboard" }
+const dashboardSection: AccountSection = { label: t("account.nav.overview"), title: t("nav.myAccount"), to: "/account", icon: "dashboard" }
 
 const accountNav: AccountSection[] = [
     dashboardSection,
-    { label: "Orders", title: "Orders", to: "/account/orders", icon: "orders" },
-    { label: "Wishlist", title: "Wishlist", to: "/account/wishlist", icon: "wishlist" },
-    { label: "Addresses", title: "Addresses", to: "/account/address", icon: "addresses" },
-    { label: "Profile", title: "Profile", to: "/account/profile", icon: "profile" }
+    { label: t("account.nav.orders"), title: t("account.nav.orders"), to: "/account/orders", icon: "orders" },
+    { label: t("nav.wishlist"), title: t("nav.wishlist"), to: "/account/wishlist", icon: "wishlist" },
+    { label: t("account.nav.addresses"), title: t("account.nav.addresses"), to: "/account/address", icon: "addresses" },
+    { label: t("nav.profile"), title: t("nav.profile"), to: "/account/profile", icon: "profile" }
 ]
 
 const ICON_PATHS: Record<AccountIcon, string[]> = {
@@ -56,19 +58,19 @@ const activeSection = computed<AccountSection>(
 
 // A single order's number comes from the order itself; the order page reads the same shared request.
 const { data: order } = await useAccountOrder()
-const orderTitle = computed<string>(() => (order.value ? `Order #${order.value.display_id || order.value.id}` : "Order details"))
+const orderTitle = computed<string>(() => (order.value ? t("orders.number", { number: order.value.display_id || order.value.id }) : t("orders.details")))
 
 const pageTitle = computed<string>(() => (isOrderDetails.value ? orderTitle.value : activeSection.value.title))
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
-    const items: BreadcrumbItem[] = [{ label: "Home", to: "/" }]
+    const items: BreadcrumbItem[] = [{ label: t("nav.home"), to: "/" }]
 
     if (activeSection.value === dashboardSection) {
-        items.push({ label: "My account" })
+        items.push({ label: t("nav.myAccount") })
         return items
     }
 
-    items.push({ label: "My account", to: "/account" })
+    items.push({ label: t("nav.myAccount"), to: "/account" })
 
     if (isOrderDetails.value) {
         items.push({ label: activeSection.value.label, to: activeSection.value.to }, { label: orderTitle.value })
@@ -119,7 +121,7 @@ async function handleLogout(): Promise<void> {
                     <!-- Below lg the links wrap as pills above the page content, so every section stays visible
                          without sideways scrolling (which a mouse wheel cannot do). -->
                     <div class="grid gap-1 lg:block">
-                        <nav aria-label="Account" class="lg:mt-3">
+                        <nav :aria-label="$t('nav.account')" class="lg:mt-3">
                             <ul class="flex flex-wrap gap-2 lg:grid lg:gap-1">
                                 <li v-for="item in accountNav" :key="item.to">
                                     <NuxtLinkLocale
@@ -159,7 +161,7 @@ async function handleLogout(): Promise<void> {
                                     <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" stroke-linecap="round" stroke-linejoin="round" />
                                     <path d="M10 16l-4-4 4-4M6 12h9" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
-                                Log out
+                                {{ $t("account.logOut") }}
                             </button>
                         </div>
                     </div>

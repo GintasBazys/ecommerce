@@ -30,6 +30,7 @@ export function isSalePrice(variant: ProductVariantWithPrice | null | undefined)
 }
 
 export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | null>) {
+    const { t } = useNuxtApp().$i18n
     const amountWithTax = computed<number | null>(() => selectedVariant.value?.calculated_price?.calculated_amount_with_tax ?? null)
 
     const amountWithoutTax = computed<number | null>(() => selectedVariant.value?.calculated_price?.calculated_amount_without_tax ?? null)
@@ -69,7 +70,7 @@ export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | n
                 return ""
             }
 
-            return `Incl. ${formatPrice(tax, currencyCode.value)} tax`
+            return t("product.inclTax", { tax: formatPrice(tax, currencyCode.value) })
         }
 
         return ""

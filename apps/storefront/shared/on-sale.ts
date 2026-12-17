@@ -5,11 +5,12 @@ export const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] a
 
 export type OnSaleSort = (typeof ON_SALE_SORTS)[number]
 
-export const ON_SALE_SORT_OPTIONS: { value: OnSaleSort; text: string }[] = [
-    { value: "discount", text: "Biggest discount" },
-    { value: "newest", text: "Newest" },
-    { value: "price_asc", text: "Price: low to high" },
-    { value: "price_desc", text: "Price: high to low" }
+// labelKey is a message key in i18n/locales/*.json.
+export const ON_SALE_SORT_OPTIONS: { value: OnSaleSort; labelKey: string }[] = [
+    { value: "discount", labelKey: "listing.sort.discount" },
+    { value: "newest", labelKey: "listing.sort.newest" },
+    { value: "price_asc", labelKey: "listing.sort.priceAsc" },
+    { value: "price_desc", labelKey: "listing.sort.priceDesc" }
 ]
 
 export const DEFAULT_ON_SALE_SORT: OnSaleSort = "discount"

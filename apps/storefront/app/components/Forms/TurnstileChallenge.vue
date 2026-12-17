@@ -3,6 +3,8 @@ import { until, useIntersectionObserver } from "@vueuse/core"
 
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
+const { t } = useI18n()
+
 // The visible Cloudflare Turnstile check every anonymous form runs before submitting (sign-in, register,
 // password reset, checkout account, newsletter, restock requests, order access). The managed widget renders
 // as the form nears the viewport, so it usually passes on its own while the visitor types, and shows a
@@ -14,11 +16,11 @@ const { action } = defineProps<{
 
 const SCRIPT_ID = "turnstile-api-script"
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-const UNAVAILABLE_MESSAGE = "Security verification is currently unavailable. Please try again later."
-const LOAD_FAILED_MESSAGE = "Security verification failed to load. Please refresh the page and try again."
-const FAILED_MESSAGE = "Security verification failed. Please complete the challenge and try again."
-const DOMAIN_NOT_ALLOWED_MESSAGE = "Security verification is not configured for this domain. Please try again later."
-const UNSUPPORTED_MESSAGE = "Your browser does not support security verification. Please try another browser."
+const UNAVAILABLE_MESSAGE = t("turnstile.unavailable")
+const LOAD_FAILED_MESSAGE = t("turnstile.loadFailed")
+const FAILED_MESSAGE = t("turnstile.failed")
+const DOMAIN_NOT_ALLOWED_MESSAGE = t("turnstile.domainNotAllowed")
+const UNSUPPORTED_MESSAGE = t("turnstile.unsupported")
 
 const config = useRuntimeConfig()
 const siteKey = String(config.public.TURNSTILE_SITE_KEY || "")

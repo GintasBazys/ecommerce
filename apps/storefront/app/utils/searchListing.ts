@@ -8,10 +8,10 @@ import { type CategoryListingState, type ListingQueryCodec, parseListingQuery, t
 // `childCategoryIds` holds the selected categories (any category, not only subcategories).
 
 export const searchSortOptions: CategorySortOption[] = [
-    { text: "Relevance", value: "relevance" },
-    { text: "Newest", value: "newest" },
-    { text: "Price: Low to high", value: "price_asc" },
-    { text: "Price: High to low", value: "price_desc" }
+    { labelKey: "listing.sort.relevance", value: "relevance" },
+    { labelKey: "listing.sort.newest", value: "newest" },
+    { labelKey: "listing.sort.priceAsc", value: "price_asc" },
+    { labelKey: "listing.sort.priceDesc", value: "price_desc" }
 ]
 
 export const DEFAULT_SEARCH_SORT = searchSortOptions[0]!.value

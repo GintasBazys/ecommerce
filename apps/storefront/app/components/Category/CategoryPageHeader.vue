@@ -43,7 +43,7 @@ defineProps<{
             </div>
         </div>
 
-        <nav v-if="childLinks.length" class="mt-4" aria-label="Subcategories">
+        <nav v-if="childLinks.length" class="mt-4" :aria-label="$t('listing.subcategories')">
             <ul class="flex flex-wrap gap-2">
                 <li v-for="link in childLinks" :key="link.id">
                     <NuxtLinkLocale

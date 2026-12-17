@@ -7,26 +7,25 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 const props = defineProps<{
     error: NuxtError
 }>()
 
 const statusCode = computed<number>(() => props.error?.statusCode || props.error?.status || 500)
-const errorMessages = ERROR_MESSAGES.fatal
+const { t } = useI18n()
 const message = computed<string>(() => {
     if (statusCode.value >= 500) {
-        return errorMessages.server
+        return t("errors.fatal.server")
     }
 
     const approvedMessages: Record<number, string> = {
-        400: errorMessages.badRequest,
-        401: errorMessages.signIn,
-        403: errorMessages.forbidden
+        400: t("errors.fatal.badRequest"),
+        401: t("api.signInRequired"),
+        403: t("errors.fatal.forbidden")
     }
 
-    return approvedMessages[statusCode.value] || errorMessages.generic
+    return approvedMessages[statusCode.value] || t("errors.fatal.generic")
 })
 const route = useRoute()
 
@@ -37,7 +36,7 @@ useHead(() => ({
     meta: [
         {
             name: "description",
-            content: "A storefront error occurred. Return to the homepage or continue browsing available catalog pages."
+            content: t("errors.fatal.metaDescription")
         }
     ]
 }))
@@ -52,9 +51,9 @@ function backToHome() {
         <div class="bg-surface-soft">
             <!-- Not-found errors (missing posts, categories, pages past a listing's end) share the 404 screen. -->
             <NotFoundPageContent v-if="statusCode === 404" :requested-path="route.path" />
-            <StatusPageContent v-else :status="statusCode" :title="errorMessages.genericTitle" :message="message">
+            <StatusPageContent v-else :status="statusCode" :title="$t('errors.fatal.genericTitle')" :message="message">
                 <template #primary>
-                    <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">Back to homepage</BaseButton>
+                    <BaseButton type="button" variant="accent" class="px-6" @click="backToHome">{{ $t("errors.backToHome") }}</BaseButton>
                 </template>
             </StatusPageContent>
         </div>

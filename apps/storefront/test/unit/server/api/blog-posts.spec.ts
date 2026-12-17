@@ -31,21 +31,33 @@ describe('GET /api/blog/posts', () => {
     })
 
     it('passes the category id and a capped limit to Medusa', async () => {
-        query = { category: 'style-guides', limit: '500', offset: '12' }
-        fetchMedusaJson
-            .mockResolvedValueOnce(categoriesPayload)
-            .mockResolvedValueOnce({ posts: [{ id: 'bp_1', slug: 'a', category_id: 'bc_1', reading_minutes: 3 }], count: 13 })
+        query = { category: 'stiliaus-patarimai', limit: '500', offset: '12' }
+        const handles = { 'en-US': 'style-guides', 'lt-LT': 'stiliaus-patarimai' }
+        fetchMedusaJson.mockImplementation((_event: unknown, url: string) =>
+            Promise.resolve(
+                url.startsWith('/store/blog/categories')
+                    ? categoriesPayload
+                    : url.startsWith('/store/localized-handles')
+                      ? { entity_id: 'bc_1', handles }
+                      : { posts: [{ id: 'bp_1', slug: 'a', category_id: 'bc_1', reading_minutes: 3 }], count: 13 }
+            )
+        )
 
-        const result = (await handler({})) as { posts: { category: { slug: string } | null; readingMinutes: number }[]; count: number }
+        const result = (await handler({})) as {
+            posts: { category: { slug: string } | null; readingMinutes: number }[]
+            count: number
+            categoryHandles?: Record<string, string>
+        }
 
-        expect(fetchMedusaJson).toHaveBeenNthCalledWith(1, {}, '/store/blog/categories?limit=100&offset=0', { method: 'GET' })
-        expect(fetchMedusaJson).toHaveBeenNthCalledWith(
-            2,
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/blog/categories?limit=100&offset=0', { method: 'GET' })
+        expect(fetchMedusaJson).toHaveBeenCalledWith(
             {},
-            '/store/blog/posts?limit=50&offset=12&category_id=bc_1',
+            '/store/localized-handles?entity_type=blog_category&handle=stiliaus-patarimai',
             { method: 'GET' }
         )
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/blog/posts?limit=50&offset=12&category_id=bc_1', { method: 'GET' })
         expect(result.count).toBe(13)
+        expect(result.categoryHandles).toEqual(handles)
         expect(result.posts[0]).toMatchObject({ category: { slug: 'style-guides' }, readingMinutes: 3 })
     })
 
@@ -59,10 +71,14 @@ describe('GET /api/blog/posts', () => {
 
     it('answers 404 for a category that does not exist', async () => {
         query = { category: 'unknown-category' }
-        fetchMedusaJson.mockResolvedValueOnce(categoriesPayload)
+        fetchMedusaJson.mockImplementation((_event: unknown, url: string) =>
+            url.startsWith('/store/localized-handles')
+                ? Promise.reject(Object.assign(new Error('Not found'), { statusCode: 404 }))
+                : Promise.resolve(categoriesPayload)
+        )
 
         await expect(handler({})).rejects.toMatchObject({ statusCode: 404 })
-        expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
+        expect(fetchMedusaJson).toHaveBeenCalledTimes(2)
     })
 })
 

@@ -4,6 +4,9 @@ import type { AddressErrors, CountryOption, EditableAddressField } from "~/types
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import FormField from "~/components/Forms/FormField.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { countryName } from "~/utils/countryName"
+
+const { t } = useI18n()
 
 const props = defineProps<{
     title: string
@@ -24,9 +27,9 @@ const emit = defineEmits<{
 }>()
 
 const countryOptions = computed<{ title: string; value: string }[]>(() => [
-    { title: "Select a country", value: "" },
+    { title: t("address.selectCountry"), value: "" },
     ...props.countries.map((country) => ({
-        title: country.display_name || country.iso_2.toUpperCase(),
+        title: countryName(country.iso_2, country.display_name),
         value: country.iso_2
     }))
 ])
@@ -44,19 +47,19 @@ type AddressInput = {
 // The form's rows; each row is a responsive grid with one column per field.
 const rows: AddressInput[][] = [
     [
-        { field: "first_name", id: "first-name", label: "First name", autocomplete: "given-name" },
-        { field: "last_name", id: "last-name", label: "Last name", autocomplete: "family-name" }
+        { field: "first_name", id: "first-name", label: t("common.firstName"), autocomplete: "given-name" },
+        { field: "last_name", id: "last-name", label: t("common.lastName"), autocomplete: "family-name" }
     ],
-    [{ field: "address_1", id: "address-1", label: "Address line 1", autocomplete: "address-line1" }],
-    [{ field: "address_2", id: "address-2", label: "Address line 2", autocomplete: "address-line2", optional: true }],
+    [{ field: "address_1", id: "address-1", label: t("address.line1"), autocomplete: "address-line1" }],
+    [{ field: "address_2", id: "address-2", label: t("address.line2"), autocomplete: "address-line2", optional: true }],
     [
-        { field: "postal_code", id: "postal-code", label: "Postal code", autocomplete: "postal-code" },
-        { field: "city", id: "city", label: "City", autocomplete: "address-level2" },
-        { field: "province", id: "province", label: "Province / State", autocomplete: "address-level1" }
+        { field: "postal_code", id: "postal-code", label: t("address.postalCode"), autocomplete: "postal-code" },
+        { field: "city", id: "city", label: t("address.city"), autocomplete: "address-level2" },
+        { field: "province", id: "province", label: t("address.province"), autocomplete: "address-level1" }
     ],
     [
-        { field: "country_code", id: "country", label: "Country", autocomplete: "country" },
-        { field: "phone", id: "phone", label: "Phone", autocomplete: "tel", type: "tel" }
+        { field: "country_code", id: "country", label: t("header.country"), autocomplete: "country" },
+        { field: "phone", id: "phone", label: t("common.phone"), autocomplete: "tel", type: "tel" }
     ]
 ]
 const rowColumns: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" }

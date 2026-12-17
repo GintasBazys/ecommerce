@@ -83,8 +83,8 @@ function toggleVisible(): void {
                     :aria-controls="field.id"
                     @click="toggleVisible"
                 >
-                    {{ visible ? "Hide" : "Show" }}
-                    <span class="sr-only">password</span>
+                    {{ visible ? $t("passwordInput.hide") : $t("passwordInput.show") }}
+                    <span class="sr-only">{{ $t("passwordInput.password") }}</span>
                 </button>
             </div>
         </template>

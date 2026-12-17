@@ -6,8 +6,8 @@ import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { hasOrderAccess } from "#server/utils/order-access"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
-export const ORDER_NOT_FOUND_MESSAGE = "We couldn't find that order."
-const ORDER_ACCESS_DENIED_MESSAGE = "You don't have access to this order. Sign in or check the order email and try again."
+export const ORDER_NOT_FOUND_MESSAGE = "api.orders.notFound"
+const ORDER_ACCESS_DENIED_MESSAGE = "api.orders.accessDenied"
 
 type CustomerResponse = {
     customer?: CustomerDTO | null

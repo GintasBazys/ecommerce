@@ -6,12 +6,12 @@ import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.v
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
+
+const { t } = useI18n()
 
 const model = defineModel<boolean>()
 const regionStore = useRegionStore()
 const { regionCountries, status } = storeToRefs(regionStore)
-const regionMessages = ERROR_MESSAGES.region
 const isRetryingRegion = ref<boolean>(false)
 const addressTitleId = useId()
 const addressDescriptionId = useId()
@@ -157,11 +157,11 @@ function validate(): boolean {
     clearErrors()
 
     for (const field of requiredFields) {
-        errors[field] = getFieldValue(field) ? "" : "This field is required"
+        errors[field] = getFieldValue(field) ? "" : t("validation.required")
     }
 
     if (getFieldValue("phone") && !/^[+]?\d[\d\s-]{6,}$/.test(getFieldValue("phone"))) {
-        errors.phone = "Enter a valid phone number"
+        errors.phone = t("api.address.phone")
     }
 
     return !Object.values(errors).some(Boolean)
@@ -198,19 +198,19 @@ function save(): void {
         v-model="model"
         :title-id="addressTitleId"
         :description-id="addressDescriptionId"
-        close-label="Close address form"
+        :close-label="$t('address.closeForm')"
         mobile-mode="sheet"
         size="lg"
         content-class="px-5 pt-5 pb-5 sm:px-7 sm:pt-6 sm:pb-6"
     >
         <div class="pr-12">
             <h2 :id="addressTitleId" class="text-xl font-bold text-ink-primary sm:text-2xl">{{ title }}</h2>
-            <p :id="addressDescriptionId" class="mt-1 text-sm leading-6 text-ink-muted">Saved addresses can be selected at checkout.</p>
+            <p :id="addressDescriptionId" class="mt-1 text-sm leading-6 text-ink-muted">{{ $t("address.formHint") }}</p>
         </div>
 
         <form class="mt-5 grid gap-4" novalidate @submit.prevent="save">
             <CheckoutAddressFields
-                title="Address"
+                :title="$t('address.title')"
                 hide-title
                 prefix="address"
                 autocomplete-prefix="section-account"
@@ -222,12 +222,12 @@ function save(): void {
             />
 
             <p v-if="isRegionLoading" class="text-sm leading-6 text-ink-subtle" role="status">
-                {{ regionMessages.loadingCountries }}
+                {{ $t("errors.region.loadingCountries") }}
             </p>
             <div v-else-if="isRegionError" class="grid justify-items-start gap-2" role="status">
-                <p class="text-sm leading-6 text-danger-700">{{ regionMessages.deliveryCountries }}</p>
+                <p class="text-sm leading-6 text-danger-700">{{ $t("errors.region.deliveryCountries") }}</p>
                 <BaseButton type="button" variant="secondary" :loading="isRetryingRegion" @click="retryRegion">
-                    {{ isRetryingRegion ? regionMessages.tryingAgain : regionMessages.retry }}
+                    {{ isRetryingRegion ? $t("errors.region.tryingAgain") : $t("errors.region.retry") }}
                 </BaseButton>
             </div>
 
@@ -235,13 +235,13 @@ function save(): void {
                 <BaseInput
                     id="address-company"
                     :model-value="local.company ?? ''"
-                    label="Company" optional type="text" autocomplete="section-account organization"
+                    :label="$t('address.company')" optional type="text" autocomplete="section-account organization"
                     @update:model-value="local.company = $event"
                 />
                 <BaseInput
                     id="address-label"
                     :model-value="local.address_name ?? ''"
-                    label="Label" optional placeholder="e.g. Home"
+                    :label="$t('address.label')" optional :placeholder="$t('address.labelPlaceholder')"
                     type="text"
                     autocomplete="off"
                     @update:model-value="local.address_name = $event"
@@ -249,20 +249,20 @@ function save(): void {
             </div>
 
             <fieldset class="grid gap-1">
-                <legend class="ui-label mb-1">Use as default</legend>
+                <legend class="ui-label mb-1">{{ $t("address.useAsDefault") }}</legend>
                 <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-secondary">
                     <input v-model="local.is_default_shipping" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-accent-600" />
-                    Default shipping address
+                    {{ $t("address.defaultShippingAddress") }}
                 </label>
                 <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-secondary">
                     <input v-model="local.is_default_billing" type="checkbox" class="h-5 w-5 shrink-0 rounded accent-accent-600" />
-                    Default billing address
+                    {{ $t("address.defaultBillingAddress") }}
                 </label>
             </fieldset>
 
             <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
-                <BaseButton type="button" variant="secondary" @click="close">Cancel</BaseButton>
-                <BaseButton type="submit" variant="accent" class="px-6" :disabled="!isRegionReady">Save</BaseButton>
+                <BaseButton type="button" variant="secondary" @click="close">{{ $t("common.cancel") }}</BaseButton>
+                <BaseButton type="submit" variant="accent" class="px-6" :disabled="!isRegionReady">{{ $t("common.save") }}</BaseButton>
             </div>
         </form>
     </BaseModal>

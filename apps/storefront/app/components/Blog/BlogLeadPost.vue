@@ -35,7 +35,7 @@ const articleHref = computed<string>(() => blogPostPath(article.slug))
 
         <div class="flex flex-col gap-3 p-5 sm:p-6">
             <p class="flex flex-wrap items-center gap-2">
-                <BaseBadge>Latest</BaseBadge>
+                <BaseBadge>{{ $t("blog.latest") }}</BaseBadge>
                 <span v-if="article.category" class="ui-eyebrow">
                     {{ article.category.name }}
                 </span>

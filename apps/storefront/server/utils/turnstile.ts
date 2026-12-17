@@ -71,7 +71,7 @@ function getRequestRemoteIp(event: H3Event) {
 }
 
 function verificationFailed(statusCode = 400) {
-    return customerError(statusCode, "We couldn't verify that you're human. Please try again.", API_ERROR_CODES.verificationFailed)
+    return customerError(statusCode, "api.turnstile.failed", { code: API_ERROR_CODES.verificationFailed })
 }
 
 // Rejects the request unless it carries a valid Turnstile token for this form's action, issued on one of the
@@ -80,7 +80,7 @@ export async function requireTurnstile(event: H3Event, token: unknown, action: s
     const trimmedToken = typeof token === "string" ? token.trim() : ""
 
     if (!trimmedToken) {
-        throw customerError(400, "Please complete the security check and try again.", API_ERROR_CODES.verificationFailed)
+        throw customerError(400, "api.turnstile.required", { code: API_ERROR_CODES.verificationFailed })
     }
 
     if (trimmedToken.length > MAX_TOKEN_LENGTH) {

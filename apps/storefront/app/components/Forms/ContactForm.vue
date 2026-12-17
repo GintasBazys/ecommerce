@@ -8,6 +8,8 @@ import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { isValidEmail } from "~~/shared/validation"
 
+const { t } = useI18n()
+
 const posthog = usePostHog()
 const route = useRoute()
 const router = useRouter()
@@ -39,20 +41,20 @@ function validateForm(): boolean {
     formErrors.value = { subject: "", email: "", message: "" }
 
     if (!form.subject.trim()) {
-        formErrors.value.subject = "Subject is required."
+        formErrors.value.subject = t("contact.form.subjectRequired")
         isValid = false
     }
 
     if (!form.email) {
-        formErrors.value.email = "Email is required."
+        formErrors.value.email = t("validation.emailRequired")
         isValid = false
     } else if (!isValidEmail(form.email)) {
-        formErrors.value.email = "Please enter a valid email."
+        formErrors.value.email = t("validation.emailInvalid")
         isValid = false
     }
 
     if (!form.message.trim()) {
-        formErrors.value.message = "Message is required."
+        formErrors.value.message = t("contact.form.messageRequired")
         isValid = false
     }
 
@@ -62,7 +64,7 @@ function validateForm(): boolean {
 function handleSubmit(event: Event): void {
     if (!validateForm()) {
         event.preventDefault()
-        errorMessage.value = "Please correct the errors below."
+        errorMessage.value = t("validation.correctErrors")
         return
     }
 
@@ -75,7 +77,7 @@ onMounted(() => {
         return
     }
 
-    successMessage.value = "Message sent successfully. We will get back to you soon."
+    successMessage.value = t("contact.form.sent")
     showSnackbar(successMessage.value, "success")
 
     const query = { ...route.query }
@@ -94,50 +96,50 @@ onMounted(() => {
                 id="contact-subject"
                 v-model="form.subject"
                 class="md:col-span-2"
-                label="Subject"
+                :label="$t('contact.form.subject')"
                 name="subject"
                 type="text"
-                placeholder="Example: Order update"
+                :placeholder="$t('contact.form.subjectPlaceholder')"
                 :error="formErrors.subject"
                 required
             />
             <BaseInput
                 id="contact-email"
                 v-model.trim="form.email"
-                label="Email"
+                :label="$t('common.email')"
                 name="email"
                 type="email"
                 placeholder="name@example.com"
                 :error="formErrors.email"
                 required
             />
-            <BaseInput id="contact-phone" v-model="form.phone" label="Phone number" name="phone" type="tel" placeholder="+370" />
+            <BaseInput id="contact-phone" v-model="form.phone" :label="$t('contact.form.phone')" name="phone" type="tel" placeholder="+370" />
             <BaseInput
                 id="contact-order-number"
                 v-model="form.orderNumber"
                 class="md:col-span-2"
-                label="Order number"
+                :label="$t('contact.form.orderNumber')"
                 name="orderNumber"
                 type="text"
-                placeholder="Optional"
+                :placeholder="$t('common.optional')"
             />
             <BaseInput
                 id="contact-message"
                 v-model="form.message"
                 class="md:col-span-2"
-                label="Message"
+                :label="$t('contact.form.message')"
                 name="message"
                 multiline
                 rows="6"
-                placeholder="How can we help? Include any useful order or product details."
+                :placeholder="$t('contact.form.messagePlaceholder')"
                 :error="formErrors.message"
                 required
             />
         </div>
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm leading-6 text-ink-muted">We use your details only to reply to your message.</p>
-            <BaseButton type="submit" variant="primary" class="px-7">Send message</BaseButton>
+            <p class="text-sm leading-6 text-ink-muted">{{ $t("contact.form.privacy") }}</p>
+            <BaseButton type="submit" variant="primary" class="px-7">{{ $t("contact.form.send") }}</BaseButton>
         </div>
 
         <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>

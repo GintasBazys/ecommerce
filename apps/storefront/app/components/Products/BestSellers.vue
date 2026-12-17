@@ -19,5 +19,5 @@ await callOnce(async () => {
 </script>
 
 <template>
-    <ProductCarousel title="Bestsellers" :products="bestSellers ?? []" :link-to="ALL_PRODUCTS_URL_HANDLE" link-label="View all" />
+    <ProductCarousel :title="$t('home.bestsellers')" :products="bestSellers ?? []" :link-to="ALL_PRODUCTS_URL_HANDLE" :link-label="$t('home.viewAll')" />
 </template>

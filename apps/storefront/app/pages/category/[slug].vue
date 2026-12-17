@@ -13,6 +13,7 @@ import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { useCategoryListing } from "~/composables/category/useCategoryListing"
 import { useCategoryPageData } from "~/composables/category/useCategoryPageData"
 import { useCategoryPageSeo } from "~/composables/category/useCategoryPageSeo"
+import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 
 definePageMeta({ layout: "default" })
@@ -24,8 +25,10 @@ const isFilterDrawerOpen = ref<boolean>(false)
 // The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
 const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
 
-const { category, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
+const { category, categoryHandles, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
     await useCategoryPageData()
+// After the data loads, so a server render opened with another language's slug answers with the redirect.
+useLocalizedRouteSlug(categoryHandles, "slug")
 const {
     products,
     totalCount,
@@ -109,7 +112,7 @@ useScrollToListStart(productsStartRef, [currentPage])
             <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
                 <!-- Not sticky: a long filter list scrolls with the page instead of being cut off at the viewport. -->
                 <aside class="hidden lg:block" aria-labelledby="desktop-filter-title">
-                    <h2 id="desktop-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-ink-primary">Filters</h2>
+                    <h2 id="desktop-filter-title" class="flex min-h-12 items-center border-b border-slate-200 text-base font-bold text-ink-primary">{{ $t("listing.filters") }}</h2>
                     <FiltersPanel />
                 </aside>
 
@@ -131,7 +134,7 @@ useScrollToListStart(productsStartRef, [currentPage])
                     />
 
                     <template v-if="products.length">
-                        <AppPagination class="mt-10" label="Category pagination" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
+                        <AppPagination class="mt-10" :label="$t('listing.pagination')" :page="currentPage" :total-pages="totalPages" :page-href="pageHref" />
                         <p class="mt-3 text-center text-sm text-ink-subtle">{{ paginationLabel }}</p>
                     </template>
                 </div>

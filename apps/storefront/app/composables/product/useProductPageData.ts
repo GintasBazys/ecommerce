@@ -3,6 +3,7 @@ import { onScopeDispose, shallowRef } from "vue"
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
+import type { LocalizedHandles } from "~~/shared/localized-handles"
 
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
@@ -27,6 +28,7 @@ export async function useProductPageData(options: {
 }) {
     const { pageUrl } = useSiteIdentity()
     const locale = useMedusaLocale()
+    const { t } = useNuxtApp().$i18n
     const productParams = computed(() => ({
         handle: options.handle.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
@@ -49,15 +51,17 @@ export async function useProductPageData(options: {
     })
 
     const product = computed<ProductDTO | null>(() => data.value?.products?.[0] ?? null)
+    // The product's handle in every language, for useLocalizedRouteSlug.
+    const productHandles = computed<LocalizedHandles | null>(() => (product.value ? (data.value?.handles ?? null) : null))
     const productNotFound = computed<boolean>(
         () => options.regionStatus.value === "ready" && !productPending.value && !productError.value && !product.value
     )
-    const productTitle = computed<string>(() => normalizeProductText(product.value?.title, "Product"))
+    const productTitle = computed<string>(() => normalizeProductText(product.value?.title, t("product.fallbackTitle")))
     const productSubtitle = computed<string | undefined>(() => (isNonEmptyString(product.value?.subtitle) ? product.value.subtitle.trim() : undefined))
     const productDescription = computed<string>(() =>
         normalizeProductText(
             product.value?.description || product.value?.subtitle,
-            "Explore this product with clear pricing, availability, and checkout details."
+            t("product.fallbackDescription")
         )
     )
     const productVariants = computed<ProductVariantDTO[]>(() => (Array.isArray(product.value?.variants) ? product.value.variants : []))
@@ -161,6 +165,7 @@ export async function useProductPageData(options: {
 
     return {
         product,
+        productHandles,
         productPending,
         productError,
         productNotFound,

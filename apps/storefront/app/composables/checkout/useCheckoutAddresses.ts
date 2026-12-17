@@ -3,6 +3,7 @@ import type { CustomerAddressDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { AddressErrors, CheckoutCart, EditableAddressField } from "~/types/checkout"
 
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
 
 const addressFields = ["first_name", "last_name", "address_1", "city", "province", "postal_code", "country_code", "phone"] as const
@@ -37,6 +38,8 @@ function createAddressErrors(): AddressErrors {
 }
 
 export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: ComputedRef<boolean> }) {
+    const { t } = useNuxtApp().$i18n
+    const { translateMessage } = useApiErrorMessage()
     const billingAddress = reactive<Address>(createAddress())
     const shippingAddress = reactive<Address>(createAddress())
     const billingErrors = reactive<AddressErrors>(createAddressErrors())
@@ -52,10 +55,10 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
         clearValidationErrors(errors)
 
         for (const field of addressFields) {
-            errors[field] = runValidationRules(address[field], [checkoutAddressRules.required])
+            errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translateMessage)
         }
 
-        errors.phone = runValidationRules(address.phone, [checkoutAddressRules.required, checkoutAddressRules.phone])
+        errors.phone = runValidationRules(address.phone, [checkoutAddressRules.required, checkoutAddressRules.phone], translateMessage)
 
         return !Object.values(errors).some(Boolean)
     }
@@ -164,7 +167,7 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
             applyDefaultSavedAddresses()
         } catch (error) {
             console.error("Failed to load saved checkout addresses:", error)
-            savedAddressesError.value = "Could not load saved addresses. You can still enter a new address."
+            savedAddressesError.value = t("checkout.address.savedFailed")
         } finally {
             isSavedAddressesLoading.value = false
         }

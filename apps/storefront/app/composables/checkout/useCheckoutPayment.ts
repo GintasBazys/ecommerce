@@ -9,8 +9,9 @@ import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentInte
 import type { CartDelivery } from "~~/shared/shipping"
 
 import { formatPrice } from "@/utils/formatPrice"
+import { CustomerFacingError, useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { API_ERROR_MESSAGES, CustomerFacingError, getApiErrorMessage } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
@@ -32,6 +33,8 @@ export function useCheckoutPayment(options: {
     const config = useRuntimeConfig()
     const router = useRouter()
     const localePath = useLocalePath()
+    const { t, locale } = useNuxtApp().$i18n
+    const { apiErrorMessage } = useApiErrorMessage()
     const isLoading = shallowRef<boolean>(false)
     const isRedirectingToOrder = shallowRef<boolean>(false)
     const isShippingLoading = shallowRef<boolean>(true)
@@ -76,7 +79,7 @@ export function useCheckoutPayment(options: {
               ? option.prices[0]!.amount
               : null
 
-        return `${option.name} - ${amount != null ? formatPrice(amount, options.currencyCode.value) : "Free"}`
+        return `${option.name} - ${amount != null ? formatPrice(amount, options.currencyCode.value) : t("checkout.payment.free")}`
     }
 
     async function initializeStripe(): Promise<void> {
@@ -84,7 +87,7 @@ export function useCheckoutPayment(options: {
 
         if (!stripe) {
             console.error("Stripe failed to initialize: Stripe.js not loaded")
-            throw new CustomerFacingError("Payment system unavailable. Please refresh the page.")
+            throw new CustomerFacingError(t("checkout.payment.stripeUnavailable"))
         }
     }
 
@@ -182,7 +185,7 @@ export function useCheckoutPayment(options: {
                 : null
         } catch (error) {
             console.error("Failed to load shipping options:", error)
-            options.errorMessage.value = getApiErrorMessage(error, "Could not load delivery options. Please try again.")
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.deliveryFailed"))
         } finally {
             if (shippingOptionsRequestCartId === cartId) {
                 shippingOptionsRequest = null
@@ -268,7 +271,8 @@ export function useCheckoutPayment(options: {
             return
         }
 
-        elements = stripe.elements({ clientSecret: secret })
+        // Stripe shows its payment form and card errors in the page's language.
+        elements = stripe.elements({ clientSecret: secret, locale: locale.value })
         linkAuthElement = elements.create("linkAuthentication")
         paymentElement = elements.create("payment")
         linkAuthElement.mount("#link-authentication-element")
@@ -313,14 +317,14 @@ export function useCheckoutPayment(options: {
 
             if (!secret) {
                 console.error("Payment intent response missing clientSecret:", payload)
-                throw new CustomerFacingError("Payment initialization failed. Please try again.")
+                throw new CustomerFacingError(t("checkout.payment.initFailed"))
             }
 
             clientSecretValue.value = secret
             await ensureElements(secret)
         } catch (error) {
             console.error("Failed to create payment intent:", error)
-            options.errorMessage.value = getApiErrorMessage(error, "We couldn't load payment options. Please refresh the page to try again.")
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.optionsFailed"))
             throw error
         } finally {
             isPaymentInitializing.value = false
@@ -354,7 +358,7 @@ export function useCheckoutPayment(options: {
                     // A failure here leaves the cart as it was; payment goes on and the next change retries.
                     await options.storeCredit.sync().catch((error: unknown) => {
                         console.error("Failed to update store credit:", error)
-                        options.errorMessage.value = getApiErrorMessage(error, "Could not apply your store credit. Please try again.")
+                        options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.storeCreditFailed"))
                     })
                 }
 
@@ -404,7 +408,7 @@ export function useCheckoutPayment(options: {
             }
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
-            options.errorMessage.value = getApiErrorMessage(error, "We couldn't place your order. Please try again.")
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.placeFailed"))
         } finally {
             isLoading.value = false
         }
@@ -427,7 +431,7 @@ export function useCheckoutPayment(options: {
         }
 
         if (result.error) {
-            options.errorMessage.value = result.error.message ?? API_ERROR_MESSAGES.paymentDeclined
+            options.errorMessage.value = result.error.message ?? t(API_ERROR_MESSAGES.paymentDeclined)
             return false
         }
 

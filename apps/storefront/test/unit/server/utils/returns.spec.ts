@@ -118,20 +118,27 @@ describe("validateReturnRequest", () => {
     })
 
     it.each([
-        ["no items", { items: [] }, "Choose at least one item"],
-        ["a body that isn't an object", null, "Choose at least one item"],
-        ["an item that can't be returned", { items: [{ id: "item_02", quantity: 1, reason_id: "rr_size" }] }, "can't be returned"],
-        ["an unknown item", { items: [{ id: "item_99", quantity: 1, reason_id: "rr_size" }] }, "can't be returned"],
+        ["no items", { items: [] }, "api.returns.chooseItem", undefined],
+        ["a body that isn't an object", null, "api.returns.chooseItem", undefined],
+        ["an item that can't be returned", { items: [{ id: "item_02", quantity: 1, reason_id: "rr_size" }] }, "api.returns.notReturnable", undefined],
+        ["an unknown item", { items: [{ id: "item_99", quantity: 1, reason_id: "rr_size" }] }, "api.returns.notReturnable", undefined],
         [
             "the same item twice",
             { items: [{ id: "item_01", quantity: 1, reason_id: "rr_size" }, { id: "item_01", quantity: 1, reason_id: "rr_size" }] },
-            "can't be returned"
+            "api.returns.notReturnable",
+            undefined
         ],
-        ["too many", { items: [{ id: "item_01", quantity: 3, reason_id: "rr_size" }] }, "up to 2"],
-        ["a fraction", { items: [{ id: "item_01", quantity: 1.5, reason_id: "rr_size" }] }, "up to 2"],
-        ["an unknown reason", { items: [{ id: "item_01", quantity: 1, reason_id: "rr_other" }] }, "Choose a reason"],
-        ["a long note", { items: [{ id: "item_01", quantity: 1, reason_id: "rr_size", note: "x".repeat(501) }] }, "under 500"]
-    ])("rejects %s", (_, body, message) => {
-        expect(() => validateReturnRequest(body, returnable, reasons)).toThrow(expect.objectContaining({ statusCode: 400, statusMessage: expect.stringContaining(message) }))
+        ["too many", { items: [{ id: "item_01", quantity: 3, reason_id: "rr_size" }] }, "api.returns.tooMany", { max: 2 }],
+        ["a fraction", { items: [{ id: "item_01", quantity: 1.5, reason_id: "rr_size" }] }, "api.returns.tooMany", { max: 2 }],
+        ["an unknown reason", { items: [{ id: "item_01", quantity: 1, reason_id: "rr_other" }] }, "api.returns.chooseReason", {}],
+        ["a long note", { items: [{ id: "item_01", quantity: 1, reason_id: "rr_size", note: "x".repeat(501) }] }, "api.returns.noteTooLong", { max: 500 }]
+    ])("rejects %s", (_, body, key, params) => {
+        expect(() => validateReturnRequest(body, returnable, reasons)).toThrow(
+            expect.objectContaining({
+                statusCode: 400,
+                statusMessage: key,
+                data: expect.objectContaining({ customerMessage: key, ...(params && { params: expect.objectContaining(params) }) })
+            })
+        )
     })
 })

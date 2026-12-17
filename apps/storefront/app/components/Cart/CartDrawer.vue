@@ -37,13 +37,13 @@ function closeDrawer(): void {
         <div class="flex h-full min-h-0 flex-col bg-surface-soft">
             <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
                 <h2 :id="titleId" class="text-lg font-bold text-ink-primary">
-                    Cart <span v-if="itemCount" class="font-normal text-ink-subtle">({{ itemCount }})</span>
+                    {{ $t("nav.cart") }} <span v-if="itemCount" class="font-normal text-ink-subtle">({{ itemCount }})</span>
                 </h2>
                 <button
                     data-autofocus
                     type="button"
                     class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary transition hover:bg-slate-100 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                    aria-label="Close cart"
+                    :aria-label="$t('cart.close')"
                     @click="closeDrawer"
                 >
                     <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
@@ -56,7 +56,7 @@ function closeDrawer(): void {
 
             <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
                 <div class="mb-4 grid gap-3 empty:hidden">
-                    <AlertMessage v-if="recoveryMessage" tone="warning" dismissible dismiss-label="Dismiss cart message" @dismiss="clearRecoveryMessage">
+                    <AlertMessage v-if="recoveryMessage" tone="warning" dismissible :dismiss-label="$t('cart.dismissMessage')" @dismiss="clearRecoveryMessage">
                         {{ recoveryMessage }}
                     </AlertMessage>
                     <AlertMessage v-if="actionError" dismissible @dismiss="lines.clearActionError">{{ actionError }}</AlertMessage>
@@ -77,25 +77,25 @@ function closeDrawer(): void {
                 </ul>
 
                 <section v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
-                    <h3 class="text-base font-bold text-ink-primary">Your cart is empty</h3>
-                    <p class="mt-1 text-sm text-ink-muted">Products you add to your cart will appear here.</p>
-                    <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Browse products</NuxtLinkLocale>
+                    <h3 class="text-base font-bold text-ink-primary">{{ $t("cart.emptyTitle") }}</h3>
+                    <p class="mt-1 text-sm text-ink-muted">{{ $t("cart.emptyText") }}</p>
+                    <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
                 </section>
             </div>
 
             <footer v-if="items.length" class="shrink-0 border-t border-slate-200 bg-white p-4 sm:px-5">
                 <div aria-live="polite" aria-atomic="true" :class="hasPendingChanges ? 'opacity-50' : ''">
                     <dl class="flex items-center justify-between gap-2 text-sm">
-                        <dt class="text-ink-muted">Subtotal</dt>
+                        <dt class="text-ink-muted">{{ $t("cart.subtotal") }}</dt>
                         <dd class="text-base font-bold text-ink-primary">{{ displaySubtotal }}</dd>
                     </dl>
-                    <p class="mt-1 text-xs text-ink-subtle">Incl. {{ displayTax }} tax. Shipping is calculated at checkout.</p>
+                    <p class="mt-1 text-xs text-ink-subtle">{{ $t("cart.taxNote", { tax: displayTax }) }}</p>
                 </div>
 
                 <div class="mt-4 grid gap-2">
-                    <NuxtLinkLocale v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">Checkout</NuxtLinkLocale>
-                    <BaseButton v-else variant="accent" class="h-12 w-full text-base" disabled>Saving cart...</BaseButton>
-                    <NuxtLinkLocale to="/cart" class="ui-btn-secondary w-full">View cart</NuxtLinkLocale>
+                    <NuxtLinkLocale v-if="!hasPendingChanges" to="/checkout" class="ui-btn-accent h-12 w-full text-base">{{ $t("cart.checkout") }}</NuxtLinkLocale>
+                    <BaseButton v-else variant="accent" class="h-12 w-full text-base" disabled>{{ $t("cart.saving") }}</BaseButton>
+                    <NuxtLinkLocale to="/cart" class="ui-btn-secondary w-full">{{ $t("cart.view") }}</NuxtLinkLocale>
                 </div>
             </footer>
         </div>

@@ -1,7 +1,7 @@
 // Every page's Lithuanian path, used by @nuxtjs/i18n (`customRoutes: "config"`) and by @nuxtjs/sitemap to build
 // each page's Lithuanian URL. Keys are page files under app/pages without the extension; a page's English path is
-// its file route. The 404 catch-all is left out; it keeps its path under /lt. Product and category handles come
-// from Medusa and stay the same in every locale.
+// its file route. The 404 catch-all is left out; it keeps its path under /lt. Product, category and blog handles
+// come from Medusa, which can hold a Lithuanian handle for each (useLocalizedRouteSlug, the sitemap's urls.ts).
 //
 // `robots` marks pages kept from search engines, in step with the page's own robots meta: "private" pages are
 // disallowed in robots.txt, and both "private" and "noindex" pages are left out of the sitemap.

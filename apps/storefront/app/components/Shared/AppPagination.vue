@@ -7,7 +7,7 @@ import { getPaginationItems } from "~/utils/pagination"
 // (account orders and addresses). Both modes render the same markup apart from the element.
 // Links go through <NuxtLinkLocale>, so `pageHref` may return the English path or the current route's own path.
 const page = defineModel<number>("page", { required: true })
-const { totalPages, pageHref = undefined, label = "Pagination" } = defineProps<{
+const { totalPages, pageHref = undefined, label = undefined } = defineProps<{
     totalPages: number
     pageHref?: (_page: number) => string
     label?: string
@@ -40,20 +40,20 @@ async function goTo(target: number): Promise<void> {
 </script>
 
 <template>
-    <nav v-if="totalPages > 1" ref="nav" class="flex flex-wrap items-center justify-center gap-2" :aria-label="label">
+    <nav v-if="totalPages > 1" ref="nav" class="flex flex-wrap items-center justify-center gap-2" :aria-label="label ?? $t('pagination.label')">
         <component :is="controlTag" v-if="page > 1" v-bind="controlAttrs(page - 1, 'prev')" :class="STEP_CLASS">
             <span aria-hidden="true">←</span>
-            <span class="ml-1">Previous</span>
+            <span class="ml-1">{{ $t("pagination.previous") }}</span>
         </component>
 
         <template v-for="(item, index) in items" :key="`${item}-${index}`">
             <span v-if="item === 'gap'" class="px-1 text-slate-400" aria-hidden="true">…</span>
             <span v-else-if="item === page" aria-current="page" :tabindex="pageHref ? undefined : -1" :class="CURRENT_CLASS">{{ item }}</span>
-            <component :is="controlTag" v-else v-bind="controlAttrs(item)" :aria-label="`Page ${item}`" :class="PAGE_CLASS">{{ item }}</component>
+            <component :is="controlTag" v-else v-bind="controlAttrs(item)" :aria-label="$t('pagination.page', { page: item })" :class="PAGE_CLASS">{{ item }}</component>
         </template>
 
         <component :is="controlTag" v-if="page < totalPages" v-bind="controlAttrs(page + 1, 'next')" :class="STEP_CLASS">
-            <span class="mr-1">Next</span>
+            <span class="mr-1">{{ $t("pagination.next") }}</span>
             <span aria-hidden="true">→</span>
         </component>
     </nav>

@@ -54,7 +54,7 @@ describe("POST /api/subscribe", () => {
             })
         )
         // Mailchimp's member record is not passed back to the browser.
-        expect(result).toEqual({ success: true, message: expect.any(String) })
+        expect(result).toEqual({ success: true })
     })
 
     it("hides Mailchimp's error details", async () => {
@@ -62,7 +62,7 @@ describe("POST /api/subscribe", () => {
         fetchRaw.mockResolvedValue({ status: 400, _data: { title: "Forgotten Email Not Subscribed" } })
         const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "Something went wrong. Please try again." })
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "api.generic" })
         expect(console.error).toHaveBeenCalledWith("Mailchimp subscription failed", { status: 400, title: "Forgotten Email Not Subscribed" })
     })
 })

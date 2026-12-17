@@ -122,7 +122,7 @@ describe("account registration", () => {
     it("rejects a weak password before calling Medusa", async () => {
         vi.stubGlobal("readBody", async () => ({ ...body, password: "alllowercase1!" }))
 
-        await expect(register()).rejects.toMatchObject({ statusCode: 400, message: "Password must include an uppercase letter" })
+        await expect(register()).rejects.toMatchObject({ statusCode: 400, message: "api.password.uppercase" })
         expect(fetchMedusaResponse).not.toHaveBeenCalled()
     })
 })

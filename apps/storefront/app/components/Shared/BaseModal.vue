@@ -31,7 +31,7 @@ const props = withDefaults(
         descriptionId: undefined,
         ariaLabel: undefined,
         overlayClass: "",
-        closeLabel: "Close dialog",
+        closeLabel: undefined,
         panelClass: "",
         contentClass: "",
         size: "md",
@@ -118,7 +118,7 @@ useBodyScrollLock(model)
                     v-if="showCloseButton"
                     type="button"
                     class="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-ink-subtle transition hover:border-slate-300 hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
-                    :aria-label="closeLabel"
+                    :aria-label="closeLabel ?? $t('common.closeDialog')"
                     @click="close"
                 >
                     <span aria-hidden="true" class="text-lg leading-none">×</span>

@@ -12,17 +12,20 @@ import {
   eventIds,
   isProductDeleteEvent,
   lowestCalculatedPrice,
+  groupTranslatedText,
   needsStock,
   PRODUCT_SEARCH_EVENTS,
   PRODUCT_SEARCH_GRAPH_FIELDS,
   ProductPrices,
   ProductSearchRow,
+  ProductTranslatedText,
   SEARCH_PRICE_CURRENCIES,
   searchPriceField,
   toProductSearchDocument,
 } from "../lib/product-search"
 
-// The storefront's product search (`POST /store/search`, entity "product"). Hits
+// The storefront's product search (`POST /store/search`, entity "product"), in every language: each
+// product's translations and localized handles are indexed beside its own text. Hits
 // carry only id and handle; the storefront hydrates them through /store/products
 // so cards show live prices and stock. `status` and `sales_channel_ids` are
 // filterable, so Medusa scopes every store query to published products in the
@@ -54,10 +57,18 @@ const productSearchFields = search.define({
   tag_ids: search.keyword().array().filterable().facetable().retrievable(false),
   in_stock: search.boolean().filterable().facetable().retrievable(false),
   created_at: search.date().sortable().retrievable(false),
+  // Every other language's text and handles, weighted like the original fields.
+  translated_titles: search.text().array().searchable({ weight: 10 }).retrievable(false),
+  translated_subtitles: search.text().array().searchable({ weight: 4 }).retrievable(false),
+  translated_descriptions: search.text().array().searchable({ weight: 1 }).retrievable(false),
+  translated_variant_titles: search.text().array().searchable({ weight: 3 }).retrievable(false),
+  localized_handles: search.keyword().array().searchable({ weight: 2 }).retrievable(false),
   ...priceFields,
 })
 
 type SearchContainer = SearchTypes.SearchIngestionContext["container"]
+type TranslationRow = Parameters<typeof groupTranslatedText>[0][number]
+type LocalizedHandleRow = Parameters<typeof groupTranslatedText>[1][number]
 
 // One calculated-price read per currency per page, priced in the first region
 // that sells in that currency, so sale price lists are what's sorted on.
@@ -122,12 +133,45 @@ async function loadAvailableVariantIds(container: SearchContainer, rows: Product
   return available
 }
 
+// Each product's (and its variants') translations in every locale, and its localized handles.
+async function loadTranslatedText(container: SearchContainer, rows: ProductSearchRow[]): Promise<Map<string, ProductTranslatedText>> {
+  const productIdByVariantId = new Map<string, string>()
+  for (const row of rows) {
+    for (const variant of row.variants ?? []) {
+      if (variant?.id) {
+        productIdByVariantId.set(variant.id, row.id)
+      }
+    }
+  }
+
+  const productIds = rows.map((row) => row.id)
+  if (!productIds.length) {
+    return new Map()
+  }
+
+  const [{ data: translations }, { data: handles }] = await Promise.all([
+    container.query.graph({
+      entity: "translations",
+      fields: ["reference", "reference_id", "translations"],
+      filters: { reference_id: [...productIds, ...productIdByVariantId.keys()] },
+    }),
+    container.query.graph({
+      entity: "localized_handle",
+      fields: ["entity_id", "handle"],
+      filters: { entity_type: "product", entity_id: productIds },
+    }),
+  ])
+
+  return groupTranslatedText(translations as TranslationRow[], handles as LocalizedHandleRow[], productIdByVariantId)
+}
+
 async function toDocuments(rows: ProductSearchRow[], context: SearchTypes.SearchIngestionContext) {
-  const [prices, availableVariantIds] = await Promise.all([
+  const [prices, availableVariantIds, translated] = await Promise.all([
     loadPrices(context.container, rows.map((row) => row.id)),
     loadAvailableVariantIds(context.container, rows),
+    loadTranslatedText(context.container, rows),
   ])
-  return rows.map((row) => toProductSearchDocument(row, prices, availableVariantIds))
+  return rows.map((row) => toProductSearchDocument(row, prices, availableVariantIds, translated.get(row.id)))
 }
 
 // The inventory items an inventory event touches. Inventory-level events usually carry the item id;
@@ -153,6 +197,32 @@ async function resolveProductIds(event: Event, context: SearchTypes.SearchIngest
 
   if (event.name.startsWith("product.")) {
     return eventIds(event)
+  }
+
+  if (event.name === "localized-handle.updated") {
+    const data = event.data as { entity_type?: string } | undefined
+    return data?.entity_type === "product" ? eventIds(event) : []
+  }
+
+  if (event.name.startsWith("translation.")) {
+    const ids = eventIds(event)
+    if (!ids.length) {
+      return []
+    }
+    const { data } = await query.graph({
+      entity: "translations",
+      fields: ["reference", "reference_id"],
+      filters: { id: ids },
+      withDeleted: true,
+    })
+    const rows = data as TranslationRow[]
+    const productIds = rows.flatMap((row) => (row.reference === "product" && row.reference_id ? [row.reference_id] : []))
+    const variantIds = rows.flatMap((row) => (row.reference === "product_variant" && row.reference_id ? [row.reference_id] : []))
+    if (variantIds.length) {
+      const { data: variants } = await query.graph({ entity: "product_variant", fields: ["product_id"], filters: { id: variantIds }, withDeleted: true })
+      productIds.push(...(variants as { product_id?: string | null }[]).flatMap((variant) => (variant.product_id ? [variant.product_id] : [])))
+    }
+    return productIds
   }
 
   if (event.name.startsWith("product-variant.")) {

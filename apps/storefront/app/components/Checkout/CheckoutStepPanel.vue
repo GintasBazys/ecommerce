@@ -58,8 +58,8 @@ watch(
 
             <div class="min-w-0 flex-1">
                 <h2 :id="headingId" ref="headingRef" tabindex="-1" class="text-base font-bold outline-hidden sm:text-lg" :class="state === 'upcoming' ? 'text-ink-subtle' : 'text-ink-primary'">
-                    <span class="sr-only">Step {{ step }}: </span>{{ title }}
-                    <span v-if="state === 'complete'" class="sr-only"> (completed)</span>
+                    <span class="sr-only">{{ $t("checkout.step", { step }) }} </span>{{ title }}
+                    <span v-if="state === 'complete'" class="sr-only"> {{ $t("checkout.completed") }}</span>
                 </h2>
                 <div v-if="state === 'complete' && $slots.summary" class="mt-0.5 text-sm text-ink-muted">
                     <slot name="summary" />
@@ -72,7 +72,7 @@ watch(
                 class="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-ink-primary underline underline-offset-2 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 @click="emit('edit')"
             >
-                Edit<span v-if="editLabel" class="sr-only"> {{ editLabel }}</span>
+                {{ $t("common.edit") }}<span v-if="editLabel" class="sr-only"> {{ editLabel }}</span>
             </button>
         </div>
 

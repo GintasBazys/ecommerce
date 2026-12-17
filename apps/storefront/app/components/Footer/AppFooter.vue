@@ -9,33 +9,35 @@ import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "~/utils/support"
 import { BLOG_PATH } from "~~/shared/blog"
 
+const { t } = useI18n()
+
 const { categories } = storeToRefs(useProductStore())
 const footerCategories = computed(() => getTopLevelCategories(categories.value).slice(0, 10))
 
 const LazyNewsletterComponent = defineAsyncComponent(() => import("@/components/Newsletter/NewsletterComponent.vue"))
 
 const helpLinks: NavLink[] = [
-    { label: "FAQ", to: "/faq" },
-    { label: "Order Status", to: "/order-status" },
-    { label: "Returns", to: "/returns" },
-    { label: "Payment & Shipping", to: "/shipping" },
-    { label: "Contact Us", to: "/contact" }
+    { label: t("nav.faq"), to: "/faq" },
+    { label: t("nav.orderStatus"), to: "/order-status" },
+    { label: t("nav.returns"), to: "/returns" },
+    { label: t("nav.paymentShipping"), to: "/shipping" },
+    { label: t("nav.contactUs"), to: "/contact" }
 ]
 
 const aboutLinks: NavLink[] = [
-    { label: "About Us", to: "/about" },
-    { label: "Blog", to: BLOG_PATH },
-    { label: "Contact Us", to: "/contact" },
+    { label: t("nav.aboutUs"), to: "/about" },
+    { label: t("nav.blog"), to: BLOG_PATH },
+    { label: t("nav.contactUs"), to: "/contact" },
     { label: "Facebook", to: "https://facebook.com" },
     { label: "Instagram", to: "https://instagram.com" }
 ]
 
 const accountLinks: NavLink[] = [
-    { label: "My account", to: "/account" },
-    { label: "Wishlist", to: "/account/wishlist" },
-    { label: "Track an order", to: "/order-status" },
-    { label: "Sign in", to: "/signin" },
-    { label: "Create account", to: "/register" }
+    { label: t("nav.myAccount"), to: "/account" },
+    { label: t("nav.wishlist"), to: "/account/wishlist" },
+    { label: t("nav.trackOrder"), to: "/order-status" },
+    { label: t("nav.signIn"), to: "/signin" },
+    { label: t("nav.createAccount"), to: "/register" }
 ]
 
 const paymentIcons = [
@@ -55,17 +57,17 @@ type FooterSection = {
 }
 
 const sections = computed<FooterSection[]>(() => [
-    { key: "help", title: "Help & Contact", links: helpLinks },
+    { key: "help", title: t("footer.help"), links: helpLinks },
     {
         key: "categories",
-        title: "Categories",
+        title: t("nav.categories"),
         links: [
-            { label: "All products", to: ALL_PRODUCTS_URL_HANDLE },
+            { label: t("nav.allProducts"), to: ALL_PRODUCTS_URL_HANDLE },
             ...footerCategories.value.map((category) => ({ label: category.name, to: categoryPagePath(category.handle) }))
         ]
     },
-    { key: "about", title: "About", links: aboutLinks },
-    { key: "account", title: "My account", links: accountLinks }
+    { key: "about", title: t("footer.about"), links: aboutLinks },
+    { key: "account", title: t("nav.myAccount"), links: accountLinks }
 ])
 
 // Below md each link list collapses under a disclosure button; from md up the lists always show and the
@@ -91,23 +93,23 @@ function isExternal(to: string): boolean {
 <template>
     <footer class="bg-slate-900 text-white">
         <div class="mx-auto w-full max-w-7xl px-4 pt-10 pb-8 md:px-6">
-            <section class="flex flex-col gap-4 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between" aria-label="Customer support">
+            <section class="flex flex-col gap-4 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between" :aria-label="$t('footer.support')">
                 <div>
-                    <p class="text-lg font-semibold text-white">Need help with an order?</p>
-                    <p class="mt-1 text-sm text-slate-300">Questions about products, shipping, or returns: we reply quickly.</p>
+                    <p class="text-lg font-semibold text-white">{{ $t("footer.needHelp") }}</p>
+                    <p class="mt-1 text-sm text-slate-300">{{ $t("footer.needHelpText") }}</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
                     <NuxtLink
                         :to="`mailto:${SUPPORT_EMAIL}`"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
-                        <span class="text-slate-400">Email</span> {{ SUPPORT_EMAIL }}
+                        <span class="text-slate-400">{{ $t("common.email") }}</span> {{ SUPPORT_EMAIL }}
                     </NuxtLink>
                     <NuxtLink
                         :to="SUPPORT_PHONE_HREF"
                         class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-semibold text-white transition hover:border-accent-200/60 hover:bg-white/5"
                     >
-                        <span class="text-slate-400">Phone</span> {{ SUPPORT_PHONE }}
+                        <span class="text-slate-400">{{ $t("common.phone") }}</span> {{ SUPPORT_PHONE }}
                     </NuxtLink>
                 </div>
             </section>
@@ -139,14 +141,14 @@ function isExternal(to: string): boolean {
                                 :target="isExternal(item.to) ? '_blank' : undefined"
                                 :rel="isExternal(item.to) ? 'noopener noreferrer' : undefined"
                             >
-                                {{ item.label }}<span v-if="isExternal(item.to)" class="sr-only"> (opens in a new tab)</span>
+                                {{ item.label }}<span v-if="isExternal(item.to)" class="sr-only"> {{ $t("common.opensInNewTab") }}</span>
                             </NuxtLinkLocale>
                         </li>
                     </ul>
                 </section>
 
                 <section class="border-b border-white/10 py-3 md:border-0 md:py-0">
-                    <h2 class="text-sm font-bold tracking-wide text-white uppercase">Accepted payments</h2>
+                    <h2 class="text-sm font-bold tracking-wide text-white uppercase">{{ $t("footer.acceptedPayments") }}</h2>
                     <div class="mt-3 flex flex-wrap gap-2 md:mt-4">
                         <div
                             v-for="item in paymentIcons"
@@ -160,13 +162,13 @@ function isExternal(to: string): boolean {
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 px-1 pt-6">
-                <p class="text-sm text-slate-300/90">Copyright Gintas Bazys {{ currentYear }}. All rights reserved.</p>
+                <p class="text-sm text-slate-300/90">{{ $t("footer.copyright", { year: currentYear }) }}</p>
                 <div class="flex flex-wrap items-center gap-3">
                     <BaseButton type="button" class="text-sm font-semibold text-slate-200/90 transition hover:text-white" @click="openBanner">
-                        Cookie Settings
+                        {{ $t("footer.cookieSettings") }}
                     </BaseButton>
                     <NuxtLinkLocale to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
-                    >Privacy Policy</NuxtLinkLocale
+                    >{{ $t("footer.privacyPolicy") }}</NuxtLinkLocale
                     >
                 </div>
             </div>

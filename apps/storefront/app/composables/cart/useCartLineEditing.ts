@@ -3,9 +3,9 @@ import type { DebouncedFunction } from "~/utils/debounce"
 
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCartQuantityDrafts } from "~/composables/cart/useCartQuantityDrafts"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
-import { getApiErrorMessage } from "~~/shared/api-errors"
 
 // Quantity changes settle for this long before they are saved, so a few quick clicks make one request.
 const SAVE_DELAY_MS = 450
@@ -15,6 +15,8 @@ const SAVE_DELAY_MS = 450
 export function useCartLineEditing() {
     const cartStore = useCartStore()
     const { cart } = storeToRefs(cartStore)
+    const { t } = useNuxtApp().$i18n
+    const { apiErrorMessage } = useApiErrorMessage()
     const { quantities, isDirty, isSaving, isItemSaving, startSaving, finishSaving } = useCartQuantityDrafts(cart)
     const posthog = usePostHog()
 
@@ -57,9 +59,9 @@ export function useCartLineEditing() {
         } catch (error) {
             console.error("Failed to update count:", error)
             const saved = findItem(itemId)
-            actionError.value = getApiErrorMessage(
+            actionError.value = apiErrorMessage(
                 error,
-                `Could not update the quantity for ${saved?.product_title || "an item"}. Please check availability and try again.`
+                saved?.product_title ? t("cart.quantityFailed", { title: saved.product_title }) : t("cart.quantityFailedItem")
             )
 
             // Roll the draft back unless it was changed again while this save was running.
@@ -120,7 +122,7 @@ export function useCartLineEditing() {
             })
         } catch (error) {
             console.error("Failed to remove item:", error)
-            actionError.value = getApiErrorMessage(error, "Could not remove this item. Please try again.")
+            actionError.value = apiErrorMessage(error, t("cart.removeFailed"))
         }
     }
 

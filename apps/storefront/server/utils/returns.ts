@@ -1,5 +1,6 @@
 import type { OrderDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
+import type { ApiMessageKey, MessageParams } from "~~/shared/api-errors"
 
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
@@ -120,8 +121,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function badRequest(statusMessage: string): never {
-    throw customerError(400, statusMessage)
+function badRequest(message: ApiMessageKey, params?: MessageParams): never {
+    throw customerError(400, message, { params })
 }
 
 // Checks a return request against what this order allows right now, and keeps only the known fields,
@@ -130,7 +131,7 @@ export function validateReturnRequest(body: unknown, returnable: ReturnableItem[
     const items = isRecord(body) ? body.items : undefined
 
     if (!Array.isArray(items) || !items.length) {
-        badRequest("Choose at least one item to return")
+        badRequest("api.returns.chooseItem")
     }
 
     const returnableById = new Map(returnable.map((item) => [item.id, item]))
@@ -139,27 +140,27 @@ export function validateReturnRequest(body: unknown, returnable: ReturnableItem[
 
     return items.map((entry): ReturnRequestItem => {
         if (!isRecord(entry) || typeof entry.id !== "string") {
-            badRequest("Choose at least one item to return")
+            badRequest("api.returns.chooseItem")
         }
 
         const item = returnableById.get(entry.id)
         if (!item || !item.returnable_quantity || seen.has(entry.id)) {
-            badRequest("One of the items can't be returned")
+            badRequest("api.returns.notReturnable")
         }
         seen.add(entry.id)
 
         const quantity = entry.quantity
         if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > item.returnable_quantity) {
-            badRequest(`Choose up to ${item.returnable_quantity} of ${item.title}`)
+            badRequest("api.returns.tooMany", { max: item.returnable_quantity, title: item.title })
         }
 
         if (typeof entry.reason_id !== "string" || !reasonIds.has(entry.reason_id)) {
-            badRequest(`Choose a reason for returning ${item.title}`)
+            badRequest("api.returns.chooseReason", { title: item.title })
         }
 
         const note = typeof entry.note === "string" ? entry.note.trim() : ""
         if (note.length > MAX_RETURN_NOTE_LENGTH) {
-            badRequest(`Keep the note under ${MAX_RETURN_NOTE_LENGTH} characters`)
+            badRequest("api.returns.noteTooLong", { max: MAX_RETURN_NOTE_LENGTH })
         }
 
         return { id: item.id, quantity, reason_id: entry.reason_id, ...(note ? { note } : {}) }
@@ -184,7 +185,7 @@ type ShippingOptionsResponse = { shipping_options?: { id: string; amount?: numbe
 // (apps/backend/src/scripts/seed-returns.ts). Shoppers don't choose it, so the browser never sends one.
 export async function fetchReturnShippingOptionId(event: H3Event, cartId: string | null | undefined): Promise<string> {
     // 422, not 503: the shop is set up without online returns, which retrying will not fix.
-    const unavailable = () => customerError(422, "Returns are unavailable right now. Please contact us.")
+    const unavailable = () => customerError(422, "api.returns.unavailable")
 
     if (!cartId) {
         throw unavailable()
@@ -214,7 +215,7 @@ export async function fetchOrderReturns(event: H3Event, orderId: string): Promis
 // Medusa return ids from a route param (`return_` followed by letters and digits); anything else is rejected.
 export function parseReturnIdParam(param: unknown): string {
     if (typeof param !== "string" || !/^return_[a-zA-Z0-9]+$/.test(param)) {
-        throw customerError(400, "We couldn't find that return request.")
+        throw customerError(400, "api.returns.notFound")
     }
 
     return param

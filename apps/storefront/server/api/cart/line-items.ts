@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     const { cartId, variant_id, quantity } = body
 
     if (!cartId || !variant_id || typeof quantity !== "number" || quantity <= 0) {
-        throw customerError(400, "Choose an option and a quantity before adding to cart.")
+        throw customerError(400, "api.cart.chooseOption")
     }
 
     const trustedCartId = assertCartOwnership(event, cartId)
@@ -52,8 +52,8 @@ export default defineEventHandler(async (event) => {
                 currentCart,
                 nextItems,
                 countryCode,
-                emptyMessage: "Your previous checkout payment session could not be cleared, so we started a fresh cart and added this item again.",
-                preservedMessage: "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and kept this item update."
+                emptyMessage: "api.cartRecovery.addedEmpty",
+                preservedMessage: "api.cartRecovery.addedPreserved"
             })
 
             if (recoveredCart) {

@@ -10,6 +10,8 @@ import { productPagePath } from "~/utils/consts"
 import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
+const { t, n } = useI18n()
+
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
 
 const { product, compact = false } = defineProps<{
@@ -46,7 +48,7 @@ const averageRating = computed<number | null>(() => {
 
 const roundedRating = computed<number>(() => (averageRating.value ? Math.round(averageRating.value) : 0))
 
-const variantLabel = computed<string>(() => selectedVariant.value?.title || "Selected option")
+const variantLabel = computed<string>(() => selectedVariant.value?.title || t("product.selectedOption"))
 
 const isSelectedVariantAvailable = computed<boolean>(() => isVariantAvailable(selectedVariant.value))
 
@@ -56,20 +58,20 @@ const canAddSelectedVariantToCart = computed<boolean>(() => isSelectedVariantAva
 
 const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, toggle: toggleWishlist } = useWishlistToggle(() => product)
 
-const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? "Available to order" : "Currently unavailable"))
+const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? t("product.availableToOrder") : t("product.currentlyUnavailable")))
 
-const ratingLabel = computed<string>(() => (averageRating.value ? `Rated ${averageRating.value.toFixed(1)} out of 5` : ""))
+const ratingLabel = computed<string>(() => (averageRating.value ? t("reviews.rated", { rating: n(averageRating.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : ""))
 
 const priceLabel = computed<string>(() => {
     if (!displayPrice.value) {
-        return "Price unavailable"
+        return t("product.priceUnavailable")
     }
 
     if (isOnSale.value && originalPrice.value) {
-        return `Sale price ${displayPrice.value}, original price ${originalPrice.value}`
+        return t("product.salePriceLabel", { price: displayPrice.value, original: originalPrice.value })
     }
 
-    return `Price ${displayPrice.value}`
+    return t("product.priceLabel", { price: displayPrice.value })
 })
 
 async function addToCart(): Promise<void> {
@@ -108,7 +110,7 @@ async function addToCart(): Promise<void> {
                 v-else-if="isOnSale"
                 class="ui-sale-badge absolute top-2 left-2 text-xs uppercase"
             >
-                Sale
+                {{ $t("header.sale") }}
             </span>
 
             <BaseButton
@@ -188,7 +190,7 @@ async function addToCart(): Promise<void> {
                     <svg v-if="!adding && canAddSelectedVariantToCart" viewBox="0 0 24 24" fill="none" class="mr-1.5 h-4 w-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 4h2l1.2 9.2a2 2 0 0 0 2 1.8h7.7a2 2 0 0 0 2-1.5L20 7H7" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-                    {{ canAddSelectedVariantToCart ? "Add to cart" : "Unavailable" }}
+                    {{ canAddSelectedVariantToCart ? $t("product.addToCart") : $t("product.unavailable") }}
                 </BaseButton>
                 <p v-if="errorMessage" class="mt-1 text-xs leading-5 text-danger-700" role="alert">{{ errorMessage }}</p>
             </div>

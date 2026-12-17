@@ -14,7 +14,7 @@ const { title, intro = "", page = 1, tone = "accent" } = defineProps<{
         <span class="h-1 w-10 rounded-full" :class="tone === 'danger' ? 'bg-danger-600' : 'bg-accent-500'" aria-hidden="true"></span>
         <h1 class="text-3xl leading-tight font-bold tracking-tight text-ink-primary sm:text-4xl">
             {{ title }}
-            <span v-if="page > 1" class="text-slate-400"> · Page {{ page }}</span>
+            <span v-if="page > 1" class="text-slate-400"> · {{ $t("pagination.page", { page }) }}</span>
         </h1>
         <p v-if="intro" class="max-w-2xl text-base leading-7 text-ink-muted">{{ intro }}</p>
         <slot />

@@ -4,7 +4,7 @@ import type { ProductDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { PostHogTracker } from "~/composables/analytics/usePostHog"
 
-import { getApiErrorMessage } from "~~/shared/api-errors"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 
 export function useProductReviews(options: {
     product: ComputedRef<ProductDTO | null>
@@ -13,6 +13,8 @@ export function useProductReviews(options: {
     onSubmitted?: () => void
 }) {
     const submitError = ref<string | null>(null)
+    const { t } = useNuxtApp().$i18n
+    const { apiErrorMessage } = useApiErrorMessage()
     const productId = computed<string>(() => options.product.value?.id ?? "")
 
     // Loaded with the page (server-rendered and hydrated), so the rating and count are right on first paint
@@ -107,7 +109,7 @@ export function useProductReviews(options: {
         } catch (error) {
             console.error("Review submit error", error)
             if (options.product.value?.id === review.productId) {
-                submitError.value = getApiErrorMessage(error, "Could not submit your review. Please try again.")
+                submitError.value = apiErrorMessage(error, t("reviews.form.failed"))
             }
             return false
         }

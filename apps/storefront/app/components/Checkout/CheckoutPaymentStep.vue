@@ -5,6 +5,8 @@ import type { ShippingOption } from "~/types/interfaces"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 
+const { t } = useI18n()
+
 // Step 3: shipping method and the Stripe payment element, then the place-order button. Gift cards are
 // delivered by email: that method is added for them and only shown here (emailDeliveryLabel), and a cart of
 // gift cards only has no method to pick. Signed-in customers with store credit can choose to use it
@@ -47,27 +49,27 @@ const isPlaceOrderDisabled = computed<boolean>(
 )
 const placeOrderLabel = computed<string>(() => {
     if (props.isRedirectingToOrder) {
-        return "Finishing order..."
+        return t("checkout.payment.finishing")
     }
 
     if (props.isLoading && !props.isPaymentRequired) {
-        return "Placing order..."
+        return t("checkout.payment.placing")
     }
 
     if (props.isLoading || props.isPaymentInitializing) {
-        return "Processing..."
+        return t("checkout.payment.processing")
     }
 
-    return props.isPaymentRequired ? "Pay now" : "Place order"
+    return props.isPaymentRequired ? t("checkout.payment.payNow") : t("checkout.payment.placeOrder")
 })
 
 const paymentDisabledReason = computed<string | null>(() => {
     if (needsShippingSelection.value) {
-        return "Select a shipping method to continue."
+        return t("checkout.payment.selectShipping")
     }
 
     if (props.isEmailDeliveryMissing) {
-        return "Gift cards can't be delivered right now. Remove them from your cart to continue."
+        return t("checkout.payment.giftCardsUndeliverable")
     }
 
     // While the order is being placed the button says so; refreshing the cart then is part of placing it.
@@ -76,18 +78,18 @@ const paymentDisabledReason = computed<string | null>(() => {
     }
 
     // With nothing to pay there is no card form: the cart's shipping and credit are being brought up to date.
-    return props.isPaymentRequired ? "Payment details are still loading." : "Updating your order total."
+    return props.isPaymentRequired ? t("checkout.payment.detailsLoading") : t("checkout.payment.updatingTotal")
 })
 </script>
 
 <template>
-    <CheckoutStepPanel :step="3" title="Shipping and payment" :state="isOpen ? 'current' : 'upcoming'">
+    <CheckoutStepPanel :step="3" :title="$t('checkout.payment.title')" :state="isOpen ? 'current' : 'upcoming'">
         <div class="grid gap-6">
             <fieldset>
-                <legend class="mb-3 text-base font-bold text-ink-primary">Shipping method</legend>
+                <legend class="mb-3 text-base font-bold text-ink-primary">{{ $t("checkout.payment.shippingMethod") }}</legend>
 
                 <div v-if="isShippingLoading" class="grid gap-2" role="status">
-                    <span class="sr-only">Loading shipping methods...</span>
+                    <span class="sr-only">{{ $t("checkout.payment.loadingShipping") }}</span>
                     <div class="h-14 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"></div>
                     <div class="h-14 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"></div>
                 </div>
@@ -111,20 +113,20 @@ const paymentDisabledReason = computed<string | null>(() => {
                 </div>
 
                 <p v-else-if="!emailDeliveryLabel" class="rounded-xl border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-muted">
-                    No shipping methods are available for this address.
+                    {{ $t("checkout.payment.noShipping") }}
                 </p>
 
                 <p
                     v-if="!isShippingLoading && emailDeliveryLabel"
                     class="mt-2 flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-surface-soft px-4 py-3 text-sm text-ink-secondary"
                 >
-                    <span class="font-semibold text-ink-primary">Gift cards:</span>
-                    <span>{{ emailDeliveryLabel }}, codes sent to your email</span>
+                    <span class="font-semibold text-ink-primary">{{ $t("checkout.payment.giftCards") }}</span>
+                    <span>{{ $t("checkout.payment.emailDelivery", { method: emailDeliveryLabel }) }}</span>
                 </p>
             </fieldset>
 
             <div>
-                <h3 class="mb-3 text-base font-bold text-ink-primary">Payment</h3>
+                <h3 class="mb-3 text-base font-bold text-ink-primary">{{ $t("checkout.payment.payment") }}</h3>
                 <label
                     v-if="storeCreditLabel"
                     class="mb-3 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-ink-secondary has-checked:border-accent-400 has-checked:bg-accent-50"
@@ -136,12 +138,13 @@ const paymentDisabledReason = computed<string | null>(() => {
                         :disabled="isPaymentInitializing || isLoading || isRedirectingToOrder"
                     />
                     <span>
-                        <span class="font-semibold text-ink-primary">Use store credit</span>
-                        <span class="text-ink-muted"> ({{ storeCreditLabel }} available)</span>
+                        <span class="font-semibold text-ink-primary">{{ $t("checkout.payment.useStoreCredit") }}</span>{{ " " }}<span
+                            class="text-ink-muted"
+                        >{{ $t("checkout.payment.available", { amount: storeCreditLabel }) }}</span>
                     </span>
                 </label>
                 <p v-if="!isPaymentRequired" class="rounded-xl border border-slate-200 bg-surface-soft p-4 text-sm text-ink-secondary">
-                    Your gift cards or store credit cover this order, so there is nothing to pay.
+                    {{ $t("checkout.payment.nothingToPay") }}
                 </p>
                 <div v-else class="min-h-24 rounded-xl border border-slate-200 p-4">
                     <div v-if="isPaymentInitializing && !clientSecretValue" class="grid gap-3" aria-hidden="true">
@@ -173,13 +176,13 @@ const paymentDisabledReason = computed<string | null>(() => {
                             <path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V6z" />
                             <path d="m9.5 12 1.7 1.7 3.3-3.4" />
                         </svg>
-                        Secure checkout
+                        {{ $t("product.perks.secure") }}
                     </li>
                     <li class="flex items-center gap-2">
                         <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path d="M4 4v6h6M20 20v-6h-6M20 9A8 8 0 0 0 6.3 5.3L4 7M4 15a8 8 0 0 0 13.7 3.7L20 17" />
                         </svg>
-                        <span>30-day returns · <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">Details</NuxtLinkLocale></span>
+                        <span>{{ $t("product.perks.returns") }} · <NuxtLinkLocale to="/returns" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("product.perks.details") }}</NuxtLinkLocale></span>
                     </li>
                 </ul>
             </div>

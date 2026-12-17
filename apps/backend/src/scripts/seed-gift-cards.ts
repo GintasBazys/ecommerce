@@ -7,6 +7,7 @@ import {
   createTaxRatesWorkflow,
   updateProductsWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { seedTranslations, type SeedTranslation } from "../lib/seed-translations";
 
 // Sets up gift cards (the loyalty plugin, medusa-config.ts) for checkout:
 // - Delivery: a "Digital" shipping profile with a free "Email delivery" option in every shipping service
@@ -17,6 +18,7 @@ import {
 //   sale (VAT is charged when it is spent), and the plugin gives each card the line's pre-tax value, so a
 //   taxed €25 card would cost €30.25.
 // Every is_giftcard product gets the profile and the type.
+// - Lithuanian: the email delivery options and their type get Lithuanian names (lt-LT, Translation Module).
 // Run: docker compose exec medusa pnpm medusa exec ./src/scripts/seed-gift-cards.ts
 // Production image: docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-gift-cards.js
 // Re-running is safe: everything is created only where missing. Run it again after adding gift card
@@ -27,6 +29,10 @@ const DIGITAL_PROFILE_TYPE = "digital";
 const FULFILLMENT_PROVIDER = "manual_manual";
 const GIFT_CARD_PRODUCT_TYPE = "Gift card";
 const GIFT_CARD_TAX_RATE_CODE = "GIFT-CARD";
+const EMAIL_DELIVERY_LT = {
+  name: "Pristatymas el. paštu",
+  description: "Dovanų kortelių kodai siunčiami el. paštu pateikus užsakymą.",
+};
 
 type ServiceZone = { id: string; shipping_options?: ({ shipping_profile_id?: string | null; type?: { code?: string | null } | null } | null)[] | null };
 
@@ -133,6 +139,26 @@ export default async function seedGiftCards({ container }: ExecArgs) {
       input: { selector: { id: productsToUpdate.map((product) => product.id) }, update: { shipping_profile_id: profileId, type_id: typeId } },
     });
     created.push(`${productsToUpdate.length} gift card products given the Digital profile and Gift card type`);
+  }
+
+  // Lithuanian names for the email delivery options and their shared type, where they have none yet.
+  const { data: emailOptions } = await query.graph({
+    entity: "shipping_option",
+    fields: ["id", "shipping_option_type_id"],
+    filters: { type: { code: EMAIL_DELIVERY_CODE } },
+  });
+  const typeIds = [...new Set(emailOptions.flatMap((option) => (option.shipping_option_type_id ? [option.shipping_option_type_id] : [])))];
+  const translationRows: SeedTranslation[] = [
+    ...emailOptions.map((option) => ({ reference: "shipping_option", reference_id: option.id, translations: { name: EMAIL_DELIVERY_LT.name } })),
+    ...typeIds.map((id) => ({
+      reference: "shipping_option_type",
+      reference_id: id,
+      translations: { label: EMAIL_DELIVERY_LT.name, description: EMAIL_DELIVERY_LT.description },
+    })),
+  ];
+  const translationCount = await seedTranslations(container, translationRows);
+  if (translationCount) {
+    created.push(`${translationCount} Lithuanian translations`);
   }
 
   logger.info(created.length ? `Gift cards set up: ${created.join(", ")}.` : "Gift cards already set up.");

@@ -1,5 +1,6 @@
 import type { LocationQuery, LocationQueryRaw, LocationQueryValue } from "vue-router"
 import type { ActiveCategoryFilterChip, CategorySortOption, ListingFacets } from "~/types/category-listing"
+import type { Translate } from "~/types/i18n"
 
 import { formatPrice } from "~/utils/formatPrice"
 
@@ -7,12 +8,12 @@ import { formatPrice } from "~/utils/formatPrice"
 // the page reads them with parseCategoryListingQuery and changes them by replacing the query.
 
 export const categorySortOptions: CategorySortOption[] = [
-    { text: "From latest", value: "-created_at" },
-    { text: "From oldest", value: "created_at" },
-    { text: "Price: Low to high", value: "price_asc" },
-    { text: "Price: High to low", value: "price_desc" },
-    { text: "Title: A → Z", value: "title" },
-    { text: "Title: Z → A", value: "-title" }
+    { labelKey: "listing.sort.latest", value: "-created_at" },
+    { labelKey: "listing.sort.oldest", value: "created_at" },
+    { labelKey: "listing.sort.priceAsc", value: "price_asc" },
+    { labelKey: "listing.sort.priceDesc", value: "price_desc" },
+    { labelKey: "listing.sort.titleAsc", value: "title" },
+    { labelKey: "listing.sort.titleDesc", value: "-title" }
 ]
 
 export const DEFAULT_CATEGORY_SORT = categorySortOptions[0]!.value
@@ -148,40 +149,40 @@ export function toListingFilterParams(filters: CategoryListingFilters, categoryI
     }
 }
 
-// Chip labels for the id-list filters, in the order the chips are shown.
-const LIST_CHIPS: { filter: CategoryListFilterKey; facet: keyof ListingFacets; fallbackLabel: string }[] = [
-    { filter: "childCategoryIds", facet: "categories", fallbackLabel: "Selected category" },
-    { filter: "typeIds", facet: "types", fallbackLabel: "Selected type" },
-    { filter: "collectionIds", facet: "collections", fallbackLabel: "Selected collection" },
-    { filter: "tagIds", facet: "tags", fallbackLabel: "Selected tag" }
+// The id-list filters, in the order the chips are shown, with the message key for a value missing from the facets.
+const LIST_CHIPS: { filter: CategoryListFilterKey; facet: keyof ListingFacets; fallbackKey: string }[] = [
+    { filter: "childCategoryIds", facet: "categories", fallbackKey: "listing.chips.category" },
+    { filter: "typeIds", facet: "types", fallbackKey: "listing.chips.type" },
+    { filter: "collectionIds", facet: "collections", fallbackKey: "listing.chips.collection" },
+    { filter: "tagIds", facet: "tags", fallbackKey: "listing.chips.tag" }
 ]
 
-function priceChipLabel(min: number | null, max: number | null, currencyCode: string): string | null {
+function priceChipLabel(min: number | null, max: number | null, currencyCode: string, t: Translate): string | null {
     if (min !== null && max !== null) {
-        return `Price: ${formatPrice(min, currencyCode)} - ${formatPrice(max, currencyCode)}`
+        return t("listing.chips.priceBetween", { min: formatPrice(min, currencyCode), max: formatPrice(max, currencyCode) })
     }
 
     if (min !== null) {
-        return `Price: from ${formatPrice(min, currencyCode)}`
+        return t("listing.chips.priceFrom", { min: formatPrice(min, currencyCode) })
     }
 
-    return max !== null ? `Price: up to ${formatPrice(max, currencyCode)}` : null
+    return max !== null ? t("listing.chips.priceUpTo", { max: formatPrice(max, currencyCode) }) : null
 }
 
 // One removable chip per applied filter, labelled from the facets.
-export function buildFilterChips(filters: CategoryListingFilters, facets: ListingFacets, currencyCode: string): ActiveCategoryFilterChip[] {
-    const chips: ActiveCategoryFilterChip[] = LIST_CHIPS.flatMap(({ filter, facet, fallbackLabel }) => {
+export function buildFilterChips(filters: CategoryListingFilters, facets: ListingFacets, currencyCode: string, t: Translate): ActiveCategoryFilterChip[] {
+    const chips: ActiveCategoryFilterChip[] = LIST_CHIPS.flatMap(({ filter, facet, fallbackKey }) => {
         const labels = new Map(facets[facet].map((item) => [item.id, item.label]))
         return filters[filter].map(
-            (value): ActiveCategoryFilterChip => ({ id: `${filter}-${value}`, label: labels.get(value) || fallbackLabel, kind: "list", filter, value })
+            (value): ActiveCategoryFilterChip => ({ id: `${filter}-${value}`, label: labels.get(value) || t(fallbackKey), kind: "list", filter, value })
         )
     })
 
     if (filters.inStockOnly) {
-        chips.push({ id: "stock", label: "In stock", kind: "stock" })
+        chips.push({ id: "stock", label: t("listing.chips.inStock"), kind: "stock" })
     }
 
-    const priceLabel = priceChipLabel(filters.minPrice, filters.maxPrice, currencyCode)
+    const priceLabel = priceChipLabel(filters.minPrice, filters.maxPrice, currencyCode, t)
 
     if (priceLabel) {
         chips.push({ id: "price", label: priceLabel, kind: "price" })

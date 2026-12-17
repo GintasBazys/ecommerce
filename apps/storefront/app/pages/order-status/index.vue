@@ -7,8 +7,11 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import InfoSection from "~/components/Shared/InfoSection.vue"
+import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
-import { INFO_PAGES } from "~/utils/info-pages"
+
+
+const { t } = useI18n()
 
 const route = useRoute()
 const orderId = ref<string>(String(route.query.orderId || ""))
@@ -16,7 +19,8 @@ const order = ref<PublicOrderStatus | null>(null)
 const isLoading = ref<boolean>(false)
 const errorMessage = ref<string>("")
 
-useInfoPageSeo(INFO_PAGES.orderStatus)
+const page = useInfoPage("orderStatus")
+useInfoPageSeo(page)
 
 async function lookupOrder(): Promise<void> {
     const normalizedOrderId = orderId.value.trim()
@@ -25,7 +29,7 @@ async function lookupOrder(): Promise<void> {
     errorMessage.value = ""
 
     if (!/^order_[a-zA-Z0-9]+$/.test(normalizedOrderId)) {
-        errorMessage.value = "Enter a valid order ID. It starts with order_."
+        errorMessage.value = t("orders.lookup.invalidId")
         return
     }
 
@@ -35,19 +39,18 @@ async function lookupOrder(): Promise<void> {
         const response = await $fetch<{ order: PublicOrderStatus }>(`/api/orders/status/${encodeURIComponent(normalizedOrderId)}`)
         order.value = response.order
     } catch {
-        errorMessage.value = "We could not find an order with this ID. Check the ID and try again."
+        errorMessage.value = t("orders.lookup.notFound")
     } finally {
         isLoading.value = false
     }
 }
-const page = INFO_PAGES.orderStatus
 </script>
 
 <template>
     <InfoPage :page="page">
-        <InfoSection id="find-order" title="Find your order">
+        <InfoSection id="find-order" :title="$t('orders.findOrder')">
             <form novalidate @submit.prevent="lookupOrder">
-                <label for="public-order-id" class="text-sm font-semibold text-ink-primary">Order ID</label>
+                <label for="public-order-id" class="text-sm font-semibold text-ink-primary">{{ $t("orders.lookup.orderId") }}</label>
                 <div class="mt-2 flex flex-col gap-3 sm:flex-row">
                     <input
                         id="public-order-id"
@@ -61,24 +64,24 @@ const page = INFO_PAGES.orderStatus
                         :aria-describedby="errorMessage ? 'order-status-help order-status-error' : 'order-status-help'"
                     />
                     <BaseButton type="submit" variant="primary" class="min-h-12 px-6" :disabled="isLoading">
-                        {{ isLoading ? "Checking…" : "Track order" }}
+                        {{ isLoading ? $t("orders.checking") : $t("orders.track") }}
                     </BaseButton>
                 </div>
                 <p id="order-status-help" class="mt-2 text-sm text-ink-subtle">
-                    You'll find it in your order confirmation email. Signed in? Your orders are also listed in your account.
+                    {{ $t("orders.lookup.help") }}
                 </p>
                 <p v-if="errorMessage" id="order-status-error" class="mt-3 text-sm font-medium text-danger-700" role="alert">
                     {{ errorMessage }}
                 </p>
             </form>
             <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-ink-subtle">
-                For your privacy, this page shows the order's status only, not its contents, address or payment details.
+                {{ $t("orders.lookup.privacy") }}
             </p>
         </InfoSection>
 
         <div v-if="isLoading" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-ink-muted" aria-live="polite">
             <BaseSpinner size="md" class="text-accent-500" />
-            Checking order status…
+            {{ $t("orders.lookup.checking") }}
         </div>
 
         <PublicOrderStatusTracker v-else-if="order" :order="order" />

@@ -1,7 +1,7 @@
 import type { CartDTO as MedusaCart } from "@medusajs/types"
 
+import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
-import { CustomerFacingError } from "~~/shared/api-errors"
 
 interface CartResponseInterface {
     cart: MedusaCart
@@ -13,6 +13,7 @@ export const useCartStore = defineStore("cart", () => {
     // Every cart request carries the locale: the server keeps the cart's own locale in step, and Medusa
     // translates the items into it.
     const locale = useMedusaLocale()
+    const { t } = useNuxtApp().$i18n
     const cart = ref<MedusaCart>()
     const openCartDrawer = ref<boolean>(false)
     const recoveryMessage = ref<string | null>(null)
@@ -86,7 +87,7 @@ export const useCartStore = defineStore("cart", () => {
     const requireCart = (): { id: string, items: NonNullable<MedusaCart["items"]> } => {
         const currentCart = cart.value
         if (!currentCart?.items) {
-            throw new CustomerFacingError("Cart is not ready yet. Please try again.")
+            throw new CustomerFacingError(t("cart.notReady"))
         }
 
         return { id: currentCart.id, items: currentCart.items }
@@ -129,12 +130,12 @@ export const useCartStore = defineStore("cart", () => {
             const currentCart = requireCart()
 
             if (!selectedVariant.id) {
-                throw new CustomerFacingError("This product option is unavailable.")
+                throw new CustomerFacingError(t("cart.optionUnavailable"))
             }
 
             if (selectedVariant.manage_inventory !== false && !selectedVariant.allow_backorder &&
                 typeof selectedVariant.inventory_quantity === "number" && selectedVariant.inventory_quantity <= 0) {
-                throw new CustomerFacingError("This product option is currently out of stock.")
+                throw new CustomerFacingError(t("cart.optionOutOfStock"))
             }
 
             const existingItem = currentCart.items.find((item) => item.variant_id === selectedVariant.id && !item.id.startsWith("temp-"))
@@ -176,7 +177,8 @@ export const useCartStore = defineStore("cart", () => {
             query: { locale }
         })
 
-        recoveryMessage.value = response.recovered ? (response.recoveryMessage ?? null) : null
+        // The server sends a message key (server/utils/cart.ts recoverPoisonedCart).
+        recoveryMessage.value = response.recovered && response.recoveryMessage ? t(response.recoveryMessage) : null
         cart.value = response.cart.parent ?? response.cart
     })
 

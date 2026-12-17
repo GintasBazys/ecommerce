@@ -9,26 +9,38 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES]
 
+// A message key the server sends for the shopper: always under "api." in i18n/locales/*.json.
+export type ApiMessageKey = `api.${string}`
+
+// Values for a message's placeholders, e.g. { title: "Yoga Pants" } for "Choose a reason for returning {title}".
+export type MessageParams = Record<string, string | number>
+
 // The `data` the storefront's API routes attach to an error (server/utils/errors.ts customerError). Only
 // customerMessage is shown to the shopper; errors without it (framework errors, server failures) are not.
+// The server never words copy itself: customerMessage is a message key from i18n/locales/*.json, under "api.",
+// and the browser shows it in the page's language (app/composables/shared/useApiErrorMessage.ts).
 export type ApiErrorData = {
-    customerMessage?: string
+    customerMessage?: ApiMessageKey
+    params?: MessageParams
     code?: ApiErrorCode
 }
 
-// Customer-facing copy the server and the browser share, plus the browser's own connection copy.
+// Message keys the server and the browser share, plus the browser's own connection copy.
 // `generic` is what a route sends when it has nothing for the shopper: it is never marked as customer copy,
 // so the browser shows its caller's own fallback instead.
 export const API_ERROR_MESSAGES = {
-    generic: "Something went wrong. Please try again.",
-    offline: "We couldn't reach the store. Check your internet connection and try again.",
-    paymentDeclined: "Your payment wasn't approved. Please check your payment details or try another method.",
-    signInRequired: "Please sign in to continue.",
-    unavailable: "We're having trouble connecting right now. Please try again in a moment."
+    generic: "api.generic",
+    offline: "api.offline",
+    paymentDeclined: "api.paymentDeclined",
+    signInRequired: "api.signInRequired",
+    unavailable: "api.unavailable"
 } as const
 
-// An error the app throws itself with copy meant for the shopper (for example, a cart check before a request).
-export class CustomerFacingError extends Error {}
+// A message for the shopper: a key from i18n/locales/*.json and the values for its placeholders.
+export type ApiMessage = {
+    key: ApiMessageKey
+    params?: MessageParams
+}
 
 const KNOWN_CODES = new Set<string>(Object.values(API_ERROR_CODES))
 
@@ -37,7 +49,7 @@ type FetchErrorShape = {
     status?: unknown
     statusCode?: unknown
     response?: { status?: unknown }
-    data?: { data?: { customerMessage?: unknown; code?: unknown } }
+    data?: { data?: { customerMessage?: unknown; params?: unknown; code?: unknown } }
 }
 
 function asFetchError(error: unknown): FetchErrorShape {
@@ -58,29 +70,40 @@ export function getApiErrorCode(error: unknown): ApiErrorCode | null {
     return typeof code === "string" && KNOWN_CODES.has(code) ? (code as ApiErrorCode) : null
 }
 
-// What to tell the shopper about a failed request:
-// - an error the app threw for the shopper: its own message;
-// - no response: a connection message;
+// What to tell the shopper about a failed request, as a message key, or null for the caller's own fallback:
+// - no response: the connection message;
 // - 503: the "trouble connecting" message;
-// - a route's refusal marked as customer copy (customerError): that copy;
-// - anything else (a server failure, a framework error such as "Method Not Allowed"): the caller's fallback.
+// - a route's refusal marked as customer copy (customerError): that message;
+// - anything else (a server failure, a framework error such as "Method Not Allowed"): null.
 // Never the transport text ofetch puts in error.message ("[POST] /api/...: 400").
-export function getApiErrorMessage(error: unknown, fallback: string): string {
-    if (error instanceof CustomerFacingError) {
-        return error.message
-    }
-
+export function getApiErrorMessage(error: unknown): ApiMessage | null {
     const status = getApiErrorStatus(error)
 
     if (status === null) {
         // Any thrown value other than a failed $fetch is a bug, not the shopper's connection.
-        return asFetchError(error).name === "FetchError" ? API_ERROR_MESSAGES.offline : fallback
+        return asFetchError(error).name === "FetchError" ? { key: API_ERROR_MESSAGES.offline } : null
     }
 
     if (status === 503) {
-        return API_ERROR_MESSAGES.unavailable
+        return { key: API_ERROR_MESSAGES.unavailable }
     }
 
-    const customerMessage = asFetchError(error).data?.data?.customerMessage
-    return typeof customerMessage === "string" && customerMessage !== "" ? customerMessage : fallback
+    const { customerMessage, params } = asFetchError(error).data?.data ?? {}
+    if (!isApiMessageKey(customerMessage)) {
+        return null
+    }
+
+    return isMessageParams(params) ? { key: customerMessage, params } : { key: customerMessage }
+}
+
+function isApiMessageKey(value: unknown): value is ApiMessageKey {
+    return typeof value === "string" && value.startsWith("api.")
+}
+
+function isMessageParams(value: unknown): value is MessageParams {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        Object.values(value).every((entry) => typeof entry === "string" || typeof entry === "number")
+    )
 }

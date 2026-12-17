@@ -2,6 +2,8 @@
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
+const { t } = useI18n()
+
 const { snackbar, closeSnackbar } = useSnackbar()
 
 const toneClasses = computed<string>(() => {
@@ -31,7 +33,7 @@ const iconClasses = computed<string>(() => {
 const ariaRole = computed<"status" | "alert">(() => (snackbar.value.tone === "error" ? "alert" : "status"))
 const ariaLive = computed<"polite" | "assertive">(() => (snackbar.value.tone === "error" ? "assertive" : "polite"))
 const eyebrowText = computed<string>(() =>
-    snackbar.value.tone === "success" ? "Success" : snackbar.value.tone === "error" ? "Action needed" : "Notice"
+    t(`snackbar.${snackbar.value.tone}`)
 )
 </script>
 
@@ -94,7 +96,7 @@ const eyebrowText = computed<string>(() =>
                         class="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-hidden"
                         @click="closeSnackbar"
                     >
-                        <span class="sr-only">Dismiss notification</span>
+                        <span class="sr-only">{{ $t("snackbar.dismiss") }}</span>
                         <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
                             <path
                                 d="M5.22 5.22a.75.75 0 0 1 1.06 0L10 8.94l3.72-3.72a.75.75 0 1 1 1.06 1.06L11.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06L10 11.06l-3.72 3.72a.75.75 0 1 1-1.06-1.06L8.94 10 5.22 6.28a.75.75 0 0 1 0-1.06Z"

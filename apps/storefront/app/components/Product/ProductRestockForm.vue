@@ -4,8 +4,12 @@ import type { TurnstileChallengeInstance } from "~/types/forms"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
-import { getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
+import { getApiErrorStatus } from "~~/shared/api-errors"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 const props = defineProps<{ variantId: string; variantTitle: string; customerEmail?: string | null }>()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
@@ -29,20 +33,20 @@ async function submit(): Promise<void> {
         })
     } catch (cause: unknown) {
         error.value = getApiErrorStatus(cause) === 409
-            ? "This option may be available now. Refresh the page to check."
-            : getApiErrorMessage(cause, "We couldn't save your request. Please try again.")
+            ? t("restock.maybeAvailable")
+            : apiErrorMessage(cause, t("restock.failed"))
     }
 }
 </script>
 
 <template>
     <div class="rounded-lg border border-slate-200 bg-surface-soft p-4">
-        <p class="text-sm font-semibold text-ink-primary">Notify me when {{ variantTitle }} is back in stock</p>
-        <p v-if="success" class="mt-3 text-sm text-ink-secondary" role="status">You're on the list. We'll send one email when this option is available.</p>
+        <p class="text-sm font-semibold text-ink-primary">{{ $t("restock.title", { variant: variantTitle }) }}</p>
+        <p v-if="success" class="mt-3 text-sm text-ink-secondary" role="status">{{ $t("restock.success") }}</p>
         <form v-else class="mt-3 grid gap-3" @submit.prevent="submit">
-            <BaseInput id="restock-email" v-model="email" label="Email address" type="email" autocomplete="email" required maxlength="254" :error="error" announce-error />
+            <BaseInput id="restock-email" v-model="email" :label="$t('common.emailAddress')" type="email" autocomplete="email" required maxlength="254" :error="error" announce-error />
             <TurnstileChallenge ref="challenge" action="restock" />
-            <BaseButton type="submit" variant="accent" class="min-h-12 px-5" :loading="pending">{{ pending ? "Submitting..." : "Notify me" }}</BaseButton>
+            <BaseButton type="submit" variant="accent" class="min-h-12 px-5" :loading="pending">{{ pending ? $t("common.submitting") : $t("restock.notifyMe") }}</BaseButton>
         </form>
     </div>
 </template>

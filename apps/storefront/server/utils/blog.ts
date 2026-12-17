@@ -150,11 +150,13 @@ export function normalizeBlogCategory(rawCategory: StoreBlogCategory): BlogCateg
     }
 }
 
-// Active categories in admin order; one page of 100 covers every category the blog has.
-export async function fetchBlogCategories(event: H3Event): Promise<BlogCategory[]> {
+// Active categories in admin order; one page of 100 covers every category the blog has. `locale` overrides
+// the request's language (the sitemap reads every language).
+export async function fetchBlogCategories(event: H3Event, locale?: string): Promise<BlogCategory[]> {
+    const searchParams = new URLSearchParams({ limit: "100", offset: "0", ...(locale ? { locale } : {}) })
     const payload = await fetchMedusaJson<StoreBlogCategoriesResponse>(
         event,
-        "/store/blog/categories?limit=100&offset=0",
+        `/store/blog/categories?${searchParams.toString()}`,
         { method: "GET" }
     )
 

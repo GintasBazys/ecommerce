@@ -1,10 +1,13 @@
 import type { ProductDTO } from "@medusajs/types"
+import type { LocalizedHandles } from "~~/shared/localized-handles"
 
 export type ProductListResponse = {
     products?: ProductDTO[]
     count?: number
     productLimit?: number
     productOffset?: number
+    // With a `handle` lookup: the product's handle in every language.
+    handles?: LocalizedHandles
 }
 
 export type ProductCategorySummary = {

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { getApiErrorMessage } from "~~/shared/api-errors"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+
+const { t } = useI18n()
+const { apiErrorMessage } = useApiErrorMessage()
 
 // Gift cards on the cart (backend loyalty plugin): the applied codes, each removable, and a collapsible
 // field to apply another. Applying one lowers the cart total by up to the card's balance.
@@ -39,7 +42,7 @@ async function apply(): Promise<void> {
         code.value = ""
     } catch (err) {
         console.error("Gift card application error:", err)
-        error.value = getApiErrorMessage(err, "Could not apply this gift card. Check the code, or it may be used up or expired.")
+        error.value = apiErrorMessage(err, t("cart.giftCards.applyFailed"))
     } finally {
         isApplying.value = false
     }
@@ -58,7 +61,7 @@ async function remove(giftCardCode: string): Promise<void> {
         await cartStore.loadCart()
     } catch (err) {
         console.error("Failed to remove gift card:", err)
-        error.value = getApiErrorMessage(err, "Could not remove this gift card. Please try again.")
+        error.value = apiErrorMessage(err, t("cart.giftCards.removeFailed"))
     } finally {
         removingCode.value = null
     }
@@ -70,13 +73,13 @@ async function remove(giftCardCode: string): Promise<void> {
         <summary
             class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden [&::-webkit-details-marker]:hidden"
         >
-            Gift card
+            {{ $t("cart.giftCards.title") }}
             <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </summary>
 
-        <ul v-if="codes.length" class="mt-3 flex flex-wrap gap-2" aria-label="Applied gift cards">
+        <ul v-if="codes.length" class="mt-3 flex flex-wrap gap-2" :aria-label="$t('cart.giftCards.applied')">
             <li
                 v-for="giftCardCode in codes"
                 :key="giftCardCode"
@@ -86,7 +89,7 @@ async function remove(giftCardCode: string): Promise<void> {
                 <button
                     type="button"
                     class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition hover:bg-white focus-visible:ring-2 focus-visible:ring-success-300 focus-visible:outline-hidden disabled:opacity-50"
-                    :aria-label="`Remove gift card ${giftCardCode}`"
+                    :aria-label="$t('cart.giftCards.remove', { code: giftCardCode })"
                     :disabled="disabled || removingCode !== null"
                     @click="remove(giftCardCode)"
                 >
@@ -100,7 +103,7 @@ async function remove(giftCardCode: string): Promise<void> {
         </ul>
 
         <form class="mt-3 flex gap-2" novalidate @submit.prevent="apply">
-            <label :for="inputId" class="sr-only">Gift card code</label>
+            <label :for="inputId" class="sr-only">{{ $t("cart.giftCards.code") }}</label>
             <input
                 :id="inputId"
                 v-model="code"
@@ -109,13 +112,13 @@ async function remove(giftCardCode: string): Promise<void> {
                 autocomplete="off"
                 autocapitalize="characters"
                 spellcheck="false"
-                placeholder="Enter gift card code"
+                :placeholder="$t('cart.giftCards.placeholder')"
                 class="ui-field min-h-11 min-w-0 flex-1"
                 :aria-invalid="error ? 'true' : undefined"
                 :aria-describedby="error ? `${inputId}-error` : undefined"
             />
             <BaseButton type="submit" variant="secondary" class="min-h-11 rounded-xl px-4" :disabled="isApplyDisabled">
-                {{ isApplying ? "Applying..." : "Apply" }}
+                {{ isApplying ? $t("cart.applying") : $t("cart.apply") }}
             </BaseButton>
         </form>
         <p v-if="error" :id="`${inputId}-error`" class="mt-2 text-sm text-danger-700" role="alert">{{ error }}</p>

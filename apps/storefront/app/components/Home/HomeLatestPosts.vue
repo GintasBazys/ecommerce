@@ -5,15 +5,17 @@ import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import SectionHeading from "~/components/Shared/SectionHeading.vue"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { BLOG_PATH, blogPostPath } from "~~/shared/blog"
 
 // Newest four posts: one image tile and three compact rows, about as tall as a product rail.
 // Renders nothing when there are no posts or the blog is unavailable.
 const POST_COUNT = 4
 
+const locale = useMedusaLocale()
 const { data } = await useFetch<BlogPostsResponse>("/api/blog/posts", {
-    key: "home-blog-posts",
-    query: { limit: POST_COUNT },
+    key: `home-blog-posts-${locale}`,
+    query: { limit: POST_COUNT, locale },
     default: () => ({ posts: [], count: 0, limit: POST_COUNT, offset: 0 })
 })
 
@@ -25,7 +27,7 @@ const leadHref = computed<string>(() => (leadPost.value ? blogPostPath(leadPost.
 
 <template>
     <section v-if="leadPost" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8" aria-labelledby="home-blog-heading">
-        <SectionHeading id="home-blog-heading" title="From the blog" :link-to="BLOG_PATH" link-label="All articles" />
+        <SectionHeading id="home-blog-heading" :title="$t('blog.fromTheBlog')" :link-to="BLOG_PATH" :link-label="$t('blog.allArticles')" />
 
         <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
             <article class="group relative isolate overflow-hidden rounded-2xl bg-slate-900">

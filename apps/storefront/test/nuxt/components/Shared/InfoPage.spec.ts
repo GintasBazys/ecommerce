@@ -1,11 +1,21 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import InfoPage from "~/components/Shared/InfoPage.vue"
-import { INFO_PAGES } from "~/utils/info-pages"
+import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
+// The pages' English copy, from the app's own messages.
+function infoPages() {
+    return { about: useInfoPage("about"), orderStatus: useInfoPage("orderStatus"), returns: useInfoPage("returns") }
+}
+
 describe("InfoPage", () => {
+    let INFO_PAGES: ReturnType<typeof infoPages>
+    beforeAll(() => {
+        INFO_PAGES = infoPages()
+    })
+
     afterEach(() => cleanupMountedWrappers())
 
     it("renders the heading, breadcrumbs, section links, slots and the support card", async () => {

@@ -1,4 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { applyTranslations } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { toStoreBlogPostSummary } from "../../../../lib/blog";
@@ -16,7 +17,8 @@ export const GetStoreBlogPostsSchema = createFindParams().merge(
 
 type GetStoreBlogPostsQuery = z.infer<typeof GetStoreBlogPostsSchema>;
 
-// Published posts, newest first, without the article body.
+// Published posts, newest first, without the article body, in the request's locale where translated.
+// The `q` search matches the original (English) title only.
 export async function GET(req: MedusaRequest<GetStoreBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const query = req.validatedQuery ?? {};
@@ -46,6 +48,8 @@ export async function GET(req: MedusaRequest<GetStoreBlogPostsQuery>, res: Medus
       created_at: "DESC",
     },
   });
+
+  await applyTranslations({ localeCode: req.locale, objects: posts, container: req.scope });
 
   res.status(200).json({
     posts: posts.map(toStoreBlogPostSummary),

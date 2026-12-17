@@ -1,3 +1,5 @@
+import type { Translate } from "~/types/i18n"
+
 export enum ORDER_STATUS {
     pending = "pending",
     completed = "completed",
@@ -39,33 +41,46 @@ type StorefrontOrderStatusSource = {
     fulfillment_status?: string | null
 }
 
-const paymentStatusLabels: Record<PAYMENT_STATUS, string> = {
-    [PAYMENT_STATUS.not_paid]: "Not paid",
-    [PAYMENT_STATUS.awaiting]: "Awaiting payment",
-    [PAYMENT_STATUS.authorized]: "Authorized",
-    [PAYMENT_STATUS.partially_authorized]: "Partially authorized",
-    [PAYMENT_STATUS.captured]: "Paid",
-    [PAYMENT_STATUS.partially_captured]: "Partially paid",
-    [PAYMENT_STATUS.partially_refunded]: "Partially refunded",
-    [PAYMENT_STATUS.refunded]: "Refunded",
-    [PAYMENT_STATUS.requires_action]: "Requires action",
-    [PAYMENT_STATUS.canceled]: "Canceled"
+// Each status's message key under `orders.status` (see i18n/locales); the formatters below take the
+// app's `t` to turn it into text.
+const paymentStatusKeys: Record<PAYMENT_STATUS, string> = {
+    [PAYMENT_STATUS.not_paid]: "notPaid",
+    [PAYMENT_STATUS.awaiting]: "awaitingPayment",
+    [PAYMENT_STATUS.authorized]: "authorized",
+    [PAYMENT_STATUS.partially_authorized]: "partiallyAuthorized",
+    [PAYMENT_STATUS.captured]: "paid",
+    [PAYMENT_STATUS.partially_captured]: "partiallyPaid",
+    [PAYMENT_STATUS.partially_refunded]: "partiallyRefunded",
+    [PAYMENT_STATUS.refunded]: "refunded",
+    [PAYMENT_STATUS.requires_action]: "requiresAction",
+    [PAYMENT_STATUS.canceled]: "canceled"
 }
 
-const fulfillmentStatusLabels: Record<FULFILLMENT_STATUS, string> = {
-    [FULFILLMENT_STATUS.not_fulfilled]: "Not fulfilled",
-    [FULFILLMENT_STATUS.partially_fulfilled]: "Partially fulfilled",
-    [FULFILLMENT_STATUS.fulfilled]: "Fulfilled",
-    [FULFILLMENT_STATUS.partially_shipped]: "Partially shipped",
-    [FULFILLMENT_STATUS.shipped]: "Shipped",
-    [FULFILLMENT_STATUS.partially_delivered]: "Partially delivered",
-    [FULFILLMENT_STATUS.delivered]: "Delivered",
-    [FULFILLMENT_STATUS.canceled]: "Canceled"
+const fulfillmentStatusKeys: Record<FULFILLMENT_STATUS, string> = {
+    [FULFILLMENT_STATUS.not_fulfilled]: "notFulfilled",
+    [FULFILLMENT_STATUS.partially_fulfilled]: "partiallyFulfilled",
+    [FULFILLMENT_STATUS.fulfilled]: "fulfilled",
+    [FULFILLMENT_STATUS.partially_shipped]: "partiallyShipped",
+    [FULFILLMENT_STATUS.shipped]: "shipped",
+    [FULFILLMENT_STATUS.partially_delivered]: "partiallyDelivered",
+    [FULFILLMENT_STATUS.delivered]: "delivered",
+    [FULFILLMENT_STATUS.canceled]: "canceled"
 }
 
-function formatUnknownStatus(status: string | null | undefined, fallback: string): string {
+// The fulfillment statuses the order summary reports, most advanced first.
+const summaryFulfillmentStatuses: FULFILLMENT_STATUS[] = [
+    FULFILLMENT_STATUS.delivered,
+    FULFILLMENT_STATUS.partially_delivered,
+    FULFILLMENT_STATUS.shipped,
+    FULFILLMENT_STATUS.partially_shipped,
+    FULFILLMENT_STATUS.fulfilled,
+    FULFILLMENT_STATUS.partially_fulfilled
+]
+
+// A status Medusa added after these lists were written is shown as its words ("on_hold" → "On Hold").
+function formatUnknownStatus(status: string | null | undefined, fallbackKey: string, t: Translate): string {
     if (!status) {
-        return fallback
+        return t(`orders.status.${fallbackKey}`)
     }
 
     return status
@@ -75,58 +90,48 @@ function formatUnknownStatus(status: string | null | undefined, fallback: string
         .join(" ")
 }
 
-export function formatStorefrontOrderStatus(order: StorefrontOrderStatusSource | null | undefined): string {
+function orderSummaryStatusKey(order: StorefrontOrderStatusSource | null | undefined): string {
     if (!order) {
-        return "Processing"
+        return "processing"
     }
 
     if (order.status === ORDER_STATUS.canceled || order.fulfillment_status === FULFILLMENT_STATUS.canceled) {
-        return "Canceled"
+        return "canceled"
     }
 
     if (order.status === ORDER_STATUS.requires_action || order.payment_status === PAYMENT_STATUS.requires_action) {
-        return "Requires action"
+        return "requiresAction"
     }
 
-    if (order.fulfillment_status === FULFILLMENT_STATUS.delivered) {
-        return "Delivered"
-    }
+    const fulfillment = summaryFulfillmentStatuses.find((status) => order.fulfillment_status === status)
 
-    if (order.fulfillment_status === FULFILLMENT_STATUS.partially_delivered) {
-        return "Partially delivered"
-    }
-
-    if (order.fulfillment_status === FULFILLMENT_STATUS.shipped) {
-        return "Shipped"
-    }
-
-    if (order.fulfillment_status === FULFILLMENT_STATUS.partially_shipped) {
-        return "Partially shipped"
-    }
-
-    if (order.fulfillment_status === FULFILLMENT_STATUS.fulfilled) {
-        return "Fulfilled"
-    }
-
-    if (order.fulfillment_status === FULFILLMENT_STATUS.partially_fulfilled) {
-        return "Partially fulfilled"
+    if (fulfillment) {
+        return fulfillmentStatusKeys[fulfillment]
     }
 
     if (order.status === ORDER_STATUS.completed) {
-        return "Completed"
+        return "completed"
     }
 
     if (order.payment_status === PAYMENT_STATUS.not_paid || order.payment_status === PAYMENT_STATUS.awaiting) {
-        return "Awaiting payment"
+        return "awaitingPayment"
     }
 
-    return "Processing"
+    return "processing"
 }
 
-export function formatPaymentStatus(status: string | null | undefined): string {
-    return paymentStatusLabels[status as PAYMENT_STATUS] ?? formatUnknownStatus(status, "Awaiting payment")
+export function formatStorefrontOrderStatus(order: StorefrontOrderStatusSource | null | undefined, t: Translate): string {
+    return t(`orders.status.${orderSummaryStatusKey(order)}`)
 }
 
-export function formatFulfillmentStatus(status: string | null | undefined): string {
-    return fulfillmentStatusLabels[status as FULFILLMENT_STATUS] ?? formatUnknownStatus(status, "Not fulfilled")
+export function formatPaymentStatus(status: string | null | undefined, t: Translate): string {
+    const key = paymentStatusKeys[status as PAYMENT_STATUS]
+
+    return key ? t(`orders.status.${key}`) : formatUnknownStatus(status, "awaitingPayment", t)
+}
+
+export function formatFulfillmentStatus(status: string | null | undefined, t: Translate): string {
+    const key = fulfillmentStatusKeys[status as FULFILLMENT_STATUS]
+
+    return key ? t(`orders.status.${key}`) : formatUnknownStatus(status, "notFulfilled", t)
 }

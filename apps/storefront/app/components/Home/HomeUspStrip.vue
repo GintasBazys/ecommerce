@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 type UspItem = {
     title: string
     text: string
@@ -7,15 +8,15 @@ type UspItem = {
 }
 
 const items: UspItem[] = [
-    { title: "Free shipping", text: "On qualifying orders", to: "/shipping", icon: "truck" },
-    { title: "Easy returns", text: "Clear return policy", to: "/returns", icon: "return" },
-    { title: "Secure payment", text: "Protected checkout", to: "/shipping", icon: "lock" },
-    { title: "Human support", text: "Help before and after you buy", to: "/contact", icon: "chat" }
+    { title: t("home.usp.shippingTitle"), text: t("home.usp.shippingText"), to: "/shipping", icon: "truck" },
+    { title: t("home.usp.returnsTitle"), text: t("home.usp.returnsText"), to: "/returns", icon: "return" },
+    { title: t("home.usp.paymentTitle"), text: t("home.usp.paymentText"), to: "/shipping", icon: "lock" },
+    { title: t("home.usp.supportTitle"), text: t("home.usp.supportText"), to: "/contact", icon: "chat" }
 ]
 </script>
 
 <template>
-    <section class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6" aria-label="Why shop with us">
+    <section class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6" :aria-label="$t('home.usp.label')">
         <ul class="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 lg:grid-cols-4">
             <li v-for="item in items" :key="item.title">
                 <NuxtLinkLocale :to="item.to" class="flex h-full flex-col items-start gap-2 rounded-xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:flex-row sm:items-center sm:gap-3">

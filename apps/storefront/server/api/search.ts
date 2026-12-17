@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
     const q = typeof body?.q === "string" ? body.q.trim().slice(0, MAX_QUERY_LENGTH) : ""
     if (!q) {
-        throw customerError(400, "Enter a search term.")
+        throw customerError(400, "api.search.empty")
     }
 
     const listingParams = parseListingParams(query, { categoryIdsParam: "category_ids", defaultLimit: DEFAULT_LIMIT })

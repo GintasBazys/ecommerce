@@ -24,5 +24,5 @@ const { data } = await useFetch<OnSaleProductsResponse>("/api/products/on-sale",
 </script>
 
 <template>
-    <ProductCarousel title="Special offers" :products="data?.products ?? []" link-to="/special-offers" link-label="All offers" />
+    <ProductCarousel :title="$t('nav.specialOffers')" :products="data?.products ?? []" link-to="/special-offers" :link-label="$t('home.allOffers')" />
 </template>

@@ -4,13 +4,13 @@ import type { ProductDTO } from "@medusajs/types"
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { ALL_PRODUCTS_URL_HANDLE, productPagePath } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
-import { ERROR_MESSAGES } from "~/utils/errorMessages"
 
 export const MIN_SEARCH_LENGTH = 3
 const MAX_SUGGESTIONS = 8
 
 // Debounced product suggestions shared by the inline header search and the mobile search dialog.
 export function useProductSearch() {
+    const { t } = useNuxtApp().$i18n
     const query = ref<string>("")
     const loading = ref<boolean>(false)
     const error = ref<string | null>(null)
@@ -35,7 +35,7 @@ export function useProductSearch() {
 
         if (!canSearch.value) {
             results.value = []
-            error.value = ERROR_MESSAGES.region.search
+            error.value = t("errors.region.search")
             hasSearched.value = true
             loading.value = false
             return
@@ -72,7 +72,7 @@ export function useProductSearch() {
         }
 
         results.value = products ?? []
-        error.value = products ? null : ERROR_MESSAGES.fatal.generic
+        error.value = products ? null : t("errors.fatal.generic")
         hasSearched.value = true
         loading.value = false
     }, 300)
@@ -95,7 +95,7 @@ export function useProductSearch() {
     }
 
     function getProductMeta(product: ProductDTO): string {
-        return product.collection?.title || product.type?.value || product.subtitle || "View product details"
+        return product.collection?.title || product.type?.value || product.subtitle || t("search.viewDetails")
     }
 
     function getProductImage(product: ProductDTO): string {

@@ -9,6 +9,8 @@ import { formatDate } from "~/utils/formatDate"
 import { formatPrice } from "~/utils/formatPrice"
 import { getAccountOrderPath } from "~/utils/orderPaths"
 
+const { t } = useI18n()
+
 definePageMeta({
     layout: "account",
     middleware: ["auth"]
@@ -64,10 +66,10 @@ const defaultAddressLines = computed<string[]>(() => {
 })
 
 const quickLinks = [
-    { label: "Track an order", to: "/order-status" },
-    { label: "Browse products", to: ALL_PRODUCTS_URL_HANDLE },
-    { label: "Returns", to: "/returns" },
-    { label: "Contact us", to: "/contact" }
+    { label: t("account.home.trackOrder"), to: "/order-status" },
+    { label: t("account.home.browseProducts"), to: ALL_PRODUCTS_URL_HANDLE },
+    { label: t("nav.returns"), to: "/returns" },
+    { label: t("nav.contact"), to: "/contact" }
 ] as const
 </script>
 
@@ -75,13 +77,13 @@ const quickLinks = [
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="recent-orders-heading">
             <div class="flex items-center justify-between gap-3">
-                <h2 id="recent-orders-heading" class="text-lg font-bold text-ink-primary">Recent orders</h2>
+                <h2 id="recent-orders-heading" class="text-lg font-bold text-ink-primary">{{ $t("account.home.recentOrders") }}</h2>
                 <NuxtLinkLocale
                     v-if="totalOrders > 0"
                     to="/account/orders"
                     class="-mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
-                    All orders ({{ totalOrders }})
+                    {{ $t("account.home.allOrders", { count: totalOrders }) }}
                 </NuxtLinkLocale>
             </div>
 
@@ -95,7 +97,7 @@ const quickLinks = [
                 </li>
             </ul>
 
-            <AlertMessage v-else-if="ordersError" class="mt-4">Could not load your orders.</AlertMessage>
+            <AlertMessage v-else-if="ordersError" class="mt-4">{{ $t("account.home.ordersFailed") }}</AlertMessage>
 
             <ul v-else-if="recentOrders.length" class="mt-3 divide-y divide-slate-200">
                 <li v-for="order in recentOrders" :key="order.id">
@@ -104,7 +106,7 @@ const quickLinks = [
                         class="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-2 py-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none"
                     >
                         <span class="grid gap-0.5">
-                            <span class="text-sm font-semibold text-ink-primary">Order #{{ order.display_id }}</span>
+                            <span class="text-sm font-semibold text-ink-primary">{{ $t("orders.number", { number: order.display_id }) }}</span>
                             <span class="text-sm text-ink-muted">
                                 {{ formatDate(order.created_at) }} · {{ formatPrice(Number(order.total || 0), order.currency_code) }}
                             </span>
@@ -115,31 +117,31 @@ const quickLinks = [
             </ul>
 
             <div v-else class="mt-3">
-                <p class="text-sm text-ink-muted">You have not placed any orders yet.</p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">Start shopping</NuxtLinkLocale>
+                <p class="text-sm text-ink-muted">{{ $t("account.home.noOrders") }}</p>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
             </div>
         </section>
 
         <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
             <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="default-address-heading">
-                <h2 id="default-address-heading" class="text-lg font-bold text-ink-primary">Default address</h2>
+                <h2 id="default-address-heading" class="text-lg font-bold text-ink-primary">{{ $t("account.home.defaultAddress") }}</h2>
 
                 <div v-if="addressPending" class="mt-3 grid gap-2" aria-hidden="true">
                     <div v-for="row in 3" :key="row" class="h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
                 </div>
-                <p v-else-if="addressError" class="mt-2 text-sm text-danger-700">Could not load your addresses.</p>
+                <p v-else-if="addressError" class="mt-2 text-sm text-danger-700">{{ $t("account.home.addressesFailed") }}</p>
                 <address v-else-if="defaultAddress" class="mt-2 text-sm leading-6 text-ink-secondary not-italic">
                     <span v-for="line in defaultAddressLines" :key="line" class="block">{{ line }}</span>
                 </address>
                 <p v-else class="mt-2 text-sm text-ink-muted">
-                    {{ addressCount ? `${addressCount} saved, none set as default.` : "No saved addresses yet." }}
+                    {{ addressCount ? $t("account.home.noDefault", { count: addressCount }) : $t("account.address.empty") }}
                 </p>
 
                 <NuxtLinkLocale
                     to="/account/address"
                     class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
-                    Manage addresses
+                    {{ $t("account.home.manageAddresses") }}
                 </NuxtLinkLocale>
             </section>
 
@@ -148,26 +150,26 @@ const quickLinks = [
                 class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
                 aria-labelledby="store-credit-heading"
             >
-                <h2 id="store-credit-heading" class="text-lg font-bold text-ink-primary">Store credit</h2>
+                <h2 id="store-credit-heading" class="text-lg font-bold text-ink-primary">{{ $t("cart.credits.storeCredit") }}</h2>
                 <p class="mt-2 text-2xl font-bold text-ink-primary">{{ formatPrice(storeCreditBalance, storeCreditCurrency) }}</p>
-                <p class="mt-1 text-sm text-ink-muted">Use it on your next order at checkout.</p>
+                <p class="mt-1 text-sm text-ink-muted">{{ $t("account.home.storeCreditText") }}</p>
             </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="wishlist-summary-heading">
-                <h2 id="wishlist-summary-heading" class="text-lg font-bold text-ink-primary">Wishlist</h2>
+                <h2 id="wishlist-summary-heading" class="text-lg font-bold text-ink-primary">{{ $t("nav.wishlist") }}</h2>
                 <p class="mt-2 text-sm text-ink-muted">
-                    {{ wishlistCount === 1 ? "1 saved product" : `${wishlistCount} saved products` }}
+                    {{ $t("account.savedProducts", wishlistCount) }}
                 </p>
                 <NuxtLinkLocale
                     to="/account/wishlist"
                     class="-ml-2 mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
-                    View wishlist
+                    {{ $t("account.home.viewWishlist") }}
                 </NuxtLinkLocale>
             </section>
 
             <nav class="rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-2 sm:p-6 xl:col-span-1" aria-labelledby="quick-links-heading">
-                <h2 id="quick-links-heading" class="text-lg font-bold text-ink-primary">Quick links</h2>
+                <h2 id="quick-links-heading" class="text-lg font-bold text-ink-primary">{{ $t("account.home.quickLinks") }}</h2>
                 <ul class="mt-2 grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1">
                     <li v-for="link in quickLinks" :key="link.to">
                         <NuxtLinkLocale

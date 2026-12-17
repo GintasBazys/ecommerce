@@ -104,7 +104,7 @@ describe("ReturnRequestModal", () => {
         // The route's real helper, so the test covers how h3 sends the marked copy to the browser.
         vi.stubGlobal("createError", createError)
         requestEndpoint.mockImplementation(() => {
-            throw customerError(422, "Returns are unavailable right now. Please contact us.")
+            throw customerError(422, "api.returns.unavailable")
         })
         await mountModal()
 

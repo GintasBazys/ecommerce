@@ -1,3 +1,4 @@
+import type { Locale } from "vue-i18n"
 import type { SchemaNode } from "~/composables/shared/useStructuredData"
 import type { InfoQuestion } from "~/types/info-page"
 
@@ -7,9 +8,10 @@ export type FaqTopic = {
     items: InfoQuestion[]
 }
 
-// The FAQ page content. The page island renders it and the page's FAQPage structured data is built from it,
-// so the visible answers and the schema stay identical.
-export const FAQ_TOPICS: FaqTopic[] = [
+// The FAQ page content in each language. The page island renders it and the page's FAQPage structured data is
+// built from it, so the visible answers and the schema stay identical. Topic ids are the in-page anchors and
+// are the same in every language.
+const FAQ_TOPICS_EN: FaqTopic[] = [
     {
         id: "orders-delivery",
         title: "Orders & delivery",
@@ -79,6 +81,79 @@ export const FAQ_TOPICS: FaqTopic[] = [
         ]
     }
 ]
+
+const FAQ_TOPICS_LT: FaqTopic[] = [
+    {
+        id: "orders-delivery",
+        title: "Užsakymai ir pristatymas",
+        items: [
+            {
+                question: "Per kiek laiko įvykdomas užsakymas?",
+                answer: "Užsakymai paprastai įvykdomi per 1–2 darbo dienas. Išpardavimų ir švenčių metu tai gali užtrukti šiek tiek ilgiau; jei užsakymas vėluos, jus informuosime."
+            },
+            {
+                question: "Kiek laiko trunka pristatymas?",
+                answer: "Standartinis pristatymas daugumai užsakymų šalies viduje trunka 5–7 darbo dienas, skubus – 2–3 darbo dienas. Tarptautinio pristatymo terminai priklauso nuo paskirties šalies."
+            },
+            {
+                question: "Ar galiu pakeisti pristatymo adresą po užsakymo?",
+                answer: "Taip, jei užsakymas dar neišsiųstas. Kuo greičiau susisiekite su mumis nurodydami užsakymo numerį ir mes patikrinsime jo būseną."
+            },
+            {
+                question: "Ar siunčiate į užsienį?",
+                answer: "Taip, į pasirinktas šalis. Pristatymo terminai priklauso nuo šalies ir vežėjo, o sekimo informaciją gausite vos tik siunta bus išsiųsta."
+            },
+            {
+                question: "Kaip sekti savo užsakymą?",
+                answer: "Kai užsakymas išsiunčiamas, el. paštu atsiunčiame sekimo nuorodą."
+            }
+        ]
+    },
+    {
+        id: "payment",
+        title: "Mokėjimas",
+        items: [
+            {
+                question: "Kokius mokėjimo būdus priimate?",
+                answer: "Visa, Mastercard, American Express, PayPal, Apple Pay ir Google Pay."
+            },
+            {
+                question: "Ar mano mokėjimas saugus?",
+                answer: "Mokėjimus apdoroja patikimi mokėjimo paslaugų teikėjai, taikantys pramonės standartus atitinkančias saugumo priemones. Mes niekada nesaugome visų jūsų kortelės duomenų."
+            }
+        ]
+    },
+    {
+        id: "returns-exchanges",
+        title: "Grąžinimas ir pinigų grąžinimas",
+        items: [
+            {
+                question: "Kokios jūsų grąžinimo taisyklės?",
+                answer: "Tinkamas prekes galite grąžinti per 30 dienų nuo pristatymo ir atgauti pinigus į pradinį mokėjimo būdą. Prekės turi būti nenaudotos ir grąžinamos originalioje pakuotėje su etiketėmis ir priedais. Galutinio išpardavimo, personalizuotų ir greitai gendančių prekių grąžinti negalima."
+            },
+            {
+                question: "Ką daryti, jei prekė atkeliavo sugadinta?",
+                answer: "Per 48 valandas nuo pristatymo susisiekite su mumis nurodydami užsakymo numerį ir pridėkite kelias problemos nuotraukas. Pasirūpinsime pakeitimu, grąžinimu arba pinigų grąžinimu."
+            },
+            {
+                question: "Ar galiu prekę pakeisti kita?",
+                answer: "Tiesiogiai prekių nekeičiame. Grąžinkite prekę ir atgaukite pinigus, o norimą prekę užsisakykite naujai – taip ją gausite nelaukdami, kol bus sutvarkytas grąžinimas."
+            }
+        ]
+    },
+    {
+        id: "support",
+        title: "Pagalba",
+        items: [
+            {
+                question: "Kaip su jumis susisiekti?",
+                answer: "Naudokitės kontaktų puslapyje esančia forma, el. paštu arba telefonu. Atsakome darbo dienomis, paprastai per vieną darbo dieną."
+            }
+        ]
+    }
+]
+
+export const FAQ_TOPICS: Record<Locale, FaqTopic[]> = { en: FAQ_TOPICS_EN, lt: FAQ_TOPICS_LT }
 
 export function createFaqSchema(topics: FaqTopic[], pageUrl: string): SchemaNode {
     return {

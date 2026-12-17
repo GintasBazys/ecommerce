@@ -14,6 +14,7 @@ import {
   linkSalesChannelsToStockLocationWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { refreshProductSearchIndex, SEED_LOCALE, seedLocalizedHandles, seedTranslations, type SeedTranslation } from "../lib/seed-translations";
 
 // Seeds a sample catalog and everything checkout needs: EUR, a "Europe" region, tax regions, a
 // warehouse with standard and express shipping, product categories, products with stock, and a sale
@@ -25,6 +26,10 @@ import {
 //
 // Category handles match the homepage banners (seed-home-content.ts). Images are Medusa's public demo
 // images, which the storefront is allowed to optimize.
+//
+// Lithuanian: the store gets en-US and lt-LT as its languages, and categories, products, their options and
+// variants, shipping options and the region get Lithuanian text (Translation Module) and categories and
+// products a Lithuanian handle (src/modules/localized-handle). Only missing ones are added.
 
 const CURRENCY = "eur";
 const REGION_NAME = "Europe";
@@ -37,21 +42,57 @@ const STOCK_PER_VARIANT = 100;
 const SALE_PRICE_LIST_TITLE = "Seasonal sale";
 const IMAGE_BASE = "https://medusa-public-images.s3.eu-west-1.amazonaws.com";
 
-type CategorySeed = { handle: string; name: string; description: string; parent?: string };
+const STORE_LOCALES = ["en-US", SEED_LOCALE];
+
+type CategoryText = { handle: string; name: string; description: string };
+type CategorySeed = CategoryText & { parent?: string; lt: CategoryText };
 
 const categories: CategorySeed[] = [
-  { handle: "shirts", name: "Shirts", description: "T-shirts and tops for every day." },
-  { handle: "t-shirts", name: "T-shirts", description: "Soft cotton T-shirts.", parent: "shirts" },
-  { handle: "sweatshirts", name: "Sweatshirts", description: "Warm sweatshirts and hoodies." },
-  { handle: "pants", name: "Pants", description: "Sweatpants and shorts." },
-  { handle: "shorts", name: "Shorts", description: "Shorts for warm days.", parent: "pants" },
-  { handle: "merch", name: "Merch", description: "Mugs and other Medusa merch." },
+  {
+    handle: "shirts",
+    name: "Shirts",
+    description: "T-shirts and tops for every day.",
+    lt: { handle: "marskiniai", name: "Marškiniai", description: "Marškinėliai ir palaidinės kiekvienai dienai." },
+  },
+  {
+    handle: "t-shirts",
+    name: "T-shirts",
+    description: "Soft cotton T-shirts.",
+    parent: "shirts",
+    lt: { handle: "marskineliai", name: "Marškinėliai", description: "Minkšti medvilniniai marškinėliai." },
+  },
+  {
+    handle: "sweatshirts",
+    name: "Sweatshirts",
+    description: "Warm sweatshirts and hoodies.",
+    lt: { handle: "dzemperiai", name: "Džemperiai", description: "Šilti džemperiai ir džemperiai su gobtuvu." },
+  },
+  {
+    handle: "pants",
+    name: "Pants",
+    description: "Sweatpants and shorts.",
+    lt: { handle: "kelnes", name: "Kelnės", description: "Sportinės kelnės ir šortai." },
+  },
+  {
+    handle: "shorts",
+    name: "Shorts",
+    description: "Shorts for warm days.",
+    parent: "pants",
+    lt: { handle: "sortai", name: "Šortai", description: "Šortai šiltoms dienoms." },
+  },
+  {
+    handle: "merch",
+    name: "Merch",
+    description: "Mugs and other Medusa merch.",
+    lt: { handle: "atributika", name: "Atributika", description: "Puodeliai ir kita Medusa atributika." },
+  },
 ];
 
 type ProductSeed = {
   handle: string;
   title: string;
   description: string;
+  lt: { handle: string; title: string; description: string };
   categories: string[];
   images: string[];
   weight: number;
@@ -69,6 +110,11 @@ const products: ProductSeed[] = [
     handle: "medusa-t-shirt",
     title: "Medusa T-Shirt",
     description: "A classic cotton T-shirt with a relaxed fit, printed with the Medusa logo.",
+    lt: {
+      handle: "medusa-marskineliai",
+      title: "Medusa marškinėliai",
+      description: "Klasikiniai laisvo kirpimo medvilniniai marškinėliai su Medusa logotipu.",
+    },
     categories: ["shirts", "t-shirts"],
     images: ["tee-black-front", "tee-black-back", "tee-white-front", "tee-white-back"],
     weight: 200,
@@ -83,6 +129,11 @@ const products: ProductSeed[] = [
     handle: "medusa-sweatshirt",
     title: "Medusa Sweatshirt",
     description: "A heavyweight sweatshirt with a brushed inside, ribbed cuffs and a vintage wash.",
+    lt: {
+      handle: "medusa-dzemperis",
+      title: "Medusa džemperis",
+      description: "Storas džemperis su pašiaušta vidine puse, rantytais rankogaliais ir senovinio skalbimo efektu.",
+    },
     categories: ["sweatshirts"],
     images: ["sweatshirt-vintage-front", "sweatshirt-vintage-back"],
     weight: 500,
@@ -95,6 +146,11 @@ const products: ProductSeed[] = [
     handle: "medusa-sweatpants",
     title: "Medusa Sweatpants",
     description: "Cotton sweatpants with an elastic waist and tapered legs, made for lounging and errands alike.",
+    lt: {
+      handle: "medusa-sportines-kelnes",
+      title: "Medusa sportinės kelnės",
+      description: "Medvilninės sportinės kelnės su elastiniu juosmeniu ir siaurėjančiomis klešnėmis: tinka ir poilsiui, ir reikalams mieste.",
+    },
     categories: ["pants"],
     images: ["sweatpants-gray-front", "sweatpants-gray-back"],
     weight: 450,
@@ -106,6 +162,11 @@ const products: ProductSeed[] = [
     handle: "medusa-shorts",
     title: "Medusa Shorts",
     description: "Lightweight shorts with side pockets and a drawstring waist.",
+    lt: {
+      handle: "medusa-sortai",
+      title: "Medusa šortai",
+      description: "Lengvi šortai su šoninėmis kišenėmis ir juosmeniu su raišteliu.",
+    },
     categories: ["pants", "shorts"],
     images: ["shorts-vintage-front", "shorts-vintage-back"],
     weight: 250,
@@ -118,6 +179,11 @@ const products: ProductSeed[] = [
     handle: "medusa-coffee-mug",
     title: "Medusa Coffee Mug",
     description: "A 330 ml ceramic mug for coffee, tea or pens. Dishwasher safe.",
+    lt: {
+      handle: "medusa-kavos-puodelis",
+      title: "Medusa kavos puodelis",
+      description: "330 ml keraminis puodelis kavai, arbatai ar pieštukams. Galima plauti indaplovėje.",
+    },
     categories: ["merch"],
     images: ["coffee-mug"],
     weight: 400,
@@ -127,12 +193,37 @@ const products: ProductSeed[] = [
   },
 ];
 
-type ShippingOptionSeed = { name: string; label: string; description: string; code: string; price: number };
+type ShippingOptionText = { name: string; label: string; description: string };
+type ShippingOptionSeed = ShippingOptionText & { code: string; price: number; lt: ShippingOptionText };
 
 const shippingOptions: ShippingOptionSeed[] = [
-  { name: "Standard shipping", label: "Standard", description: "Delivered in 3-5 business days.", code: "standard", price: 4.99 },
-  { name: "Express shipping", label: "Express", description: "Delivered in 1-2 business days.", code: "express", price: 9.99 },
+  {
+    name: "Standard shipping",
+    label: "Standard",
+    description: "Delivered in 3-5 business days.",
+    code: "standard",
+    price: 4.99,
+    lt: { name: "Standartinis pristatymas", label: "Standartinis", description: "Pristatoma per 3–5 darbo dienas." },
+  },
+  {
+    name: "Express shipping",
+    label: "Express",
+    description: "Delivered in 1-2 business days.",
+    code: "express",
+    price: 9.99,
+    lt: { name: "Skubus pristatymas", label: "Skubus", description: "Pristatoma per 1–2 darbo dienas." },
+  },
 ];
+
+const REGION_NAME_LT = "Europa";
+
+// Lithuanian option titles and values; sizes such as "M" read the same in both languages.
+const OPTION_TITLES_LT: Record<string, string> = { Size: "Dydis", Color: "Spalva" };
+const OPTION_VALUES_LT: Record<string, string> = { Black: "Juoda", White: "Balta", "One size": "Vienas dydis" };
+
+function optionValueLt(value: string): string {
+  return OPTION_VALUES_LT[value] ?? value;
+}
 
 // Relations from query.graph may hold nulls; this drops them and names the fields used here, which
 // keeps the script typed even where Medusa's generated query types (.medusa/types) are absent, as in CI.
@@ -165,7 +256,13 @@ export default async function seedCatalog({ container }: ExecArgs) {
     data: [store],
   } = await query.graph({
     entity: "store",
-    fields: ["id", "default_sales_channel_id", "supported_currencies.currency_code", "supported_currencies.is_default"],
+    fields: [
+      "id",
+      "default_sales_channel_id",
+      "supported_currencies.currency_code",
+      "supported_currencies.is_default",
+      "supported_locales.locale_code",
+    ],
   });
 
   let salesChannelId = store.default_sales_channel_id;
@@ -196,6 +293,19 @@ export default async function seedCatalog({ container }: ExecArgs) {
     if (!hasEur) {
       created.push("EUR currency");
     }
+  }
+
+  // Languages: English (the records' own text) and Lithuanian, keeping any others set in the admin.
+  const storeLocales = present<{ locale_code: string }>(store.supported_locales).map(({ locale_code }) => locale_code);
+  const missingLocales = STORE_LOCALES.filter((locale) => !storeLocales.includes(locale));
+  if (missingLocales.length) {
+    await updateStoresWorkflow(container).run({
+      input: {
+        selector: { id: store.id },
+        update: { supported_locales: [...storeLocales, ...missingLocales].map((locale_code) => ({ locale_code })) },
+      },
+    });
+    created.push(`languages ${missingLocales.join(", ")}`);
   }
 
   // Region: reuse one that already sells to Lithuania; otherwise create "Europe" with the countries
@@ -430,6 +540,106 @@ export default async function seedCatalog({ container }: ExecArgs) {
       },
     });
     created.push("sale price list");
+  }
+
+  // Lithuanian text and handles for the seeded records, wherever they came from.
+  const translationRows: SeedTranslation[] = [];
+  const categoryByHandle = new Map(categories.map((category) => [category.handle, category]));
+  const productByHandle = new Map(products.map((product) => [product.handle, product]));
+
+  const { data: seededCategories } = await query.graph({
+    entity: "product_category",
+    fields: ["id", "handle"],
+    filters: { handle: categories.map((category) => category.handle) },
+  });
+  const categoryHandleRows = seededCategories.flatMap((category) => {
+    const seed = categoryByHandle.get(category.handle);
+    if (!seed) {
+      return [];
+    }
+    translationRows.push({
+      reference: "product_category",
+      reference_id: category.id,
+      translations: { name: seed.lt.name, description: seed.lt.description },
+    });
+    return [{ entity_type: "product_category" as const, entity_id: category.id, handle: seed.lt.handle }];
+  });
+
+  const { data: seededProducts } = await query.graph({
+    entity: "product",
+    fields: ["id", "handle", "options.id", "options.title", "options.values.id", "options.values.value", "variants.id", "variants.title"],
+    filters: { handle: products.map((product) => product.handle) },
+  });
+  const productHandleRows = seededProducts.flatMap((product) => {
+    const seed = productByHandle.get(product.handle);
+    if (!seed) {
+      return [];
+    }
+    translationRows.push({
+      reference: "product",
+      reference_id: product.id,
+      translations: { title: seed.lt.title, description: seed.lt.description },
+    });
+    for (const option of present<{ id: string; title: string; values?: ({ id: string; value: string } | null)[] | null }>(
+      product.options
+    )) {
+      if (OPTION_TITLES_LT[option.title]) {
+        translationRows.push({ reference: "product_option", reference_id: option.id, translations: { title: OPTION_TITLES_LT[option.title] } });
+      }
+      for (const value of present(option.values)) {
+        if (OPTION_VALUES_LT[value.value]) {
+          translationRows.push({ reference: "product_option_value", reference_id: value.id, translations: { value: optionValueLt(value.value) } });
+        }
+      }
+    }
+    // Variant titles are their option values joined by " / " (see variantCombinations).
+    for (const variant of present<{ id: string; title: string }>(product.variants)) {
+      const title = variant.title.split(" / ").map(optionValueLt).join(" / ");
+      if (title !== variant.title) {
+        translationRows.push({ reference: "product_variant", reference_id: variant.id, translations: { title } });
+      }
+    }
+    return [{ entity_type: "product" as const, entity_id: product.id, handle: seed.lt.handle }];
+  });
+
+  const { data: seededShippingOptions } = await query.graph({
+    entity: "shipping_option",
+    fields: ["id", "name", "type.id", "type.code"],
+    filters: { name: shippingOptions.map((option) => option.name) },
+  });
+  for (const option of seededShippingOptions) {
+    const seed = shippingOptions.find((item) => item.name === option.name);
+    if (!seed) {
+      continue;
+    }
+    translationRows.push({ reference: "shipping_option", reference_id: option.id, translations: { name: seed.lt.name } });
+    if (option.type?.id && option.type.code === seed.code) {
+      translationRows.push({
+        reference: "shipping_option_type",
+        reference_id: option.type.id,
+        translations: { label: seed.lt.label, description: seed.lt.description },
+      });
+    }
+  }
+
+  const seededRegion = regions.find((region) => region.id === regionId);
+  if (!seededRegion || seededRegion.name === REGION_NAME) {
+    translationRows.push({ reference: "region", reference_id: regionId, translations: { name: REGION_NAME_LT } });
+  }
+
+  const [translationCount, handleCount] = await Promise.all([
+    seedTranslations(container, translationRows),
+    seedLocalizedHandles(container, [...categoryHandleRows, ...productHandleRows]),
+  ]);
+  if (translationCount) {
+    created.push(`${translationCount} Lithuanian translations`);
+  }
+  if (handleCount) {
+    created.push(`${handleCount} Lithuanian handles`);
+  }
+
+  if ((translationCount || handleCount) && (await refreshProductSearchIndex(container))) {
+    created.push("refreshed product search index");
   }
 
   logger.info(created.length ? `Catalog seeded: created ${created.join(", ")}.` : "Catalog seeded: everything already existed, nothing created.");

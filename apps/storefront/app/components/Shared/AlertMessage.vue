@@ -3,7 +3,7 @@
 // notices, success for confirmations. `dismissible` adds a close button that emits `dismiss`.
 type AlertTone = "error" | "warning" | "success"
 
-const { tone = "error", dismissible = false, dismissLabel = "Dismiss message" } = defineProps<{
+const { tone = "error", dismissible = false, dismissLabel = undefined } = defineProps<{
     tone?: AlertTone
     dismissible?: boolean
     dismissLabel?: string
@@ -30,7 +30,7 @@ const TONE_CLASSES: Record<AlertTone, { box: string; focus: string }> = {
             type="button"
             class="-my-1 -mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-white/70 focus-visible:ring-2 focus-visible:outline-hidden"
             :class="TONE_CLASSES[tone].focus"
-            :aria-label="dismissLabel"
+            :aria-label="dismissLabel ?? $t('common.dismissMessage')"
             @click="emit('dismiss')"
         >
             <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">

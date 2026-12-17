@@ -3,6 +3,8 @@ import type { CategoryPriceBounds, CategoryPriceSelection } from "~/types/catego
 
 import { formatPrice } from "~/utils/formatPrice"
 
+const { t } = useI18n()
+
 type PricePreset = {
     id: string
     label: string
@@ -29,9 +31,9 @@ const pricePresets = computed<PricePreset[]>(() => {
     }
 
     return [
-        { id: "price-low", label: `Under ${formatPrice(firstBreak, currencyCode)}`, min: null, max: firstBreak },
+        { id: "price-low", label: t("listing.price.under", { price: formatPrice(firstBreak, currencyCode) }), min: null, max: firstBreak },
         { id: "price-mid", label: `${formatPrice(firstBreak, currencyCode)} – ${formatPrice(secondBreak, currencyCode)}`, min: firstBreak, max: secondBreak },
-        { id: "price-high", label: `Over ${formatPrice(secondBreak, currencyCode)}`, min: secondBreak, max: null }
+        { id: "price-high", label: t("listing.price.over", { price: formatPrice(secondBreak, currencyCode) }), min: secondBreak, max: null }
     ]
 })
 
@@ -80,7 +82,7 @@ function applyPreset(preset: PricePreset): void {
     <div class="grid gap-3">
         <div class="grid grid-cols-2 gap-2">
             <label class="grid min-w-0 gap-1 text-xs font-medium text-ink-muted">
-                Min ({{ bounds.currencyCode }})
+                {{ $t("listing.price.min", { currency: bounds.currencyCode }) }}
                 <input
                     :value="price.min ?? ''"
                     type="number"
@@ -92,7 +94,7 @@ function applyPreset(preset: PricePreset): void {
                 />
             </label>
             <label class="grid min-w-0 gap-1 text-xs font-medium text-ink-muted">
-                Max ({{ bounds.currencyCode }})
+                {{ $t("listing.price.max", { currency: bounds.currencyCode }) }}
                 <input
                     :value="price.max ?? ''"
                     type="number"
@@ -105,7 +107,7 @@ function applyPreset(preset: PricePreset): void {
             </label>
         </div>
 
-        <ul v-if="pricePresets.length" class="flex flex-wrap gap-2" aria-label="Price ranges">
+        <ul v-if="pricePresets.length" class="flex flex-wrap gap-2" :aria-label="$t('listing.price.ranges')">
             <li v-for="preset in pricePresets" :key="preset.id">
                 <button
                     type="button"

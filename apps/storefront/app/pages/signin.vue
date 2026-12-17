@@ -15,8 +15,10 @@ import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { isValidEmail } from "~~/shared/validation"
 
+const { t } = useI18n()
+
 useHead({
-    title: "Sign in | Medusa Commerce",
+    title: `${t("nav.signIn")} | Medusa Commerce`,
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 definePageMeta({ layout: "default" })
@@ -37,14 +39,14 @@ const { pending: resetIsSubmitting, submit: submitReset } = useTurnstileSubmit(r
 
 const resetEmail = ref<string>("")
 const sharedLoginError = computed<boolean>(() => Boolean(loginErrors.value.email) && loginErrors.value.email === loginErrors.value.password)
-const accountBenefits = ["Faster checkout with saved addresses", "Order history and tracking", "A wishlist you can come back to"]
+const accountBenefits = [t("auth.signin.benefitCheckout"), t("auth.signin.benefitOrders"), t("auth.signin.benefitWishlist")]
 const resetPasswordTitleId = useId()
 const resetPasswordDescriptionId = useId()
 
 const auth = useCustomerAuth()
 const posthog = usePostHog()
 const { showSnackbar } = useSnackbar()
-const INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect. Please check your details and try again."
+const INVALID_CREDENTIALS_MESSAGE = t("api.signIn.invalidCredentials")
 
 async function handleLogin(event: Event): Promise<void> {
     if (loginIsSubmitting.value) {
@@ -56,13 +58,13 @@ async function handleLogin(event: Event): Promise<void> {
     loginErrors.value = { email: "", password: "" }
 
     if (!loginEmail.value) {
-        loginErrors.value.email = "Email is required"
+        loginErrors.value.email = t("validation.emailRequired")
     } else if (!isValidEmail(loginEmail.value)) {
-        loginErrors.value.email = "Enter a valid email address"
+        loginErrors.value.email = t("validation.emailInvalid")
     }
 
     if (!loginPassword.value) {
-        loginErrors.value.password = "Password is required"
+        loginErrors.value.password = t("api.password.required")
     }
 
     if (loginErrors.value.email || loginErrors.value.password) {
@@ -93,7 +95,7 @@ async function handleLogin(event: Event): Promise<void> {
                 loginErrors.value.password = INVALID_CREDENTIALS_MESSAGE
                 void focusFirstInvalidField(form)
             } else {
-                showSnackbar(auth.error.value ?? "Could not sign in. Please try again.", "error")
+                showSnackbar(auth.error.value ?? t("auth.signInFailed"), "error")
             }
 
             return
@@ -116,9 +118,9 @@ async function handleSocialLogin(provider: "google" | "facebook") {
 
 async function handleReset(event: Event): Promise<void> {
     if (!resetEmail.value) {
-        resetEmailError.value = "Email is required"
+        resetEmailError.value = t("validation.emailRequired")
     } else if (!isValidEmail(resetEmail.value)) {
-        resetEmailError.value = "Enter a valid email address"
+        resetEmailError.value = t("validation.emailInvalid")
     } else {
         resetEmailError.value = ""
     }
@@ -133,19 +135,19 @@ async function handleReset(event: Event): Promise<void> {
             await $fetch("/api/account/password-reset", { method: "POST", body: { email: resetEmail.value, turnstileToken } })
 
             // Same message whether or not the account exists, so the form cannot be used to probe for accounts.
-            showSnackbar("If an account exists, password reset instructions will be sent.", "success")
+            showSnackbar(t("auth.signin.resetSent"), "success")
             showResetDialog.value = false
             resetEmail.value = ""
         })
     } catch {
-        showSnackbar("An unexpected error occurred. Please try again.", "error")
+        showSnackbar(t("auth.signin.resetFailed"), "error")
     }
 }
 </script>
 
 <template>
     <div>
-        <AuthPage title="Sign in" intro="Welcome back. Sign in to check out faster and see your orders.">
+        <AuthPage :title="$t('nav.signIn')" :intro="$t('auth.signin.intro')">
             <form class="grid gap-4" novalidate @submit.prevent="handleLogin">
                 <p v-if="sharedLoginError" id="signin-credentials-error" class="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
                     {{ loginErrors.email }}
@@ -155,7 +157,7 @@ async function handleReset(event: Event): Promise<void> {
                 <BaseInput
                     id="signin-email"
                     v-model.trim="loginEmail"
-                    label="Email"
+                    :label="$t('common.email')"
                     name="email"
                     type="email"
                     inputmode="email"
@@ -171,7 +173,7 @@ async function handleReset(event: Event): Promise<void> {
                 <PasswordInput
                     id="signin-password"
                     v-model="loginPassword"
-                    label="Password"
+                    :label="$t('common.password')"
                     name="password"
                     autocomplete="current-password"
                     :error="sharedLoginError ? '' : loginErrors.password"
@@ -184,7 +186,7 @@ async function handleReset(event: Event): Promise<void> {
                             class="text-accent-900 focus-visible:ring-focus rounded text-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-hidden"
                             @click="showResetDialog = true"
                         >
-                            Forgot password?
+                            {{ $t("auth.signin.forgot") }}
                         </BaseButton>
                     </template>
                 </PasswordInput>
@@ -192,29 +194,29 @@ async function handleReset(event: Event): Promise<void> {
                 <TurnstileChallenge ref="loginChallenge" action="login" />
 
                 <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="loginIsSubmitting">
-                    {{ loginIsSubmitting ? "Signing in…" : "Sign in" }}
+                    {{ loginIsSubmitting ? $t("auth.signingIn") : $t("nav.signIn") }}
                 </BaseButton>
             </form>
 
             <div class="relative my-6 text-center text-sm text-ink-subtle">
                 <span class="absolute inset-x-0 top-1/2 border-t border-slate-200" aria-hidden="true"></span>
-                <span class="relative bg-white px-3">or</span>
+                <span class="relative bg-white px-3">{{ $t("auth.or") }}</span>
             </div>
 
             <div class="grid gap-3">
                 <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('google')">
                     <img src="/images/google_login_icon.svg" width="20" height="20" alt="" />
-                    Continue with Google
+                    {{ $t("auth.continueWith", { provider: "Google" }) }}
                 </BaseButton>
                 <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('facebook')">
                     <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" />
-                    Continue with Facebook
+                    {{ $t("auth.continueWith", { provider: "Facebook" }) }}
                 </BaseButton>
             </div>
 
             <template #aside>
-                <h2 class="text-lg font-bold text-ink-primary">New customer?</h2>
-                <p class="mt-1 text-sm leading-6 text-ink-muted">Create an account in a minute and get:</p>
+                <h2 class="text-lg font-bold text-ink-primary">{{ $t("auth.signin.newCustomer") }}</h2>
+                <p class="mt-1 text-sm leading-6 text-ink-muted">{{ $t("auth.signin.newCustomerText") }}</p>
                 <ul class="mt-4 grid gap-2.5 text-sm text-ink-secondary">
                     <li v-for="benefit in accountBenefits" :key="benefit" class="flex gap-2.5">
                         <svg viewBox="0 0 20 20" fill="none" class="mt-0.5 h-4 w-4 shrink-0 text-accent-600" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -223,10 +225,10 @@ async function handleReset(event: Event): Promise<void> {
                         {{ benefit }}
                     </li>
                 </ul>
-                <NuxtLinkLocale to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">Create an account</NuxtLinkLocale>
+                <NuxtLinkLocale to="/register" class="ui-btn-secondary mt-5 min-h-12 w-full">{{ $t("nav.createAccount") }}</NuxtLinkLocale>
                 <p class="mt-5 border-t border-slate-200 pt-4 text-sm text-ink-muted">
-                    Checking on an order?
-                    <NuxtLinkLocale to="/order-status" class="font-semibold text-accent-900 hover:underline">Track it without signing in</NuxtLinkLocale>
+                    {{ $t("auth.signin.checkingOrder") }}
+                    <NuxtLinkLocale to="/order-status" class="font-semibold text-accent-900 hover:underline">{{ $t("auth.signin.trackWithout") }}</NuxtLinkLocale>
                 </p>
             </template>
         </AuthPage>
@@ -235,20 +237,20 @@ async function handleReset(event: Event): Promise<void> {
             v-model="showResetDialog"
             :title-id="resetPasswordTitleId"
             :description-id="resetPasswordDescriptionId"
-            close-label="Close password reset dialog"
+            :close-label="$t('auth.signin.closeReset')"
             size="sm"
             content-class="p-5 sm:p-7"
         >
-            <h2 :id="resetPasswordTitleId" class="pr-10 text-xl font-bold tracking-tight text-ink-primary">Reset your password</h2>
+            <h2 :id="resetPasswordTitleId" class="pr-10 text-xl font-bold tracking-tight text-ink-primary">{{ $t("auth.signin.resetTitle") }}</h2>
             <p :id="resetPasswordDescriptionId" class="mt-2 text-sm leading-6 text-ink-muted">
-                Enter the email address you use to sign in and we will send you a link to choose a new password.
+                {{ $t("auth.signin.resetText") }}
             </p>
 
             <form class="mt-5 grid gap-4" novalidate @submit.prevent="handleReset">
                 <BaseInput
                     id="reset-email"
                     v-model.trim="resetEmail"
-                    label="Email"
+                    :label="$t('common.email')"
                     type="email"
                     inputmode="email"
                     autocomplete="email"
@@ -262,7 +264,7 @@ async function handleReset(event: Event): Promise<void> {
                 <TurnstileChallenge ref="resetChallenge" action="password_reset" />
 
                 <BaseButton type="submit" variant="primary" class="min-h-12 w-full" :disabled="resetIsSubmitting">
-                    {{ resetIsSubmitting ? "Sending…" : "Send reset link" }}
+                    {{ resetIsSubmitting ? $t("auth.signin.sending") : $t("auth.signin.sendReset") }}
                 </BaseButton>
             </form>
         </BaseModal>

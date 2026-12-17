@@ -4,8 +4,9 @@ import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginError
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import { REGISTER_FAILED_MESSAGE } from "~/composables/auth/useCustomerAuth"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
-import { API_ERROR_CODES, getApiErrorMessage } from "~~/shared/api-errors"
+import { API_ERROR_CODES } from "~~/shared/api-errors"
 
 type CheckoutAuth = ReturnType<typeof useCustomerAuth>
 type CartStore = ReturnType<typeof useCartStore>
@@ -23,6 +24,8 @@ export function useCheckoutIdentity(options: {
     isSubmitting: ShallowRef<boolean>
 }) {
     const localePath = useLocalePath()
+    const { t } = useNuxtApp().$i18n
+    const { apiErrorMessage, translateMessage } = useApiErrorMessage()
     // Guest comes first: requiring an account is a common reason shoppers leave checkout.
     const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
@@ -52,24 +55,24 @@ export function useCheckoutIdentity(options: {
 
     function validateLoginForm(): boolean {
         clearValidationErrors(loginErrors)
-        loginErrors.email = runValidationRules(loginEmail.value, checkoutEmailRules)
-        loginErrors.password = runValidationRules(loginPassword.value, checkoutPasswordRules)
+        loginErrors.email = runValidationRules(loginEmail.value, checkoutEmailRules, translateMessage)
+        loginErrors.password = runValidationRules(loginPassword.value, checkoutPasswordRules, translateMessage)
         return !loginErrors.email && !loginErrors.password
     }
 
     function validateRegisterForm(): boolean {
         clearValidationErrors(registerErrors)
-        registerErrors.first_name = runValidationRules(regFirstName.value, [checkoutAddressRules.required])
-        registerErrors.last_name = runValidationRules(regLastName.value, [checkoutAddressRules.required])
-        registerErrors.email = runValidationRules(regEmail.value, checkoutEmailRules)
-        registerErrors.password = runValidationRules(regPassword.value, checkoutNewPasswordRules)
+        registerErrors.first_name = runValidationRules(regFirstName.value, [checkoutAddressRules.required], translateMessage)
+        registerErrors.last_name = runValidationRules(regLastName.value, [checkoutAddressRules.required], translateMessage)
+        registerErrors.email = runValidationRules(regEmail.value, checkoutEmailRules, translateMessage)
+        registerErrors.password = runValidationRules(regPassword.value, checkoutNewPasswordRules, translateMessage)
 
         return !Object.values(registerErrors).some(Boolean)
     }
 
     function validateGuestForm(): boolean {
         clearValidationErrors(guestErrors)
-        guestErrors.email = runValidationRules(guestEmail.value, checkoutEmailRules)
+        guestErrors.email = runValidationRules(guestEmail.value, checkoutEmailRules, translateMessage)
         return !guestErrors.email
     }
 
@@ -135,12 +138,12 @@ export function useCheckoutIdentity(options: {
         }
 
         if (options.auth.errorCode.value === API_ERROR_CODES.invalidCredentials) {
-            loginErrors.email = "Email or password is incorrect. Please check your details and try again."
-            loginErrors.password = "Email or password is incorrect. Please check your details and try again."
+            loginErrors.email = t("api.signIn.invalidCredentials")
+            loginErrors.password = t("api.signIn.invalidCredentials")
             return
         }
 
-        options.errorMessage.value = options.auth.error.value ?? "Could not sign in. Please try again."
+        options.errorMessage.value = options.auth.error.value ?? t("auth.signInFailed")
     }
 
     async function handleCheckoutSocialLogin(provider: "google" | "facebook"): Promise<void> {
@@ -180,7 +183,7 @@ export function useCheckoutIdentity(options: {
                 if (options.auth.errorCode.value === API_ERROR_CODES.verificationFailed) {
                     challenge?.showVerificationFailed()
                 } else {
-                    options.errorMessage.value = options.auth.error.value ?? REGISTER_FAILED_MESSAGE
+                    options.errorMessage.value = options.auth.error.value ?? t(REGISTER_FAILED_MESSAGE)
                 }
 
                 return
@@ -217,7 +220,7 @@ export function useCheckoutIdentity(options: {
             isEditingIdentity.value = false
             await options.goToAddressStep()
         } catch (error: unknown) {
-            options.errorMessage.value = getApiErrorMessage(error, "Could not continue as a guest. Please try again.")
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.account.guestFailed"))
         } finally {
             options.isSubmitting.value = false
         }

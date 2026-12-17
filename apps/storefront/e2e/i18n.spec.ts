@@ -5,7 +5,7 @@ test.describe("Lithuanian storefront", () => {
         await gotoPage(page, "/lt")
         await expect(page.locator("html")).toHaveAttribute("lang", "lt-LT")
 
-        await page.getByRole("region", { name: "Shop by category" }).locator('a[href^="/lt/kategorija/"]').first().click()
+        await page.getByRole("region", { name: "Prekės pagal kategoriją" }).locator('a[href^="/lt/kategorija/"]').first().click()
         await expect(page).toHaveURL(/\/lt\/kategorija\//)
 
         await page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 }).first().click()

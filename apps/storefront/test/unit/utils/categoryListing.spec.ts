@@ -10,6 +10,7 @@ import {
     toListingFilterParams,
     withoutFilterChip
 } from "~/utils/categoryListing"
+import { translateEn } from "~~/test/utils/i18n"
 
 describe("category listing query", () => {
     it("parses filters, sort and price from the URL and ignores what it does not know", () => {
@@ -70,14 +71,14 @@ describe("category listing filters", () => {
     }
 
     it("shows one chip per applied filter, labelled from the facets", () => {
-        expect(buildFilterChips(filters, facets, "EUR")).toEqual([
+        expect(buildFilterChips(filters, facets, "EUR", translateEn)).toEqual([
             { id: "childCategoryIds-pcat_1", label: "Coats", kind: "list", filter: "childCategoryIds", value: "pcat_1" },
             { id: "childCategoryIds-pcat_gone", label: "Selected category", kind: "list", filter: "childCategoryIds", value: "pcat_gone" },
             { id: "tagIds-ptag_1", label: "Wool", kind: "list", filter: "tagIds", value: "ptag_1" },
             { id: "stock", label: "In stock", kind: "stock" },
             { id: "price", label: "Price: from €10.00", kind: "price" }
         ])
-        expect(buildFilterChips(EMPTY_CATEGORY_FILTERS, facets, "EUR")).toEqual([])
+        expect(buildFilterChips(EMPTY_CATEGORY_FILTERS, facets, "EUR", translateEn)).toEqual([])
     })
 
     it("removes the filter a chip stands for and keeps the rest of the state", () => {

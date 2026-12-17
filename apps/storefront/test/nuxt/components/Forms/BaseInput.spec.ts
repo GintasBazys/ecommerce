@@ -1,11 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { useNuxtApp } from '#app'
 import BaseInput from '~/components/Forms/BaseInput.vue'
 
 function mountInput(props: Record<string, unknown> = {}) {
     return mount(BaseInput, {
-        props: { id: 'contact-email', label: 'Email', modelValue: '', ...props }
+        props: { id: 'contact-email', label: 'Email', modelValue: '', ...props },
+        // Mounted outside the Nuxt app, so the label's "(optional)" uses the app's translator directly.
+        global: { mocks: { $t: useNuxtApp().$i18n.t } }
     })
 }
 

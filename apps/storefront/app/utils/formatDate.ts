@@ -1,4 +1,5 @@
-const DEFAULT_DATE_LOCALE = "en-US"
+import { pageLanguage } from "~/utils/pageLanguage"
+
 const DEFAULT_DATE_TIMEZONE = "UTC"
 
 type DateInput = string | number | Date | null | undefined
@@ -27,7 +28,7 @@ export function formatDate(
         return ""
     }
 
-    return new Intl.DateTimeFormat(DEFAULT_DATE_LOCALE, {
+    return new Intl.DateTimeFormat(pageLanguage(), {
         timeZone: DEFAULT_DATE_TIMEZONE,
         ...options
     }).format(date)
@@ -51,7 +52,7 @@ export function formatDateTime(
         return ""
     }
 
-    return new Intl.DateTimeFormat(DEFAULT_DATE_LOCALE, {
+    return new Intl.DateTimeFormat(pageLanguage(), {
         timeZone: DEFAULT_DATE_TIMEZONE,
         ...options
     }).format(date)

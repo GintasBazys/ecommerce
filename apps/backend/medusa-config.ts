@@ -212,6 +212,9 @@ module.exports = defineConfig({
         {
             resolve: "./src/modules/home-content",
         },
+        {
+            resolve: "./src/modules/localized-handle",
+        },
     ],
     featureFlags: {
         caching: true,

@@ -40,28 +40,27 @@ onMounted(() => {
                 ref="banner"
                 class="mx-auto w-full max-w-5xl rounded-3xl border border-slate-200 bg-white/95 p-4 text-ink-primary outline-hidden sm:p-5"
                 role="region"
-                aria-label="Cookie preferences"
+                :aria-label="$t('cookies.title')"
                 :aria-describedby="headingId"
                 tabindex="-1"
             >
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div class="max-w-3xl">
-                        <BaseBadge tone="neutral">Cookie preferences</BaseBadge>
+                        <BaseBadge tone="neutral">{{ $t("cookies.title") }}</BaseBadge>
                         <h2 :id="headingId" class="mt-3 text-lg font-semibold tracking-tight text-ink-primary sm:text-xl">
-                            We use necessary cookies to keep the shop working and analytics cookies to understand site usage.
+                            {{ $t("cookies.heading") }}
                         </h2>
                         <p class="mt-2 text-sm leading-6 text-ink-muted">
-                            Analytics are optional and only start if you accept. Declining will not affect checkout, account access, or cart
-                            features.
+                            {{ $t("cookies.text") }}
                             <NuxtLinkLocale to="/privacy" class="font-semibold text-ink-primary underline-offset-2 transition hover:underline">
-                                Read the privacy policy
+                                {{ $t("cookies.readPolicy") }}
                             </NuxtLinkLocale>
                         </p>
                     </div>
 
                     <div class="grid gap-3 sm:grid-cols-2 lg:min-w-76">
-                        <BaseButton variant="primary" class="min-h-12 px-6" @click="choose(accept)">Accept</BaseButton>
-                        <BaseButton variant="secondary" class="min-h-12 bg-white px-6" @click="choose(decline)">Decline</BaseButton>
+                        <BaseButton variant="primary" class="min-h-12 px-6" @click="choose(accept)">{{ $t("cookies.accept") }}</BaseButton>
+                        <BaseButton variant="secondary" class="min-h-12 bg-white px-6" @click="choose(decline)">{{ $t("cookies.decline") }}</BaseButton>
                     </div>
                 </div>
             </section>

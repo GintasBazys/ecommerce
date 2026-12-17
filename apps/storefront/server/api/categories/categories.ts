@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
         )
 
         if (!product_categories || product_categories.length === 0) {
-            throw customerError(404, "No categories found")
+            throw customerError(404, "api.catalog.noCategories")
         }
 
         setHeader(event, "Cache-Control", "no-store")

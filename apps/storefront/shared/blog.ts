@@ -1,6 +1,8 @@
 // The storefront blog contract: what the Nuxt blog API routes return and the app renders,
 // plus the blog paths.
 
+import type { LocalizedHandles } from "./localized-handles"
+
 export const BLOG_PATH = "/blog"
 
 export function blogPostPath(slug: string): string {
@@ -49,12 +51,16 @@ export type BlogPostsResponse = {
     count: number
     limit: number
     offset: number
+    // With a category filter: the category's slug in every language.
+    categoryHandles?: LocalizedHandles
 }
 
 export type BlogPostResponse = {
     post: BlogPost
     // Up to three other posts to read next: the same category first, then the newest.
     related: BlogPostSummary[]
+    // The post's slug in every language.
+    handles: LocalizedHandles
 }
 
 export type BlogCategoriesResponse = {

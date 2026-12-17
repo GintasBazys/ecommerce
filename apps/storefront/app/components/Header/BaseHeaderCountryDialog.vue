@@ -5,6 +5,8 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 
+const { t } = useI18n()
+
 // Countries shown as one-tap chips; the rest are in the select below them.
 const QUICK_PICK_COUNT = 5
 
@@ -46,7 +48,7 @@ const otherSelectValue = computed<string>({
     }
 })
 
-const otherSelectOptions = computed<LocationItem[]>(() => [{ title: "Choose a country", value: "" }, ...otherCountries.value])
+const otherSelectOptions = computed<LocationItem[]>(() => [{ title: t("header.chooseACountry"), value: "" }, ...otherCountries.value])
 
 watch(
     () => props.open,
@@ -72,15 +74,15 @@ function save(): void {
 </script>
 
 <template>
-    <BaseModal v-model="dialogModel" :title-id="titleId" :description-id="descriptionId" close-label="Close country selection" size="sm" mobile-mode="sheet">
+    <BaseModal v-model="dialogModel" :title-id="titleId" :description-id="descriptionId" :close-label="$t('header.closeCountry')" size="sm" mobile-mode="sheet">
         <div class="p-6 sm:p-7">
-            <h2 :id="titleId" class="pr-10 text-xl font-semibold tracking-tight text-ink-primary">Choose your shipping country</h2>
+            <h2 :id="titleId" class="pr-10 text-xl font-semibold tracking-tight text-ink-primary">{{ $t("header.countryTitle") }}</h2>
             <p :id="descriptionId" class="mt-3 text-sm leading-6 text-ink-muted">
-                Prices, taxes and delivery options are shown for the country you ship to.
+                {{ $t("header.countryDescription") }}
             </p>
 
             <fieldset class="mt-5">
-                <legend class="sr-only">Popular countries</legend>
+                <legend class="sr-only">{{ $t("header.popularCountries") }}</legend>
                 <div class="flex flex-wrap gap-2">
                     <label v-for="country in quickPicks" :key="country.value" class="cursor-pointer">
                         <input v-model="draftCountry" type="radio" name="shipping-country" :value="country.value" class="peer sr-only" />
@@ -99,13 +101,13 @@ function save(): void {
             </fieldset>
 
             <label v-if="otherCountries.length" class="mt-5 block">
-                <span class="mb-2 block text-sm font-medium text-slate-800">Other countries</span>
+                <span class="mb-2 block text-sm font-medium text-slate-800">{{ $t("header.otherCountries") }}</span>
                 <BaseSelect v-model="otherSelectValue" :options="otherSelectOptions" option-label-key="title" />
             </label>
 
             <div class="mt-7 flex justify-end">
                 <BaseButton type="button" variant="accent" class="min-h-11 px-8" :disabled="!draftCountry" :loading="saving" @click="save">
-                    Save
+                    {{ $t("common.save") }}
                 </BaseButton>
             </div>
         </div>
