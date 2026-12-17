@@ -51,7 +51,8 @@ const segment = (value: string) => encodeURIComponent(value)
 
 // The storefront pages emails link to, by language. English pages are the page files' routes
 // (apps/storefront/app/pages); Lithuanian ones are under /lt with the paths in apps/storefront/i18n/pages.ts.
-const PAGE_PATHS: Record<EmailLocale, Record<"account" | "accountOrders" | "orderStatus" | "product" | "returns" | "shipping" | "contact" | "privacy" | "resetPassword", string>> = {
+// A storefront unit test (test/unit/shared/backend-contract.spec.ts) checks both against the storefront.
+export const PAGE_PATHS: Record<EmailLocale, Record<"account" | "accountOrders" | "orderStatus" | "product" | "returns" | "shipping" | "contact" | "privacy" | "resetPassword", string>> = {
   en: {
     account: "/account",
     accountOrders: "/account/orders",

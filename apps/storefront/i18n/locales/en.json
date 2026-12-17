@@ -820,7 +820,10 @@
         "fallbackDescription": "Explore this product with clear pricing, availability, and checkout details.",
         "notFound": "Product Not Found",
         "inclTax": "Incl. {tax} tax",
-        "imageFallback": "Product image"
+        "imageFallback": "Product image",
+        "carouselPrevious": "Previous {title} products",
+        "carouselNext": "Next {title} products",
+        "optionOutOfStock": "{value}, out of stock"
     },
     "restock": {
         "maybeAvailable": "This option may be available now. Refresh the page to check.",

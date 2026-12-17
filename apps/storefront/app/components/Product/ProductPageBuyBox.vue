@@ -115,7 +115,7 @@ const reviewLabel = computed<string>(() => t("reviews.count", props.reviewCount)
                                     : 'border-slate-200 bg-surface-soft text-slate-400 line-through hover:border-slate-400'
                         "
                         :aria-pressed="option.selected"
-                        :aria-label="option.available ? option.value : `${option.value}, out of stock`"
+                        :aria-label="option.available ? option.value : $t('product.optionOutOfStock', { value: option.value })"
                         @click="emit('select-option', group.id, option.value)"
                     >
                         {{ option.value }}

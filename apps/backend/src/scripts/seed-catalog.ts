@@ -14,7 +14,8 @@ import {
   linkSalesChannelsToStockLocationWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
-import { refreshProductSearchIndex, SEED_LOCALE, seedLocalizedHandles, seedTranslations, type SeedTranslation } from "../lib/seed-translations";
+import { refreshProductSearchIndex, seedLocalizedHandles, seedTranslations, type SeedTranslation } from "../lib/seed-translations";
+import { SHOP_LOCALES } from "../lib/locales";
 
 // Seeds a sample catalog and everything checkout needs: EUR, a "Europe" region, tax regions, a
 // warehouse with standard and express shipping, product categories, products with stock, and a sale
@@ -42,7 +43,7 @@ const STOCK_PER_VARIANT = 100;
 const SALE_PRICE_LIST_TITLE = "Seasonal sale";
 const IMAGE_BASE = "https://medusa-public-images.s3.eu-west-1.amazonaws.com";
 
-const STORE_LOCALES = ["en-US", SEED_LOCALE];
+const STORE_LOCALES = SHOP_LOCALES.map((locale) => locale.language);
 
 type CategoryText = { handle: string; name: string; description: string };
 type CategorySeed = CategoryText & { parent?: string; lt: CategoryText };

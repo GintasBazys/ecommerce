@@ -11,10 +11,12 @@ import { formatDate } from "~/utils/formatDate"
 // The day the current policy took effect; change it with the text in both languages.
 const EFFECTIVE_DATE = "2026-04-25"
 
+// Unlike the other help pages' copy objects, the policy is one component per language: it is a legal text of
+// headings, lists and links that is reviewed and changed as a whole, which reads better as markup than as data.
 const policy = useLocalizedCopy({ en: PrivacyPolicyEn, lt: PrivacyPolicyLt })
 const effectiveDate = formatDate(EFFECTIVE_DATE, { year: "numeric", month: "long", day: "numeric" })
 
-// The side rail's links to the policy's sections (ids as in the policy components).
+// The side rail's links to the policy's sections (ids as in the policy components; a unit test checks both).
 const sectionLabels = useLocalizedCopy<Record<string, string>>({
     en: {
         controller: "Who we are",

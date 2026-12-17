@@ -3,11 +3,12 @@ import { Modules } from "@medusajs/framework/utils";
 import { LOCALIZED_HANDLE_MODULE } from "../modules/localized-handle";
 import type LocalizedHandleModuleService from "../modules/localized-handle/service";
 import type { LocalizedHandleEntityType } from "./localized-handles";
+import { languageOf } from "./locales";
 
 // Helpers the seed scripts share to give seeded records their Lithuanian text and handles. Both only add
 // what is missing, so re-running a seed never overwrites translations or handles edited in the admin.
 
-export const SEED_LOCALE = "lt-LT";
+export const SEED_LOCALE = languageOf("lt");
 
 export type SeedTranslation = {
   // The translated record's table, as the Translation Module names it ("product", "blog_post").

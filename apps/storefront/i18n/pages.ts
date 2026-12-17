@@ -64,5 +64,19 @@ function pathsMarked(robots: PageRobots): string[] {
         .flatMap(([key, page]) => staticPaths(key, page))
 }
 
+// Nuxt's name for a page's route without i18n's language suffix: "account/orders/[id]" is "account-orders-id",
+// "index" stays "index" (a test checks every page against the router).
+export function pageRouteName(key: string): string {
+    return key === "index" ? key : key.replace(/\/index$/, "").replace(/\[(\.\.\.)?|\]/g, "").replaceAll("/", "-")
+}
+
+const ROBOTS_BY_ROUTE_NAME = new Map(Object.entries(PAGES).map(([key, page]) => [pageRouteName(key), page.robots]))
+
+// Whether search engines may index the page with this route name (useRouteBaseName()). Unknown routes, such as
+// the 404 catch-all, are not.
+export function isIndexablePage(routeName: string | undefined): boolean {
+    return routeName !== undefined && ROBOTS_BY_ROUTE_NAME.has(routeName) && !ROBOTS_BY_ROUTE_NAME.get(routeName)
+}
+
 export const PRIVATE_PATHS = pathsMarked("private")
 export const NOINDEX_PATHS = pathsMarked("noindex")

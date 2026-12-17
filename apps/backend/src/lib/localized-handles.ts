@@ -3,6 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, isObject } from "@medusajs/framework/utils";
 import { LOCALIZED_HANDLE_MODULE } from "../modules/localized-handle";
 import type LocalizedHandleModuleService from "../modules/localized-handle/service";
+import { DEFAULT_SHOP_LOCALE } from "./locales";
 
 // Records whose URL handle can differ per locale (src/modules/localized-handle). Medusa's Translation Module
 // translates their text but not their handle, so the handle lives in its own module.
@@ -10,7 +11,7 @@ export const LOCALIZED_HANDLE_ENTITY_TYPES = ["product", "product_category", "bl
 export type LocalizedHandleEntityType = (typeof LOCALIZED_HANDLE_ENTITY_TYPES)[number];
 
 // The language of every record's own handle and text. Localized handles are kept for other locales only.
-export const BASE_CONTENT_LOCALE = "en-US";
+export const BASE_CONTENT_LOCALE = DEFAULT_SHOP_LOCALE.language;
 
 // Lowercase words joined by single hyphens, like Medusa's own product handles: "medusa-dzemperis".
 export const HANDLE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
