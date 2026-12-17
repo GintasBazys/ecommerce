@@ -5,7 +5,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "~/utils/support"
 import { BLOG_PATH } from "~~/shared/blog"
 
@@ -62,7 +62,7 @@ const sections = computed<FooterSection[]>(() => [
         key: "categories",
         title: t("nav.categories"),
         links: [
-            { label: t("nav.allProducts"), to: ALL_PRODUCTS_URL_HANDLE },
+            { label: t("nav.allProducts"), to: allProductsPath() },
             ...footerCategories.value.map((category) => ({ label: category.name, to: categoryPagePath(category.handle) }))
         ]
     },

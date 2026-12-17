@@ -7,7 +7,7 @@ import LanguageSwitcher from "./LanguageSwitcher.vue"
 
 import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from "~/types/navigation"
 
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { countryName } from "~/utils/countryName"
 
 const { t } = useI18n()
@@ -186,7 +186,7 @@ function closeDrawer(): void {
                     <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
 
                     <nav class="flex items-center gap-5" :aria-label="$t('header.mainNavigation')">
-                        <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="ALL_PRODUCTS_URL_HANDLE">
+                        <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="allProductsPath()">
                             {{ $t("nav.allProducts") }}
                         </NuxtLinkLocale>
                         <NuxtLinkLocale class="text-sm font-semibold text-danger-600 transition hover:text-danger-700" to="/special-offers">

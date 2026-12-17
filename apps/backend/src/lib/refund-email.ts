@@ -8,6 +8,7 @@ import {
   type EmailOrderQueryResult,
   type RefundedQueryResult,
   greetingName,
+  orderEmailLocale,
   prefixFields,
   recipient,
   refundedTotal,
@@ -23,6 +24,8 @@ export const REFUND_EMAIL_FIELDS = [
   "refunds.id",
   "refunds.amount",
   "refunds.created_at",
+  // The id lets the reason's translation be applied (src/workflows/send-refund-notification.ts).
+  "refunds.refund_reason.id",
   "refunds.refund_reason.label",
   "payment_collection.order.total",
   ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
@@ -59,6 +62,7 @@ export function buildRefundEmail(payment: RefundQueryResult): EmailMessage<typeo
     data: {
       order: { ...toEmailOrder(order), total: toNumber(order.total) },
       customer_name: greetingName(order, to),
+      locale: orderEmailLocale(order),
       refund: { amount: toNumber(refund.amount), created_at: toIso(refund.created_at), reason: refund.refund_reason?.label || null },
       refunded_total: refundedTotal(order),
     },

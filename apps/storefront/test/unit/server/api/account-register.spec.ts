@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({
+const { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale } = vi.hoisted(() => ({
     assertMedusaResponse: vi.fn(async (response: Response) => {
         if (!response.ok) {
             throw Object.assign(new Error("Medusa request failed"), { statusCode: response.status })
@@ -8,7 +8,8 @@ const { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse } = vi.hoiste
         return response
     }),
     fetchMedusaJson: vi.fn(),
-    fetchMedusaResponse: vi.fn()
+    fetchMedusaResponse: vi.fn(),
+    getRequestLocale: vi.fn((): string | null => null)
 }))
 
 vi.mock("../../../../server/utils/medusa-proxy", () => ({
@@ -18,6 +19,7 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
     safeJson: (response: Response) => response.json(),
     forwardSetCookies: vi.fn(),
     getIncomingCookie: () => "",
+    getRequestLocale,
     getSetCookieHeaders: () => ["connect.sid=abc; Path=/"],
     mergeCookieHeader: () => "connect.sid=abc",
     toUpstreamError: (error: unknown) => error
@@ -70,6 +72,16 @@ describe("account registration", () => {
         expect(JSON.parse(createCall?.[2].body)).toEqual({ email: body.email, first_name: "Ada", last_name: "Lovelace" })
         const sessionCall = fetchMedusaResponse.mock.calls.find((call) => call[1] === "/auth/session")
         expect(sessionCall?.[2].headers).toEqual({ Authorization: "Bearer login-token" })
+    })
+
+    it("keeps the shopper's locale on the new customer for their emails", async () => {
+        mockMedusa(() => json(200, { token: "registration-token" }))
+        getRequestLocale.mockReturnValueOnce("lt-LT")
+
+        await register()
+
+        const createCall = fetchMedusaJson.mock.calls.find((call) => call[1] === "/store/customers")
+        expect(JSON.parse(createCall?.[2].body)).toMatchObject({ metadata: { locale: "lt-LT" } })
     })
 
     it("uses a login token when the email already has a password identity", async () => {

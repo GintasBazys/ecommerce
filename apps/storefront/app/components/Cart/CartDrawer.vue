@@ -4,7 +4,7 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { useCartLineEditing } from "~/composables/cart/useCartLineEditing"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
 const cartStore = useCartStore()
@@ -79,7 +79,7 @@ function closeDrawer(): void {
                 <section v-else class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
                     <h3 class="text-base font-bold text-ink-primary">{{ $t("cart.emptyTitle") }}</h3>
                     <p class="mt-1 text-sm text-ink-muted">{{ $t("cart.emptyText") }}</p>
-                    <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
+                    <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent mt-4 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
                 </section>
             </div>
 

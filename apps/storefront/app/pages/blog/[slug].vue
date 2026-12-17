@@ -16,7 +16,7 @@ import {
     useSiteIdentity,
     useStructuredData
 } from "~/composables/shared/useStructuredData"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { routeParamString } from "~/utils/routeParams"
 import { BLOG_PATH, blogCategoryPath, blogPostPath } from "~~/shared/blog"
@@ -213,7 +213,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                         <div class="rounded-2xl border border-accent-200 bg-accent-50 p-5">
                             <p class="text-base font-bold text-ink-primary">{{ $t("blog.shopTitle") }}</p>
                             <p class="mt-1 text-sm leading-6 text-ink-muted">{{ $t("blog.shopText") }}</p>
-                            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-4 w-full">{{ $t("search.browse") }}</NuxtLinkLocale>
+                            <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-primary mt-4 w-full">{{ $t("search.browse") }}</NuxtLinkLocale>
                         </div>
                     </div>
                 </aside>

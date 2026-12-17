@@ -39,6 +39,7 @@ describe("buildReturnEmail", () => {
       data: {
         order: { id: "order_1", display_id: 1042, currency_code: "eur" },
         customer_name: "Ada",
+        locale: "en",
         refunded_total: 2,
         return: {
           display_id: 3,
@@ -63,6 +64,12 @@ describe("buildReturnEmail", () => {
         },
       },
     })
+  })
+
+  it("writes in the language the order was placed in", () => {
+    const base = orderReturn().order!
+    expect(buildReturnEmail(orderReturn({ order: { ...base, locale: "lt-LT" } }))?.data.locale).toBe("lt")
+    expect(buildReturnEmail(orderReturn({ order: { ...base, locale: null } }))?.data.locale).toBe("en")
   })
 
   it("falls back to the shipping name, then the email, for the greeting", () => {

@@ -1,40 +1,38 @@
 import { Text } from "react-email"
 import { getEmailLinks, orderNumber } from "../../../lib/email"
 import type { ReturnEmailProps } from "../../../lib/email-props"
+import { emailText } from "../../../lib/email-text"
 import { RETURN_SHIP_BY_DAYS } from "../../../lib/return-policy"
 import { EmailLayout, ReturnItemList, Panel, PrimaryButton } from "../email-layout"
 import { previewReturn } from "../preview-data"
 
 // Sent on order.return_requested. Return labels are emailed by staff after review, so this one only
 // explains the next steps (they match the storefront's /returns page).
-const nextSteps = [
-  "We review your request and email you a return label, or explain why we can't accept it.",
-  "Pack the items with their tags and accessories, in the original packaging where possible.",
-  `Hand the parcel to the carrier within ${RETURN_SHIP_BY_DAYS} days of getting the label.`,
-  "Once we've checked the items, we refund your original payment method and email you.",
-]
-
-export const subject = ({ order }: ReturnEmailProps) => `We've received your return request (order #${orderNumber(order)})`
+export const subject = ({ order, locale }: ReturnEmailProps) => emailText(locale).returnRequested.subject(String(orderNumber(order)))
 
 export default function ReturnRequestedEmail(props: ReturnEmailProps) {
+  const { locale } = props
+  const { returnRequested: t, layout } = emailText(locale)
+
   return (
     <EmailLayout
-      preview={`Return request for order #${orderNumber(props.order)} received. We'll email your label after review.`}
-      label="Return requested"
-      heading={`We've got your return request, ${props.customer_name}`}
-      intro="We'll review it and email you a return label. Please don't send anything back yet."
+      locale={locale}
+      preview={t.preview(String(orderNumber(props.order)))}
+      label={t.label}
+      heading={t.heading(props.customer_name)}
+      intro={t.intro}
       order={props.order}
-      date={{ label: "Requested", iso: props.return.requested_at }}
+      date={{ label: t.date, iso: props.return.requested_at }}
     >
-      <ReturnItemList title="Items to return" items={props.return.items} />
-      <Panel title="What happens next">
-        {nextSteps.map((step, index) => (
+      <ReturnItemList title={t.items} items={props.return.items} />
+      <Panel title={t.nextTitle}>
+        {t.nextSteps(RETURN_SHIP_BY_DAYS).map((step, index) => (
           <Text key={step} className="m-0 mt-1 text-[14px] leading-[22px] text-muted">
             {index + 1}. {step}
           </Text>
         ))}
       </Panel>
-      <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
+      <PrimaryButton href={getEmailLinks(locale).accountOrder(props.order.id)}>{layout.viewYourOrder}</PrimaryButton>
     </EmailLayout>
   )
 }

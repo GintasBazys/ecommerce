@@ -13,6 +13,9 @@ const RestockRequest = model.define("restock_request", {
   variant_id: model.text(),
   sales_channel_id: model.text(),
   customer_id: model.text().nullable(),
+  // The Medusa locale ("lt-LT") the alert was requested in; the email is written in it. Null for
+  // requests made before it was recorded, which get English.
+  locale: model.text().nullable(),
   // pending -> processing (leased by a worker) -> completed, or review when a
   // possibly accepted send can no longer be retried safely.
   status: model.enum(["pending", "processing", "review", "completed"]).default("pending"),

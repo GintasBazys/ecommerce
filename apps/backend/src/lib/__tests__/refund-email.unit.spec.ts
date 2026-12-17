@@ -29,6 +29,7 @@ describe("buildRefundEmail", () => {
       data: {
         order: { id: "order_1", display_id: 70, currency_code: "eur", total: 2.5 },
         customer_name: "Ada",
+        locale: "en",
         refund: { amount: 1.25, created_at: "2026-12-09T17:35:27.000Z", reason: "Return" },
         refunded_total: 1.75,
       },

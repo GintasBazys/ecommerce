@@ -15,6 +15,7 @@ import {
   type EmailMessage,
   type EmailOrderQueryResult,
   greetingName,
+  orderEmailLocale,
   itemDisplay,
   prefixFields,
   recipient,
@@ -183,6 +184,7 @@ export function buildOrderPlacedEmail(order: OrderEmailQueryResult): EmailMessag
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
+      locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
       totals: toTotals(order),
       shipping_address: formatAddress(order.shipping_address),
@@ -221,6 +223,7 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, templ
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
+      locale: orderEmailLocale(order),
       items,
       remaining_quantity: remaining,
       shipping_address: formatAddress(order.shipping_address),
@@ -246,6 +249,7 @@ export function buildOrderCanceledEmail(order: OrderEmailQueryResult): EmailMess
     data: {
       order: toSummary(order),
       customer_name: greetingName(order, to),
+      locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
       totals: toTotals(order),
       date: toIso(order.canceled_at),

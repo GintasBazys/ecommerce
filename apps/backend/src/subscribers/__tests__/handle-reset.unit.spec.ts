@@ -1,17 +1,20 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import resetPasswordTokenHandler, { config } from "../handle-reset"
 
-function setup() {
+// `customer` is what the customer lookup finds for the email (src/lib/customer-locale.ts).
+function setup(customer?: Record<string, unknown>) {
   const createNotifications = jest.fn()
   const cache = { set: jest.fn() }
+  const graph = jest.fn(async ({ entity }: { entity: string }) => ({ data: entity === "customer" && customer ? [customer] : [] }))
   const services: Record<string, unknown> = {
+    [ContainerRegistrationKeys.QUERY]: { graph },
     [Modules.NOTIFICATION]: { createNotifications },
     [Modules.CACHE]: cache,
     [ContainerRegistrationKeys.CONFIG_MODULE]: { admin: { path: "/app" } },
   }
   const container = { resolve: (key: string) => services[key] }
-  const run = (actor_type: string) =>
-    resetPasswordTokenHandler({ event: { data: { entity_id: "a+b@example.com", token: "tok", actor_type } }, container } as never)
+  const run = (actor_type: string, metadata?: Record<string, unknown>) =>
+    resetPasswordTokenHandler({ event: { data: { entity_id: "a+b@example.com", token: "tok", actor_type, metadata } }, container } as never)
   return { createNotifications, cache, run }
 }
 
@@ -41,9 +44,28 @@ describe("password reset subscriber", () => {
         to: "a+b@example.com",
         channel: "email",
         template: "password-reset",
-        data: { reset_url: "https://shop.example.com/reset-password?token=tok&email=a%2Bb%40example.com" },
+        data: { reset_url: "https://shop.example.com/reset-password?token=tok&email=a%2Bb%40example.com", locale: "en" },
       },
     ])
+  })
+
+  it("writes to customers in the language they signed up in, linking the Lithuanian reset page", async () => {
+    const { createNotifications, run } = setup({ id: "cus_1", metadata: { locale: "lt-LT" } })
+
+    await run("customer")
+
+    expect(createNotifications.mock.calls[0][0][0].data).toEqual({
+      reset_url: "https://shop.example.com/lt/slaptazodzio-atkurimas?token=tok&email=a%2Bb%40example.com",
+      locale: "lt",
+    })
+  })
+
+  it("prefers the language of the page the reset was asked from over the saved one", async () => {
+    const { createNotifications, run } = setup({ id: "cus_1", metadata: { locale: "en-US" } })
+
+    await run("customer", { locale: "lt-LT" })
+
+    expect(createNotifications.mock.calls[0][0][0].data.locale).toBe("lt")
   })
 
   it("sends admin users to the admin's reset page", async () => {

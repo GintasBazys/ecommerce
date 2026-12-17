@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/fra
 export type RestockVariant = {
   id: string
   title: string
-  product: { title: string; handle: string }
+  product: { id: string; title: string; handle: string }
   /** Whether the variant can be bought in the sales channel right now. */
   available: boolean
 }
@@ -14,7 +14,7 @@ type VariantRecord = {
   title: string | null
   manage_inventory: boolean
   allow_backorder: boolean
-  product: { title: string; handle: string | null; status: string; sales_channels: { id: string }[] | null } | null
+  product: { id: string; title: string; handle: string | null; status: string; sales_channels: { id: string }[] | null } | null
 }
 
 /**
@@ -31,13 +31,13 @@ export async function getRestockVariants(container: MedusaContainer, salesChanne
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "product_variant",
-    fields: ["id", "title", "manage_inventory", "allow_backorder", "product.title", "product.handle", "product.status", "product.sales_channels.id"],
+    fields: ["id", "title", "manage_inventory", "allow_backorder", "product.id", "product.title", "product.handle", "product.status", "product.sales_channels.id"],
     filters: { id: variantIds },
   }, { cache: { enable: false } })
   const eligible = (data as VariantRecord[]).flatMap(({ id, title, manage_inventory, allow_backorder, product }) =>
     product?.status === "published" && product.handle && manage_inventory && !allow_backorder &&
     product.sales_channels?.some((channel) => channel.id === salesChannelId)
-      ? [{ id, title: title ?? "", product: { title: product.title, handle: product.handle } }]
+      ? [{ id, title: title ?? "", product: { id: product.id, title: product.title, handle: product.handle } }]
       : [])
   if (!eligible.length) {
     return result

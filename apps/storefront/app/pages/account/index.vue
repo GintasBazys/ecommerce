@@ -4,7 +4,7 @@ import type { CustomerAddressDTO } from "@medusajs/types"
 
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
-import { ALL_PRODUCTS_URL_HANDLE, DEFAULT_CURENCY } from "~/utils/consts"
+import { allProductsPath, DEFAULT_CURENCY } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { formatPrice } from "~/utils/formatPrice"
 import { getAccountOrderPath } from "~/utils/orderPaths"
@@ -67,7 +67,7 @@ const defaultAddressLines = computed<string[]>(() => {
 
 const quickLinks = [
     { label: t("account.home.trackOrder"), to: "/order-status" },
-    { label: t("account.home.browseProducts"), to: ALL_PRODUCTS_URL_HANDLE },
+    { label: t("account.home.browseProducts"), to: allProductsPath() },
     { label: t("nav.returns"), to: "/returns" },
     { label: t("nav.contact"), to: "/contact" }
 ] as const
@@ -118,7 +118,7 @@ const quickLinks = [
 
             <div v-else class="mt-3">
                 <p class="text-sm text-ink-muted">{{ $t("account.home.noOrders") }}</p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-4 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent mt-4 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
             </div>
         </section>
 

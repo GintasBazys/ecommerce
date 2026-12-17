@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { stubRouteGlobals, turnstileFailure } from "../../../utils/server-route"
 
-const { requireTurnstile, fetchMedusaResponse } = vi.hoisted(() => ({
+const { requireTurnstile, fetchMedusaResponse, getRequestLocale } = vi.hoisted(() => ({
     requireTurnstile: vi.fn(),
-    fetchMedusaResponse: vi.fn()
+    fetchMedusaResponse: vi.fn(),
+    getRequestLocale: vi.fn((): string | null => null)
 }))
 
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile }))
-vi.mock("../../../../server/utils/medusa-proxy", () => ({ fetchMedusaResponse }))
+vi.mock("../../../../server/utils/medusa-proxy", () => ({ fetchMedusaResponse, getRequestLocale }))
 
 async function loadHandler(body: unknown) {
     stubRouteGlobals(body)
@@ -40,6 +41,18 @@ describe("POST /api/account/password-reset", () => {
             method: "POST",
             includePublishableKey: false,
             body: JSON.stringify({ identifier: "shopper@example.com" })
+        })
+    })
+
+    it("passes the page's locale to Medusa so the email is in the shopper's language", async () => {
+        getRequestLocale.mockReturnValueOnce("lt-LT")
+        const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
+
+        await handler({} as never)
+
+        expect(JSON.parse(fetchMedusaResponse.mock.calls[0][2].body)).toEqual({
+            identifier: "shopper@example.com",
+            metadata: { locale: "lt-LT" }
         })
     })
 

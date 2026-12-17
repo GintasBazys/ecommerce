@@ -72,7 +72,7 @@ const banners: BannerSeed[] = [
       title: "Kasdieniai drabužiai, sukurti ilgam",
       subtitle: "Marškinėliai, džemperiai ir kelnės.",
       alt_text: "Naujienos: kasdieniai drabužiai, sukurti ilgam. Žiūrėti naujienas.",
-      link_url: "/category/all-products",
+      link_url: "/category/visos-prekes",
       image_url: `${IMAGE_BASE}/hero-new-lt.svg`,
       mobile_image_url: `${IMAGE_BASE}/hero-new-lt-mobile.svg`,
     },

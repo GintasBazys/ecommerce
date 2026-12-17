@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { BLOG_PATH } from "~~/shared/blog"
 
 const { t } = useI18n()
@@ -31,7 +31,7 @@ const helpLinks = computed(() => [
 
             <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <slot name="primary" />
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary bg-white px-6">{{ $t("errors.shopAll") }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-secondary bg-white px-6">{{ $t("errors.shopAll") }}</NuxtLinkLocale>
                 <NuxtLinkLocale to="/special-offers" class="ui-btn-secondary bg-white px-6">{{ $t("errors.browseOffers") }}</NuxtLinkLocale>
             </div>
 

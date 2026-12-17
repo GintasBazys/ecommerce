@@ -1,33 +1,33 @@
 import { formatPrice, getEmailLinks, orderNumber } from "../../../lib/email"
 import type { ReturnEmailProps } from "../../../lib/email-props"
-import { EmailLayout, ReturnItemList, Panel, Paragraph, PrimaryButton } from "../email-layout"
+import { emailText } from "../../../lib/email-text"
+import { EmailLayout, Panel, Paragraph, PrimaryButton, ReturnItemList } from "../email-layout"
 import { previewReturn } from "../preview-data"
 
 // Sent on order.return_received, once staff have marked the items as received in the admin. Staff
 // refund afterwards (or sometimes before the parcel arrives), so it covers both.
-export const subject = ({ order }: ReturnEmailProps) => `Your return has arrived (order #${orderNumber(order)})`
+export const subject = ({ order, locale }: ReturnEmailProps) => emailText(locale).returnReceived.subject(String(orderNumber(order)))
 
 export default function ReturnReceivedEmail(props: ReturnEmailProps) {
+  const { locale } = props
+  const { returnReceived: t, layout } = emailText(locale)
   const refunded = props.refunded_total
 
   return (
     <EmailLayout
-      preview={`Your return for order #${orderNumber(props.order)} has arrived and been checked in.`}
-      label="Return received"
-      heading={`Your return has arrived, ${props.customer_name}`}
-      intro="We've received and checked in the items below."
+      locale={locale}
+      preview={t.preview(String(orderNumber(props.order)))}
+      label={t.label}
+      heading={t.heading(props.customer_name)}
+      intro={t.intro}
       order={props.order}
-      date={{ label: "Received", iso: props.return.received_at }}
+      date={{ label: t.date, iso: props.return.received_at }}
     >
-      <Panel title="Your refund" tinted>
-        <Paragraph>
-          {refunded > 0
-            ? `We've refunded ${formatPrice(refunded, props.order.currency_code)} to your original payment method. Your bank may take a few business days to show it.`
-            : "We'll refund your original payment method and email you when it's on its way."}
-        </Paragraph>
+      <Panel title={t.refundTitle} tinted>
+        <Paragraph>{refunded > 0 ? t.refunded(formatPrice(refunded, props.order.currency_code, locale)) : t.refundPending}</Paragraph>
       </Panel>
-      <ReturnItemList title="Items received" items={props.return.items} received />
-      <PrimaryButton href={getEmailLinks().accountOrder(props.order.id)}>View your order</PrimaryButton>
+      <ReturnItemList title={t.items} items={props.return.items} received />
+      <PrimaryButton href={getEmailLinks(locale).accountOrder(props.order.id)}>{layout.viewYourOrder}</PrimaryButton>
     </EmailLayout>
   )
 }

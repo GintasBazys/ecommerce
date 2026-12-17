@@ -2,6 +2,7 @@ import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows"
 import { toNotifications } from "../lib/email-query"
 import { buildRefundEmail, REFUND_EMAIL_FIELDS, RefundQueryResult } from "../lib/refund-email"
+import { applyTranslationsStep } from "./steps/apply-translations"
 import { sendNotificationStep } from "./steps/send-notification"
 
 type WorkflowInput = {
@@ -19,8 +20,12 @@ export const sendRefundNotificationWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true },
     })
 
+    // The refund reason in the language the order was placed in.
+    const locale = transform({ payments }, ({ payments }) => (payments[0] as RefundQueryResult | undefined)?.payment_collection?.order?.locale ?? null)
+    const translated = applyTranslationsStep({ records: payments as Record<string, unknown>[], locale })
+
     // Nothing is sent without a refund, an order or an email address.
-    const notifications = transform({ payments }, ({ payments }) => toNotifications(buildRefundEmail(payments[0] as RefundQueryResult)))
+    const notifications = transform({ translated }, ({ translated }) => toNotifications(buildRefundEmail(translated[0] as unknown as RefundQueryResult)))
     return new WorkflowResponse(sendNotificationStep(notifications))
   }
 )
