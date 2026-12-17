@@ -1,11 +1,13 @@
 import type { EmailOrder } from "./email-props"
+import { type EmailLocale, INTL_LOCALES } from "./email-text"
 import { getStorefrontUrl } from "./storefront-url"
 
 // Nothing here may import Medusa packages: the templates import this file, and the React Email preview
 // (`dev:email`) bundles them without Medusa's database drivers.
 //
 // Shared by the email templates (src/modules/resend/) and the code that sends them: template ids,
-// formatting and the storefront links emails point to. The templates' props are in email-props.ts.
+// formatting and the storefront links emails point to, in the email's language. The templates' props
+// are in email-props.ts and their words in email-text.ts.
 
 // Every email the Resend provider can render. Senders pass these as the notification's `template`.
 export const Templates = {
@@ -29,17 +31,13 @@ export type Template = (typeof Templates)[keyof typeof Templates]
 
 export const STORE_NAME = "Medusa Commerce"
 
-// Storefront wording (product page buy box, checkout), linked to /shipping and /returns.
-export const DELIVERY_TEXT = "Standard delivery in 5–7 business days"
-export const RETURNS_TEXT = "30-day returns"
-
 export const orderNumber = (order: EmailOrder) => order.display_id ?? order.id
 
-export const formatPrice = (amount: number, currencyCode: string) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: currencyCode.toUpperCase() }).format(amount)
+export const formatPrice = (amount: number, currencyCode: string, locale: EmailLocale = "en") =>
+  new Intl.NumberFormat(INTL_LOCALES[locale], { style: "currency", currency: currencyCode.toUpperCase() }).format(amount)
 
-export const formatDate = (iso: string | null | undefined) =>
-  iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : null
+export const formatDate = (iso: string | null | undefined, locale: EmailLocale = "en") =>
+  iso ? new Intl.DateTimeFormat(INTL_LOCALES[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : null
 
 // The address customers can write to, shown in every email: SUPPORT_EMAIL, else the sending address
 // (without a display name, as in "Shop <shop@example.com>"). Replies go to SUPPORT_EMAIL through the
@@ -51,23 +49,56 @@ export const getSupportEmail = () => {
 
 const segment = (value: string) => encodeURIComponent(value)
 
-// Storefront pages the emails link to (apps/storefront/app/pages).
-export function getEmailLinks(storefrontUrl = getStorefrontUrl()) {
+// The storefront pages emails link to, by language. English pages are the page files' routes
+// (apps/storefront/app/pages); Lithuanian ones are under /lt with the paths in apps/storefront/i18n/pages.ts.
+const PAGE_PATHS: Record<EmailLocale, Record<"account" | "accountOrders" | "orderStatus" | "product" | "returns" | "shipping" | "contact" | "privacy" | "resetPassword", string>> = {
+  en: {
+    account: "/account",
+    accountOrders: "/account/orders",
+    orderStatus: "/order-status",
+    product: "/product",
+    returns: "/returns",
+    shipping: "/shipping",
+    contact: "/contact",
+    privacy: "/privacy",
+    resetPassword: "/reset-password",
+  },
+  lt: {
+    account: "/lt/paskyra",
+    accountOrders: "/lt/paskyra/uzsakymai",
+    orderStatus: "/lt/uzsakymo-busena",
+    // A product's English handle redirects to its Lithuanian one there.
+    product: "/lt/preke",
+    returns: "/lt/grazinimas",
+    shipping: "/lt/pristatymas",
+    contact: "/lt/kontaktai",
+    privacy: "/lt/privatumo-politika",
+    resetPassword: "/lt/slaptazodzio-atkurimas",
+  },
+}
+
+// Storefront pages the emails link to, in the email's language.
+export function getEmailLinks(locale: EmailLocale = "en", storefrontUrl = getStorefrontUrl()) {
+  const paths = PAGE_PATHS[locale]
   return {
-    shop: storefrontUrl,
-    account: `${storefrontUrl}/account`,
-    accountOrder: (orderId: string) => `${storefrontUrl}/account/orders/${segment(orderId)}`,
-    orderStatus: (orderId: string) => `${storefrontUrl}/order-status/${segment(orderId)}`,
-    orderStatusSearch: `${storefrontUrl}/order-status`,
-    product: (handle: string) => `${storefrontUrl}/product/${segment(handle)}`,
-    productReviews: (handle: string) => `${storefrontUrl}/product/${segment(handle)}#reviews`,
-    returns: `${storefrontUrl}/returns`,
-    shipping: `${storefrontUrl}/shipping`,
-    contact: `${storefrontUrl}/contact`,
-    privacy: `${storefrontUrl}/privacy`,
+    shop: locale === "en" ? storefrontUrl : `${storefrontUrl}/${locale}`,
+    account: `${storefrontUrl}${paths.account}`,
+    accountOrder: (orderId: string) => `${storefrontUrl}${paths.accountOrders}/${segment(orderId)}`,
+    orderStatus: (orderId: string) => `${storefrontUrl}${paths.orderStatus}/${segment(orderId)}`,
+    orderStatusSearch: `${storefrontUrl}${paths.orderStatus}`,
+    product: (handle: string) => `${storefrontUrl}${paths.product}/${segment(handle)}`,
+    productReviews: (handle: string) => `${storefrontUrl}${paths.product}/${segment(handle)}#reviews`,
+    returns: `${storefrontUrl}${paths.returns}`,
+    shipping: `${storefrontUrl}${paths.shipping}`,
+    contact: `${storefrontUrl}${paths.contact}`,
+    privacy: `${storefrontUrl}${paths.privacy}`,
   }
 }
 
-// The reset page of the storefront (customers) or the admin (users), under `origin`.
-export const resetPasswordUrl = (origin: string, token: string, email: string) =>
-  `${origin}/reset-password?token=${segment(token)}&email=${segment(email)}`
+// The storefront's product page path in `locale`, for links built outside the templates (back in stock).
+export const productPagePath = (handle: string, locale: EmailLocale = "en") => `${PAGE_PATHS[locale].product}/${segment(handle)}`
+
+// The reset page of the storefront (customers, in their language) or the admin (users, `locale` left
+// out), under `origin`.
+export const resetPasswordUrl = (origin: string, token: string, email: string, locale: EmailLocale = "en") =>
+  `${origin}${PAGE_PATHS[locale].resetPassword}?token=${segment(token)}&email=${segment(email)}`

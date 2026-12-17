@@ -2,7 +2,7 @@ import type { SearchResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
 
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
-import { ALL_PRODUCTS_URL_HANDLE, productPagePath } from "~/utils/consts"
+import { allProductsPath, productPagePath } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
 
 export const MIN_SEARCH_LENGTH = 3
@@ -91,7 +91,7 @@ export function useProductSearch() {
     }
 
     function getProductPath(handle?: string | null): string {
-        return handle ? productPagePath(handle) : ALL_PRODUCTS_URL_HANDLE
+        return handle ? productPagePath(handle) : allProductsPath()
     }
 
     function getProductMeta(product: ProductDTO): string {

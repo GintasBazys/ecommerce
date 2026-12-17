@@ -9,6 +9,7 @@ import {
   type EmailOrderQueryResult,
   type RefundedQueryResult,
   greetingName,
+  orderEmailLocale,
   itemDisplay,
   prefixFields,
   recipient,
@@ -36,6 +37,8 @@ export const RETURN_EMAIL_FIELDS = [
   "items.received_quantity",
   "items.damaged_quantity",
   "items.note",
+  // The id lets the reason's translation be applied (src/workflows/send-return-notification.ts).
+  "items.reason.id",
   "items.reason.label",
   "items.item.title",
   "items.item.product_title",
@@ -79,6 +82,7 @@ export function buildReturnEmail(orderReturn: ReturnQueryResult, template: Retur
     data: {
       order: toEmailOrder(order),
       customer_name: greetingName(order, to),
+      locale: orderEmailLocale(order),
       refunded_total: refundedTotal(order),
       return: {
         display_id: orderReturn.display_id ?? null,

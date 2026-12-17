@@ -11,6 +11,7 @@ import {
     fetchMedusaResponse,
     forwardSetCookies,
     getIncomingCookie,
+    getRequestLocale,
     getSetCookieHeaders,
     mergeCookieHeader,
     safeJson,
@@ -99,13 +100,17 @@ export default defineEventHandler(async (event) => {
 
         // Medusa answers 422 when a customer with this email already has an account, for example one
         // created through Google or Facebook sign-in, which has no password identity to collide with.
+        // The shopper's locale is kept on the customer, so Medusa emails them in the language they signed
+        // up in (apps/backend/src/lib/customer-locale.ts).
+        const locale = getRequestLocale(event)
         await fetchMedusaJson(event, "/store/customers", {
             method: "POST",
             headers: { Authorization: `Bearer ${registrationToken}` },
             body: JSON.stringify({
                 email,
                 first_name: firstName,
-                last_name: lastName
+                last_name: lastName,
+                ...(locale ? { metadata: { locale } } : {})
             })
         }).catch((error: unknown) => {
             throw getApiErrorStatus(error) === 422 ? emailTakenError() : error

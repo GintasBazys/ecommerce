@@ -40,9 +40,17 @@ describe("customer created subscriber", () => {
         to: "ada@example.com",
         channel: "email",
         template: "customer-welcome",
-        data: { first_name: "Ada" },
+        data: { first_name: "Ada", locale: "en" },
       },
     ])
+  })
+
+  it("welcomes a customer in the language they signed up in", async () => {
+    const { createNotifications, run } = setup({ id: "cus_1", email: "ada@example.com", first_name: "Ada", has_account: true, metadata: { locale: "lt-LT" } })
+
+    await run()
+
+    expect(createNotifications.mock.calls[0][0][0].data).toEqual({ first_name: "Ada", locale: "lt" })
   })
 
   it("skips customers without an account", async () => {

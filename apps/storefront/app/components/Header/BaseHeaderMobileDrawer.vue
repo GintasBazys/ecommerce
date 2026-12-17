@@ -7,7 +7,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
-import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
@@ -107,7 +107,7 @@ function closeDrawer(): void {
 
                     <nav class="mt-5 grid gap-6" :aria-label="$t('header.mobileLinks')">
                         <div class="grid gap-2">
-                            <NuxtLinkLocale :class="primaryLinkClass" :to="ALL_PRODUCTS_URL_HANDLE" @click="closeDrawer">{{ $t("nav.allProducts") }}</NuxtLinkLocale>
+                            <NuxtLinkLocale :class="primaryLinkClass" :to="allProductsPath()" @click="closeDrawer">{{ $t("nav.allProducts") }}</NuxtLinkLocale>
 
                             <!-- Highlighted like the desktop header's Special offers link. -->
                             <NuxtLinkLocale

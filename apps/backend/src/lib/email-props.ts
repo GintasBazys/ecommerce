@@ -3,6 +3,11 @@
 // subscribers fill the account and product ones. Types only, no Medusa imports: the templates and the
 // React Email preview use them.
 
+import type { EmailLocale } from "./email-text"
+
+// The language an email is written in; English when left out. Every template's props have it.
+export type LocalizedEmailProps = { locale?: EmailLocale }
+
 // The order an email is about.
 export type EmailOrder = { id: string; display_id: number | null; currency_code: string }
 
@@ -32,7 +37,7 @@ export type EmailTotals = {
   total: number
 }
 
-export type OrderPlacedEmailProps = {
+export type OrderPlacedEmailProps = LocalizedEmailProps & {
   order: EmailOrderSummary
   customer_name: string
   items: PricedEmailItem[]
@@ -42,7 +47,7 @@ export type OrderPlacedEmailProps = {
 }
 
 // Fulfilled (packed), shipped and delivered: one fulfillment of the order.
-export type FulfillmentEmailProps = {
+export type FulfillmentEmailProps = LocalizedEmailProps & {
   order: EmailOrderSummary
   customer_name: string
   items: EmailItem[]
@@ -55,7 +60,7 @@ export type FulfillmentEmailProps = {
   date: string | null
 }
 
-export type OrderCanceledEmailProps = {
+export type OrderCanceledEmailProps = LocalizedEmailProps & {
   order: EmailOrderSummary
   customer_name: string
   items: PricedEmailItem[]
@@ -71,7 +76,7 @@ export type ReturnEmailItem = Omit<EmailItem, "product_handle"> & {
 }
 
 // Requested, received, label and declined.
-export type ReturnEmailProps = {
+export type ReturnEmailProps = LocalizedEmailProps & {
   order: EmailOrder
   customer_name: string
   // Refunded on the order so far, in its currency. Staff refund separately from receiving a return,
@@ -88,7 +93,7 @@ export type ReturnEmailProps = {
   }
 }
 
-export type RefundEmailProps = {
+export type RefundEmailProps = LocalizedEmailProps & {
   order: EmailOrder & { total: number }
   customer_name: string
   refund: { amount: number; created_at: string | null; reason: string | null }
@@ -96,11 +101,11 @@ export type RefundEmailProps = {
   refunded_total: number
 }
 
-export type CustomerWelcomeEmailProps = { first_name?: string | null }
-export type PasswordResetEmailProps = { reset_url: string }
-export type BackInStockEmailProps = { product_title: string; variant_title: string; product_url: string }
+export type CustomerWelcomeEmailProps = LocalizedEmailProps & { first_name?: string | null }
+export type PasswordResetEmailProps = LocalizedEmailProps & { reset_url: string }
+export type BackInStockEmailProps = LocalizedEmailProps & { product_title: string; variant_title: string; product_url: string }
 
 // A gift card bought on an order (the loyalty plugin creates one per unit), as its email lists it.
 export type EmailGiftCard = { code: string; value: number; currency_code: string; expires_at: string | null }
 
-export type GiftCardEmailProps = { order: EmailOrder; customer_name: string; gift_cards: EmailGiftCard[] }
+export type GiftCardEmailProps = LocalizedEmailProps & { order: EmailOrder; customer_name: string; gift_cards: EmailGiftCard[] }

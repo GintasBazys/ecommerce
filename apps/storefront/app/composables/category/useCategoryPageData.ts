@@ -1,11 +1,11 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
-import type { LocalizedHandles } from "~~/shared/localized-handles"
 
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
-import { ALL_PRODUCTS_SLUG, categoryPagePath } from "~/utils/consts"
+import { categoryPagePath } from "~/utils/consts"
 import { routeParamString } from "~/utils/routeParams"
+import { ALL_PRODUCTS_HANDLES, isAllProductsHandle, type LocalizedHandles } from "~~/shared/localized-handles"
 
 // The category behind a category page, and the heading, banner and links derived from it. The page remounts
 // for each slug (NuxtPage keys on the path), so this loads once per page. It loads through useAsyncData, so
@@ -19,14 +19,14 @@ export async function useCategoryPageData() {
     const { t } = useNuxtApp().$i18n
 
     const categorySlug = computed<string>(() => routeParamString(route.params.slug))
-    const isAllProductsPage = computed<boolean>(() => categorySlug.value === ALL_PRODUCTS_SLUG)
+    const isAllProductsPage = computed<boolean>(() => isAllProductsHandle(categorySlug.value))
 
     const request = useAsyncData<CategoryWithHandles | null>(`category:${categorySlug.value}`, () =>
         isAllProductsPage.value ? Promise.resolve(null) : $fetch<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`, { query: { locale } })
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
     // The category's handle per language, for the page's useLocalizedRouteSlug.
-    const categoryHandles = computed<LocalizedHandles | null>(() => request.data.value?.handles ?? null)
+    const categoryHandles = computed<LocalizedHandles | null>(() => (isAllProductsPage.value ? ALL_PRODUCTS_HANDLES : request.data.value?.handles ?? null))
     const categoryImage = computed<string | null>(() => {
         if (isAllProductsPage.value) {
             return null

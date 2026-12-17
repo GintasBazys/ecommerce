@@ -1,7 +1,7 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
 import { Templates } from "./email"
 import type { EmailGiftCard } from "./email-props"
-import { type EmailMessage, type EmailOrderQueryResult, greetingName, recipient, toEmailOrder } from "./email-query"
+import { type EmailMessage, type EmailOrderQueryResult, greetingName, orderEmailLocale, recipient, toEmailOrder } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 
 // Builds the gift card email (src/modules/resend/emails/gift-card.tsx, props in email-props.ts) from the
@@ -44,7 +44,7 @@ export function buildGiftCardEmail(
   return {
     to,
     template: Templates.GIFT_CARD,
-    data: { order: toEmailOrder(order), customer_name: greetingName(order, to), gift_cards: cards },
+    data: { order: toEmailOrder(order), customer_name: greetingName(order, to), gift_cards: cards, locale: orderEmailLocale(order) },
   }
 }
 

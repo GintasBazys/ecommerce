@@ -11,6 +11,8 @@ export async function POST(req: StoreRequestWithContext<PostRestockRequestSchema
     ...req.validatedBody,
     sales_channel_id: channels[0],
     customer_id: req.auth_context?.actor_id,
+    // The storefront sends the shopper's locale, so the back-in-stock email is in their language.
+    locale: req.locale ?? null,
   } })
   return res.status(200).json({ success: true })
 }

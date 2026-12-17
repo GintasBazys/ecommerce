@@ -23,6 +23,7 @@ describe("buildGiftCardEmail", () => {
       data: {
         order: { id: "order_1", display_id: 71, currency_code: "eur" },
         customer_name: "Ada",
+        locale: "en",
         gift_cards: [
           { code: "GIFT-AAAA", value: 50, currency_code: "eur", expires_at: null },
           { code: "GIFT-BBBB", value: 25, currency_code: "eur", expires_at: "2027-12-12T00:00:00.000Z" },

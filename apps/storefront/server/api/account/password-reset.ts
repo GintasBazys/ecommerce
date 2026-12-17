@@ -1,5 +1,5 @@
 import { customerError } from "#server/utils/errors"
-import { fetchMedusaResponse } from "#server/utils/medusa-proxy"
+import { fetchMedusaResponse, getRequestLocale } from "#server/utils/medusa-proxy"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
@@ -20,11 +20,14 @@ export default defineEventHandler(async (event) => {
 
     await requireTurnstile(event, body?.turnstileToken, "password_reset")
 
+    // The page's locale rides along in the reset event's metadata, so the email is written in the language
+    // the shopper asked in (apps/backend/src/subscribers/handle-reset.ts).
+    const locale = getRequestLocale(event)
     try {
         const response = await fetchMedusaResponse(event, "/auth/customer/emailpass/reset-password", {
             method: "POST",
             includePublishableKey: false,
-            body: JSON.stringify({ identifier: email })
+            body: JSON.stringify({ identifier: email, ...(locale ? { metadata: { locale } } : {}) })
         })
 
         if (!response.ok) {

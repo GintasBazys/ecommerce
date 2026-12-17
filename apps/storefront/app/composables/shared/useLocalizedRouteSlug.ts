@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from "vue"
 
+import { I18N_ROUTE_PARAMS_STATE_KEY, type I18nRouteParams } from "~/utils/i18nRouteParams"
 import { routeParamString } from "~/utils/routeParams"
 import { handleForLanguage, type LocalizedHandles } from "~~/shared/localized-handles"
 
@@ -12,6 +13,7 @@ export function useLocalizedRouteSlug(handles: MaybeRefOrGetter<LocalizedHandles
     const route = useRoute()
     const { locale, locales } = useI18n()
     const setI18nParams = useSetI18nParams()
+    const storedParams = useState<I18nRouteParams | null>(I18N_ROUTE_PARAMS_STATE_KEY, () => null)
 
     watch(
         () => toValue(handles),
@@ -20,9 +22,12 @@ export function useLocalizedRouteSlug(handles: MaybeRefOrGetter<LocalizedHandles
                 return
             }
 
-            setI18nParams(
-                Object.fromEntries(locales.value.map((item) => [item.code, { [param]: handleForLanguage(current, item.language) }]))
+            const params = Object.fromEntries(
+                locales.value.map((item) => [item.code, { [param]: handleForLanguage(current, item.language) ?? "" }])
             )
+            setI18nParams(params)
+            // For the browser's first render (plugins/i18n-route-params.client.ts).
+            storedParams.value = { path: route.path, params }
 
             const language = locales.value.find((item) => item.code === locale.value)?.language
             const expected = handleForLanguage(current, language)

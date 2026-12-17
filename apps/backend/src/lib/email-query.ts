@@ -2,6 +2,7 @@ import type { BigNumberValue, CreateNotificationDTO } from "@medusajs/framework/
 import type { TemplateProps } from "../modules/resend/templates"
 import type { Template } from "./email"
 import type { EmailItem, EmailOrder } from "./email-props"
+import { type EmailLocale, toEmailLocale } from "./email-text"
 import { type Nullable, present, toNumber } from "./query-values"
 
 // The Medusa side of the emails, shared by the builders in order-email.ts, return-email.ts and
@@ -18,9 +19,10 @@ export const toNotifications = (
   extra: Pick<CreateNotificationDTO, "attachments"> = {}
 ): CreateNotificationDTO[] => (message ? [{ ...message, channel: "email", ...extra }] : [])
 
-// The order fields every email queries: its number and currency, the recipient and the greeting name.
-// Prefix them with the path to the order, e.g. `order.`.
-export const EMAIL_ORDER_FIELDS = ["id", "display_id", "email", "currency_code", "customer.first_name", "shipping_address.first_name"]
+// The order fields every email queries: its number and currency, the recipient, the greeting name and
+// the language the order was placed in (Medusa keeps the cart's `locale`). Prefix them with the path to
+// the order, e.g. `order.`.
+export const EMAIL_ORDER_FIELDS = ["id", "display_id", "email", "currency_code", "locale", "customer.first_name", "shipping_address.first_name"]
 
 // The order's refunds so far, for the return and refund emails (refundedTotal).
 export const REFUNDED_FIELDS = ["payment_collections.refunded_amount"]
@@ -33,6 +35,7 @@ export type EmailOrderQueryResult = {
   display_id?: Nullable<number>
   email?: Nullable<string>
   currency_code?: Nullable<string>
+  locale?: Nullable<string>
   customer?: Nullable<{ first_name?: Nullable<string> }>
   shipping_address?: Nullable<{ first_name?: Nullable<string> }>
 }
@@ -45,6 +48,9 @@ export const toEmailOrder = (order: EmailOrderQueryResult): EmailOrder => ({
   display_id: order.display_id ?? null,
   currency_code: order.currency_code || "eur",
 })
+
+// The language to write an order's emails in: the one it was placed in.
+export const orderEmailLocale = (order: Pick<EmailOrderQueryResult, "locale">): EmailLocale => toEmailLocale(order.locale)
 
 export const greetingName = (order: EmailOrderQueryResult, to: string) =>
   order.customer?.first_name || order.shipping_address?.first_name || to.split("@")[0] || "there"

@@ -9,9 +9,11 @@ import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 const config = useRuntimeConfig()
+const locale = useMedusaLocale()
 const router = useRouter()
 const route = useRoute()
 const customerStore = useCustomerStore()
@@ -198,10 +200,12 @@ async function createCustomer(token: string, metadata: Record<string, unknown>):
             Authorization: `Bearer ${token}`,
             "x-publishable-api-key": config.public.PUBLISHABLE_KEY
         },
+        // The locale is kept on the customer, so Medusa emails them in the language they signed up in.
         body: JSON.stringify({
             email: customerFields.email,
             first_name: customerFields.firstName,
-            last_name: customerFields.lastName
+            last_name: customerFields.lastName,
+            metadata: { locale }
         })
     })
 

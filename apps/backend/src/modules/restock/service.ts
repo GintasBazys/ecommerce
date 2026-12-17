@@ -1,18 +1,20 @@
 import { Context } from "@medusajs/framework/types"
+import type { BackInStockEmailProps } from "../../lib/email-props"
 import { EntityManager } from "@medusajs/framework/mikro-orm/knex"
 import { generateEntityId, InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
 import RestockRequest, { OPEN_REQUEST_PREDICATE } from "./models/restock-request"
 
 export type RestockTarget = { variant_id: string; sales_channel_id: string }
 
-export type NewRestockRequest = RestockTarget & { email: string; customer_id?: string }
+export type NewRestockRequest = RestockTarget & { email: string; customer_id?: string; locale?: string | null }
 
 /** The rendered email content, stored on the first send attempt so retries resend it unchanged. */
-export type RestockEmailPayload = { product_title: string; variant_title: string; product_url: string }
+export type RestockEmailPayload = BackInStockEmailProps
 
 export type ClaimedRestockRequest = RestockTarget & {
   id: string
   email: string
+  locale: string | null
   first_send_at: Date | null
   payload: RestockEmailPayload | null
 }
@@ -40,10 +42,10 @@ export default class RestockModuleService extends MedusaService({ RestockRequest
   @InjectManager()
   async createPendingRequest(input: NewRestockRequest, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<boolean> {
     const inserted = await sharedContext.manager!.execute(
-      `insert into restock_request (id, email, variant_id, sales_channel_id, customer_id) values (?, ?, ?, ?, ?)
+      `insert into restock_request (id, email, variant_id, sales_channel_id, customer_id, locale) values (?, ?, ?, ?, ?, ?)
        on conflict (email, variant_id, sales_channel_id) where ${OPEN_REQUEST_PREDICATE} do nothing
        returning id`,
-      [generateEntityId(undefined, "restock"), input.email, input.variant_id, input.sales_channel_id, input.customer_id ?? null],
+      [generateEntityId(undefined, "restock"), input.email, input.variant_id, input.sales_channel_id, input.customer_id ?? null, input.locale ?? null],
     )
     return inserted.length > 0
   }
@@ -74,7 +76,7 @@ export default class RestockModuleService extends MedusaService({ RestockRequest
         order by coalesce(next_attempt_at, created_at), created_at limit ? for update skip locked
       ) update restock_request r set status = 'processing', claim_token = ?, lease_until = now() + interval '10 minutes', updated_at = now()
         from candidates where r.id = candidates.id
-        returning r.id, r.email, r.variant_id, r.sales_channel_id, r.first_send_at, r.payload`,
+        returning r.id, r.email, r.locale, r.variant_id, r.sales_channel_id, r.first_send_at, r.payload`,
       [...targets.flatMap((target) => [target.variant_id, target.sales_channel_id]), limit, claimToken],
     )
   }

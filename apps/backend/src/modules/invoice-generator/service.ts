@@ -1,12 +1,17 @@
+import { dirname, join } from "node:path";
 import { MedusaService } from "@medusajs/framework/utils";
 import { InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
 import PdfPrinter from "pdfmake/js/Printer";
 import { InvoiceConfig } from "./models/invoice-config";
 import { Invoice, InvoiceStatus } from "./models/invoice";
 import { creditTotals } from "../../lib/credit-lines";
+import { type EmailLocale, INTL_LOCALES, toEmailLocale } from "../../lib/email-text";
+import { invoiceText, type InvoiceText } from "./invoice-text";
 
 type GeneratePdfInput = {
   order: OrderDTO & {
+    /** The language the order was placed in ("lt-LT"); the invoice is written in it. */
+    locale?: string | null;
     payment_status?: string | null;
     fulfillment_status?: string | null;
     payment_collections?: Array<{
@@ -41,7 +46,17 @@ type InvoiceContentLike = {
   };
 };
 
+// Roboto (shipped with pdfmake) has the Lithuanian letters that the built-in PDF fonts lack. Helvetica stays
+// registered for invoices stored before the switch.
+const robotoDir = join(dirname(require.resolve("pdfmake/package.json")), "fonts", "Roboto");
+
 const fonts = {
+  Roboto: {
+    normal: join(robotoDir, "Roboto-Regular.ttf"),
+    bold: join(robotoDir, "Roboto-Medium.ttf"),
+    italics: join(robotoDir, "Roboto-Italic.ttf"),
+    bolditalics: join(robotoDir, "Roboto-MediumItalic.ttf"),
+  },
   Helvetica: {
     normal: "Helvetica",
     bold: "Helvetica-Bold",
@@ -62,14 +77,15 @@ const muted = "#697386";
 const border = "#dfe3ea";
 const panel = "#f7f9fc";
 const panelStrong = "#f1f4f8";
-const invoiceTemplateVersion = "invoice-template-v3";
+// Bumped when the layout or wording changes, so stored invoices are rebuilt from the new template.
+const invoiceTemplateVersion = "invoice-template-v4";
 
-function normalizeDate(value?: string | Date | null) {
+function normalizeDate(value: string | Date | null | undefined, locale: EmailLocale) {
   if (!value) {
     return "-";
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     year: "numeric",
     month: "short",
     day: "2-digit",
@@ -123,9 +139,9 @@ function compactLine(parts: Array<string | undefined | null>) {
   return parts.map((part) => part?.trim()).filter(Boolean).join(", ");
 }
 
-function addressLines(address?: AddressLike | null, email?: string | null) {
+function addressLines(text: InvoiceText, address?: AddressLike | null, email?: string | null) {
   if (!address) {
-    return ["Not provided"];
+    return [text.notProvided];
   }
 
   const lines = [
@@ -139,7 +155,7 @@ function addressLines(address?: AddressLike | null, email?: string | null) {
     email,
   ].filter(Boolean);
 
-  return lines.length ? lines : ["Not provided"];
+  return lines.length ? lines : [text.notProvided];
 }
 
 function isCurrentInvoiceContent(content: unknown): content is Record<string, unknown> {
@@ -172,8 +188,8 @@ class InvoiceGeneratorService extends MedusaService({
     });
   }
 
-  private formatAmount(amount?: unknown, currency?: string | null) {
-    return new Intl.NumberFormat("en-US", {
+  private formatAmount(amount: unknown, currency: string | null | undefined, locale: EmailLocale) {
+    return new Intl.NumberFormat(INTL_LOCALES[locale], {
       style: "currency",
       currency: (currency || "EUR").toUpperCase(),
       minimumFractionDigits: 2,
@@ -205,40 +221,44 @@ class InvoiceGeneratorService extends MedusaService({
     const invoiceNumber = this.buildInvoiceNumber(invoice);
     const logo = config?.company_logo ? await this.imageUrlToBase64(config.company_logo) : null;
     const currency = input.order.currency_code;
+    const locale = toEmailLocale(input.order.locale);
+    const text = invoiceText(locale);
+    const amount = (value: unknown) => this.formatAmount(value, currency, locale);
     const items = input.items || [];
     const credits = creditTotals(input.order.credit_lines);
     const creditRows = [
-      { label: "Gift cards", amount: credits.gift_cards },
-      { label: "Store credit", amount: credits.store_credit },
+      { label: text.giftCards, value: credits.gift_cards },
+      { label: text.storeCredit, value: credits.store_credit },
     ]
-      .filter(({ amount }) => amount > 0)
-      .map(({ label, amount }) => [
+      .filter(({ value }) => value > 0)
+      .map(({ label, value }) => [
         { text: label, style: "totalLabel" },
-        { text: `-${this.formatAmount(amount, currency)}`, style: "totalValue" },
+        { text: `-${amount(value)}`, style: "totalValue" },
       ]);
 
     const itemRows = items.map((item) => [
       {
         stack: [
-          { text: item.product_title || item.title || "Order item", style: "tableTitle" },
-          { text: item.variant_title || "Standard option", style: "tableMeta" },
+          { text: item.product_title || item.title || text.itemFallback, style: "tableTitle" },
+          { text: item.variant_title || text.variantFallback, style: "tableMeta" },
         ],
       },
       { text: String(item.quantity || 0), style: "tableCell", alignment: "center" },
-      { text: this.formatAmount(item.unit_price, currency), style: "tableCell", alignment: "right" },
-      { text: this.formatAmount(item.total ?? item.unit_price, currency), style: "tableCell", alignment: "right" },
+      { text: amount(item.unit_price), style: "tableCell", alignment: "right" },
+      { text: amount(item.total ?? item.unit_price), style: "tableCell", alignment: "right" },
     ]);
 
     return {
       info: {
         title: invoiceNumber,
-        subject: "Order invoice",
+        subject: text.documentSubject,
         keywords: invoiceTemplateVersion,
       },
+      language: locale,
       pageSize: "A4",
       pageMargins: [40, 42, 40, 48],
       defaultStyle: {
-        font: "Helvetica",
+        font: "Roboto",
         color: ink,
       },
       content: [
@@ -261,17 +281,17 @@ class InvoiceGeneratorService extends MedusaService({
               ],
             },
             {
-              width: 210,
+              width: 240,
               stack: [
-                { text: "INVOICE", style: "invoiceTitle", alignment: "right" },
-                { text: "Order invoice", style: "muted", alignment: "right", margin: [0, 4, 0, 12] },
+                { text: text.title, style: "invoiceTitle", alignment: "right" },
+                { text: text.subtitle, style: "muted", alignment: "right", margin: [0, 4, 0, 12] },
                 {
                   table: {
                     widths: [92, "*"],
                     body: [
-                      [{ text: "Invoice", style: "summaryLabel" }, { text: invoiceNumber, style: "summaryValue" }],
-                      [{ text: "Order", style: "summaryLabel" }, { text: `#${input.order.display_id || input.order.id}`, style: "summaryValue" }],
-                      [{ text: "Issued", style: "summaryLabel" }, { text: normalizeDate(invoice.created_at), style: "summaryValue" }],
+                      [{ text: text.invoice, style: "summaryLabel" }, { text: invoiceNumber, style: "summaryValue" }],
+                      [{ text: text.order, style: "summaryLabel" }, { text: `#${input.order.display_id || input.order.id}`, style: "summaryValue" }],
+                      [{ text: text.issued, style: "summaryLabel" }, { text: normalizeDate(invoice.created_at, locale), style: "summaryValue" }],
                     ],
                   },
                   layout: "summaryLayout",
@@ -286,14 +306,14 @@ class InvoiceGeneratorService extends MedusaService({
             widths: ["*", "*", "*"],
             body: [
               [
-                { text: "Payment", style: "statLabel" },
-                { text: "Shipping", style: "statLabel" },
-                { text: "Order date", style: "statLabel" },
+                { text: text.payment, style: "statLabel" },
+                { text: text.shipping, style: "statLabel" },
+                { text: text.orderDate, style: "statLabel" },
               ],
               [
                 { text: paymentMethod(input.order), style: "statValue" },
                 { text: shippingOption(input.order), style: "statValue" },
-                { text: normalizeDate(input.order.created_at), style: "statValue" },
+                { text: normalizeDate(input.order.created_at, locale), style: "statValue" },
               ],
             ],
           },
@@ -304,32 +324,32 @@ class InvoiceGeneratorService extends MedusaService({
             {
               width: "*",
               stack: [
-                { text: "BILL TO", style: "sectionEyebrow" },
-                ...addressLines(input.order.billing_address, input.order.email).map((line) => ({ text: line, style: "addressLine" })),
+                { text: text.billTo, style: "sectionEyebrow" },
+                ...addressLines(text, input.order.billing_address, input.order.email).map((line) => ({ text: line, style: "addressLine" })),
               ],
               margin: [0, 28, 12, 0],
             },
             {
               width: "*",
               stack: [
-                { text: "SHIP TO", style: "sectionEyebrow" },
-                ...addressLines(input.order.shipping_address, input.order.email).map((line) => ({ text: line, style: "addressLine" })),
+                { text: text.shipTo, style: "sectionEyebrow" },
+                ...addressLines(text, input.order.shipping_address, input.order.email).map((line) => ({ text: line, style: "addressLine" })),
               ],
               margin: [12, 28, 0, 0],
             },
           ],
         },
-        { text: "Items in this order", style: "sectionTitle", margin: [0, 30, 0, 10] },
+        { text: text.itemsHeading, style: "sectionTitle", margin: [0, 30, 0, 10] },
         {
           table: {
             headerRows: 1,
             widths: ["*", 56, 92, 92],
             body: [
               [
-                { text: "Item", style: "tableHeader" },
-                { text: "Qty", style: "tableHeader", alignment: "center" },
-                { text: "Unit", style: "tableHeader", alignment: "right" },
-                { text: "Total", style: "tableHeader", alignment: "right" },
+                { text: text.item, style: "tableHeader" },
+                { text: text.qty, style: "tableHeader", alignment: "center" },
+                { text: text.unit, style: "tableHeader", alignment: "right" },
+                { text: text.total, style: "tableHeader", alignment: "right" },
               ],
               ...itemRows,
             ],
@@ -341,7 +361,7 @@ class InvoiceGeneratorService extends MedusaService({
             {
               width: "*",
               stack: [
-                { text: "Company details", style: "sectionEyebrow" },
+                { text: text.companyDetails, style: "sectionEyebrow" },
                 { text: config?.company_address || "Company address", style: "addressLine" },
                 { text: config?.company_phone || "", style: "addressLine" },
                 ...(config?.notes ? [{ text: config.notes, style: "notes", margin: [0, 18, 20, 0] }] : []),
@@ -353,12 +373,12 @@ class InvoiceGeneratorService extends MedusaService({
               table: {
                 widths: ["*", "auto"],
                 body: [
-                  [{ text: "Subtotal", style: "totalLabel" }, { text: this.formatAmount(input.order.subtotal, currency), style: "totalValue" }],
-                  [{ text: "Shipping", style: "totalLabel" }, { text: this.formatAmount(input.order.shipping_total, currency), style: "totalValue" }],
-                  [{ text: "Tax", style: "totalLabel" }, { text: this.formatAmount(input.order.tax_total, currency), style: "totalValue" }],
-                  [{ text: "Discount", style: "totalLabel" }, { text: `-${this.formatAmount(input.order.discount_total, currency)}`, style: "totalValue" }],
+                  [{ text: text.subtotal, style: "totalLabel" }, { text: amount(input.order.subtotal), style: "totalValue" }],
+                  [{ text: text.shipping, style: "totalLabel" }, { text: amount(input.order.shipping_total), style: "totalValue" }],
+                  [{ text: text.tax, style: "totalLabel" }, { text: amount(input.order.tax_total), style: "totalValue" }],
+                  [{ text: text.discount, style: "totalLabel" }, { text: `-${amount(input.order.discount_total)}`, style: "totalValue" }],
                   ...creditRows,
-                  [{ text: "Total", style: "grandTotalLabel" }, { text: this.formatAmount(input.order.total, currency), style: "grandTotalValue" }],
+                  [{ text: text.total, style: "grandTotalLabel" }, { text: amount(input.order.total), style: "grandTotalValue" }],
                 ],
               },
               layout: "totalsLayout",
@@ -366,7 +386,7 @@ class InvoiceGeneratorService extends MedusaService({
             },
           ],
         },
-        { text: "This document serves as a payment receipt and invoice for the completed order above.", style: "footer" },
+        { text: text.footer, style: "footer" },
       ],
       styles: {
         companyName: { fontSize: 18, bold: true, color: ink, margin: [0, 0, 0, 4] },

@@ -11,7 +11,7 @@ import ProductGrid from "~/components/Shared/ProductGrid.vue"
 import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { parsePageQuery } from "~/utils/pagination"
 import {
     DEFAULT_ON_SALE_SORT,
@@ -152,7 +152,7 @@ useHead(() => ({
                 <p class="mx-auto mt-2 max-w-md text-base text-ink-muted">
                     {{ $t("offers.emptyText") }}
                 </p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">{{ $t("errors.shopAll") }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-primary mt-5 px-6">{{ $t("errors.shopAll") }}</NuxtLinkLocale>
             </div>
         </div>
     </div>

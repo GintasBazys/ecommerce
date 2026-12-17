@@ -7,16 +7,21 @@ import { createRestockRequest } from "../create-restock-request"
 import { processRestockRequestsBatch } from "../process-restock-requests"
 
 jest.mock("../../lib/restock-availability", () => ({ getRestockVariants: jest.fn() }))
+jest.mock("@medusajs/framework/utils", () => ({
+  ...jest.requireActual("@medusajs/framework/utils"),
+  applyTranslations: (input: unknown) => mockApplyTranslations(input),
+}))
 jest.mock("../../modules/resend/service", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({ sendRestock: mockSendRestock })),
 }))
 
 const mockSendRestock = jest.fn()
+const mockApplyTranslations = jest.fn()
 
-const shirt = (available: boolean): RestockVariant => ({ id: "variant_1", title: "Large", product: { title: "Shirt", handle: "shirt" }, available })
+const shirt = (available: boolean): RestockVariant => ({ id: "variant_1", title: "Large", product: { id: "prod_1", title: "Shirt", handle: "shirt" }, available })
 const claim = (overrides: Partial<ClaimedRestockRequest> = {}): ClaimedRestockRequest => ({
-  id: "restock_1", email: "test@example.com", variant_id: "variant_1", sales_channel_id: "channel_1", first_send_at: null, payload: null, ...overrides,
+  id: "restock_1", email: "test@example.com", variant_id: "variant_1", sales_channel_id: "channel_1", locale: null, first_send_at: null, payload: null, ...overrides,
 })
 
 function setup() {
@@ -67,11 +72,31 @@ describe("processRestockRequestsBatch", () => {
     expect(getRestockVariants).toHaveBeenCalledWith(container, "channel_1", ["variant_1", "variant_2"])
     const [targets, token] = restock.claimDueRequests.mock.calls[0]
     expect(targets).toEqual([{ variant_id: "variant_1", sales_channel_id: "channel_1" }])
-    const payload = { product_title: "Shirt", variant_title: "Large", product_url: "https://example.com/product/shirt?variant=variant_1" }
+    const payload = { product_title: "Shirt", variant_title: "Large", product_url: "https://example.com/product/shirt?variant=variant_1", locale: "en" }
     expect(restock.prepareSend).toHaveBeenCalledWith("restock_1", token, payload)
     expect(restock.prepareSend.mock.invocationCallOrder[0]).toBeLessThan(mockSendRestock.mock.invocationCallOrder[0])
     expect(mockSendRestock).toHaveBeenCalledWith("test@example.com", payload, "restock/restock_1")
     expect(restock.markCompleted).toHaveBeenCalledWith("restock_1", token, "provider_1")
+  })
+
+  it("writes the email in the language the alert was requested in", async () => {
+    const { restock, container } = setup()
+    restock.claimDueRequests.mockResolvedValue([claim({ locale: "lt-LT" })])
+    jest.mocked(getRestockVariants).mockResolvedValue(new Map([["variant_1", shirt(true)]]))
+    mockApplyTranslations.mockImplementation(async ({ objects }: { objects: { title: string; product: { title: string } }[] }) => {
+      objects[0].title = "Didelis"
+      objects[0].product.title = "Marškiniai"
+    })
+    mockSendRestock.mockResolvedValue("provider_1")
+
+    await processRestockRequestsBatch(container)
+
+    expect(mockApplyTranslations).toHaveBeenCalledWith(expect.objectContaining({ localeCode: "lt-LT" }))
+    expect(mockSendRestock).toHaveBeenCalledWith(
+      "test@example.com",
+      { product_title: "Marškiniai", variant_title: "Didelis", product_url: "https://example.com/lt/preke/shirt?variant=variant_1", locale: "lt" },
+      "restock/restock_1"
+    )
   })
 
   it("looks up availability once per sales channel and claims only that channel's available targets", async () => {

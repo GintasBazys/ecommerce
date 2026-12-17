@@ -18,6 +18,8 @@ export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf",
         "created_at",
         "email",
         "currency_code",
+        // The language the invoice is written in.
+        "locale",
         "total",
         "subtotal",
         "shipping_total",

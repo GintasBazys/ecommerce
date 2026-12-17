@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 
 // Placeholder while the product loads (laid out like the page, so nothing jumps) and the load error.
 defineProps<{
@@ -36,7 +36,7 @@ const emit = defineEmits<{
             <p class="text-sm leading-6 text-ink-muted">{{ $t("product.loadErrorText") }}</p>
             <div class="mt-2 flex flex-wrap justify-center gap-3">
                 <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">{{ $t("common.tryAgain") }}</BaseButton>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">{{ $t("search.browse") }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-secondary px-5">{{ $t("search.browse") }}</NuxtLinkLocale>
             </div>
         </div>
     </div>

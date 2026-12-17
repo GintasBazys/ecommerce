@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { createContext, type ReactNode, useContext } from "react"
 import {
   Body,
   Button,
@@ -18,17 +18,9 @@ import {
   Text,
 } from "react-email"
 import { BrandWordmark } from "./brand-wordmark"
-import {
-  DELIVERY_TEXT,
-  formatDate,
-  formatPrice,
-  getEmailLinks,
-  getSupportEmail,
-  orderNumber,
-  RETURNS_TEXT,
-  STORE_NAME,
-} from "../../lib/email"
+import { formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber, STORE_NAME } from "../../lib/email"
 import type { EmailOrder, EmailTotals, PricedEmailItem, ReturnEmailItem } from "../../lib/email-props"
+import { type EmailLocale, emailText } from "../../lib/email-text"
 
 // The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
 // preview doesn't list it as an email.
@@ -60,7 +52,24 @@ const tailwindConfig = {
   },
 }
 
+// The email's language, set by EmailLayout for the pieces below it.
+const EmailLocaleContext = createContext<EmailLocale>("en")
+
+// The language of the email being rendered, and its words, links and formatting, for the pieces below.
+export function useEmailLocale() {
+  const locale = useContext(EmailLocaleContext)
+  return {
+    locale,
+    text: emailText(locale),
+    links: getEmailLinks(locale),
+    price: (amount: number, currencyCode: string) => formatPrice(amount, currencyCode, locale),
+    date: (iso: string | null | undefined) => formatDate(iso, locale),
+  }
+}
+
 type EmailLayoutProps = {
+  // The language the email is written in; English when left out.
+  locale?: EmailLocale
   // Inbox preview line.
   preview: string
   // Short status above the heading, e.g. "Order shipped".
@@ -74,25 +83,33 @@ type EmailLayoutProps = {
   children: ReactNode
 }
 
-export function EmailLayout({ preview, label, heading, intro, order, date, children }: EmailLayoutProps) {
-  const links = getEmailLinks()
+export function EmailLayout({ locale = "en", ...props }: EmailLayoutProps) {
+  return (
+    <EmailLocaleContext.Provider value={locale}>
+      <LayoutBody {...props} />
+    </EmailLocaleContext.Provider>
+  )
+}
+
+function LayoutBody({ preview, label, heading, intro, order, date, children }: Omit<EmailLayoutProps, "locale">) {
+  const { locale, text, links, date: formatEmailDate } = useEmailLocale()
   const supportEmail = getSupportEmail()
-  const dateValue = formatDate(date?.iso)
+  const dateValue = formatEmailDate(date?.iso)
   const facts = [
-    ...(order ? [{ label: "Order", value: `#${orderNumber(order)}` }] : []),
+    ...(order ? [{ label: text.layout.order, value: `#${orderNumber(order)}` }] : []),
     ...(date && dateValue ? [{ label: date.label, value: dateValue }] : []),
   ]
   const footerLinks = [
-    { label: "Shop", href: links.shop },
-    { label: "Account", href: links.account },
-    { label: "Order status", href: links.orderStatusSearch },
-    { label: "Delivery", href: links.shipping },
-    { label: "Returns", href: links.returns },
-    { label: "Privacy", href: links.privacy },
+    { label: text.layout.links.shop, href: links.shop },
+    { label: text.layout.links.account, href: links.account },
+    { label: text.layout.links.orderStatus, href: links.orderStatusSearch },
+    { label: text.layout.links.delivery, href: links.shipping },
+    { label: text.layout.links.returns, href: links.returns },
+    { label: text.layout.links.privacy, href: links.privacy },
   ]
 
   return (
-    <Html lang="en">
+    <Html lang={locale}>
       <Tailwind config={tailwindConfig}>
         <Head>
           <meta name="color-scheme" content="light" />
@@ -129,10 +146,10 @@ export function EmailLayout({ preview, label, heading, intro, order, date, child
 
             <Section className="bg-soft px-6 py-5">
               <Text className="m-0 text-[14px] leading-[20px] text-ink">
-                <strong>Questions?</strong> Reply to this email
+                <strong>{text.layout.questions}</strong> {text.layout.replyToThisEmail}
                 {supportEmail ? (
                   <>
-                    {" or write to "}
+                    {text.layout.orWriteTo}
                     <Link href={`mailto:${supportEmail}`} className="text-brand underline">
                       {supportEmail}
                     </Link>
@@ -140,7 +157,7 @@ export function EmailLayout({ preview, label, heading, intro, order, date, child
                 ) : null}
                 {". "}
                 <Link href={links.contact} className="text-brand underline">
-                  Contact us
+                  {text.layout.contactUs}
                 </Link>
               </Text>
               <Text className="m-0 mt-3 text-[13px] leading-[20px] text-muted">
@@ -154,8 +171,7 @@ export function EmailLayout({ preview, label, heading, intro, order, date, child
                 ))}
               </Text>
               <Text className="m-0 mt-3 text-[12px] leading-[18px] text-subtle">
-                You're receiving this service email about your {STORE_NAME} order or account. © {new Date().getFullYear()}{" "}
-                {STORE_NAME}.
+                {text.layout.serviceEmail(STORE_NAME, new Date().getFullYear())}
               </Text>
             </Section>
           </Container>
@@ -197,9 +213,10 @@ export function PrimaryButton({ href, children }: { href: string; children: Reac
 
 // A link written out, for when the button doesn't open (password reset, back in stock, return label).
 export function FallbackLink({ href }: { href: string }) {
+  const { text } = useEmailLocale()
   return (
     <Text className="m-0 mt-3 text-[13px] leading-[20px] text-subtle">
-      Button not working? Paste this link into your browser:{" "}
+      {text.layout.fallbackLink}{" "}
       <Link href={href} className="break-all text-brand underline">
         {href}
       </Link>
@@ -209,21 +226,17 @@ export function FallbackLink({ href }: { href: string }) {
 
 export type OrderStep = "placed" | "packed" | "shipped" | "delivered"
 
-const orderSteps: { step: OrderStep; label: string }[] = [
-  { step: "placed", label: "Placed" },
-  { step: "packed", label: "Packed" },
-  { step: "shipped", label: "Shipped" },
-  { step: "delivered", label: "Delivered" },
-]
+const orderSteps: OrderStep[] = ["placed", "packed", "shipped", "delivered"]
 
 // Where the order is: placed → packed → shipped → delivered, as a bar under each step.
 export function OrderProgress({ current }: { current: OrderStep }) {
-  const reached = orderSteps.findIndex((entry) => entry.step === current)
+  const { text } = useEmailLocale()
+  const reached = orderSteps.indexOf(current)
   return (
-    <Section className="mt-5" aria-label={`Order progress: ${orderSteps[reached].label}`}>
+    <Section className="mt-5" aria-label={text.layout.progress(text.layout.steps[current])}>
       <Row>
         {orderSteps.map((entry, index) => (
-          <Column key={entry.step} className="w-1/4 pr-1 align-top">
+          <Column key={entry} className="w-1/4 pr-1 align-top">
             <div
               style={{
                 height: 4,
@@ -237,7 +250,7 @@ export function OrderProgress({ current }: { current: OrderStep }) {
             <Text
               className={`m-0 mt-1 text-[12px] leading-[16px] ${index === reached ? "font-bold text-ink" : index < reached ? "text-muted" : "text-subtle"}`}
             >
-              {entry.label}
+              {text.layout.steps[entry]}
             </Text>
           </Column>
         ))}
@@ -252,7 +265,7 @@ export type ItemRow = {
   variant_title?: string | null
   thumbnail?: string | null
   quantity: number
-  // The line under the title; "Qty 2" unless given (e.g. "Qty 1 • Wrong size").
+  // The line under the title; "Qty 2" (in the email's language) unless given (e.g. "Qty 1 • Wrong size").
   detail?: string
   // Formatted price, if the email shows one.
   price?: string | null
@@ -262,6 +275,7 @@ export type ItemRow = {
 }
 
 export function ItemList({ title, items }: { title: string; items: ItemRow[] }) {
+  const { text } = useEmailLocale()
   return (
     <Panel title={title}>
       {items.map((item, index) => (
@@ -278,7 +292,7 @@ export function ItemList({ title, items }: { title: string; items: ItemRow[] }) 
             <Column className="align-top">
               <Text className="m-0 text-[14px] font-bold leading-[20px] text-ink">{item.title}</Text>
               <Text className="m-0 text-[13px] leading-[20px] text-muted">
-                {[item.variant_title, item.detail ?? `Qty ${item.quantity}`].filter(Boolean).join(" · ")}
+                {[item.variant_title, item.detail ?? text.layout.qty(item.quantity)].filter(Boolean).join(" · ")}
               </Text>
               {item.note ? <Text className="m-0 text-[13px] italic leading-[20px] text-muted">“{item.note}”</Text> : null}
               {item.action ? (
@@ -321,17 +335,18 @@ export function Totals({ title, rows }: { title?: string; rows: TotalRow[] }) {
   )
 }
 
-// Subtotal, shipping, discount, tax, gift cards, store credit and total of an order.
-export function orderTotalRows(totals: EmailTotals, currencyCode: string): TotalRow[] {
-  const price = (amount: number) => formatPrice(amount, currencyCode)
+// Subtotal, shipping, discount, tax, gift cards, store credit and total of an order, in `locale`.
+export function orderTotalRows(totals: EmailTotals, currencyCode: string, locale: EmailLocale = "en"): TotalRow[] {
+  const price = (amount: number) => formatPrice(amount, currencyCode, locale)
+  const labels = emailText(locale).layout.totals
   return [
-    { label: "Subtotal", value: price(totals.subtotal) },
-    { label: "Shipping", value: totals.shipping > 0 ? price(totals.shipping) : "Free" },
-    ...(totals.discount > 0 ? [{ label: "Discount", value: `−${price(totals.discount)}` }] : []),
-    ...(totals.tax > 0 ? [{ label: "Tax", value: price(totals.tax) }] : []),
-    ...(totals.gift_cards > 0 ? [{ label: "Gift cards", value: `−${price(totals.gift_cards)}` }] : []),
-    ...(totals.store_credit > 0 ? [{ label: "Store credit", value: `−${price(totals.store_credit)}` }] : []),
-    { label: "Total", value: price(totals.total), strong: true },
+    { label: labels.subtotal, value: price(totals.subtotal) },
+    { label: labels.shipping, value: totals.shipping > 0 ? price(totals.shipping) : labels.free },
+    ...(totals.discount > 0 ? [{ label: labels.discount, value: `−${price(totals.discount)}` }] : []),
+    ...(totals.tax > 0 ? [{ label: labels.tax, value: price(totals.tax) }] : []),
+    ...(totals.gift_cards > 0 ? [{ label: labels.giftCards, value: `−${price(totals.gift_cards)}` }] : []),
+    ...(totals.store_credit > 0 ? [{ label: labels.storeCredit, value: `−${price(totals.store_credit)}` }] : []),
+    { label: labels.total, value: price(totals.total), strong: true },
   ]
 }
 
@@ -364,10 +379,11 @@ export function Details({ columns }: { columns: DetailColumn[] }) {
 
 // An order's priced items and its totals (order placed, cancelled).
 export function PricedItems({ title, items, totals, currencyCode }: { title: string; items: PricedEmailItem[]; totals: EmailTotals; currencyCode: string }) {
+  const { locale, price } = useEmailLocale()
   return (
     <>
-      <ItemList title={title} items={items.map((item) => ({ ...item, price: formatPrice(item.total, currencyCode) }))} />
-      <Totals rows={orderTotalRows(totals, currencyCode)} />
+      <ItemList title={title} items={items.map((item) => ({ ...item, price: price(item.total, currencyCode) }))} />
+      <Totals rows={orderTotalRows(totals, currencyCode, locale)} />
     </>
   )
 }
@@ -375,20 +391,22 @@ export function PricedItems({ title, items, totals, currencyCode }: { title: str
 // The items of a return, each with its quantity and reason ("Qty 1 • Wrong size or fit"), or, once
 // received, what arrived ("Received 2 of 2 • 1 arrived damaged").
 export function ReturnItemList({ title, items, received = false }: { title: string; items: ReturnEmailItem[]; received?: boolean }) {
+  const { text } = useEmailLocale()
   const detail = (item: ReturnEmailItem) =>
     received
-      ? [`Received ${item.received_quantity} of ${item.quantity}`, item.damaged_quantity > 0 ? `${item.damaged_quantity} arrived damaged` : null]
-      : [`Qty ${item.quantity}`, item.reason]
+      ? [text.layout.receivedOf(item.received_quantity, item.quantity), item.damaged_quantity > 0 ? text.layout.arrivedDamaged(item.damaged_quantity) : null]
+      : [text.layout.qty(item.quantity), item.reason]
   return <ItemList title={title} items={items.map((item) => ({ ...item, detail: detail(item).filter(Boolean).join(" • ") }))} />
 }
 
 // Where the order goes and how (order placed, packed).
 export function ShippingDetails({ address, method }: { address: string[]; method: string | null }) {
+  const { text } = useEmailLocale()
   return (
     <Details
       columns={[
-        { title: "Shipping to", lines: address },
-        { title: "Delivery", lines: method ? [method] : [] },
+        { title: text.layout.shippingTo, lines: address },
+        { title: text.layout.delivery, lines: method ? [method] : [] },
       ]}
     />
   )
@@ -396,15 +414,15 @@ export function ShippingDetails({ address, method }: { address: string[]; method
 
 // Delivery time and returns window, in the storefront's words, with links to the full pages.
 export function ServiceNotes() {
-  const links = getEmailLinks()
+  const { text, links } = useEmailLocale()
   return (
     <Text className="m-0 mt-5 text-[13px] leading-[20px] text-muted">
       <Link href={links.shipping} className="text-muted underline">
-        {DELIVERY_TEXT}
+        {text.layout.deliveryText}
       </Link>
       {" · "}
       <Link href={links.returns} className="text-muted underline">
-        {RETURNS_TEXT}
+        {text.layout.returnsText}
       </Link>
     </Text>
   )

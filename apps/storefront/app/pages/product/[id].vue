@@ -22,7 +22,7 @@ import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
 import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
-import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
 import { routeParamString } from "~/utils/routeParams"
 import { toPlainText } from "~~/shared/plainText"
@@ -110,7 +110,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
     { label: productTitle.value }
 ])
 const productSummary = computed<string>(() => toPlainText(product.value?.description))
-const relatedLink = computed<string>(() => categoryLink.value?.to ?? ALL_PRODUCTS_URL_HANDLE)
+const relatedLink = computed<string>(() => categoryLink.value?.to ?? allProductsPath())
 const { activeImageIndex, productImages, selectImage, resetGallery } = useProductGallery(product)
 
 watch(() => product.value?.id, resetGallery)

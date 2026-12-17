@@ -5,11 +5,14 @@ import BaseInput from "~/components/Forms/BaseInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
+// The alert email is written in the language it was asked for in.
+const locale = useMedusaLocale()
 
 const props = defineProps<{ variantId: string; variantTitle: string; customerEmail?: string | null }>()
 const challenge = useTemplateRef<TurnstileChallengeInstance>("challenge")
@@ -28,7 +31,11 @@ async function submit(): Promise<void> {
     error.value = ""
     try {
         await submitWithTurnstile(async (turnstileToken) => {
-            await $fetch("/api/restock-requests", { method: "POST", body: { variant_id: props.variantId, email: email.value.trim(), turnstileToken } })
+            await $fetch("/api/restock-requests", {
+                method: "POST",
+                query: { locale },
+                body: { variant_id: props.variantId, email: email.value.trim(), turnstileToken }
+            })
             success.value = true
         })
     } catch (cause: unknown) {

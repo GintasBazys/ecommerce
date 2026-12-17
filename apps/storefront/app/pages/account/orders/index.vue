@@ -7,7 +7,7 @@ import { formatPrice } from "@/utils/formatPrice"
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 import { getAccountOrderPath } from "~/utils/orderPaths"
 
 definePageMeta({
@@ -167,7 +167,7 @@ function itemCount(order: OrdersListItem): number | null {
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="no-orders-title">
             <h2 id="no-orders-title" class="text-xl font-bold text-ink-primary">{{ $t("orders.list.emptyTitle") }}</h2>
             <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("orders.list.emptyText") }}</p>
-            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
+            <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent mt-5 px-6">{{ $t("orders.list.startShopping") }}</NuxtLinkLocale>
         </section>
 
         <AppPagination v-model:page="page" :total-pages="totalPages" :label="$t('orders.list.pages')" />

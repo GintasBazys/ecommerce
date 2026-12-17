@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ProductCard from "~/components/Product/ProductCard.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 
 definePageMeta({
     layout: "account",
@@ -51,7 +51,7 @@ const missingCount = computed<number>(() => items.value.length - availableItems.
         <section v-else class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-wishlist-title">
             <h2 id="empty-wishlist-title" class="text-xl font-bold text-ink-primary">{{ $t("account.wishlist.emptyTitle") }}</h2>
             <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("account.wishlist.emptyText") }}</p>
-            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent mt-5 px-6">{{ $t("account.home.browseProducts") }}</NuxtLinkLocale>
+            <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent mt-5 px-6">{{ $t("account.home.browseProducts") }}</NuxtLinkLocale>
         </section>
     </div>
 </template>

@@ -39,6 +39,28 @@ describe("email templates", () => {
     expect(email.text).not.toContain("<")
   })
 
+  it.each(Object.values(Templates))("renders %s in Lithuanian with Lithuanian links", async (template) => {
+    const data = { ...emails[template].default.PreviewProps, locale: "lt" as const }
+    const email = await renderEmail(template, data as never)
+
+    expect(email.html).toContain('lang="lt"')
+    expect(email.html).toContain('href="https://shop.example.com/lt/privatumo-politika"')
+    expect(email.text).toContain("Turite klausimų?")
+    expect(email.text).not.toContain("Questions?")
+    expect(email.subject).not.toBe((await renderEmail(template, emails[template].default.PreviewProps)).subject)
+  })
+
+  it("writes Lithuanian subjects, prices and dates", async () => {
+    const placed = await renderEmail(Templates.ORDER_PLACED, { ...preview.previewOrderPlaced, locale: "lt" })
+    expect(placed.subject).toBe("Užsakymas #1042 patvirtintas")
+    expect(placed.text).toMatch(/Iš viso\s+\d+,\d{2}\u00a0€/)
+    expect(placed.text).toContain("m. ")
+    expect(placed.html).toContain('href="https://shop.example.com/lt/uzsakymo-busena/')
+
+    const label = await renderEmail(Templates.RETURN_LABEL, { ...preview.previewReturn, locale: "lt" })
+    expect(label.text).toContain("Kiekis:")
+  })
+
   it("names the order number in the order emails' subjects", async () => {
     const subject = async <T extends Template>(template: T, data: TemplateProps<T>) => (await renderEmail(template, data)).subject
     expect(await subject(Templates.ORDER_PLACED, preview.previewOrderPlaced)).toBe("Order #1042 confirmed")

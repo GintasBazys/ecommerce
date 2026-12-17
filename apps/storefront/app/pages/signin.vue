@@ -9,6 +9,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { usePostHog } from "~/composables/analytics/usePostHog"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
+import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
@@ -25,6 +26,7 @@ definePageMeta({ layout: "default" })
 
 const router = useRouter()
 const localePath = useLocalePath()
+const medusaLocale = useMedusaLocale()
 
 const showResetDialog = ref<boolean>(false)
 const loginErrors = ref<{ email: string; password: string }>({ email: "", password: "" })
@@ -132,7 +134,12 @@ async function handleReset(event: Event): Promise<void> {
 
     try {
         await submitReset(async (turnstileToken) => {
-            await $fetch("/api/account/password-reset", { method: "POST", body: { email: resetEmail.value, turnstileToken } })
+            // The reset email is written in this page's language.
+            await $fetch("/api/account/password-reset", {
+                method: "POST",
+                query: { locale: medusaLocale },
+                body: { email: resetEmail.value, turnstileToken }
+            })
 
             // Same message whether or not the account exists, so the form cannot be used to probe for accounts.
             showSnackbar(t("auth.signin.resetSent"), "success")

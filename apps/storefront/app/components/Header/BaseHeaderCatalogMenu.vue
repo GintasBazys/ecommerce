@@ -4,7 +4,7 @@ import type { NavigationCategory } from "~/types/navigation"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { getTopLevelCategories } from "~/utils/categories"
-import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
+import { allProductsPath, categoryPagePath } from "~/utils/consts"
 
 const props = defineProps<{
     open: boolean
@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
                         </li>
                     </ul>
                     <NuxtLinkLocale
-                        :to="ALL_PRODUCTS_URL_HANDLE"
+                        :to="allProductsPath()"
                         class="mt-2 block rounded-xl px-3 py-2 text-sm font-semibold text-accent-900 hover:bg-slate-50"
                         @click="closeCatalogMenu"
                     >

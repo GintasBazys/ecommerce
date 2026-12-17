@@ -13,7 +13,7 @@ import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSearchListing } from "~/composables/shared/useSearchListing"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 
 const { t } = useI18n()
 
@@ -132,7 +132,7 @@ useScrollToListStart(productsStartRef, [currentPage])
             <div v-else-if="noMatches" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                 <h2 class="text-lg font-semibold text-ink-primary">{{ $t("search.noProducts") }}</h2>
                 <p class="max-w-xl text-sm leading-6 text-ink-muted">{{ $t("search.noProductsHint") }}</p>
-                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent min-h-11 px-6">{{ $t("search.browse") }}</NuxtLinkLocale>
             </div>
 
             <div v-else class="mt-2 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">

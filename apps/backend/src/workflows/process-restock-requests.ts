@@ -1,9 +1,11 @@
 import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { applyTranslations, ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
+import { productPagePath } from "../lib/email"
 import type { BackInStockEmailProps } from "../lib/email-props"
+import { toEmailLocale } from "../lib/email-text"
 import { getConfiguredStorefrontUrl } from "../lib/storefront-url"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"
@@ -47,10 +49,18 @@ async function findAvailableVariants(container: MedusaContainer, targets: Restoc
   return available
 }
 
-function buildEmailPayload(variant: RestockVariant, origin: URL): BackInStockEmailProps {
-  const url = new URL(`/product/${encodeURIComponent(variant.product.handle)}`, origin)
+// The email for one request, in the language it was made in (`localeCode`, e.g. "lt-LT"): the product and
+// variant titles from the Translation Module, and the product page in that language (its English handle
+// redirects to the localized one there).
+async function buildEmailPayload(container: MedusaContainer, variant: RestockVariant, origin: URL, localeCode: string | null): Promise<BackInStockEmailProps> {
+  const locale = toEmailLocale(localeCode)
+  const titles = { id: variant.id, title: variant.title, product: { id: variant.product.id, title: variant.product.title } }
+  if (localeCode) {
+    await applyTranslations({ localeCode, objects: [titles], container })
+  }
+  const url = new URL(productPagePath(variant.product.handle, locale), origin)
   url.searchParams.set("variant", variant.id)
-  return { product_title: variant.product.title, variant_title: variant.title, product_url: url.toString() }
+  return { product_title: titles.product.title, variant_title: titles.title, product_url: url.toString(), locale }
 }
 
 /**
@@ -82,7 +92,7 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
       // Claims are restricted to available targets, so the lookup always succeeds.
       const variant = available.get(targetKey(row))!
       // A retry resends the message recorded on the first attempt, so the idempotent send stays identical.
-      const payload = row.payload ?? buildEmailPayload(variant, config.origin)
+      const payload = row.payload ?? (await buildEmailPayload(container, variant, config.origin, row.locale))
       if (!await restock.prepareSend(row.id, token, payload)) continue
       const providerId = await provider.sendRestock(row.email, payload, `restock/${row.id}`)
       await restock.markCompleted(row.id, token, providerId)

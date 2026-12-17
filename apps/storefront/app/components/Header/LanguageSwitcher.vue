@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Links to this page in each language. Plain links keep every version reachable without JavaScript
-// and let search engines follow them. The URL alone sets the language (no cookie or browser redirect).
+// and let search engines follow them. SwitchLocalePathLink settles each language's path after the page
+// has set its handles (useLocalizedRouteSlug), so the server's links match the client's. The URL alone sets the language (no cookie or browser redirect).
 // Switching loads the page afresh, so the cart, header categories and everything else already fetched come
 // back from Medusa in the new language (see useMedusaLocale).
 type Variant = "inline" | "panel"
@@ -14,7 +15,6 @@ const emit = defineEmits<{
 }>()
 
 const { locale, locales, t } = useI18n()
-const switchLocalePath = useSwitchLocalePath()
 const labelId = useId()
 
 const items = computed(() =>
@@ -22,7 +22,6 @@ const items = computed(() =>
         code: item.code,
         name: item.name ?? item.code,
         language: item.language,
-        path: switchLocalePath(item.code),
         current: item.code === locale.value
     }))
 )
@@ -61,8 +60,8 @@ const styles = computed(() => STYLES[variant])
         <p :id="labelId" :class="styles.label">{{ t("language.label") }}</p>
         <ul :class="styles.list">
             <li v-for="item in items" :key="item.code" :class="styles.item">
-                <NuxtLink
-                    :to="item.path"
+                <SwitchLocalePathLink
+                    :locale="item.code"
                     external
                     :lang="item.language"
                     :hreflang="item.language"
@@ -72,7 +71,7 @@ const styles = computed(() => STYLES[variant])
                     @click="emit('navigate')"
                 >
                     {{ item[styles.text] }}
-                </NuxtLink>
+                </SwitchLocalePathLink>
             </li>
         </ul>
     </nav>

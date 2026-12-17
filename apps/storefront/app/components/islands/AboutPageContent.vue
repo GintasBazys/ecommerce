@@ -4,7 +4,7 @@ import InfoSection from "~/components/Shared/InfoSection.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { useLocalizedCopy } from "~/composables/shared/useLocalizedCopy"
-import { ALL_PRODUCTS_URL_HANDLE } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 
 type AboutCopy = {
     shopAll: string
@@ -88,7 +88,7 @@ const page = useInfoPage("about")
 <template>
     <InfoPage :page="page" :show-help="false">
         <template #actions>
-            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary">{{ copy.shopAll }}</NuxtLinkLocale>
+            <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-primary">{{ copy.shopAll }}</NuxtLinkLocale>
             <NuxtLinkLocale to="/contact" class="ui-btn-secondary bg-white">{{ copy.contact }}</NuxtLinkLocale>
         </template>
 
