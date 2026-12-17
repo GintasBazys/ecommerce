@@ -1,5 +1,15 @@
 # @ecommerce/backend
 
+## 0.4.0
+
+### Minor Changes
+
+- 97685c0: Send customer emails in the shopper's language: order, return, refund and gift card emails, and the attached invoice PDF, follow the language the order was placed in; the welcome email the language the customer signed up in; the password reset email the language of the page it was requested from; and back-in-stock alerts the language they were requested in. Lithuanian emails link to the storefront's /lt pages and format prices and dates for Lithuanian, and invoices use a font with Lithuanian letters.
+  
+  The all-products listing has a Lithuanian address, /lt/kategorija/visos-prekes; the English handle under /lt redirects to it. The language switcher on product, category and blog pages links straight to the other language's handle instead of through a redirect.
+- 6fbaed0: Replace PostHog with Google Analytics 4. The storefront loads gtag.js only after the shopper accepts analytics cookies, sends page views and the shop's ecommerce events (add and remove from cart, begin checkout, purchase, sign-up, login), and stops and deletes GA's cookies when the shopper declines later. The backend no longer loads the PostHog analytics module.
+- 7b98f0a: Give products, categories and blog posts their own Lithuanian URL handles, translate blog and homepage content, and seed Lithuanian text and handles for the sample catalog, blog and homepage. Product search also finds products by their translated names, country names and return reasons follow the page language, a script translates products and shipping options created in the admin, and the language now comes only from the URL instead of a browser or cookie redirect on the home page.
+
 ## 0.3.1
 
 ### Patch Changes
