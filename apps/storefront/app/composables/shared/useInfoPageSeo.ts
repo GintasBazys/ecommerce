@@ -4,9 +4,9 @@ import { createBreadcrumbSchema, useSiteIdentity, useStructuredData } from "~/co
 
 // Meta tags, a self-canonical, and breadcrumb structured data for a help or policy page.
 export function useInfoPageSeo(page: InfoPageContent): void {
-    const { siteName, absoluteUrl } = useSiteIdentity()
+    const { siteName, pageUrl } = useSiteIdentity()
 
-    const pageUrl = computed<string>(() => absoluteUrl(page.path))
+    const canonicalUrl = computed<string>(() => pageUrl(page.path))
     const metaTitle = computed<string>(() => `${page.metaTitle ?? page.title} | ${siteName.value}`)
 
     useSeoMeta({
@@ -15,11 +15,11 @@ export function useInfoPageSeo(page: InfoPageContent): void {
         ogTitle: metaTitle,
         ogDescription: page.description,
         ogType: "website",
-        ogUrl: pageUrl
+        ogUrl: canonicalUrl
     })
 
     useHead(() => ({
-        link: [{ rel: "canonical", href: pageUrl.value }]
+        link: [{ rel: "canonical", href: canonicalUrl.value }]
     }))
 
     useStructuredData(
@@ -29,7 +29,7 @@ export function useInfoPageSeo(page: InfoPageContent): void {
                     { name: "Home", path: "/" },
                     { name: page.breadcrumbLabel, path: page.path }
                 ],
-                absoluteUrl
+                pageUrl
             ),
         "info-page-structured-data"
     )

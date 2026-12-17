@@ -130,7 +130,7 @@ useScrollToListStart(productsStartRef, [currentPage])
             <div v-else-if="noMatches" class="mt-6 grid justify-items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center">
                 <h2 class="text-lg font-semibold text-ink-primary">No products found.</h2>
                 <p class="max-w-xl text-sm leading-6 text-ink-muted">Check the spelling, or try a different product name, category, or SKU.</p>
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-accent min-h-11 px-6">Browse products</NuxtLinkLocale>
             </div>
 
             <div v-else class="mt-2 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">

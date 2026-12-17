@@ -29,15 +29,15 @@ const helpLinks = computed(() => [
 
             <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <slot name="primary" />
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary bg-white px-6">Shop all products</NuxtLink>
-                <NuxtLink to="/special-offers" class="ui-btn-secondary bg-white px-6">Browse offers</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary bg-white px-6">Shop all products</NuxtLinkLocale>
+                <NuxtLinkLocale to="/special-offers" class="ui-btn-secondary bg-white px-6">Browse offers</NuxtLinkLocale>
             </div>
 
             <nav class="mt-10 border-t border-slate-200 pt-6" aria-label="Help">
                 <p class="text-sm font-semibold text-ink-primary">Looking for help?</p>
                 <ul class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
                     <li v-for="link in helpLinks" :key="link.label">
-                        <NuxtLink :to="link.to" class="text-ink-muted hover:text-accent-900 hover:underline">{{ link.label }}</NuxtLink>
+                        <NuxtLinkLocale :to="link.to" class="text-ink-muted hover:text-accent-900 hover:underline">{{ link.label }}</NuxtLinkLocale>
                     </li>
                 </ul>
             </nav>

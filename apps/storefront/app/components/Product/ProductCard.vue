@@ -138,14 +138,14 @@ async function addToCart(): Promise<void> {
 
             <!-- One link per card: its ::after stretches over the whole card, so the image is clickable too.
                  The wishlist and cart controls sit above it (z-10). -->
-            <NuxtLink
+            <NuxtLinkLocale
                 :to="productHref"
                 class="text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-hidden"
             >
                 <h3 class="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-ink-primary group-hover:text-accent-900">
                     {{ product.title }}
                 </h3>
-            </NuxtLink>
+            </NuxtLinkLocale>
 
             <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-ink-subtle" data-testid="product-card-summary">
                 {{ productSummary }}

@@ -112,7 +112,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
 
     <div v-else-if="failed || !order" class="grid max-w-xl justify-items-start gap-4">
         <AlertMessage>We could not load this order. It may not belong to this account.</AlertMessage>
-        <NuxtLink to="/account/orders" class="ui-btn-secondary px-6">Back to orders</NuxtLink>
+        <NuxtLinkLocale to="/account/orders" class="ui-btn-secondary px-6">Back to orders</NuxtLinkLocale>
     </div>
 
     <div v-else class="grid gap-6">
@@ -126,13 +126,13 @@ const summaryRows = computed<SummaryRow[]>(() => {
                 <BaseButton v-if="canRequestReturn" variant="secondary" class="bg-white px-5" @click="returnModalOpen = true">
                     Request a return
                 </BaseButton>
-                <NuxtLink :to="getOrderStatusPath(order.id)" class="ui-btn-secondary bg-white px-5">Track order</NuxtLink>
-                <NuxtLink
+                <NuxtLinkLocale :to="getOrderStatusPath(order.id)" class="ui-btn-secondary bg-white px-5">Track order</NuxtLinkLocale>
+                <NuxtLinkLocale
                     to="/account/orders"
                     class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
                     <span aria-hidden="true">←</span> Back to orders
-                </NuxtLink>
+                </NuxtLinkLocale>
             </div>
         </div>
 

@@ -12,6 +12,7 @@ import { getPasswordError, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validati
 
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 const token = computed<string>(() => String(route.query.token || "").trim())
 const email = computed<string>(() => String(route.query.email || "").trim())
 const password = ref<string>("")
@@ -64,7 +65,7 @@ async function handleSubmit(event: Event): Promise<void> {
             await router.replace({ path: route.path, query: {} })
 
             redirectTimer.value = setTimeout(() => {
-                void router.push("/signin")
+                void router.push(localePath("/signin"))
             }, 1500)
         })
     } catch (error: unknown) {
@@ -113,7 +114,7 @@ onBeforeUnmount(() => {
         </form>
 
         <template #footer>
-            <NuxtLink to="/signin" class="font-semibold text-accent-900 hover:underline">Back to sign in</NuxtLink>
+            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">Back to sign in</NuxtLinkLocale>
         </template>
     </AuthPage>
 </template>

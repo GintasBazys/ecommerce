@@ -18,7 +18,7 @@ const items: UspItem[] = [
     <section class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6" aria-label="Why shop with us">
         <ul class="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 lg:grid-cols-4">
             <li v-for="item in items" :key="item.title">
-                <NuxtLink :to="item.to" class="flex h-full flex-col items-start gap-2 rounded-xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:flex-row sm:items-center sm:gap-3">
+                <NuxtLinkLocale :to="item.to" class="flex h-full flex-col items-start gap-2 rounded-xl p-3 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden sm:flex-row sm:items-center sm:gap-3">
                     <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-800" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <template v-if="item.icon === 'truck'">
@@ -43,7 +43,7 @@ const items: UspItem[] = [
                         <span class="block text-sm leading-5 font-semibold text-ink-primary">{{ item.title }}</span>
                         <span class="mt-0.5 block text-xs leading-4 text-ink-muted">{{ item.text }}</span>
                     </span>
-                </NuxtLink>
+                </NuxtLinkLocale>
             </li>
         </ul>
     </section>

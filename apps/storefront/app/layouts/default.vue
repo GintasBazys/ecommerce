@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LocaleIsland from "~/components/Shared/LocaleIsland.vue"
+
 const LazyCartDrawer = defineAsyncComponent(() => import("@/components/Cart/CartDrawer.vue"))
 const { cart, openCartDrawer } = storeToRefs(useCartStore())
 const route = useRoute()
@@ -11,7 +13,7 @@ const showPolicies = computed<boolean>(() => !route.meta.hidePolicies)
         <div>
             <slot />
         </div>
-        <NuxtIsland v-if="showPolicies" name="PoliciesBlock" />
+        <LocaleIsland v-if="showPolicies" name="PoliciesBlock" />
         <LazyCartDrawer v-if="cart && openCartDrawer" />
     </div>
 </template>

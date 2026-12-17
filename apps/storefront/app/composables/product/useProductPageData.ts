@@ -4,6 +4,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 
+import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { productPagePath } from "~/utils/consts"
 
 // Related products shown in the slider; one extra is fetched because the current product may be among them.
@@ -19,12 +20,11 @@ function normalizeProductText(value: unknown, fallbackValue: string): string {
 
 export async function useProductPageData(options: {
     handle: ComputedRef<string>
-    routePath: ComputedRef<string> | Ref<string>
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
-    absoluteUrl: (_path: string) => string
 }) {
+    const { pageUrl } = useSiteIdentity()
     const productParams = computed(() => ({
         handle: options.handle.value,
         ...(options.regionStoreId.value ? { region_id: options.regionStoreId.value } : {}),
@@ -79,15 +79,10 @@ export async function useProductPageData(options: {
         }
     })
 
-    const productPath = computed<string>(() => {
-        if (product.value?.handle) {
-            return productPagePath(product.value.handle)
-        }
+    // The product is fetched by this handle, so the path follows the route even before the product loads.
+    const productPath = computed<string>(() => productPagePath(options.handle.value))
 
-        return options.routePath.value
-    })
-
-    const productUrl = computed<string>(() => options.absoluteUrl(productPath.value))
+    const productUrl = computed<string>(() => pageUrl(productPath.value))
 
     const relatedData = shallowRef<ProductListResponse>()
     // Related products load in the browser after mount; server and hydration both render the loading state.

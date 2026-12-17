@@ -31,6 +31,7 @@ export function useCheckoutPayment(options: {
 }) {
     const config = useRuntimeConfig()
     const router = useRouter()
+    const localePath = useLocalePath()
     const isLoading = shallowRef<boolean>(false)
     const isRedirectingToOrder = shallowRef<boolean>(false)
     const isShippingLoading = shallowRef<boolean>(true)
@@ -450,11 +451,13 @@ export function useCheckoutPayment(options: {
         isRedirectingToOrder.value = true
         options.guestCheckoutEmailCookie.value = null
         options.hasExplicitGuestIdentity.value = false
-        await router.push({
-            path: "/order-completed",
-            // Only the order ID: completing the cart gave this browser access to the order.
-            query: { orderId: payload.order.id }
-        })
+        await router.push(
+            localePath({
+                path: "/order-completed",
+                // Only the order ID: completing the cart gave this browser access to the order.
+                query: { orderId: payload.order.id }
+            })
+        )
         await createNewCart(options.cartStore)
     }
 

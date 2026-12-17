@@ -27,7 +27,7 @@ const PAGE_SIZE = 20
 
 const route = useRoute()
 const router = useRouter()
-const { siteName, absoluteUrl } = useSiteIdentity()
+const { siteName, pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const regionMessages = ERROR_MESSAGES.region
 
@@ -94,7 +94,7 @@ const listStart = useTemplateRef<HTMLElement>("listStart")
 useScrollToListStart(listStart, [currentPage, sort])
 
 // Sorted views point search engines at the default order; each page is its own canonical URL.
-const canonicalUrl = computed<string>(() => absoluteUrl(currentPage.value > 1 ? `${offersPath}?page=${currentPage.value}` : offersPath))
+const canonicalUrl = computed<string>(() => pageUrl(currentPage.value > 1 ? `${offersPath}?page=${currentPage.value}` : offersPath))
 const metaTitle = computed<string>(() => `Special offers${currentPage.value > 1 ? ` - Page ${currentPage.value}` : ""} | ${siteName.value}`)
 const metaDescription = "Shop discounted products at Medusa Commerce. Sale prices update automatically for your delivery country."
 
@@ -146,7 +146,7 @@ useHead(() => ({
                 <p class="mx-auto mt-2 max-w-md text-base text-ink-muted">
                     Discounted products appear here automatically as soon as a sale starts. In the meantime, browse the full range.
                 </p>
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary mt-5 px-6">Shop all products</NuxtLinkLocale>
             </div>
         </div>
     </div>

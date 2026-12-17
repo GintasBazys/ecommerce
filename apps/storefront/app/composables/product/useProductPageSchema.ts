@@ -3,8 +3,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { ProductCategorySummary, ProductGalleryImage } from "~/types/product"
 
-import { createBreadcrumbSchema, type SchemaNode, useStructuredData } from "~/composables/shared/useStructuredData"
-import { normalizeSchemaDate } from "~/composables/shared/useStructuredData"
+import { createBreadcrumbSchema, normalizeSchemaDate, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 export function useProductPageSchema(options: {
@@ -21,19 +20,18 @@ export function useProductPageSchema(options: {
     displayedReviewAverage: ComputedRef<number | null>
     displayedReviewCount: ComputedRef<number>
     inStock: ComputedRef<boolean>
-    siteName: ComputedRef<string>
-    organizationId: ComputedRef<string>
-    absoluteUrl: (_path?: string) => string
 }) {
+    const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
+
     useHead(() => ({
-        title: options.product.value ? `${options.productTitle.value} | ${options.siteName.value}` : `Product Not Found | ${options.siteName.value}`,
+        title: options.product.value ? `${options.productTitle.value} | ${siteName.value}` : `Product Not Found | ${siteName.value}`,
         link: options.product.value ? [{ rel: "canonical", href: options.productUrl.value }] : [],
         meta: [
             { name: "description", content: options.productDescription.value },
             ...(options.product.value ? [] : [{ name: "robots", content: "noindex,follow" }]),
             {
                 property: "og:title",
-                content: options.product.value ? `${options.productTitle.value} | ${options.siteName.value}` : `Product Not Found | ${options.siteName.value}`
+                content: options.product.value ? `${options.productTitle.value} | ${siteName.value}` : `Product Not Found | ${siteName.value}`
             },
             { property: "og:description", content: options.productDescription.value },
             ...(options.product.value
@@ -41,7 +39,7 @@ export function useProductPageSchema(options: {
                       { property: "og:type", content: "product" },
                       { property: "og:url", content: options.productUrl.value },
                       ...(options.productImages.value[0]?.src
-                          ? [{ property: "og:image", content: options.absoluteUrl(options.productImages.value[0].src) }]
+                          ? [{ property: "og:image", content: absoluteUrl(options.productImages.value[0].src) }]
                           : [])
                   ]
                 : [])
@@ -67,7 +65,7 @@ export function useProductPageSchema(options: {
         }))
     )
 
-    const schemaImages = computed<string[]>(() => options.productImages.value.map((image) => options.absoluteUrl(image.src)))
+    const schemaImages = computed<string[]>(() => options.productImages.value.map((image) => absoluteUrl(image.src)))
     const schemaPrice = computed<number | null>(() => options.selectedVariant.value?.calculated_price?.calculated_amount ?? null)
     const schemaCurrency = computed<string>(() => options.selectedVariant.value?.calculated_price?.currency_code?.toUpperCase() || DEFAULT_CURENCY)
 
@@ -87,7 +85,7 @@ export function useProductPageSchema(options: {
             category: options.primaryCategory.value?.name || undefined,
             brand: {
                 "@type": "Brand",
-                name: options.siteName.value
+                name: siteName.value
             },
             aggregateRating: options.reviews.value.length
                 ? {
@@ -118,7 +116,7 @@ export function useProductPageSchema(options: {
                 availability: options.inStock.value ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                 itemCondition: "https://schema.org/NewCondition",
                 seller: {
-                    "@id": options.organizationId.value
+                    "@id": organizationId.value
                 }
             }
         }
@@ -136,7 +134,7 @@ export function useProductPageSchema(options: {
                 { name: "Home", path: "/" },
                 { name: options.productTitle.value, path: options.productPath.value }
             ],
-            options.absoluteUrl
+            pageUrl
         )
     })
 

@@ -46,12 +46,12 @@ const articleHref = computed<string>(() => blogPostPath(article.slug))
                 class="font-semibold text-pretty text-ink-primary group-hover:text-accent-900"
                 :class="size === 'sm' ? 'line-clamp-2 text-sm leading-5' : 'line-clamp-2 text-base leading-6 sm:text-lg'"
             >
-                <NuxtLink
+                <NuxtLinkLocale
                     :to="articleHref"
                     class="rounded-sm after:absolute after:inset-0 focus-visible:outline-hidden after:focus-visible:rounded-xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                 >
                     {{ article.title }}
-                </NuxtLink>
+                </NuxtLinkLocale>
             </component>
             <p v-if="size === 'md' && article.excerpt" class="line-clamp-2 hidden text-sm leading-6 text-ink-muted sm:block">
                 {{ article.excerpt }}

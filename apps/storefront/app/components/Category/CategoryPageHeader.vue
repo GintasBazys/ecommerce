@@ -46,12 +46,12 @@ defineProps<{
         <nav v-if="childLinks.length" class="mt-4" aria-label="Subcategories">
             <ul class="flex flex-wrap gap-2">
                 <li v-for="link in childLinks" :key="link.id">
-                    <NuxtLink
+                    <NuxtLinkLocale
                         :to="link.to"
                         class="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-ink-secondary transition hover:border-accent-300 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                     >
                         {{ link.label }}
-                    </NuxtLink>
+                    </NuxtLinkLocale>
                 </li>
             </ul>
         </nav>

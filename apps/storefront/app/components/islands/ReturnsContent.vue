@@ -81,13 +81,13 @@ const page = INFO_PAGES.returns
                     <div>
                         <h3 class="font-semibold text-ink-primary">{{ step.title }}</h3>
                         <p class="mt-0.5 text-base leading-7 text-ink-muted">{{ step.detail }}</p>
-                        <NuxtLink
+                        <NuxtLinkLocale
                             v-if="step.link"
                             :to="step.link.to"
                             class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-ink-primary underline underline-offset-2"
                         >
                             {{ step.link.label }}
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </div>
                 </li>
             </ol>

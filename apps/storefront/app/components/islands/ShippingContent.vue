@@ -94,7 +94,7 @@ const page = INFO_PAGES.shipping
             <InfoQuestionList :items="questions" />
             <p class="mt-4 text-sm text-ink-muted">
                 Need to send something back?
-                <NuxtLink to="/returns" class="font-semibold text-accent-900 hover:underline">Read our returns policy</NuxtLink>
+                <NuxtLinkLocale to="/returns" class="font-semibold text-accent-900 hover:underline">Read our returns policy</NuxtLinkLocale>
             </p>
         </InfoSection>
     </InfoPage>

@@ -35,7 +35,7 @@ const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCateg
         <SectionHeading :id="headingId" title="Shop by category" :link-to="ALL_PRODUCTS_URL_HANDLE" link-label="All products" />
         <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-8 lg:overflow-visible lg:px-0">
             <li v-for="category in topLevelCategories" :key="category.id" class="w-24 shrink-0 lg:w-auto">
-                <NuxtLink
+                <NuxtLinkLocale
                     :to="categoryPagePath(category.handle)"
                     class="group flex flex-col items-center gap-2 rounded-2xl p-1 text-center focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
                 >
@@ -57,7 +57,7 @@ const topLevelCategories = computed<NavigationCategory[]>(() => getTopLevelCateg
                         </span>
                     </span>
                     <span class="line-clamp-2 text-sm leading-5 font-semibold text-slate-800 group-hover:text-accent-900">{{ category.name }}</span>
-                </NuxtLink>
+                </NuxtLinkLocale>
             </li>
         </ul>
     </section>

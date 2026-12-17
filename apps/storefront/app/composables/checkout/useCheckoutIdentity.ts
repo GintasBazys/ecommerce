@@ -22,6 +22,7 @@ export function useCheckoutIdentity(options: {
     errorMessage: ShallowRef<string | null>
     isSubmitting: ShallowRef<boolean>
 }) {
+    const localePath = useLocalePath()
     // Guest comes first: requiring an account is a common reason shoppers leave checkout.
     const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
@@ -143,7 +144,7 @@ export function useCheckoutIdentity(options: {
     }
 
     async function handleCheckoutSocialLogin(provider: "google" | "facebook"): Promise<void> {
-        await options.auth.startSocialLogin(provider, "/checkout")
+        await options.auth.startSocialLogin(provider, localePath("/checkout"))
     }
 
     async function submitRegister(): Promise<void> {

@@ -103,5 +103,7 @@ export default defineSitemapEventHandler(async (event) => {
         dedupedEntries.set(entry.loc, entry)
     }
 
-    return [...dedupedEntries.values()]
+    // Each URL here is the English path; _i18nTransform has the sitemap module add the /lt version with its
+    // translated segments (i18n/pages.ts) and link the two as alternates.
+    return [...dedupedEntries.values()].map((entry) => ({ ...entry, _i18nTransform: true }))
 })

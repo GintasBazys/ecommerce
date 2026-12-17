@@ -21,7 +21,6 @@ import { useProductPageSchema } from "~/composables/product/useProductPageSchema
 import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useProductReviews } from "~/composables/product/useProductReviews"
 import { useRecentlyViewedProducts } from "~/composables/product/useRecentlyViewedProducts"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { ALL_PRODUCTS_URL_HANDLE, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
 import { routeParamString } from "~/utils/routeParams"
@@ -30,12 +29,10 @@ import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const route = useRoute()
 const router = useRouter()
-const { siteName, organizationId, absoluteUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const { customer } = storeToRefs(useCustomerStore())
 
 const handle = computed<string>(() => routeParamString(route.params.id))
-const routePath = computed<string>(() => route.path)
 
 const {
     product,
@@ -56,11 +53,9 @@ const {
     relatedError
 } = await useProductPageData({
     handle,
-    routePath,
     regionStoreId,
     selectedCountryCode,
-    regionStatus,
-    absoluteUrl
+    regionStatus
 })
 
 const { recentlyViewedProducts, recentlyViewedPending } = useRecentlyViewedProducts({
@@ -146,10 +141,7 @@ useProductPageSchema({
     reviewAverage,
     displayedReviewAverage,
     displayedReviewCount,
-    inStock,
-    siteName,
-    organizationId,
-    absoluteUrl
+    inStock
 })
 
 watch(selectedVariant, () => {

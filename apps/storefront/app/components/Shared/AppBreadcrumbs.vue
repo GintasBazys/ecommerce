@@ -23,14 +23,14 @@ withDefaults(
         aria-label="Breadcrumb"
     >
         <template v-for="(item, index) in items" :key="`${item.label}-${index}`">
-            <NuxtLink
+            <NuxtLinkLocale
                 v-if="item.to && index < items.length - 1"
                 :to="item.to"
                 class="transition"
                 :class="tone === 'inverse' ? 'text-white/85 hover:text-white' : 'hover:text-ink-primary text-ink-muted'"
             >
                 {{ item.label }}
-            </NuxtLink>
+            </NuxtLinkLocale>
             <span v-else :class="tone === 'inverse' ? 'font-semibold text-white' : 'font-semibold text-ink-primary'">{{ item.label }}</span>
             <span
                 v-if="index < items.length - 1"

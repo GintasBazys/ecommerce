@@ -44,4 +44,13 @@ describe("account layout", () => {
         expect(wrapper.get("h1").text()).toBe("My account")
         expect(wrapper.get('nav[aria-label="Account"] [aria-current="page"]').text()).toBe("Overview")
     })
+
+    it("marks the current section on its Lithuanian path", async () => {
+        const wrapper = await mountLayout("/lt/paskyra/noru-sarasas")
+
+        expect(wrapper.get("h1").text()).toBe("Wishlist")
+        const current = wrapper.get('nav[aria-label="Account"] [aria-current="page"]')
+        expect(current.text()).toBe("Wishlist")
+        expect(current.attributes("href")).toBe("/lt/paskyra/noru-sarasas")
+    })
 })

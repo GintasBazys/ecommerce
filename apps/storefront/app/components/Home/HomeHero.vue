@@ -155,7 +155,7 @@ const trackStyle = computed(() => ({
                         :aria-hidden="!clone && index === activeIndex ? undefined : 'true'"
                         :inert="clone || index !== activeIndex"
                     >
-                        <NuxtLink
+                        <NuxtLinkLocale
                             :to="slide.link_url"
                             class="block focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-hidden focus-visible:ring-inset"
                         >
@@ -183,7 +183,7 @@ const trackStyle = computed(() => ({
                                     :class="slide.mobile_image_url ? 'aspect-square sm:aspect-5/2' : 'aspect-5/2'"
                                 />
                             </picture>
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </div>
                 </div>
             </div>
@@ -217,7 +217,7 @@ const trackStyle = computed(() => ({
             class="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:grid-rows-2"
             :class="slides.length ? '' : 'lg:col-span-3 lg:grid-cols-2 lg:grid-rows-1'"
         >
-            <NuxtLink
+            <NuxtLinkLocale
                 v-for="banner in visibleSideBanners"
                 :key="banner.id"
                 :to="banner.link_url"
@@ -232,7 +232,7 @@ const trackStyle = computed(() => ({
                     loading="eager"
                     class="h-full w-full object-cover"
                 />
-            </NuxtLink>
+            </NuxtLinkLocale>
         </div>
     </div>
 </template>

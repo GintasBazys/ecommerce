@@ -23,6 +23,7 @@ definePageMeta({
 })
 
 const router = useRouter()
+const localePath = useLocalePath()
 const posthog = usePostHog()
 const auth = useCustomerAuth()
 const { showSnackbar } = useSnackbar()
@@ -103,7 +104,7 @@ async function handleRegister(event: Event): Promise<void> {
         // Identified by customer id; the email stays out of analytics.
         posthog?.identify(customer.id)
         posthog?.capture("user_registered")
-        await router.push("/")
+        await router.push(localePath("/"))
     } finally {
         isLoading.value = false
     }
@@ -152,7 +153,7 @@ async function handleRegister(event: Event): Promise<void> {
                 <template #error>
                     {{ formErrors.email }}
                     <template v-if="emailTaken">
-                        <NuxtLink to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLink>.
+                        <NuxtLinkLocale to="/signin" class="font-semibold underline">Sign in or reset your password</NuxtLinkLocale>.
                     </template>
                 </template>
             </BaseInput>
@@ -176,13 +177,13 @@ async function handleRegister(event: Event): Promise<void> {
 
             <p class="text-xs leading-5 text-ink-subtle">
                 Read how we use your details in our
-                <NuxtLink to="/privacy" class="font-semibold text-ink-secondary underline">Privacy Policy</NuxtLink>.
+                <NuxtLinkLocale to="/privacy" class="font-semibold text-ink-secondary underline">Privacy Policy</NuxtLinkLocale>.
             </p>
         </form>
 
         <template #footer>
             Already have an account?
-            <NuxtLink to="/signin" class="font-semibold text-accent-900 hover:underline">Sign in</NuxtLink>
+            <NuxtLinkLocale to="/signin" class="font-semibold text-accent-900 hover:underline">Sign in</NuxtLinkLocale>
         </template>
     </AuthPage>
 </template>

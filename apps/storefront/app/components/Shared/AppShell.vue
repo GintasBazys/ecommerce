@@ -6,7 +6,27 @@ import RegionAvailabilityNotice from "@/components/Shared/RegionAvailabilityNoti
 import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { MAIN_CONTENT_ID } from "~/utils/mainContent"
 
-const { organizationSchema, websiteSchema } = useSiteIdentity()
+const { organizationSchema, websiteSchema, absoluteUrl } = useSiteIdentity()
+const { locales, defaultLocale, localeProperties } = useI18n()
+const switchLocalePath = useSwitchLocalePath()
+
+type AlternateLink = { key: string, rel: "alternate", hreflang: string, href: string }
+
+// One hreflang link per language version of this page, plus x-default for the English one. Built here rather
+// than with useLocaleHead's SEO tags: pages set their own canonical URL, and these use the configured site URL
+// rather than a separate i18n base URL.
+const alternateLinks = computed<AlternateLink[]>(() =>
+    locales.value.flatMap((locale): AlternateLink[] => {
+        const path = switchLocalePath(locale.code)
+        if (!path || !locale.language) {
+            return []
+        }
+
+        const href = absoluteUrl(path)
+        const link: AlternateLink = { key: `hreflang-${locale.code}`, rel: "alternate", hreflang: locale.language, href }
+        return locale.code === defaultLocale ? [link, { key: "hreflang-x-default", rel: "alternate", hreflang: "x-default", href }] : [link]
+    })
+)
 const LazyAppFooter = defineAsyncComponent(() => import("@/components/Footer/AppFooter.vue"))
 const LazyCookieBanner = defineAsyncComponent(() => import("@/components/Shared/CookieBanner.vue"))
 const LazyAppSnackbar = defineAsyncComponent(() => import("@/components/Shared/AppSnackbar.vue"))
@@ -15,9 +35,6 @@ const LazyAppSnackbar = defineAsyncComponent(() => import("@/components/Shared/A
 const appShellInlineCss =`html{font-family:Archivo,Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scrollbar-color:rgba(120,53,15,.78) rgba(241,245,249,.96);scrollbar-gutter:stable;scrollbar-width:thin}main{padding-top:var(--site-header-offset,64px)}button{cursor:pointer}@media screen and (-webkit-min-device-pixel-ratio:0){input,select,textarea{font-size:16px}}`
 
 useHead({
-    htmlAttrs: {
-        lang: "en"
-    },
     link: [
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
         { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
@@ -26,6 +43,11 @@ useHead({
     ],
     style: [{ key: "app-shell-inline-css", textContent: appShellInlineCss }]
 })
+
+useHead(() => ({
+    htmlAttrs: { lang: localeProperties.value.language },
+    link: alternateLinks.value
+}))
 
 useStructuredData(() => [organizationSchema.value, websiteSchema.value], "global-structured-data")
 </script>

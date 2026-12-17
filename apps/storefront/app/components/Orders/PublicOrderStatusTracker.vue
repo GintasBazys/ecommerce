@@ -171,9 +171,9 @@ function isStepComplete(index: number): boolean {
 
         <p v-if="showReturnHint" class="mt-5 border-t border-slate-200 pt-5 text-sm leading-6 text-ink-muted">
             Want to return something?
-            <NuxtLink :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">Sign in to open this order</NuxtLink>
+            <NuxtLinkLocale :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">Sign in to open this order</NuxtLinkLocale>
             and request a return. Checked out as a guest?
-            <NuxtLink to="/register" class="font-semibold text-ink-primary underline underline-offset-2">Create an account</NuxtLink>
+            <NuxtLinkLocale to="/register" class="font-semibold text-ink-primary underline underline-offset-2">Create an account</NuxtLinkLocale>
             with the email you ordered with, then come back to this page and use the sign-in link.
         </p>
     </section>

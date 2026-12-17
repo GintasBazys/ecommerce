@@ -3,11 +3,13 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
-import { useAccountOrder } from "~/composables/account/useAccountOrder"
+import { ACCOUNT_ORDER_ROUTE, useAccountOrder } from "~/composables/account/useAccountOrder"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
+const routeBaseName = useRouteBaseName()
 const customerStore = useCustomerStore()
 const wishlistStore = useWishlistStore()
 const cartStore = useCartStore()
@@ -42,8 +44,15 @@ const ICON_PATHS: Record<AccountIcon, string[]> = {
     orders: ["M6 7h12", "M8 4h8v4H8z", "M5 7h14v11H5z", "M9 11h6", "M9 15h4"]
 }
 
-const isOrderDetails = computed<boolean>(() => route.path.startsWith("/account/orders/"))
-const activeSection = computed<AccountSection>(() => accountNav.find((item) => isActivePath(item.to)) ?? dashboardSection)
+const isOrderDetails = computed<boolean>(() => routeBaseName(route) === ACCOUNT_ORDER_ROUTE)
+// A section covers its page and the pages below it (an order under Orders); the dashboard only its own.
+const activeSection = computed<AccountSection>(
+    () =>
+        accountNav.find((item) => {
+            const path = localePath(item.to)
+            return route.path === path || (item !== dashboardSection && route.path.startsWith(`${path}/`))
+        }) ?? dashboardSection
+)
 
 // A single order's number comes from the order itself; the order page reads the same shared request.
 const { data: order } = await useAccountOrder()
@@ -76,14 +85,6 @@ useSeoMeta({
     robots: "noindex,nofollow"
 })
 
-function isActivePath(path: string): boolean {
-    if (path === "/account") {
-        return route.path === path
-    }
-
-    return route.path === path || route.path.startsWith(`${path}/`)
-}
-
 async function handleLogout(): Promise<void> {
     try {
         const response = await $fetch<{ success: boolean }>("/api/account/logout", { method: "POST" })
@@ -94,7 +95,7 @@ async function handleLogout(): Promise<void> {
             // Logout swaps the signed-in cart for an anonymous copy; load it so no customer details stay in memory.
             cartStore.cart = undefined
             await cartStore.loadCart()
-            await router.push("/")
+            await router.push(localePath("/"))
         }
     } catch (error) {
         console.error("Logout failed", error)
@@ -121,20 +122,20 @@ async function handleLogout(): Promise<void> {
                         <nav aria-label="Account" class="lg:mt-3">
                             <ul class="flex flex-wrap gap-2 lg:grid lg:gap-1">
                                 <li v-for="item in accountNav" :key="item.to">
-                                    <NuxtLink
+                                    <NuxtLinkLocale
                                         :to="item.to"
                                         class="flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden motion-reduce:transition-none lg:rounded-xl lg:border-0 lg:px-3"
                                         :class="
-                                            isActivePath(item.to)
+                                            item === activeSection
                                                 ? 'border-accent-300 bg-accent-50 text-ink-primary'
                                                 : 'border-slate-200 bg-white text-ink-secondary hover:bg-slate-50 hover:text-ink-primary'
                                         "
-                                        :aria-current="isActivePath(item.to) ? 'page' : undefined"
+                                        :aria-current="item === activeSection ? 'page' : undefined"
                                     >
                                         <svg
                                             viewBox="0 0 24 24"
                                             class="h-4.5 w-4.5 shrink-0"
-                                            :class="isActivePath(item.to) ? 'text-accent-700' : 'text-slate-400'"
+                                            :class="item === activeSection ? 'text-accent-700' : 'text-slate-400'"
                                             fill="none"
                                             stroke="currentColor"
                                             stroke-width="1.8"
@@ -143,7 +144,7 @@ async function handleLogout(): Promise<void> {
                                             <path v-for="path in ICON_PATHS[item.icon]" :key="path" :d="path" stroke-linecap="round" stroke-linejoin="round" />
                                         </svg>
                                         {{ item.label }}
-                                    </NuxtLink>
+                                    </NuxtLinkLocale>
                                 </li>
                             </ul>
                         </nav>

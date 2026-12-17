@@ -47,8 +47,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
                 The link may be incomplete or the order ID may be wrong. Enter the ID from your confirmation email to try again.
             </p>
             <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-                <NuxtLink to="/order-status" class="ui-btn-primary px-6">Look up an order</NuxtLink>
-                <NuxtLink to="/contact" class="ui-btn-secondary px-6">Contact us</NuxtLink>
+                <NuxtLinkLocale to="/order-status" class="ui-btn-primary px-6">Look up an order</NuxtLinkLocale>
+                <NuxtLinkLocale to="/contact" class="ui-btn-secondary px-6">Contact us</NuxtLinkLocale>
             </div>
         </section>
 

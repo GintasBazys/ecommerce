@@ -28,7 +28,7 @@ const iconClass =
 
 <template>
     <div class="flex items-center gap-2">
-        <NuxtLink :to="isAuthenticated ? '/account/wishlist' : '/signin'" :class="iconLinkClass" :aria-label="wishlistLabel">
+        <NuxtLinkLocale :to="isAuthenticated ? '/account/wishlist' : '/signin'" :class="iconLinkClass" :aria-label="wishlistLabel">
             <span :class="iconClass">
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path
@@ -45,9 +45,9 @@ const iconClass =
             >
                 {{ formatBadgeCount(wishlistCount) }}
             </span>
-        </NuxtLink>
+        </NuxtLinkLocale>
 
-        <NuxtLink to="/cart" :class="iconLinkClass" :aria-label="cartLabel">
+        <NuxtLinkLocale to="/cart" :class="iconLinkClass" :aria-label="cartLabel">
             <span :class="iconClass">
                 <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M3 4h2l1.2 9.2a2 2 0 0 0 2 1.8h7.7a2 2 0 0 0 2-1.5L20 7H7" stroke-linecap="round" stroke-linejoin="round" />
@@ -62,14 +62,14 @@ const iconClass =
             >
                 {{ formatBadgeCount(itemCount) }}
             </span>
-        </NuxtLink>
+        </NuxtLinkLocale>
 
-        <NuxtLink
+        <NuxtLinkLocale
             class="shadow-card hidden items-center rounded-full border border-slate-200 bg-white/85 px-3 py-2 text-base font-semibold text-ink-secondary transition hover:border-accent-200 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden xl:inline-flex"
             :to="isAuthenticated ? '/account' : '/signin'"
         >
             {{ isAuthenticated ? "Profile" : "Sign in" }}
-        </NuxtLink>
+        </NuxtLinkLocale>
 
         <BaseButton
             type="button"

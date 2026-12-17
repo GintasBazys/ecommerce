@@ -32,8 +32,8 @@ const page = INFO_PAGES.about
 <template>
     <InfoPage :page="page" :show-help="false">
         <template #actions>
-            <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary">Shop all products</NuxtLink>
-            <NuxtLink to="/contact" class="ui-btn-secondary bg-white">Contact us</NuxtLink>
+            <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-primary">Shop all products</NuxtLinkLocale>
+            <NuxtLinkLocale to="/contact" class="ui-btn-secondary bg-white">Contact us</NuxtLinkLocale>
         </template>
 
         <ul class="grid gap-3 sm:grid-cols-3" aria-label="Key facts">

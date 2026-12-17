@@ -65,11 +65,13 @@ export function useSiteIdentity(): {
     organizationId: ComputedRef<string>
     websiteId: ComputedRef<string>
     absoluteUrl: (path?: string) => string
+    pageUrl: (path: string) => string
     organizationSchema: ComputedRef<SchemaNode>
     websiteSchema: ComputedRef<SchemaNode>
 } {
     const config = useRuntimeConfig()
     const requestUrl = useRequestURL()
+    const localePath = useLocalePath()
 
     const siteName = computed<string>(() => {
         const configuredSiteName = config.public.SITE_NAME
@@ -90,6 +92,9 @@ export function useSiteIdentity(): {
     const websiteId = computed<string>(() => `${siteUrl.value}/#website`)
 
     const absoluteUrl = (path = ""): string => buildAbsoluteUrl(siteUrl.value, path)
+    // A page of this site, written as its English path, in the current locale (for canonical and schema URLs).
+    // Use absoluteUrl for files such as images, which have no language version.
+    const pageUrl = (path: string): string => absoluteUrl(localePath(path))
 
     const organizationSchema = computed<SchemaNode>(() => ({
         "@type": "OnlineStore",
@@ -118,19 +123,21 @@ export function useSiteIdentity(): {
         organizationId,
         websiteId,
         absoluteUrl,
+        pageUrl,
         organizationSchema,
         websiteSchema
     }
 }
 
-export function createBreadcrumbSchema(items: BreadcrumbItem[], absoluteUrl: (path?: string) => string): SchemaNode {
+// Pass useSiteIdentity's pageUrl so each crumb links to the page in the current language.
+export function createBreadcrumbSchema(items: BreadcrumbItem[], pageUrl: (path: string) => string): SchemaNode {
     return {
         "@type": "BreadcrumbList",
         itemListElement: items.map((item, index) => ({
             "@type": "ListItem",
             position: index + 1,
             name: item.name,
-            item: absoluteUrl(item.path)
+            item: pageUrl(item.path)
         }))
     }
 }

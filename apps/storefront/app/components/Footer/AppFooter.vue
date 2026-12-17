@@ -133,14 +133,14 @@ function isExternal(to: string): boolean {
                         :class="expandedMobileSections[section.key] ? 'grid' : 'hidden'"
                     >
                         <li v-for="item in section.links" :key="item.label">
-                            <NuxtLink
+                            <NuxtLinkLocale
                                 :to="item.to"
                                 class="text-slate-200/90 transition hover:text-white"
                                 :target="isExternal(item.to) ? '_blank' : undefined"
                                 :rel="isExternal(item.to) ? 'noopener noreferrer' : undefined"
                             >
                                 {{ item.label }}<span v-if="isExternal(item.to)" class="sr-only"> (opens in a new tab)</span>
-                            </NuxtLink>
+                            </NuxtLinkLocale>
                         </li>
                     </ul>
                 </section>
@@ -165,8 +165,8 @@ function isExternal(to: string): boolean {
                     <BaseButton type="button" class="text-sm font-semibold text-slate-200/90 transition hover:text-white" @click="openBanner">
                         Cookie Settings
                     </BaseButton>
-                    <NuxtLink to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
-                    >Privacy Policy</NuxtLink
+                    <NuxtLinkLocale to="/privacy" class="text-sm font-semibold text-slate-200/90 transition hover:text-white"
+                    >Privacy Policy</NuxtLinkLocale
                     >
                 </div>
             </div>

@@ -3,6 +3,7 @@ import BaseHeaderActions from "./BaseHeaderActions.vue"
 import BaseHeaderAnnouncementBar from "./BaseHeaderAnnouncementBar.vue"
 import BaseHeaderCatalogMenu from "./BaseHeaderCatalogMenu.vue"
 import BaseHeaderSearchBar from "./BaseHeaderSearchBar.vue"
+import LanguageSwitcher from "./LanguageSwitcher.vue"
 
 import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from "~/types/navigation"
 
@@ -146,9 +147,9 @@ function closeDrawer(): void {
             <div
                 class="mx-auto grid w-full max-w-7xl grid-cols-[auto_1fr] grid-rows-[3.5rem_4rem] items-center gap-x-3 px-3 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-rows-[4rem] lg:gap-x-8"
             >
-                <NuxtLink to="/" class="inline-flex shrink-0 items-center">
+                <NuxtLinkLocale to="/" class="inline-flex shrink-0 items-center">
                     <img :src="'/images/logo.svg'" alt="Medusa Commerce" width="640" height="144" class="block h-8 w-auto sm:h-9" />
-                </NuxtLink>
+                </NuxtLinkLocale>
 
                 <div class="col-span-2 row-start-2 self-start pt-1 lg:col-span-1 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:self-center">
                     <BaseHeaderSearchBar
@@ -182,21 +183,21 @@ function closeDrawer(): void {
                     <BaseHeaderCatalogMenu v-model:open="catalogMenuOpen" :categories="categories" />
 
                     <nav class="flex items-center gap-5" aria-label="Main navigation">
-                        <NuxtLink class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="ALL_PRODUCTS_URL_HANDLE">
+                        <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" :to="ALL_PRODUCTS_URL_HANDLE">
                             All products
-                        </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-danger-600 transition hover:text-danger-700" to="/special-offers">
+                        </NuxtLinkLocale>
+                        <NuxtLinkLocale class="text-sm font-semibold text-danger-600 transition hover:text-danger-700" to="/special-offers">
                             Special offers
-                        </NuxtLink>
-                        <NuxtLink class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" to="/blog">
+                        </NuxtLinkLocale>
+                        <NuxtLinkLocale class="text-sm font-semibold text-ink-secondary transition hover:text-accent-900" to="/blog">
                             Blog
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </nav>
 
                     <div class="ml-auto flex items-center gap-4 text-sm">
-                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/shipping">Delivery</NuxtLink>
-                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/returns">Returns</NuxtLink>
-                        <NuxtLink class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/contact">Contact</NuxtLink>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/shipping">Delivery</NuxtLinkLocale>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/returns">Returns</NuxtLinkLocale>
+                        <NuxtLinkLocale class="hidden text-ink-muted transition hover:text-accent-900 xl:inline" to="/contact">Contact</NuxtLinkLocale>
                         <button
                             type="button"
                             class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-ink-secondary transition hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
@@ -215,6 +216,7 @@ function closeDrawer(): void {
                             <span class="whitespace-nowrap text-ink-subtle">Ship to</span>
                             <span class="font-semibold whitespace-nowrap underline decoration-slate-300 underline-offset-4">{{ selectedCountryLabel }}</span>
                         </button>
+                        <LanguageSwitcher />
                     </div>
                 </div>
             </div>

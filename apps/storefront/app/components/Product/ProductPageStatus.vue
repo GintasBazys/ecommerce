@@ -36,7 +36,7 @@ const emit = defineEmits<{
             <p class="text-sm leading-6 text-ink-muted">Please try again. If the problem continues, browse the catalogue instead.</p>
             <div class="mt-2 flex flex-wrap justify-center gap-3">
                 <BaseButton type="button" variant="accent" class="px-5" @click="emit('retry')">Try again</BaseButton>
-                <NuxtLink :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">Browse products</NuxtLink>
+                <NuxtLinkLocale :to="ALL_PRODUCTS_URL_HANDLE" class="ui-btn-secondary px-5">Browse products</NuxtLinkLocale>
             </div>
         </div>
     </div>

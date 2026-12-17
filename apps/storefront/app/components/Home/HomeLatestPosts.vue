@@ -47,12 +47,12 @@ const leadHref = computed<string>(() => (leadPost.value ? blogPostPath(leadPost.
                         {{ leadPost.category.name }}
                     </p>
                     <h3 class="text-xl leading-tight font-bold text-balance text-white sm:text-2xl">
-                        <NuxtLink
+                        <NuxtLinkLocale
                             :to="leadHref"
                             class="after:absolute after:inset-0 group-hover:underline focus-visible:outline-hidden after:focus-visible:rounded-2xl after:focus-visible:ring-2 after:focus-visible:ring-focus"
                         >
                             {{ leadPost.title }}
-                        </NuxtLink>
+                        </NuxtLinkLocale>
                     </h3>
                     <BlogMeta :published-at="leadPost.publishedAt" :reading-minutes="leadPost.readingMinutes" tone="inverse" />
                 </div>

@@ -20,6 +20,7 @@ const NON_AUTH_COOKIE_KEYS = new Set([
     "cart_id",
     "cookie_consent",
     "country_code",
+    "i18n_redirected",
     "region_id"
 ])
 
