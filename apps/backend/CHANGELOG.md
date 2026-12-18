@@ -1,5 +1,13 @@
 # @ecommerce/backend
 
+## 0.4.1
+
+### Patch Changes
+
+- 0b9652b: Remove dead code and unused dependencies (checked by Knip), read storefront settings only from `NUXT_*` variables, set the shop name in one place, and send shoppers back to the language they chose with the switcher.
+- c78fecf: Show the announcement bar, carousel and gallery labels in the shopper's language, send the page language with every storefront API call, and format English email and invoice dates like the site.
+- 9462c6b: Translate the remaining carousel and size-option labels, show special offers, best sellers and category listings in the shopper's language, send the page language with every storefront API call (including server-rendered category pages and the announcement bar), keep hreflang links off private pages, keep each app's languages in one record, and check translations and cross-app paths in tests and lint.
+
 ## 0.4.0
 
 ### Minor Changes
