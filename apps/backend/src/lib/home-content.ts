@@ -67,7 +67,7 @@ export type HomeSeoBlockRecord = {
   is_active: boolean;
 };
 
-export type StoreHomeBanner = Pick<HomeBannerRecord, "id" | "title" | "subtitle" | "alt_text" | "link_url" | "image_url" | "mobile_image_url">;
+type StoreHomeBanner = Pick<HomeBannerRecord, "id" | "title" | "subtitle" | "alt_text" | "link_url" | "image_url" | "mobile_image_url">;
 
 export type StoreHomeContent = Record<HomeBannerPlacement, StoreHomeBanner[]> & {
   seo: { heading: string; content_html: string } | null;

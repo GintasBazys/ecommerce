@@ -1,13 +1,13 @@
 import crypto from "node:crypto"
 
-export const PASSWORD_RESET_TOKEN_TTL_SECONDS = 15 * 60
+const PASSWORD_RESET_TOKEN_TTL_SECONDS = 15 * 60
 
 export type PasswordResetTokenState = {
   status: "active" | "consuming"
   expires_at: number
 }
 
-export const getPasswordResetTokenHash = (token: string) => {
+const getPasswordResetTokenHash = (token: string) => {
   return crypto.createHash("sha256").update(token).digest("hex")
 }
 

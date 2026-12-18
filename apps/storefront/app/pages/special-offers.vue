@@ -29,7 +29,7 @@ const PAGE_SIZE = 20
 
 const route = useRoute()
 const router = useRouter()
-const { siteName, pageUrl } = useSiteIdentity()
+const { pageUrl } = useSiteIdentity()
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 
 const offersPath = "/special-offers"
@@ -98,7 +98,7 @@ useScrollToListStart(listStart, [currentPage, sort])
 const canonicalUrl = computed<string>(() => pageUrl(currentPage.value > 1 ? `${offersPath}?page=${currentPage.value}` : offersPath))
 const metaTitle = computed<string>(() => {
     const title = t("nav.specialOffers")
-    return `${currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title} | ${siteName.value}`
+    return currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title
 })
 const metaDescription = t("offers.metaDescription")
 

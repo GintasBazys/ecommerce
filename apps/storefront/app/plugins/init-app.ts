@@ -81,7 +81,7 @@ export default defineNuxtPlugin({
                 credentials: "include",
                 headers: {
                     "Content-Type": "application/json",
-                    "x-publishable-api-key": config.public.PUBLISHABLE_KEY
+                    "x-publishable-api-key": config.public.publishableKey
                 }
             })
         } catch {
@@ -130,7 +130,7 @@ export default defineNuxtPlugin({
                     query: { region_id: regionStore.regionStoreId },
                     headers: {
                         "Content-Type": "application/json",
-                        "x-publishable-api-key": config.public.PUBLISHABLE_KEY
+                        "x-publishable-api-key": config.public.publishableKey
                     }
                 })
                 cartState.value = cart ?? null

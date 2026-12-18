@@ -4,7 +4,6 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { ACCOUNT_ORDER_ROUTE, useAccountOrder } from "~/composables/account/useAccountOrder"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const { $api } = useNuxtApp()
 
@@ -18,7 +17,6 @@ const customerStore = useCustomerStore()
 const wishlistStore = useWishlistStore()
 const cartStore = useCartStore()
 const { customerEmail, customerFullName } = storeToRefs(customerStore)
-const { siteName } = useSiteIdentity()
 
 type AccountIcon = "dashboard" | "wishlist" | "profile" | "addresses" | "orders"
 
@@ -85,7 +83,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 
 // Account pages are private: keep them out of search results (robots.txt disallows them as well).
 useSeoMeta({
-    title: () => `${pageTitle.value} | ${siteName.value}`,
+    title: () => pageTitle.value,
     robots: "noindex,nofollow"
 })
 

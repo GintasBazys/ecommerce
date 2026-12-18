@@ -69,7 +69,7 @@ const showRefinement = computed<boolean>(() => hasValidQuery.value && !errorMess
 const noMatches = computed<boolean>(() => hasValidQuery.value && !showRefinement.value && !errorMessage.value)
 
 useHead(() => ({
-    title: `${queryText.value ? t("search.resultsFor", { query: queryText.value }) : t("search.products")} | Medusa Commerce`,
+    title: queryText.value ? t("search.resultsFor", { query: queryText.value }) : t("search.products"),
     meta: [
         {
             name: "description",

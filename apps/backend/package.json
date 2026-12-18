@@ -2,17 +2,6 @@
     "name": "@ecommerce/backend",
     "version": "0.4.0",
     "private": true,
-    "description": "",
-    "author": "Medusa (https://medusajs.com)",
-    "license": "MIT",
-    "keywords": [
-        "sqlite",
-        "postgres",
-        "typescript",
-        "ecommerce",
-        "headless",
-        "medusa"
-    ],
     "scripts": {
         "build": "medusa build",
         "lint": "medusa lint",
@@ -50,14 +39,12 @@
         "@tiptap/extension-underline": "^3.35.2",
         "@tiptap/react": "^3.35.2",
         "@tiptap/starter-kit": "^3.35.2",
-        "multer": "2.5.0",
         "pdfmake": "^0.3.16",
         "react-email": "6.11.20",
         "react-router": "7.18.5",
         "react-router-dom": "7.18.5",
         "resend": "^6.43.2",
-        "sanitize-html": "^2.18.2",
-        "tailwindcss": "4.3.5"
+        "sanitize-html": "^2.18.2"
     },
     "devDependencies": {
         "@medusajs/eslint-plugin": "2.23.2",
@@ -68,7 +55,6 @@
         "@swc/core": "1.16.30",
         "@swc/jest": "^0.2.39",
         "@types/jest": "^30.0.0",
-        "@types/multer": "^2.3.0",
         "@types/node": "^26.6.12",
         "@types/pdfmake": "^0.3.6",
         "@types/react": "^19.3.3",
@@ -77,8 +63,6 @@
         "eslint": "10.16.0",
         "jest": "^30.5.2",
         "jiti": "^2.7.0",
-        "picomatch": "4.0.7",
-        "prop-types": "^15.8.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "ts-node": "^10.9.2",

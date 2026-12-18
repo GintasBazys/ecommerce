@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { type Browser, type BrowserContext, chromium, devices, type Page } from "playwright"
+import { type Browser, type BrowserContext, chromium, devices, type Page } from "@playwright/test"
 
 type Severity = "error" | "warning"
 type ViewportName = "desktop" | "mobile"

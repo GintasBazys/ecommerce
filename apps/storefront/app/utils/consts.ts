@@ -2,8 +2,8 @@ import { pageLanguage } from "~/utils/pageLanguage"
 import { ALL_PRODUCTS_HANDLES, handleForLanguage } from "~~/shared/localized-handles"
 
 export const LIMIT = 8
-export const PRODUCT_URL_HANDLE = "/product"
-export const CATEGORY_HANDLE = "/category"
+const PRODUCT_URL_HANDLE = "/product"
+const CATEGORY_HANDLE = "/category"
 export function categoryPagePath(handle: string): string {
     return `${CATEGORY_HANDLE}/${handle}`
 }

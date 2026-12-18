@@ -21,9 +21,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const config = useRuntimeConfig(event)
-    // Unset at build time, these are undefined at runtime despite their `string` type.
-    const apiKey = config.secret.mailchimpApiKey || ""
-    const audienceId = config.secret.mailchimpAudienceId || ""
+    const apiKey = config.mailchimpApiKey
+    const audienceId = config.mailchimpAudienceId
     const dc = apiKey.split("-")[1]
 
     if (!apiKey || !audienceId || !dc) {

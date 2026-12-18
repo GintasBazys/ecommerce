@@ -17,7 +17,7 @@ describe('CSP server plugin', () => {
         vi.stubGlobal('useRuntimeConfig', () => ({
             csp: { reportOnly, reportUri: '' },
             public: {
-                MEDUSA_URL: 'https://api.shop.example',
+                medusaUrl: 'https://api.shop.example',
                 googleAnalyticsId: '',
                 sentry: { dsn: '' },
             },

@@ -38,7 +38,7 @@ const { data: ordersData, pending } = await useApi<OrdersResponse>(
         credentials: "include",
         headers: {
             "Content-Type": "application/json",
-            "x-publishable-api-key": runtimeConfig.public.PUBLISHABLE_KEY
+            "x-publishable-api-key": runtimeConfig.public.publishableKey
         }
     }
 )

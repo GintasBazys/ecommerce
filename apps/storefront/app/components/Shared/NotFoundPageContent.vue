@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 defineProps<{
     requestedPath: string
 }>()
 
 const { t } = useI18n()
-const { siteName } = useSiteIdentity()
 
 // Every not-found screen (unknown routes, missing categories and posts, pages past the end of a listing)
 // renders this component, so the status, title and noindex are set here once.
@@ -17,7 +15,7 @@ if (event) {
 }
 
 useHead({
-    title: () => `${t("errors.fatal.notFoundTitle")} | ${siteName.value}`,
+    title: () => t("errors.fatal.notFoundTitle"),
     meta: [{ name: "robots", content: "noindex" }]
 })
 </script>

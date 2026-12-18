@@ -1,23 +1,13 @@
-import type { AddressDTO, CustomerDTO, OrderDTO } from "@medusajs/types"
+import type { AddressDTO, OrderDTO } from "@medusajs/types"
 import type { JwtPayload } from "jwt-decode"
 import type { ProductListingPage } from "~~/shared/product-listing"
-
-export interface CustomerResponseInterface {
-    customer: CustomerDTO
-    token: string
-}
-
-export interface CustomerAuthResponseInterface {
-    customer: CustomerDTO
-    success: boolean
-}
 
 export interface CustomJwtPayload extends JwtPayload {
     auth_identity_id: string
     actor_id?: string
 }
 
-export interface Price {
+interface Price {
     amount: number
     currency_code: string
 }

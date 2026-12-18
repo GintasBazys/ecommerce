@@ -19,7 +19,7 @@ const { t } = useI18n()
 definePageMeta({ layout: "checkout" })
 
 useHead({
-    title: `${t("nav.cart")} | Medusa Commerce`,
+    title: t("nav.cart"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 

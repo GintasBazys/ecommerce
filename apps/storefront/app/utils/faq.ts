@@ -1,6 +1,6 @@
-import type { Locale } from "vue-i18n"
 import type { SchemaNode } from "~/composables/shared/useStructuredData"
 import type { InfoQuestion } from "~/types/info-page"
+import type { ShopLocale } from "~~/shared/locales"
 
 export type FaqTopic = {
     id: string
@@ -153,7 +153,7 @@ const FAQ_TOPICS_LT: FaqTopic[] = [
     }
 ]
 
-export const FAQ_TOPICS: Record<Locale, FaqTopic[]> = { en: FAQ_TOPICS_EN, lt: FAQ_TOPICS_LT }
+export const FAQ_TOPICS: Record<ShopLocale, FaqTopic[]> = { en: FAQ_TOPICS_EN, lt: FAQ_TOPICS_LT }
 
 export function createFaqSchema(topics: FaqTopic[], pageUrl: string): SchemaNode {
     return {

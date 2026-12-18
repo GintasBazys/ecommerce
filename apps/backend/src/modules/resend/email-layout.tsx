@@ -18,7 +18,8 @@ import {
   Text,
 } from "react-email"
 import { BrandWordmark } from "./brand-wordmark"
-import { formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber, STORE_NAME } from "../../lib/email"
+import { formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber } from "../../lib/email"
+import { STORE_NAME } from "../../lib/shop"
 import type { EmailOrder, EmailTotals, PricedEmailItem, ReturnEmailItem } from "../../lib/email-props"
 import { emailText } from "../../lib/email-text"
 import type { ShopLocale } from "../../lib/locales"
@@ -57,7 +58,7 @@ const tailwindConfig = {
 const EmailLocaleContext = createContext<ShopLocale>("en")
 
 // The language of the email being rendered, and its words, links and formatting, for the pieces below.
-export function useEmailLocale() {
+function useEmailLocale() {
   const locale = useContext(EmailLocaleContext)
   return {
     locale,

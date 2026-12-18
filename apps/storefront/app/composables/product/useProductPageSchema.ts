@@ -25,14 +25,14 @@ export function useProductPageSchema(options: {
     const { t } = useNuxtApp().$i18n
 
     useHead(() => ({
-        title: `${options.product.value ? options.productTitle.value : t("product.notFound")} | ${siteName.value}`,
+        title: options.product.value ? options.productTitle.value : t("product.notFound"),
         link: options.product.value ? [{ rel: "canonical", href: options.productUrl.value }] : [],
         meta: [
             { name: "description", content: options.productDescription.value },
             ...(options.product.value ? [] : [{ name: "robots", content: "noindex,follow" }]),
             {
                 property: "og:title",
-                content: `${options.product.value ? options.productTitle.value : t("product.notFound")} | ${siteName.value}`
+                content: options.product.value ? options.productTitle.value : t("product.notFound")
             },
             { property: "og:description", content: options.productDescription.value },
             ...(options.product.value

@@ -101,6 +101,6 @@ export default defineEventHandler(async (event) => {
 
     return {
         clientSecret: stripeSession.data.client_secret,
-        publishableKey: config.public.STRIPE_PUBLIC_KEY
+        publishableKey: config.public.stripePublicKey
     }
 })

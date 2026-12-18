@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui"
 import { sdk } from "../../lib/sdk"
 
-export type LocalizedHandleEntityType = "product" | "product_category" | "blog_post" | "blog_category"
+type LocalizedHandleEntityType = "product" | "product_category" | "blog_post" | "blog_category"
 
 type LocalizedHandlesResponse = {
   locales: string[]

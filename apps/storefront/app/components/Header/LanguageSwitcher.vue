@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import type { ShopLocale } from "~~/shared/locales"
+
 // Links to this page in each language. Plain links keep every version reachable without JavaScript
 // and let search engines follow them. SwitchLocalePathLink settles each language's path after the page
-// has set its handles (useLocalizedRouteSlug), so the server's links match the client's. The URL alone sets the language (no cookie or browser redirect).
+// has set its handles (useLocalizedRouteSlug), so the server's links match the client's. Choosing a language also
+// remembers it (useLanguagePreference), so English URLs opened later lead back to it.
 // Switching loads the page afresh, so the cart, header categories and everything else already fetched come
 // back from Medusa in the new language (see app/plugins/api.ts).
+import { useLanguagePreference } from "~/composables/shared/useLanguagePreference"
+
 type Variant = "inline" | "panel"
 
 const { variant = "inline" } = defineProps<{
@@ -16,6 +21,12 @@ const emit = defineEmits<{
 
 const { locale, locales, t } = useI18n()
 const labelId = useId()
+const languagePreference = useLanguagePreference()
+
+function choose(code: ShopLocale): void {
+    languagePreference.value = code
+    emit("navigate")
+}
 
 const items = computed(() =>
     locales.value.map((item) => ({
@@ -68,7 +79,7 @@ const styles = computed(() => STYLES[variant])
                     :aria-current="item.current ? 'true' : undefined"
                     :aria-label="item.current ? item.name : t('language.switchTo', { name: item.name })"
                     :class="[styles.link, item.current ? styles.current : styles.other]"
-                    @click="emit('navigate')"
+                    @click="choose(item.code)"
                 >
                     {{ item[styles.text] }}
                 </SwitchLocalePathLink>

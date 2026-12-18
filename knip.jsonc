@@ -1,0 +1,69 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "workspaces": {
+        ".": {},
+        "apps/storefront": {
+            // Knip's Nuxt plugin finds pages, layouts, components, composables and plugins. Server routes,
+            // local modules, scripts and the server components rendered through <NuxtIsland> are listed here.
+            "entry": ["server/**/*.ts", "modules/*.ts", "scripts/*.ts", "app/components/islands/**/*.vue"],
+            "project": ["**/*.{ts,vue,mjs,css}"],
+            // vitest.config.ts imports @nuxt/test-utils/config, which Knip cannot load from the repository
+            // root, so the test entries are given here instead.
+            "vitest": {
+                "config": [],
+                "entry": ["vitest.config.ts", "test/**/*.{test,spec}.ts", "test/setup*.ts"]
+            },
+            "ignoreDependencies": [
+                // `nuxt typecheck` runs vue-tsc, which needs @vue/language-core beside it.
+                "vue-tsc",
+                "@vue/language-core",
+                // Type-only imports from Nuxt's own dependencies; Nuxt decides their versions.
+                "@unhead/vue",
+                "nitropack"
+            ]
+        },
+        "apps/backend": {
+            // Medusa has no Knip plugin: these are the files it loads by convention.
+            "entry": [
+                "medusa-config.ts",
+                "instrumentation.ts",
+                "src/api/**/{route,middlewares}.ts",
+                "src/subscribers/*.ts",
+                "src/jobs/*.ts",
+                "src/workflows/**/*.ts",
+                "src/modules/*/index.ts",
+                "src/modules/*/migrations/*.ts",
+                "src/modules/resend/emails/*.tsx",
+                "src/search/*.ts",
+                "src/links/*.ts",
+                "src/scripts/*.ts",
+                "src/admin/{routes,widgets}/**/*.tsx",
+                "integration-tests/**/*.ts"
+            ],
+            "project": ["**/*.{ts,tsx}"],
+            "ignore": [
+                // Medusa reads every model in a module's models/ folder when it generates migrations, so
+                // deleting this one means a migration that drops the (unused) product_rating table.
+                "src/modules/product-review/models/product-rating.ts"
+            ],
+            "ignoreDependencies": [
+                // Named as strings in medusa-config.ts (plugins and module providers).
+                "@medusajs/loyalty-plugin",
+                "@medusajs/caching-redis",
+                "@medusajs/translation",
+                // The admin build and the plugins Medusa loads itself (draft orders, cloud) resolve these from
+                // the app, as in Medusa's starter.
+                "@medusajs/admin-shared",
+                "@medusajs/dashboard",
+                "@medusajs/draft-order",
+                "@medusajs/cloud",
+                // Pinned to @medusajs/dashboard's exact version: a second copy breaks the admin's router.
+                "react-router",
+                // Medusa's CLI resolves these from the app: MikroORM's CLI for migrations, ts-node to load
+                // TypeScript in `medusa exec` and `db:*`.
+                "@mikro-orm/cli",
+                "ts-node"
+            ]
+        }
+    }
+}

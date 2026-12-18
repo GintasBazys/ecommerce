@@ -11,7 +11,7 @@ vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile }))
 
 async function loadHandler(body: unknown) {
     stubRouteGlobals(body)
-    vi.stubGlobal("useRuntimeConfig", () => ({ secret: { mailchimpApiKey: "key-us21", mailchimpAudienceId: "audience" } }))
+    vi.stubGlobal("useRuntimeConfig", () => ({ mailchimpApiKey: "key-us21", mailchimpAudienceId: "audience" }))
     vi.stubGlobal("$fetch", { raw: fetchRaw })
     return (await import("../../../../server/api/subscribe")).default
 }

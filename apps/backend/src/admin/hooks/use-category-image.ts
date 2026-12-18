@@ -1,3 +1,4 @@
+import { toast } from "@medusajs/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { sdk } from "../lib/sdk";
 import { CategoryImage } from "../types";
@@ -22,8 +23,8 @@ export const useCategoryImageMutations = ({
             const response = await sdk.admin.upload.create({ files });
             return response;
         },
-        onError: (error) => {
-            console.error("Failed to upload files:", error);
+        onError: () => {
+            toast.error("Failed to upload files");
         },
     });
 

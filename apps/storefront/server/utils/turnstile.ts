@@ -22,12 +22,7 @@ const TEST_ACTION = "test"
 function getTurnstileSecretKey(event: H3Event) {
     const runtimeConfig = useRuntimeConfig(event)
 
-    return (
-        (typeof runtimeConfig.turnstileSecretKey === "string" ? runtimeConfig.turnstileSecretKey : "") ||
-        process.env.NUXT_TURNSTILE_SECRET_KEY ||
-        process.env.TURNSTILE_SECRET_KEY ||
-        ""
-    )
+    return runtimeConfig.turnstileSecretKey
 }
 
 // Which tokens this deployment accepts. In production a token must come from the storefront's own pages,
@@ -42,7 +37,7 @@ type TurnstilePolicy = {
 // Lowercased, since siteverify reports the hostname as the browser had it.
 function getTurnstilePolicy(event: H3Event): TurnstilePolicy {
     const runtimeConfig = useRuntimeConfig(event)
-    const configured = runtimeConfig.turnstileHostnames ? runtimeConfig.turnstileHostnames.split(",") : [hostnameOf(runtimeConfig.public.SITE_URL)]
+    const configured = runtimeConfig.turnstileHostnames ? runtimeConfig.turnstileHostnames.split(",") : [hostnameOf(getSiteConfig(event).url ?? "")]
     const hostnames = new Set(configured.map((hostname) => hostname.trim().toLowerCase()).filter(Boolean))
     const isProduction = process.env.NODE_ENV === "production"
 

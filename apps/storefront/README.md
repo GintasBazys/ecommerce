@@ -60,7 +60,7 @@ Styles use Tailwind CSS v4 through the `@tailwindcss/vite` plugin; there is no P
 
 ## Environment Variables
 
-The app reads runtime configuration from `apps/storefront/.env` (copy `.env.example`). Variables read in `nuxt.config.ts` include:
+The app reads runtime configuration from `apps/storefront/.env` (copy `.env.example`). Each `runtimeConfig` value in `nuxt.config.ts` is set by the `NUXT_*` variable of the same name when the server starts, so the production image is built without them:
 
 ```bash
 NUXT_MEDUSA_URL=                    # server-side Medusa URL
@@ -69,10 +69,10 @@ NUXT_PUBLIC_PUBLISHABLE_KEY=
 NUXT_PUBLIC_STRIPE_PUBLIC_KEY=
 NUXT_PUBLIC_TURNSTILE_SITE_KEY=
 NUXT_TURNSTILE_SECRET_KEY=
-SITE_NAME=Medusa Commerce
+NUXT_SITE_NAME=Medusa Commerce
 NUXT_PUBLIC_SITE_URL=
-MAILCHIMP_API_KEY=
-MAILCHIMP_AUDIENCE_ID=
+NUXT_MAILCHIMP_API_KEY=
+NUXT_MAILCHIMP_AUDIENCE_ID=
 NUXT_PUBLIC_GOOGLE_ANALYTICS_ID=    # G-XXXXXXXXXX; empty turns analytics off
 NUXT_PUBLIC_SENTRY_DSN=
 NUXT_SENTRY_DSN=
@@ -117,7 +117,6 @@ Build the image directly (from the repository root):
 ```bash
 docker build \
   -f apps/storefront/Dockerfile \
-  --build-arg NUXT_PUBLIC_STRIPE_PUBLIC_KEY=your_public_stripe_key \
   -t medusa-commerce .
 ```
 
@@ -139,8 +138,7 @@ Notes:
 
 - The container serves the Nuxt production output on port `3000`.
 - `docker-compose.prod.yml` expects an `apps/storefront/.env.production` file. It is git-ignored and supplied only at runtime.
-- `NUXT_PUBLIC_STRIPE_PUBLIC_KEY` is passed as a build argument during image creation. Never pass secrets as build arguments.
-- Runtime configuration such as Medusa, Google Analytics, Turnstile, and site settings should be provided through the environment file.
+- All runtime configuration (Medusa, Stripe, Google Analytics, Turnstile, site settings) comes from the environment file. The only build argument is `IMAGE_DOMAINS`. Never pass secrets as build arguments.
 
 ## TODO
 

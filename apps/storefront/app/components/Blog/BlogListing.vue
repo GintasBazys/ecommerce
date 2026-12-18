@@ -98,7 +98,7 @@ const intro = computed<string>(
 )
 const metaTitle = computed<string>(() => {
     const title = activeCategory.value ? `${activeCategory.value.name} - ${t("nav.blog")}` : t("nav.blog")
-    return `${currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title} | ${siteName.value}`
+    return currentPage.value > 1 ? t("seo.pagedTitle", { title, page: currentPage.value }) : title
 })
 const metaDescription = computed<string>(() =>
     currentPage.value > 1 ? t("seo.pagedDescription", { description: intro.value, page: currentPage.value, total: totalPages.value }) : intro.value

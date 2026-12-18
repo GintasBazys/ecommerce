@@ -1,7 +1,4 @@
 // @ts-check
-import tsParser from "@typescript-eslint/parser"
-import vueParser from "vue-eslint-parser"
-
 import withNuxt from "./.nuxt/eslint.config.mjs"
 
 // Attributes a shopper sees or hears. Their text, like text between tags, must come from the message files ($t),
@@ -22,15 +19,6 @@ const TRANSLATED_TEXT_SELECTORS = [
 ]
 
 export default withNuxt({}, {
-    languageOptions: {
-        parser: vueParser,
-        parserOptions: {
-            parser: tsParser,
-            ecmaVersion: 2022,
-            sourceType: "module",
-            extraFileExtensions: [".vue"],
-        },
-    },
     rules: {
         "vue/html-self-closing": [
             "error",

@@ -11,11 +11,6 @@ export type OrdersListItem = OrderDTO & {
     fulfillment_status?: string | null
 }
 
-export type ProfileOrdersResponse = {
-    orders: OrderDTO[]
-    total: number
-}
-
 export type InvoiceOrderDTO = OrderDTO & {
     payment_status?: string | null
     fulfillment_status?: string | null

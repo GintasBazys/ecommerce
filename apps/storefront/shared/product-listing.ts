@@ -17,7 +17,7 @@ export type ListingFacets = {
 }
 
 // The shown (tax-inclusive) price span of the matches, with every filter but price applied.
-export type ListingPriceRange = {
+type ListingPriceRange = {
     min: number | null
     max: number | null
     currencyCode: string | null

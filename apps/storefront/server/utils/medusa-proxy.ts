@@ -63,7 +63,7 @@ export function getRequestLocale(event: H3Event): ShopLanguage | null {
 
 export function getMedusaUrl(event: H3Event, path: string) {
     const runtimeConfig = useRuntimeConfig(event)
-    const configuredBaseUrl = String(runtimeConfig.medusaUrl || runtimeConfig.public.MEDUSA_URL || "")
+    const configuredBaseUrl = runtimeConfig.medusaUrl || runtimeConfig.public.medusaUrl
     const baseUrl = configuredBaseUrl.replace(/\/+$/, "")
     const normalizedPath = path.startsWith("/") ? path : `/${path}`
 
@@ -87,7 +87,7 @@ export function createMedusaHeaders(event: H3Event, options: MedusaRequestOption
     }
 
     if (options.includePublishableKey !== false && !headers.has("x-publishable-api-key")) {
-        headers.set("x-publishable-api-key", runtimeConfig.public.PUBLISHABLE_KEY)
+        headers.set("x-publishable-api-key", runtimeConfig.public.publishableKey)
     }
 
     // Proves to Medusa that the request comes from this server, which has already run its own checks

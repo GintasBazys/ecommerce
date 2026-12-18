@@ -1,5 +1,6 @@
 import { Text } from "react-email"
-import { STORE_NAME, formatDate, formatPrice, getEmailLinks } from "../../../lib/email"
+import { formatDate, formatPrice, getEmailLinks } from "../../../lib/email"
+import { STORE_NAME } from "../../../lib/shop"
 import type { EmailGiftCard, GiftCardEmailProps } from "../../../lib/email-props"
 import { emailText } from "../../../lib/email-text"
 import { EmailLayout, Panel, Paragraph, PrimaryButton } from "../email-layout"

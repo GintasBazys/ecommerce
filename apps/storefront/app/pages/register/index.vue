@@ -18,7 +18,7 @@ const { t } = useI18n()
 const { translateMessage } = useApiErrorMessage()
 
 useHead({
-    title: `${t("nav.createAccount")} | Medusa Commerce`,
+    title: t("nav.createAccount"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 

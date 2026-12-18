@@ -86,6 +86,29 @@ test.describe("Lithuanian storefront", () => {
         await expect(page.locator("html")).toHaveAttribute("lang", "lt-LT")
     })
 
+    test("a chosen language is remembered: English URLs opened later lead to it until English is chosen", async ({ page }) => {
+        await gotoPage(page, "/about")
+        await page.getByRole("link", { name: "Switch language to Lietuvių" }).first().click()
+        await expect(page).toHaveURL(/\/lt\/apie-mus$/)
+
+        // As in a new tab: an English URL opens in Lithuanian, on the translated path and with its query.
+        await gotoPage(page, "/shipping?from=email")
+        await expect(page).toHaveURL(/\/lt\/pristatymas\?from=email$/)
+
+        await page.getByRole("link", { name: lt.language.switchTo.replace("{name}", "English") }).first().click()
+        await expect(page).toHaveURL(/\/shipping\?from=email$/)
+        await gotoPage(page, "/")
+        await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
+    })
+
+    test("opening a /lt page without choosing a language keeps English at /", async ({ page }) => {
+        await gotoPage(page, "/lt/apie-mus")
+        await gotoPage(page, "/")
+
+        await expect(page).toHaveURL(/\/$/)
+        await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
+    })
+
     test("a signed-out visitor opening /lt/paskyra is sent to the Lithuanian sign-in page", async ({ page }) => {
         await page.goto("/lt/paskyra")
 

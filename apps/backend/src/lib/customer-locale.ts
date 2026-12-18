@@ -4,7 +4,7 @@ import { type ShopLocale, toShopLocale } from "./locales"
 
 // The key in a customer's metadata holding the Medusa locale ("lt-LT") they signed up in. The storefront
 // sets it when it creates the customer (email/password and social sign-up).
-export const CUSTOMER_LOCALE_METADATA_KEY = "locale"
+const CUSTOMER_LOCALE_METADATA_KEY = "locale"
 
 type CustomerRecord = { id: string; metadata?: Record<string, unknown> | null }
 
