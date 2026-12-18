@@ -89,7 +89,7 @@ async function addToCart(): Promise<void> {
         <div class="relative aspect-square overflow-hidden bg-surface-soft">
             <NuxtImage
                 :src="productImage"
-                :alt="product.title || 'Product image'"
+                :alt="product.title || $t('product.imageFallback')"
                 format="webp"
                 :width="480"
                 :height="480"

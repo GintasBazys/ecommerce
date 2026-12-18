@@ -155,16 +155,32 @@ describe('medusa proxy utilities', () => {
         expect(createMedusaHeaders(event).has('x-forwarded-proto')).toBe(false)
     })
 
-    it('reads the shopper\'s locale from the request query, ignoring anything not shaped like a locale code', () => {
+    it('reads the shopper\'s locale from the request query, accepting only the storefront\'s languages', () => {
         const event = {} as never
 
-        vi.stubGlobal('getQuery', () => ({ locale: 'lt-LT' }))
-        expect(getRequestLocale(event)).toBe('lt-LT')
+        vi.stubGlobal('getHeader', () => undefined)
+        for (const locale of ['en-US', 'lt-LT']) {
+            vi.stubGlobal('getQuery', () => ({ locale }))
+            expect(getRequestLocale(event)).toBe(locale)
+        }
 
-        for (const locale of ['lt', 'LT-lt', 'lt-LT\nx-evil: 1', ['lt-LT'], undefined]) {
+        // A well-formed locale the storefront does not offer would be stored on carts and customers, and their
+        // emails would fall back to English.
+        for (const locale of ['de-DE', 'lt', 'LT-lt', 'lt-LT\nx-evil: 1', ['lt-LT'], undefined]) {
             vi.stubGlobal('getQuery', () => ({ locale }))
             expect(getRequestLocale(event)).toBeNull()
         }
+    })
+
+    it('reads the locale from the request header when rendering on the server adds it there', () => {
+        const event = {} as never
+        vi.stubGlobal('getQuery', () => ({}))
+
+        vi.stubGlobal('getHeader', (_event: unknown, name: string) => (name === 'x-storefront-locale' ? 'lt-LT' : undefined))
+        expect(getRequestLocale(event)).toBe('lt-LT')
+
+        vi.stubGlobal('getHeader', () => 'de-DE')
+        expect(getRequestLocale(event)).toBeNull()
     })
 
     it('asks Medusa for translated text in the request\'s locale', () => {

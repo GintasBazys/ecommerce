@@ -13,19 +13,20 @@ describe('createNewCart', () => {
         vi.stubGlobal('useRegionStore', () => regionState)
     })
 
-    it('encodes a validated region identifier when creating a cart', async () => {
+    it('creates a cart for the selected region', async () => {
         const cart = { id: 'cart_123' }
-        const fetchMock = vi.fn().mockResolvedValue({
-            ok: true,
-            json: vi.fn().mockResolvedValue({ cart }),
-        })
+        const fetchMock = vi.fn().mockResolvedValue({ cart })
         const patch = vi.fn()
-        vi.stubGlobal('fetch', fetchMock)
+        vi.stubGlobal('$fetch', fetchMock)
         const { createNewCart } = await import('../../../app/utils/createNewCart')
 
         await expect(createNewCart({ $patch: patch })).resolves.toEqual(cart)
 
-        expect(fetchMock).toHaveBeenCalledWith('/api/cart/cart?region_id=reg_eu%2Fprimary&force_new=1', expect.any(Object))
+        expect(patch).toHaveBeenLastCalledWith({ cart })
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/cart/cart',
+            expect.objectContaining({ method: 'POST', query: { region_id: 'reg_eu/primary', force_new: '1' } })
+        )
     })
 
     it('does not clear or create a cart before regional context is ready', async () => {
@@ -33,7 +34,7 @@ describe('createNewCart', () => {
         regionState.regionStoreId = ''
         const fetchMock = vi.fn()
         const patch = vi.fn()
-        vi.stubGlobal('fetch', fetchMock)
+        vi.stubGlobal('$fetch', fetchMock)
         const { createNewCart } = await import('../../../app/utils/createNewCart')
 
         await expect(createNewCart({ $patch: patch })).resolves.toBeNull()

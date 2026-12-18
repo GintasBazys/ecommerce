@@ -4,7 +4,6 @@ import type { CategoryProductsResponse, FacetItem } from "~/types/category-listi
 
 import { useListingResults } from "~/composables/shared/useListingResults"
 import { LISTING_PAGE_SIZE, useListingUrlState } from "~/composables/shared/useListingUrlState"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { categorySortOptions, DEFAULT_CATEGORY_SORT, parseCategoryListingQuery, toCategoryListingQuery, toListingFilterParams } from "~/utils/categoryListing"
 
 type UseCategoryListingOptions = {
@@ -23,7 +22,6 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
     const { t } = useNuxtApp().$i18n
     const route = useRoute()
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-    const locale = useMedusaLocale()
     const { state, currentPage, offset, stateModel, selectedPrice, pageHref, clearAllFilters, removeFilterChip } = useListingUrlState({
         parse: parseCategoryListingQuery,
         toQuery: toCategoryListingQuery
@@ -41,7 +39,6 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
         category_id: isAllProductsPage.value ? undefined : category.value?.id,
         region_id: regionStoreId.value ?? undefined,
         country_code: selectedCountryCode.value ?? undefined,
-        locale,
         limit: LISTING_PAGE_SIZE,
         offset: offset.value,
         order: state.value.sort,

@@ -686,7 +686,8 @@
         "pagination": "Kategorijos puslapiai",
         "showLess": "Rodyti mažiau",
         "showAll": "Rodyti visas ({count})",
-        "perPage": "Puslapyje"
+        "perPage": "Puslapyje",
+        "removeFilter": "Pašalinti filtrą: {label}"
     },
     "quantity": {
         "quantity": "Kiekis",
@@ -737,6 +738,10 @@
         "featured": "Rekomenduojami pasiūlymai",
         "previousSlide": "Ankstesnė skaidrė",
         "nextSlide": "Kita skaidrė",
+        "carousel": "karuselė",
+        "slide": "skaidrė",
+        "slideOf": "{current} iš {total}",
+        "showSlide": "Rodyti skaidrę {number}: {title}",
         "promotions": "Akcijos",
         "showMore": "Rodyti daugiau",
         "usp": {
@@ -803,7 +808,8 @@
             "imageOf": "{title}, nuotrauka {index} iš {total}",
             "images": "Prekės nuotraukos",
             "previous": "Ankstesnė nuotrauka",
-            "next": "Kita nuotrauka"
+            "next": "Kita nuotrauka",
+            "showImage": "Rodyti nuotrauką {number}"
         },
         "loading": "Įkeliama prekė…",
         "loadErrorTitle": "Nepavyko įkelti šios prekės",
@@ -813,7 +819,8 @@
         "fallbackTitle": "Prekė",
         "fallbackDescription": "Peržiūrėkite prekės kainą, prieinamumą ir atsiskaitymo informaciją.",
         "notFound": "Prekė nerasta",
-        "inclTax": "Įskaitant {tax} PVM"
+        "inclTax": "Įskaitant {tax} PVM",
+        "imageFallback": "Prekės nuotrauka"
     },
     "restock": {
         "maybeAvailable": "Šis variantas jau gali būti prieinamas. Atnaujinkite puslapį ir patikrinkite.",

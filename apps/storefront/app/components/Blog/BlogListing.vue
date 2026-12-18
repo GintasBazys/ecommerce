@@ -9,7 +9,6 @@ import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { parsePageQuery } from "~/utils/pagination"
@@ -27,7 +26,6 @@ const PAGE_SIZE = 12
 const SIDE_POSTS = 3
 
 const route = useRoute()
-const locale = useMedusaLocale()
 const { siteName, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const currentPage = computed<number>(() => parsePageQuery(route.query.page))
@@ -38,13 +36,11 @@ const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 // Categories (for the tabs and heading) and the page of posts load in parallel.
 const [{ data: categoriesData }, { data: postsData, error }] = await Promise.all([
     useFetch<BlogCategoriesResponse>("/api/blog/categories", {
-        key: `blog-categories-${locale}`,
-        query: { locale }
+        key: "blog-categories",
     }),
     useFetch<BlogPostsResponse>("/api/blog/posts", {
-        key: computed(() => `blog-posts-${locale}-${categorySlug ?? "all"}-${currentPage.value}`),
+        key: computed(() => `blog-posts-${categorySlug ?? "all"}-${currentPage.value}`),
         query: computed(() => ({
-            locale,
             limit: PAGE_SIZE,
             offset: offset.value,
             category: categorySlug || undefined

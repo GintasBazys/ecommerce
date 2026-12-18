@@ -2,7 +2,6 @@ import type { ProductDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductListResponse } from "~/types/product"
 
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 
 const RECENTLY_VIEWED_PRODUCTS_KEY = "recently-viewed-products"
 const MAX_STORED_HANDLES = 8
@@ -59,7 +58,6 @@ export function useRecentlyViewedProducts(options: {
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
 }) {
-    const locale = useMedusaLocale()
     const products = ref<ProductDTO[]>([])
     const pending = ref<boolean>(false)
     const error = ref<unknown | null>(null)
@@ -71,7 +69,6 @@ export function useRecentlyViewedProducts(options: {
                 handles: handles.join(","),
                 region_id: options.regionStoreId.value,
                 country_code: options.selectedCountryCode.value,
-                locale,
                 view: "card",
                 limit: handles.length
             }

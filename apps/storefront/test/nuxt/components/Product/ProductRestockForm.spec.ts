@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
-import { createError, getQuery, readBody } from "h3"
+import { createError, readBody } from "h3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import ProductRestockForm from "~/components/Product/ProductRestockForm.vue"
@@ -32,10 +32,8 @@ describe("ProductRestockForm", () => {
 
     it("lets a customer change the prefilled email before requesting an alert", async () => {
         let body: unknown
-        let query: unknown
         restockEndpoint.mockImplementation(async (event) => {
             body = await readBody(event)
-            query = getQuery(event)
             return { success: true }
         })
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
@@ -46,8 +44,6 @@ describe("ProductRestockForm", () => {
         await wrapper.get("form").trigger("submit")
         await vi.waitFor(() => expect(wrapper.find('[role="status"]').exists()).toBe(true))
         expect(body).toEqual({ variant_id: "variant_1", email: "other@example.com", turnstileToken: "turnstile-token" })
-        // The alert email is written in the page's language.
-        expect(query).toEqual({ locale: "en-US" })
         expect(wrapper.get('[role="status"]').text()).toContain("one email")
     })
 

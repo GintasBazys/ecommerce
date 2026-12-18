@@ -106,7 +106,7 @@ function step(direction: 1 | -1): void {
                 type="button"
                 class="h-2 rounded-full transition-all motion-reduce:transition-none"
                 :class="index === activeImageIndex ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300'"
-                :aria-label="`Show image ${index + 1}`"
+                :aria-label="$t('product.gallery.showImage', { number: index + 1 })"
                 :aria-current="index === activeImageIndex"
                 @click="emit('select-image', index)"
             ></button>
@@ -120,7 +120,7 @@ function step(direction: 1 | -1): void {
                         type="button"
                         class="block w-full overflow-hidden rounded-xl border-2 bg-white transition motion-reduce:transition-none"
                         :class="index === activeImageIndex ? 'border-slate-900' : 'border-transparent hover:border-slate-300'"
-                        :aria-label="`Show image ${index + 1}`"
+                        :aria-label="$t('product.gallery.showImage', { number: index + 1 })"
                         :aria-controls="mainImageId"
                         :aria-current="index === activeImageIndex"
                         @click="emit('select-image', index)"

@@ -9,7 +9,6 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
@@ -26,7 +25,6 @@ definePageMeta({ layout: "default" })
 
 const router = useRouter()
 const localePath = useLocalePath()
-const medusaLocale = useMedusaLocale()
 
 const showResetDialog = ref<boolean>(false)
 const loginErrors = ref<{ email: string; password: string }>({ email: "", password: "" })
@@ -135,7 +133,6 @@ async function handleReset(event: Event): Promise<void> {
             // The reset email is written in this page's language.
             await $fetch("/api/account/password-reset", {
                 method: "POST",
-                query: { locale: medusaLocale },
                 body: { email: resetEmail.value, turnstileToken }
             })
 

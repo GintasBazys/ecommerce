@@ -2,7 +2,6 @@ import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
 
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { categoryPagePath } from "~/utils/consts"
 import { routeParamString } from "~/utils/routeParams"
 import { ALL_PRODUCTS_HANDLES, isAllProductsHandle, type LocalizedHandles } from "~~/shared/localized-handles"
@@ -15,14 +14,13 @@ type CategoryWithHandles = ProductCategoryDTO & { handles?: LocalizedHandles }
 
 export async function useCategoryPageData() {
     const route = useRoute()
-    const locale = useMedusaLocale()
     const { t } = useNuxtApp().$i18n
 
     const categorySlug = computed<string>(() => routeParamString(route.params.slug))
     const isAllProductsPage = computed<boolean>(() => isAllProductsHandle(categorySlug.value))
 
     const request = useAsyncData<CategoryWithHandles | null>(`category:${categorySlug.value}`, () =>
-        isAllProductsPage.value ? Promise.resolve(null) : $fetch<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`, { query: { locale } })
+        isAllProductsPage.value ? Promise.resolve(null) : $fetch<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`)
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
     // The category's handle per language, for the page's useLocalizedRouteSlug.

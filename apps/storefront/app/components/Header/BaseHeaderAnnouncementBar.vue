@@ -21,6 +21,9 @@ const textOverflows = ref<boolean>(false)
 const marqueeDistance = ref<number>(0)
 const marqueeDuration = ref<number>(0)
 
+// A message's link is a storefront path written in English (opened in the page's language) or a full URL.
+const NuxtLinkLocale = resolveComponent("NuxtLinkLocale")
+
 const currentMessage = computed<AnnouncementMessage | null>(() => props.messages[currentIndex.value] ?? null)
 const hasMultipleMessages = computed<boolean>(() => props.messages.length > 1)
 
@@ -140,9 +143,9 @@ onBeforeUnmount(() => {
             <div class="relative h-full min-w-0 flex-1 overflow-hidden text-center">
                 <Transition name="announcement-slide">
                     <component
-                        :is="currentMessage.link_url ? 'a' : 'div'"
+                        :is="currentMessage.link_url ? NuxtLinkLocale : 'div'"
                         :key="currentMessage.id"
-                        :href="currentMessage.link_url || undefined"
+                        :to="currentMessage.link_url || undefined"
                         class="absolute inset-0 flex min-w-0 items-center justify-center overflow-hidden"
                     >
                         <p ref="textWrap" class="max-w-full overflow-hidden">

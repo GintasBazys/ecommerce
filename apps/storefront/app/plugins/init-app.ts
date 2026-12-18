@@ -1,6 +1,5 @@
 import type { CartDTO, CustomerDTO } from "@medusajs/types"
 
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 
 type NavigationCategory = {
     id: string
@@ -59,7 +58,6 @@ export default defineNuxtPlugin(async () => {
 
     const config = useRuntimeConfig()
     const productStore = useProductStore()
-    const locale = useMedusaLocale()
 
     const requestFetch = useRequestFetch()
     const requestHeaders = useRequestHeaders(["cookie", "x-forwarded-proto"])
@@ -78,7 +76,6 @@ export default defineNuxtPlugin(async () => {
         try {
             categoriesState.value = await requestFetch("/api/categories/navigation", {
                 credentials: "include",
-                query: { locale },
                 headers: {
                     "Content-Type": "application/json",
                     "x-publishable-api-key": config.public.PUBLISHABLE_KEY
@@ -127,7 +124,7 @@ export default defineNuxtPlugin(async () => {
 
             try {
                 const { cart } = await $fetch<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
-                    query: { region_id: regionStore.regionStoreId, locale },
+                    query: { region_id: regionStore.regionStoreId },
                     headers: {
                         ...requestHeaders,
                         "Content-Type": "application/json",

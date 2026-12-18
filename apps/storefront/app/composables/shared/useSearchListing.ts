@@ -2,7 +2,6 @@ import type { SearchResponse } from "~/types/interfaces"
 
 import { useListingResults } from "~/composables/shared/useListingResults"
 import { LISTING_PAGE_SIZE, useListingUrlState } from "~/composables/shared/useListingUrlState"
-import { useMedusaLocale } from "~/composables/shared/useMedusaLocale"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
 import { EMPTY_CATEGORY_FILTERS, toListingFilterParams } from "~/utils/categoryListing"
 import { parseSearchListingQuery, searchSortOptions, toSearchListingQuery } from "~/utils/searchListing"
@@ -13,7 +12,6 @@ import { parseSearchListingQuery, searchSortOptions, toSearchListingQuery } from
 export async function useSearchListing() {
     const { t } = useNuxtApp().$i18n
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
-    const locale = useMedusaLocale()
     const { state, currentPage, offset, navigate, stateModel, selectedPrice, pageHref, clearAllFilters, removeFilterChip } = useListingUrlState({
         parse: parseSearchListingQuery,
         toQuery: toSearchListingQuery
@@ -29,7 +27,6 @@ export async function useSearchListing() {
     const searchQuery = computed(() => ({
         region_id: regionStoreId.value ?? undefined,
         country_code: selectedCountryCode.value ?? undefined,
-        locale,
         limit: LISTING_PAGE_SIZE,
         offset: offset.value,
         sort: state.value.sort,
