@@ -1,13 +1,13 @@
 import { ContainerRegistrationKeys, MedusaError, normalizeLocale } from "@medusajs/framework/utils";
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
 import {
-  BASE_CONTENT_LOCALE,
   HANDLE_PATTERN,
   HANDLE_SOURCES,
   type LocalizedHandleEntityType,
 } from "../../lib/localized-handles";
 import { LOCALIZED_HANDLE_MODULE } from "../../modules/localized-handle";
 import type LocalizedHandleModuleService from "../../modules/localized-handle/service";
+import { DEFAULT_SHOP_LANGUAGE } from "../../lib/locales";
 
 export type SetLocalizedHandlesStepInput = {
   entity_type: LocalizedHandleEntityType;
@@ -40,8 +40,8 @@ export const setLocalizedHandlesStep = createStep(
       const localeCode = normalizeLocale(locale);
       const value = handle.trim();
 
-      if (localeCode === BASE_CONTENT_LOCALE) {
-        throw new MedusaError(MedusaError.Types.INVALID_DATA, `${BASE_CONTENT_LOCALE} uses the record's own handle.`);
+      if (localeCode === DEFAULT_SHOP_LANGUAGE) {
+        throw new MedusaError(MedusaError.Types.INVALID_DATA, `${DEFAULT_SHOP_LANGUAGE} uses the record's own handle.`);
       }
       if (value && !HANDLE_PATTERN.test(value)) {
         throw new MedusaError(

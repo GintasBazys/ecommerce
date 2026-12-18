@@ -8,6 +8,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import ListingToolbar from "~/components/Shared/ListingToolbar.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
 import ProductGrid from "~/components/Shared/ProductGrid.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { allProductsPath } from "~/utils/consts"
@@ -38,7 +39,7 @@ const currentPage = computed<number>(() => parsePageQuery(route.query.page))
 const sort = computed<OnSaleSort>(() => parseOnSaleSort(route.query.sort))
 const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 
-const { data, pending, error, refresh } = await useFetch<OnSaleProductsResponse>("/api/products/on-sale", {
+const { data, pending, error, refresh } = await useApi<OnSaleProductsResponse>("/api/products/on-sale", {
     params: computed(() => ({
         ...(regionStoreId.value ? { region_id: regionStoreId.value } : {}),
         ...(selectedCountryCode.value ? { country_code: selectedCountryCode.value } : {}),

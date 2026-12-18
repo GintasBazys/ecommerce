@@ -8,6 +8,7 @@ import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import PageHeader from "~/components/Shared/PageHeader.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
 import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { createBreadcrumbSchema, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
@@ -35,10 +36,10 @@ const offset = computed<number>(() => (currentPage.value - 1) * PAGE_SIZE)
 
 // Categories (for the tabs and heading) and the page of posts load in parallel.
 const [{ data: categoriesData }, { data: postsData, error }] = await Promise.all([
-    useFetch<BlogCategoriesResponse>("/api/blog/categories", {
+    useApi<BlogCategoriesResponse>("/api/blog/categories", {
         key: "blog-categories",
     }),
-    useFetch<BlogPostsResponse>("/api/blog/posts", {
+    useApi<BlogPostsResponse>("/api/blog/posts", {
         key: computed(() => `blog-posts-${categorySlug ?? "all"}-${currentPage.value}`),
         query: computed(() => ({
             limit: PAGE_SIZE,

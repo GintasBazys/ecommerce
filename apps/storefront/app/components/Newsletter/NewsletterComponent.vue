@@ -7,6 +7,8 @@ import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -32,7 +34,7 @@ async function handleSubscribe(e: Event): Promise<void> {
 
     try {
         await submit(async (turnstileToken) => {
-            await $fetch<{ success: boolean }>("/api/subscribe", {
+            await $api<{ success: boolean }>("/api/subscribe", {
                 method: "POST",
                 body: { email, turnstileToken }
             })

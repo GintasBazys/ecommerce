@@ -5,7 +5,8 @@ import { fetchBlogCategories, type StoreBlogPostsResponse } from "#server/utils/
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { fetchAllStoreProducts } from "#server/utils/products"
 import { PAGES } from "~~/i18n/pages"
-import { ALL_PRODUCTS_HANDLES, BASE_HANDLE_LOCALE } from "~~/shared/localized-handles"
+import { SHOP_LANGUAGES } from "~~/shared/locales"
+import { ALL_PRODUCTS_HANDLES } from "~~/shared/localized-handles"
 
 type SitemapProduct = Pick<HttpTypes.StoreProduct, "id" | "handle" | "updated_at">
 type SitemapCategory = Pick<ProductCategoryDTO, "id" | "handle" | "updated_at">
@@ -22,8 +23,6 @@ type SitemapEntry = {
 // a Lithuanian handle of their own (Medusa's localized-handle module), so their /lt URLs are built here rather
 // than by the sitemap module, which would reuse the English handle.
 type LocalizedRecord = { id: string, en: string, lt: string, lastmod?: string }
-
-const LT_LOCALE = "lt-LT"
 
 function toLastmod(value: string | Date | null | undefined): string | undefined {
     if (!value) {
@@ -49,8 +48,8 @@ function localizedEntries(pageKey: string, param: string, records: LocalizedReco
     return records.flatMap((record) => {
         const { en, lt } = localizedPaths(pageKey, param, record)
         const alternatives: SitemapAlternative[] = [
-            { hreflang: BASE_HANDLE_LOCALE, href: en },
-            { hreflang: LT_LOCALE, href: lt },
+            { hreflang: SHOP_LANGUAGES.en, href: en },
+            { hreflang: SHOP_LANGUAGES.lt, href: lt },
             { hreflang: "x-default", href: en }
         ]
 
@@ -107,10 +106,10 @@ async function fetchBlogPosts(event: H3Event, locale: string) {
 // Published posts and the categories that have any.
 async function fetchBlogEntries(event: H3Event): Promise<SitemapEntry[]> {
     const [posts, ltPosts, categories, ltCategories] = await Promise.all([
-        fetchBlogPosts(event, BASE_HANDLE_LOCALE),
-        fetchBlogPosts(event, LT_LOCALE),
-        fetchBlogCategories(event, BASE_HANDLE_LOCALE),
-        fetchBlogCategories(event, LT_LOCALE)
+        fetchBlogPosts(event, SHOP_LANGUAGES.en),
+        fetchBlogPosts(event, SHOP_LANGUAGES.lt),
+        fetchBlogCategories(event, SHOP_LANGUAGES.en),
+        fetchBlogCategories(event, SHOP_LANGUAGES.lt)
     ])
 
     const postRecords = pairById(
@@ -143,10 +142,10 @@ function fetchCategories(event: H3Event, locale: string) {
 
 export default defineSitemapEventHandler(async (event) => {
     const [products, ltProducts, categories, ltCategories, blogEntries] = await Promise.all([
-        fetchProducts(event, BASE_HANDLE_LOCALE),
-        fetchProducts(event, LT_LOCALE),
-        fetchCategories(event, BASE_HANDLE_LOCALE),
-        fetchCategories(event, LT_LOCALE),
+        fetchProducts(event, SHOP_LANGUAGES.en),
+        fetchProducts(event, SHOP_LANGUAGES.lt),
+        fetchCategories(event, SHOP_LANGUAGES.en),
+        fetchCategories(event, SHOP_LANGUAGES.lt),
         fetchBlogEntries(event)
     ])
 
@@ -159,7 +158,7 @@ export default defineSitemapEventHandler(async (event) => {
     )
 
     // The all-products listing is a storefront page, not a Medusa category, with its own handle per language.
-    const allProducts: LocalizedRecord = { id: "all-products", en: ALL_PRODUCTS_HANDLES[BASE_HANDLE_LOCALE]!, lt: ALL_PRODUCTS_HANDLES[LT_LOCALE]! }
+    const allProducts: LocalizedRecord = { id: "all-products", en: ALL_PRODUCTS_HANDLES[SHOP_LANGUAGES.en], lt: ALL_PRODUCTS_HANDLES[SHOP_LANGUAGES.lt] }
     const entries: SitemapEntry[] = [
         ...localizedEntries("category/[slug]", "slug", [allProducts]),
         ...localizedEntries("category/[slug]", "slug", categoryRecords),

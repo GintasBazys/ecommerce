@@ -30,6 +30,7 @@ export function useCheckoutPayment(options: {
     hasExplicitGuestIdentity: ShallowRef<boolean>
     storeCredit: Pick<CheckoutStoreCredit, "load" | "sync" | "reset">
 }) {
+    const { $api } = useNuxtApp()
     const config = useRuntimeConfig()
     const router = useRouter()
     const localePath = useLocalePath()
@@ -161,7 +162,7 @@ export function useCheckoutPayment(options: {
 
     async function fetchShippingOptions(cartId: string): Promise<void> {
         try {
-            const data = await $fetch<ShippingOptionsPayload>("/api/orders/shipping-options", {
+            const data = await $api<ShippingOptionsPayload>("/api/orders/shipping-options", {
                 method: "POST",
                 credentials: "include",
                 body: { cart_id: cartId }
@@ -219,7 +220,7 @@ export function useCheckoutPayment(options: {
             const appliedIds = new Set((options.checkoutCart.value?.shipping_methods ?? []).map((method) => method.shipping_option_id))
 
             for (const optionId of optionIds.filter((id) => !appliedIds.has(id))) {
-                await $fetch("/api/orders/shipping-methods", {
+                await $api("/api/orders/shipping-methods", {
                     method: "POST",
                     credentials: "include",
                     body: { cart_id: cartId, option_id: optionId }
@@ -307,7 +308,7 @@ export function useCheckoutPayment(options: {
         isPaymentInitializing.value = true
 
         try {
-            const payload = await $fetch<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
+            const payload = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
                 method: "POST",
                 credentials: "include",
                 body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }
@@ -446,7 +447,7 @@ export function useCheckoutPayment(options: {
     }
 
     async function completeCart(): Promise<void> {
-        const payload = await $fetch<CompleteCartPayload>("/api/cart/complete-cart", {
+        const payload = await $api<CompleteCartPayload>("/api/cart/complete-cart", {
             method: "POST",
             credentials: "include",
             body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }

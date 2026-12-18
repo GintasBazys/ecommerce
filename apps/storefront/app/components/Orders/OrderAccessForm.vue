@@ -8,6 +8,8 @@ import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { isValidEmail } from "~~/shared/validation"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -34,7 +36,7 @@ async function handleSubmit(): Promise<void> {
 
     try {
         await submit(async (turnstileToken) => {
-            await $fetch(`/api/orders/${encodeURIComponent(props.orderId)}/verify`, {
+            await $api(`/api/orders/${encodeURIComponent(props.orderId)}/verify`, {
                 method: "POST",
                 body: { email: email.value, turnstileToken }
             })

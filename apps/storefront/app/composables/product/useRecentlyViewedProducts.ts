@@ -58,13 +58,14 @@ export function useRecentlyViewedProducts(options: {
     regionStoreId: Ref<string | null | undefined>
     selectedCountryCode: Ref<string | null | undefined>
 }) {
+    const { $api } = useNuxtApp()
     const products = ref<ProductDTO[]>([])
     const pending = ref<boolean>(false)
     const error = ref<unknown | null>(null)
     let requestId = 0
 
     async function fetchProductsByHandles(handles: string[]): Promise<ProductDTO[]> {
-        const response = await $fetch<ProductListResponse>("/api/products/products", {
+        const response = await $api<ProductListResponse>("/api/products/products", {
             query: {
                 handles: handles.join(","),
                 region_id: options.regionStoreId.value,

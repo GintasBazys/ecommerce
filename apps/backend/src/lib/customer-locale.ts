@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { type EmailLocale, toEmailLocale } from "./email-text"
+import { type ShopLocale, toShopLocale } from "./locales"
 
 // The key in a customer's metadata holding the Medusa locale ("lt-LT") they signed up in. The storefront
 // sets it when it creates the customer (email/password and social sign-up).
@@ -13,7 +13,7 @@ type CustomerRecord = { id: string; metadata?: Record<string, unknown> | null }
 export async function customerEmailLocale(
   container: MedusaContainer,
   customer: { id: string } | { email: string }
-): Promise<EmailLocale> {
+): Promise<ShopLocale> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "customer",
@@ -27,7 +27,7 @@ export async function customerEmailLocale(
 
   const saved = record.metadata?.[CUSTOMER_LOCALE_METADATA_KEY]
   if (typeof saved === "string" && saved.trim()) {
-    return toEmailLocale(saved)
+    return toShopLocale(saved)
   }
 
   const { data: orders } = await query.graph({
@@ -36,5 +36,5 @@ export async function customerEmailLocale(
     filters: { customer_id: record.id },
     pagination: { take: 1, order: { created_at: "DESC" } },
   })
-  return toEmailLocale((orders as { locale?: string | null }[])[0]?.locale)
+  return toShopLocale((orders as { locale?: string | null }[])[0]?.locale)
 }

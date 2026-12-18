@@ -38,6 +38,7 @@ function createAddressErrors(): AddressErrors {
 }
 
 export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: ComputedRef<boolean> }) {
+    const { $api } = useNuxtApp()
     const { t } = useNuxtApp().$i18n
     const { translateMessage } = useApiErrorMessage()
     const billingAddress = reactive<Address>(createAddress())
@@ -158,7 +159,7 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
         savedAddressesError.value = null
 
         try {
-            const response = await $fetch<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
+            const response = await $api<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
                 credentials: "include",
                 query: { limit: 12, offset: 0 }
             })

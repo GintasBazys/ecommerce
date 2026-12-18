@@ -1,5 +1,5 @@
-import type { EmailLocale } from "../../lib/email-text"
 
+import type { ShopLocale } from "../../lib/locales"
 // The invoice PDF's own words, in each language the shop emails in. The invoice is written in the language
 // the order was placed in (order.locale), like the order confirmation it is attached to. Staff-entered
 // company details and notes (invoice config) are printed as entered.
@@ -63,6 +63,6 @@ const lt: InvoiceText = {
   footer: "Šis dokumentas yra mokėjimo kvitas ir sąskaita faktūra už aukščiau nurodytą užsakymą.",
 }
 
-export function invoiceText(locale: EmailLocale = "en"): InvoiceText {
+export function invoiceText(locale: ShopLocale = "en"): InvoiceText {
   return locale === "lt" ? lt : en
 }

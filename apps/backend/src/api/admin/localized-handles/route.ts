@@ -1,10 +1,11 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import { BASE_CONTENT_LOCALE, LOCALIZED_HANDLE_ENTITY_TYPES } from "../../../lib/localized-handles";
+import { LOCALIZED_HANDLE_ENTITY_TYPES } from "../../../lib/localized-handles";
 import { LOCALIZED_HANDLE_MODULE } from "../../../modules/localized-handle";
 import type LocalizedHandleModuleService from "../../../modules/localized-handle/service";
 import { setLocalizedHandlesWorkflow } from "../../../workflows/set-localized-handles";
+import { DEFAULT_SHOP_LANGUAGE } from "../../../lib/locales";
 
 export const GetAdminLocalizedHandlesSchema = z.object({
   entity_type: z.enum(LOCALIZED_HANDLE_ENTITY_TYPES),
@@ -36,7 +37,7 @@ async function readHandles(req: AuthenticatedMedusaRequest, entityId: string) {
   const supportedLocales = (stores[0]?.supported_locales ?? []) as ({ locale_code?: string | null } | null)[];
   const locales = supportedLocales
     .map((locale) => locale?.locale_code)
-    .filter((code): code is string => Boolean(code) && code !== BASE_CONTENT_LOCALE);
+    .filter((code): code is string => Boolean(code) && code !== DEFAULT_SHOP_LANGUAGE);
 
   return {
     locales,

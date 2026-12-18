@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
+import { fakeNuxtApp } from '../../utils/i18n'
 import { createSetupStore } from '../../utils/stores'
 
 import type { RegionDTO } from '@medusajs/types'
@@ -13,7 +14,8 @@ const cookies = {
     country_code: ref<string | null>(null),
 }
 
-let requestFetch: ReturnType<typeof vi.fn>
+// The store's `$api` (app/plugins/api.ts).
+let api: ReturnType<typeof vi.fn>
 
 function region(id: string, countryCodes: string[]): RegionDTO {
     return {
@@ -25,7 +27,7 @@ function region(id: string, countryCodes: string[]): RegionDTO {
 async function createRegionStore(): Promise<RegionStore> {
     return createSetupStore<RegionStore>(() => import('../../../app/stores/region'), 'useRegionStore', {
         useCookie: (name: keyof typeof cookies) => cookies[name],
-        useRequestFetch: () => requestFetch,
+        useNuxtApp: () => ({ ...fakeNuxtApp(), $api: api }),
     })
 }
 
@@ -33,7 +35,7 @@ describe('useRegionStore', () => {
     beforeEach(() => {
         cookies.region_id.value = null
         cookies.country_code.value = null
-        requestFetch = vi.fn()
+        api = vi.fn()
     })
 
     it('treats cookie values as candidates while regional state is idle', async () => {
@@ -50,7 +52,7 @@ describe('useRegionStore', () => {
 
     it('moves from loading to ready with validated and normalized state', async () => {
         let resolveRequest: (value: { regions: RegionDTO[] }) => void = () => {}
-        requestFetch.mockImplementationOnce(
+        api.mockImplementationOnce(
             () => new Promise((resolve) => {
                 resolveRequest = resolve
             })
@@ -73,7 +75,7 @@ describe('useRegionStore', () => {
     it('replaces stale cookie candidates with a validated fallback', async () => {
         cookies.region_id.value = 'reg_stale'
         cookies.country_code.value = 'zz'
-        requestFetch.mockResolvedValueOnce({ regions: [region('reg_eu', ['de', 'lt'])] })
+        api.mockResolvedValueOnce({ regions: [region('reg_eu', ['de', 'lt'])] })
         const store = await createRegionStore()
 
         await expect(store.fetchRegion()).resolves.toEqual({ success: true })
@@ -85,7 +87,7 @@ describe('useRegionStore', () => {
     })
 
     it('enters a customer-safe error state without logging an initial failure', async () => {
-        requestFetch.mockRejectedValueOnce(new Error('upstream token and URL'))
+        api.mockRejectedValueOnce(new Error('upstream token and URL'))
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
         const store = await createRegionStore()
 
@@ -101,7 +103,7 @@ describe('useRegionStore', () => {
 
     it('deduplicates concurrent requests', async () => {
         let resolveRequest: (value: { regions: RegionDTO[] }) => void = () => {}
-        requestFetch.mockImplementationOnce(
+        api.mockImplementationOnce(
             () => new Promise((resolve) => {
                 resolveRequest = resolve
             })
@@ -112,14 +114,14 @@ describe('useRegionStore', () => {
         const secondRequest = store.fetchRegion()
 
         expect(secondRequest).toBe(firstRequest)
-        expect(requestFetch).toHaveBeenCalledTimes(1)
+        expect(api).toHaveBeenCalledTimes(1)
 
         resolveRequest({ regions: [region('reg_eu', ['lt'])] })
         await Promise.all([firstRequest, secondRequest])
     })
 
     it('preserves validated state and exposes a safe message when refresh fails', async () => {
-        requestFetch
+        api
             .mockResolvedValueOnce({ regions: [region('reg_eu', ['lt'])] })
             .mockRejectedValueOnce(new Error('refresh failed'))
         const store = await createRegionStore()
@@ -137,7 +139,7 @@ describe('useRegionStore', () => {
     })
 
     it('does not partially commit an unusable response', async () => {
-        requestFetch.mockResolvedValueOnce({ regions: [{ id: 'reg_invalid', countries: [] }] })
+        api.mockResolvedValueOnce({ regions: [{ id: 'reg_invalid', countries: [] }] })
         const store = await createRegionStore()
 
         await expect(store.fetchRegion()).resolves.toEqual({ success: false })
@@ -149,7 +151,7 @@ describe('useRegionStore', () => {
     })
 
     it('rejects region identifiers that violate the server boundary contract', async () => {
-        requestFetch.mockResolvedValueOnce({
+        api.mockResolvedValueOnce({
             regions: [
                 region(`reg_${'x'.repeat(125)}`, ['lt']),
                 region('reg_\u0000eu', ['de']),

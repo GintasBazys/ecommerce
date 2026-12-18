@@ -7,6 +7,7 @@ import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import BlogToc from "~/components/Blog/BlogToc.vue"
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlug"
 import {
     createBreadcrumbSchema,
@@ -29,7 +30,7 @@ const route = useRoute()
 const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
 
 const slug = computed<string>(() => routeParamString(route.params.slug))
-const { data: postResponse, error: postError } = await useFetch<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
+const { data: postResponse, error: postError } = await useApi<BlogPostResponse>(() => `/api/blog/posts/${encodeURIComponent(slug.value)}`, {
     key: computed(() => `blog-post-${slug.value}`),
 })
 

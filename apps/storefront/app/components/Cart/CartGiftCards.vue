@@ -2,6 +2,8 @@
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -37,7 +39,7 @@ async function apply(): Promise<void> {
     error.value = null
 
     try {
-        await $fetch("/api/cart/apply-gift-card", { method: "POST", body: { cartId: props.cartId, code: code.value.trim() } })
+        await $api("/api/cart/apply-gift-card", { method: "POST", body: { cartId: props.cartId, code: code.value.trim() } })
         await cartStore.loadCart()
         code.value = ""
     } catch (err) {
@@ -57,7 +59,7 @@ async function remove(giftCardCode: string): Promise<void> {
     error.value = null
 
     try {
-        await $fetch("/api/cart/remove-gift-card", { method: "DELETE", body: { cartId: props.cartId, code: giftCardCode } })
+        await $api("/api/cart/remove-gift-card", { method: "DELETE", body: { cartId: props.cartId, code: giftCardCode } })
         await cartStore.loadCart()
     } catch (err) {
         console.error("Failed to remove gift card:", err)

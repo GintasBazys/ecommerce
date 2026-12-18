@@ -5,6 +5,7 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import PublicOrderStatusTracker from "@/components/Orders/PublicOrderStatusTracker.vue"
 import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { routeParamString } from "~/utils/routeParams"
@@ -26,7 +27,7 @@ const {
     data: orderRes,
     pending,
     error
-} = await useFetch<{ order: PublicOrderStatus }>(() => `/api/orders/status/${encodeURIComponent(orderId.value)}`, {
+} = await useApi<{ order: PublicOrderStatus }>(() => `/api/orders/status/${encodeURIComponent(orderId.value)}`, {
     method: "GET"
 })
 

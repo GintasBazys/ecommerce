@@ -4,6 +4,7 @@ import type { CustomerAddressDTO } from "@medusajs/types"
 
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { allProductsPath, DEFAULT_CURENCY } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { formatPrice } from "~/utils/formatPrice"
@@ -25,7 +26,8 @@ const { selectedRegion } = storeToRefs(useRegionStore())
 
 // Store credit (backend loyalty plugin) in the shopper's current currency, shown only when there is some.
 const storeCreditCurrency = computed<string>(() => selectedRegion.value?.currency_code ?? DEFAULT_CURENCY)
-const { data: storeCreditData } = useLazyFetch<{ balance: number; currency_code: string }>("/api/account/store-credit", {
+const { data: storeCreditData } = useApi<{ balance: number; currency_code: string }>("/api/account/store-credit", {
+    lazy: true,
     query: { currency_code: storeCreditCurrency },
     credentials: "include"
 })
@@ -33,11 +35,11 @@ const storeCreditBalance = computed<number>(() => storeCreditData.value?.balance
 
 const [{ data: ordersData, pending: ordersPending, error: ordersError }, { data: addressData, pending: addressPending, error: addressError }] =
     await Promise.all([
-        useFetch<OrdersResponse>("/api/orders/orders", {
+        useApi<OrdersResponse>("/api/orders/orders", {
             query: { page: 1, limit: RECENT_ORDER_COUNT },
             credentials: "include"
         }),
-        useFetch<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
+        useApi<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
             query: { limit: ADDRESS_LOOKUP_LIMIT, offset: 0 },
             credentials: "include"
         })

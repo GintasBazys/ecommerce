@@ -20,7 +20,8 @@ import {
 import { BrandWordmark } from "./brand-wordmark"
 import { formatDate, formatPrice, getEmailLinks, getSupportEmail, orderNumber, STORE_NAME } from "../../lib/email"
 import type { EmailOrder, EmailTotals, PricedEmailItem, ReturnEmailItem } from "../../lib/email-props"
-import { type EmailLocale, emailText } from "../../lib/email-text"
+import { emailText } from "../../lib/email-text"
+import type { ShopLocale } from "../../lib/locales"
 
 // The layout and pieces every email in emails/ is built from. Kept outside emails/ so the React Email
 // preview doesn't list it as an email.
@@ -53,7 +54,7 @@ const tailwindConfig = {
 }
 
 // The email's language, set by EmailLayout for the pieces below it.
-const EmailLocaleContext = createContext<EmailLocale>("en")
+const EmailLocaleContext = createContext<ShopLocale>("en")
 
 // The language of the email being rendered, and its words, links and formatting, for the pieces below.
 export function useEmailLocale() {
@@ -69,7 +70,7 @@ export function useEmailLocale() {
 
 type EmailLayoutProps = {
   // The language the email is written in; English when left out.
-  locale?: EmailLocale
+  locale?: ShopLocale
   // Inbox preview line.
   preview: string
   // Short status above the heading, e.g. "Order shipped".
@@ -336,7 +337,7 @@ export function Totals({ title, rows }: { title?: string; rows: TotalRow[] }) {
 }
 
 // Subtotal, shipping, discount, tax, gift cards, store credit and total of an order, in `locale`.
-export function orderTotalRows(totals: EmailTotals, currencyCode: string, locale: EmailLocale = "en"): TotalRow[] {
+export function orderTotalRows(totals: EmailTotals, currencyCode: string, locale: ShopLocale = "en"): TotalRow[] {
   const price = (amount: number) => formatPrice(amount, currencyCode, locale)
   const labels = emailText(locale).layout.totals
   return [

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
-import { LOCALIZED_PAGES, NOINDEX_PATHS, PAGES, PRIVATE_PATHS } from "~~/i18n/pages"
+import { isIndexablePage, LOCALIZED_PAGES, NOINDEX_PATHS, pageRouteName, PAGES, PRIVATE_PATHS } from "~~/i18n/pages"
 
 const pagesDir = fileURLToPath(new URL("../../../app/pages", import.meta.url))
 
@@ -46,5 +46,23 @@ describe("localized page paths", () => {
         expect(NOINDEX_PATHS).toEqual(expect.arrayContaining(["/search", "/lt/paieska"]))
         expect([...PRIVATE_PATHS, ...NOINDEX_PATHS].filter((path) => path.includes("["))).toEqual([])
         expect(NOINDEX_PATHS).not.toContain("/signin")
+    })
+})
+
+describe("indexable pages", () => {
+    it("names each page's route the way Nuxt does", () => {
+        expect(pageRouteName("index")).toBe("index")
+        expect(pageRouteName("account/orders/index")).toBe("account-orders")
+        expect(pageRouteName("account/orders/[id]")).toBe("account-orders-id")
+        expect(pageRouteName("blog/category/[slug]")).toBe("blog-category-slug")
+    })
+
+    it("indexes public pages only", () => {
+        expect(isIndexablePage("product-id")).toBe(true)
+        expect(isIndexablePage("index")).toBe(true)
+        expect(isIndexablePage("account-orders")).toBe(false)
+        expect(isIndexablePage("search")).toBe(false)
+        expect(isIndexablePage("404")).toBe(false)
+        expect(isIndexablePage(undefined)).toBe(false)
     })
 })

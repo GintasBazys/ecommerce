@@ -5,18 +5,26 @@ import BaseHeader from "@/components/Header/BaseHeader.vue"
 import RegionAvailabilityNotice from "@/components/Shared/RegionAvailabilityNotice.vue"
 import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { MAIN_CONTENT_ID } from "~/utils/mainContent"
+import { isIndexablePage } from "~~/i18n/pages"
 
 const { organizationSchema, websiteSchema, absoluteUrl } = useSiteIdentity()
 const { locales, defaultLocale, localeProperties } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
+const getRouteBaseName = useRouteBaseName()
+const route = useRoute()
 
 type AlternateLink = { key: string, rel: "alternate", hreflang: string, href: string }
 
 // One hreflang link per language version of this page, plus x-default for the English one. Built here rather
 // than with useLocaleHead's SEO tags: pages set their own canonical URL, and these use the configured site URL
-// rather than a separate i18n base URL.
-const alternateLinks = computed<AlternateLink[]>(() =>
-    locales.value.flatMap((locale): AlternateLink[] => {
+// rather than a separate i18n base URL. Only indexable pages get them: private and noindex pages (i18n/pages.ts)
+// and the 404 page are kept out of search results, so they have no language versions to point to.
+const alternateLinks = computed<AlternateLink[]>(() => {
+    if (!isIndexablePage(getRouteBaseName(route))) {
+        return []
+    }
+
+    return locales.value.flatMap((locale): AlternateLink[] => {
         const path = switchLocalePath(locale.code)
         if (!path || !locale.language) {
             return []
@@ -26,7 +34,7 @@ const alternateLinks = computed<AlternateLink[]>(() =>
         const link: AlternateLink = { key: `hreflang-${locale.code}`, rel: "alternate", hreflang: locale.language, href }
         return locale.code === defaultLocale ? [link, { key: "hreflang-x-default", rel: "alternate", hreflang: "x-default", href }] : [link]
     })
-)
+})
 const LazyAppFooter = defineAsyncComponent(() => import("@/components/Footer/AppFooter.vue"))
 const LazyCookieBanner = defineAsyncComponent(() => import("@/components/Shared/CookieBanner.vue"))
 const LazyAppSnackbar = defineAsyncComponent(() => import("@/components/Shared/AppSnackbar.vue"))

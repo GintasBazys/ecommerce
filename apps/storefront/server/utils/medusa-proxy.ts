@@ -3,7 +3,7 @@ import type { H3Event } from "h3"
 import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { isSecureRequest } from "#server/utils/request"
 import { API_ERROR_MESSAGES, type ApiMessageKey } from "~~/shared/api-errors"
-import { isStorefrontLanguage, STOREFRONT_LOCALE_HEADER, type StorefrontLanguage } from "~~/shared/locales"
+import { isShopLanguage, type ShopLanguage } from "~~/shared/locales"
 
 type ErrorPayload = {
     message?: string
@@ -54,12 +54,11 @@ export function getIncomingCookie(event: H3Event) {
 }
 
 // The shopper's language as a Medusa locale code ("lt-LT"): the language of the page the request comes from,
-// which app/plugins/api-locale.ts adds to every API request, as `?locale=` from the browser and as a header
-// while rendering on the server. Only the storefront's own languages are accepted, since it is stored on carts
-// and customers and picks their emails' language.
-export function getRequestLocale(event: H3Event): StorefrontLanguage | null {
-    const language = getQuery(event).locale ?? getHeader(event, STOREFRONT_LOCALE_HEADER)
-    return isStorefrontLanguage(language) ? language : null
+// which `$api` (app/plugins/api.ts) sends as `?locale=` with every API request. Only the storefront's own
+// languages are accepted, since it is stored on carts and customers and picks their emails' language.
+export function getRequestLocale(event: H3Event): ShopLanguage | null {
+    const { locale } = getQuery(event)
+    return isShopLanguage(locale) ? locale : null
 }
 
 export function getMedusaUrl(event: H3Event, path: string) {

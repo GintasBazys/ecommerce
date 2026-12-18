@@ -1,6 +1,6 @@
 import type { InfoPageContent } from "~/types/info-page"
 
-const INFO_PAGE_PATHS = {
+export const INFO_PAGE_PATHS = {
     about: "/about",
     contact: "/contact",
     faq: "/faq",

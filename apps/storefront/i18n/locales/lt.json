@@ -820,7 +820,10 @@
         "fallbackDescription": "Peržiūrėkite prekės kainą, prieinamumą ir atsiskaitymo informaciją.",
         "notFound": "Prekė nerasta",
         "inclTax": "Įskaitant {tax} PVM",
-        "imageFallback": "Prekės nuotrauka"
+        "imageFallback": "Prekės nuotrauka",
+        "carouselPrevious": "Ankstesnės prekės: {title}",
+        "carouselNext": "Kitos prekės: {title}",
+        "optionOutOfStock": "{value}, išparduota"
     },
     "restock": {
         "maybeAvailable": "Šis variantas jau gali būti prieinamas. Atnaujinkite puslapį ir patikrinkite.",

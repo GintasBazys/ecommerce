@@ -8,7 +8,7 @@ These instructions apply within `app/` and override the repository root `AGENTS.
 - Keep components and composables focused; extract helpers only when they remove real duplication or complexity.
 - Prefer typed `computed`, `ref`, props, emits, and store contracts when inference is not clear.
 - In Vue files, keep script logic simple and colocated unless reuse is clear.
-- Prefer `useFetch`, `useAsyncData`, runtime config, and Nuxt utilities when they fit the existing code.
+- Prefer `useApi` (`useFetch` through `$api`, `composables/shared/useApi.ts`), `useAsyncData`, runtime config, and Nuxt utilities when they fit the existing code. Call the API through `useNuxtApp().$api`, not `$fetch`.
 - Avoid direct workarounds for TypeScript issues; fix the underlying types instead.
 - Reuse existing shared types and helpers before creating new ones.
 - Follow existing naming and file placement conventions in nearby frontend files.
