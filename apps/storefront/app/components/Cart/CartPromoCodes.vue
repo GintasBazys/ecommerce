@@ -5,6 +5,8 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { formatPrice } from "~/utils/formatPrice"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -52,7 +54,7 @@ async function apply(): Promise<void> {
     error.value = null
 
     try {
-        await $fetch("/api/cart/apply-promotion", { method: "POST", body: { cartId: props.cartId, promoCode: code.value.trim() } })
+        await $api("/api/cart/apply-promotion", { method: "POST", body: { cartId: props.cartId, promoCode: code.value.trim() } })
         await cartStore.loadCart()
         code.value = ""
     } catch (err) {
@@ -72,7 +74,7 @@ async function remove(promoCode: string): Promise<void> {
     error.value = null
 
     try {
-        await $fetch("/api/cart/remove-promotion", { method: "DELETE", body: { cartId: props.cartId, promo_codes: [promoCode] } })
+        await $api("/api/cart/remove-promotion", { method: "DELETE", body: { cartId: props.cartId, promo_codes: [promoCode] } })
         await cartStore.loadCart()
     } catch (err) {
         console.error("Failed to remove promotion:", err)

@@ -5,8 +5,8 @@ import PdfPrinter from "pdfmake/js/Printer";
 import { InvoiceConfig } from "./models/invoice-config";
 import { Invoice, InvoiceStatus } from "./models/invoice";
 import { creditTotals } from "../../lib/credit-lines";
-import { type EmailLocale, INTL_LOCALES, toEmailLocale } from "../../lib/email-text";
 import { invoiceText, type InvoiceText } from "./invoice-text";
+import { SHOP_LANGUAGES, type ShopLocale, toShopLocale } from "../../lib/locales";
 
 type GeneratePdfInput = {
   order: OrderDTO & {
@@ -80,12 +80,12 @@ const panelStrong = "#f1f4f8";
 // Bumped when the layout or wording changes, so stored invoices are rebuilt from the new template.
 const invoiceTemplateVersion = "invoice-template-v4";
 
-function normalizeDate(value: string | Date | null | undefined, locale: EmailLocale) {
+function normalizeDate(value: string | Date | null | undefined, locale: ShopLocale) {
   if (!value) {
     return "-";
   }
 
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return new Intl.DateTimeFormat(SHOP_LANGUAGES[locale], {
     year: "numeric",
     month: "short",
     day: "2-digit",
@@ -188,8 +188,8 @@ class InvoiceGeneratorService extends MedusaService({
     });
   }
 
-  private formatAmount(amount: unknown, currency: string | null | undefined, locale: EmailLocale) {
-    return new Intl.NumberFormat(INTL_LOCALES[locale], {
+  private formatAmount(amount: unknown, currency: string | null | undefined, locale: ShopLocale) {
+    return new Intl.NumberFormat(SHOP_LANGUAGES[locale], {
       style: "currency",
       currency: (currency || "EUR").toUpperCase(),
       minimumFractionDigits: 2,
@@ -221,7 +221,7 @@ class InvoiceGeneratorService extends MedusaService({
     const invoiceNumber = this.buildInvoiceNumber(invoice);
     const logo = config?.company_logo ? await this.imageUrlToBase64(config.company_logo) : null;
     const currency = input.order.currency_code;
-    const locale = toEmailLocale(input.order.locale);
+    const locale = toShopLocale(input.order.locale);
     const text = invoiceText(locale);
     const amount = (value: unknown) => this.formatAmount(value, currency, locale);
     const items = input.items || [];

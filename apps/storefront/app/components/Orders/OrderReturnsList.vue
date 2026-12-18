@@ -6,6 +6,8 @@ import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 import { formatDate } from "~/utils/formatDate"
 
+const { $api } = useNuxtApp()
+
 // The customer's return requests on one order and where each one stands, newest first.
 const { orderId, returns } = defineProps<{ orderId: string; returns: OrderReturnStatus[] }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -66,7 +68,7 @@ async function cancel(entry: OrderReturnStatus): Promise<void> {
     cancelingId.value = entry.id
 
     try {
-        await $fetch(`/api/orders/${encodeURIComponent(orderId)}/returns/${encodeURIComponent(entry.id)}/cancel`, {
+        await $api(`/api/orders/${encodeURIComponent(orderId)}/returns/${encodeURIComponent(entry.id)}/cancel`, {
             method: "POST",
             credentials: "include"
         })

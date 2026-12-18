@@ -23,6 +23,8 @@ import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { lineItemsParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -162,7 +164,7 @@ async function submitAddresses(): Promise<void> {
     errorMessage.value = null
 
     try {
-        const updatedCart = await $fetch<{ cart: CartDTO }>("/api/cart/update", { method: "POST", body: payload })
+        const updatedCart = await $api<{ cart: CartDTO }>("/api/cart/update", { method: "POST", body: payload })
         cart.value = updatedCart.cart
         currentStep.value = "payment"
     } catch (error) {

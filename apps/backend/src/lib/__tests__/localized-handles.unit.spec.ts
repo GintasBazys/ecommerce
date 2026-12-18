@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { applyLocalizedHandles, HANDLE_PATTERN, replaceLocalizedHandles } from "../localized-handles";
+import { applyLocalizedHandles, HANDLE_PATTERN, localizeStoreHandles, replaceLocalizedHandles } from "../localized-handles";
 
 describe("localized handles", () => {
   it("swaps handles, slugs and line item product handles found anywhere in a response", () => {
@@ -53,3 +53,37 @@ describe("localized handles", () => {
     expect(HANDLE_PATTERN.test("a--b")).toBe(false);
   });
 });
+
+describe("localizeStoreHandles", () => {
+  // Runs the middleware for a request in `locale` and sends `body` with `status`; resolves with what was sent.
+  function respond(locale: string | undefined, body: unknown, status = 200, lookup = jest.fn().mockResolvedValue([{ entity_id: "prod_1", handle: "medusa-dzemperis" }])) {
+    const warn = jest.fn()
+    const scope = { resolve: (key: string) => (key === "logger" ? { warn } : { listLocalizedHandles: lookup }) }
+    return new Promise<{ sent: unknown; lookup: jest.Mock; warn: jest.Mock }>((resolve) => {
+      const res = { statusCode: status, json: (sent: unknown) => { resolve({ sent, lookup, warn }); return res } }
+      localizeStoreHandles({ locale, scope } as never, res as never, () => undefined)
+      res.json(body)
+    })
+  }
+
+  const product = () => ({ product: { id: "prod_1", handle: "medusa-sweatshirt" } })
+
+  it("gives a response its handles in the request's language", async () => {
+    const { sent } = await respond("lt-LT", product())
+    expect(sent).toEqual({ product: { id: "prod_1", handle: "medusa-dzemperis" } })
+  })
+
+  it("leaves English, language-less and error responses as they are", async () => {
+    for (const [locale, status] of [["en-US", 200], [undefined, 200], ["lt-LT", 404]] as const) {
+      const { sent, lookup } = await respond(locale, product(), status)
+      expect(sent).toEqual(product())
+      expect(lookup).not.toHaveBeenCalled()
+    }
+  })
+
+  it("sends the original handles if the lookup fails", async () => {
+    const { sent, warn } = await respond("lt-LT", product(), 200, jest.fn().mockRejectedValue(new Error("db down")))
+    expect(sent).toEqual(product())
+    expect(warn).toHaveBeenCalled()
+  })
+})

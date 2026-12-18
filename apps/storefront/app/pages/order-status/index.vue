@@ -10,6 +10,8 @@ import InfoSection from "~/components/Shared/InfoSection.vue"
 import { useInfoPage } from "~/composables/shared/useInfoPage"
 import { useInfoPageSeo } from "~/composables/shared/useInfoPageSeo"
 
+const { $api } = useNuxtApp()
+
 
 const { t } = useI18n()
 
@@ -36,7 +38,7 @@ async function lookupOrder(): Promise<void> {
     isLoading.value = true
 
     try {
-        const response = await $fetch<{ order: PublicOrderStatus }>(`/api/orders/status/${encodeURIComponent(normalizedOrderId)}`)
+        const response = await $api<{ order: PublicOrderStatus }>(`/api/orders/status/${encodeURIComponent(normalizedOrderId)}`)
         order.value = response.order
     } catch {
         errorMessage.value = t("orders.lookup.notFound")

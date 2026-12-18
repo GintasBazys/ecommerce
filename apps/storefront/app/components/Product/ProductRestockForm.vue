@@ -8,6 +8,8 @@ import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 // The alert email is written in the language it was asked for in.
@@ -29,7 +31,7 @@ async function submit(): Promise<void> {
     error.value = ""
     try {
         await submitWithTurnstile(async (turnstileToken) => {
-            await $fetch("/api/restock-requests", {
+            await $api("/api/restock-requests", {
                 method: "POST",
                 body: { variant_id: props.variantId, email: email.value.trim(), turnstileToken }
             })

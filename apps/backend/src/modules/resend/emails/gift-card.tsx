@@ -1,13 +1,14 @@
 import { Text } from "react-email"
 import { STORE_NAME, formatDate, formatPrice, getEmailLinks } from "../../../lib/email"
 import type { EmailGiftCard, GiftCardEmailProps } from "../../../lib/email-props"
-import { type EmailLocale, emailText } from "../../../lib/email-text"
+import { emailText } from "../../../lib/email-text"
 import { EmailLayout, Panel, Paragraph, PrimaryButton } from "../email-layout"
 import { previewGiftCard } from "../preview-data"
+import type { ShopLocale } from "../../../lib/locales"
 
 // Sent by src/subscribers/gift-cards-purchased.ts once the loyalty plugin has created the gift cards of
 // an order: one card per unit bought, delivered to the buyer's email ("Email delivery" at checkout).
-const value = (card: EmailGiftCard, locale: EmailLocale | undefined) => formatPrice(card.value, card.currency_code, locale)
+const value = (card: EmailGiftCard, locale: ShopLocale | undefined) => formatPrice(card.value, card.currency_code, locale)
 
 export const subject = ({ gift_cards, locale }: GiftCardEmailProps) => {
   const t = emailText(locale).giftCard

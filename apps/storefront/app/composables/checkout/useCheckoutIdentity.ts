@@ -23,6 +23,7 @@ export function useCheckoutIdentity(options: {
     errorMessage: ShallowRef<string | null>
     isSubmitting: ShallowRef<boolean>
 }) {
+    const { $api } = useNuxtApp()
     const localePath = useLocalePath()
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage, translateMessage } = useApiErrorMessage()
@@ -89,7 +90,7 @@ export function useCheckoutIdentity(options: {
             return
         }
 
-        await $fetch("/api/account/assign-customer", {
+        await $api("/api/account/assign-customer", {
             method: "POST",
             credentials: "include",
             body: { cartId: options.cart.value.id }
@@ -208,7 +209,7 @@ export function useCheckoutIdentity(options: {
         options.isSubmitting.value = true
 
         try {
-            await $fetch("/api/cart/set-guest", {
+            await $api("/api/cart/set-guest", {
                 method: "POST",
                 credentials: "include",
                 body: { email: guestEmail.value }

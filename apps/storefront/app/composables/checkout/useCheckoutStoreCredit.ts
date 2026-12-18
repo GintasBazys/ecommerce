@@ -14,6 +14,7 @@ export function useCheckoutStoreCredit(options: {
     currencyCode: ComputedRef<string>
     isAuthenticated: Ref<boolean>
 }) {
+    const { $api } = useNuxtApp()
     const balance = shallowRef<number>(0)
     const useStoreCredit = shallowRef<boolean>(false)
     const appliedStoreCredit = computed<number>(() => getStoreCreditTotal(options.checkoutCart.value))
@@ -36,7 +37,7 @@ export function useCheckoutStoreCredit(options: {
         }
 
         try {
-            const data = await $fetch<{ balance: number }>("/api/account/store-credit", {
+            const data = await $api<{ balance: number }>("/api/account/store-credit", {
                 credentials: "include",
                 query: { currency_code: currency }
             })
@@ -75,7 +76,7 @@ export function useCheckoutStoreCredit(options: {
             return
         }
 
-        await $fetch("/api/cart/store-credit", {
+        await $api("/api/cart/store-credit", {
             method: "POST",
             credentials: "include",
             body: { cartId: currentCart.id, use: wanted }

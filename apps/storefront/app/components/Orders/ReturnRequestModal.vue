@@ -13,6 +13,8 @@ import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { formatDate } from "~/utils/formatDate"
 import { MAX_RETURN_NOTE_LENGTH, RETURN_SHIP_BY_DAYS, RETURN_WINDOW_DAYS } from "~~/shared/returns"
 
+const { $api } = useNuxtApp()
+
 // The signed-in customer picks delivered items to send back. The request shows in the Medusa admin,
 // where staff review it and email the return label (see /returns). The order page loads `items` and
 // `reasons` (/api/orders/:id/returns); the server checks the request again.
@@ -105,7 +107,7 @@ async function submit(event: Event): Promise<void> {
     submitting.value = true
 
     try {
-        await $fetch<ReturnRequestResponse>(`/api/orders/${encodeURIComponent(orderId)}/returns`, {
+        await $api<ReturnRequestResponse>(`/api/orders/${encodeURIComponent(orderId)}/returns`, {
             method: "POST",
             body,
             credentials: "include"

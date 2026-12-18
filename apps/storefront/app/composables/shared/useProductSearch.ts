@@ -9,6 +9,7 @@ const MAX_SUGGESTIONS = 8
 
 // Debounced product suggestions shared by the inline header search and the mobile search dialog.
 export function useProductSearch() {
+    const { $api } = useNuxtApp()
     const { t } = useNuxtApp().$i18n
     const query = ref<string>("")
     const loading = ref<boolean>(false)
@@ -42,7 +43,7 @@ export function useProductSearch() {
         loading.value = true
         error.value = null
 
-        const products = await $fetch<SearchResponse>("/api/search", {
+        const products = await $api<SearchResponse>("/api/search", {
             method: "POST",
             headers: {
                 Accept: "application/json",

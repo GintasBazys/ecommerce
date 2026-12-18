@@ -5,6 +5,7 @@ import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
 
+import { useApi } from "~/composables/shared/useApi"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { productPagePath } from "~/utils/consts"
 
@@ -25,6 +26,7 @@ export async function useProductPageData(options: {
     selectedCountryCode: Ref<string | null | undefined>
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
 }) {
+    const { $api } = useNuxtApp()
     const { pageUrl } = useSiteIdentity()
     const { t } = useNuxtApp().$i18n
     const productParams = computed(() => ({
@@ -34,7 +36,7 @@ export async function useProductPageData(options: {
     }))
 
     const regionReady = computed(() => options.regionStatus.value === "ready")
-    const productFetch = useFetch<ProductListResponse>("/api/products/products", {
+    const productFetch = useApi<ProductListResponse>("/api/products/products", {
         params: productParams,
         enabled: regionReady,
         watch: false
@@ -114,7 +116,7 @@ export async function useProductPageData(options: {
         relatedError.value = null
 
         try {
-            const response = await $fetch<ProductListResponse>("/api/products/products", {
+            const response = await $api<ProductListResponse>("/api/products/products", {
                 signal: controller.signal,
                 query: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),

@@ -4,6 +4,7 @@ import type { WishlistItem, WishlistMutationResponse, WishlistResponse } from "~
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
 export const useWishlistStore = defineStore("wishlist", () => {
+    const { $api } = useNuxtApp()
     const items = ref<WishlistItem[]>([])
     const loading = ref<boolean>(false)
     const mutatingProductIds = ref<Set<string>>(new Set())
@@ -52,7 +53,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         loading.value = true
 
         try {
-            const response = await $fetch<WishlistResponse>("/api/wishlist", {
+            const response = await $api<WishlistResponse>("/api/wishlist", {
                 credentials: "include",
                 query: { region_id: regionStore.regionStoreId, country_code: regionStore.selectedCountryCode }
             })
@@ -77,7 +78,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         setProductMutating(product.id, true)
 
         try {
-            const response = await $fetch<WishlistMutationResponse>("/api/wishlist", {
+            const response = await $api<WishlistMutationResponse>("/api/wishlist", {
                 method: "POST",
                 credentials: "include",
                 body: {
@@ -102,7 +103,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
 
         try {
-            await $fetch<WishlistMutationResponse>(`/api/wishlist/${wishlistItemId}`, {
+            await $api<WishlistMutationResponse>(`/api/wishlist/${wishlistItemId}`, {
                 method: "DELETE",
                 credentials: "include"
             })

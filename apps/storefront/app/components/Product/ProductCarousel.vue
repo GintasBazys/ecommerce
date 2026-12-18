@@ -172,7 +172,7 @@ onMounted(measure)
                 direction="previous"
                 class="left-1 lg:-left-5"
                 :controls="trackId"
-                :label="`Previous ${title} products`"
+                :label="$t('product.carouselPrevious', { title })"
                 @click="scrollByPage(-1)"
             />
             <CarouselArrow
@@ -180,7 +180,7 @@ onMounted(measure)
                 direction="next"
                 class="right-1 lg:-right-5"
                 :controls="trackId"
-                :label="`Next ${title} products`"
+                :label="$t('product.carouselNext', { title })"
                 @click="scrollByPage(1)"
             />
         </div>

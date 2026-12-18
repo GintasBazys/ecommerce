@@ -6,6 +6,8 @@ import PageHeader from "~/components/Shared/PageHeader.vue"
 import { ACCOUNT_ORDER_ROUTE, useAccountOrder } from "~/composables/account/useAccountOrder"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 
 const route = useRoute()
@@ -89,7 +91,7 @@ useSeoMeta({
 
 async function handleLogout(): Promise<void> {
     try {
-        const response = await $fetch<{ success: boolean }>("/api/account/logout", { method: "POST" })
+        const response = await $api<{ success: boolean }>("/api/account/logout", { method: "POST" })
 
         if (response.success) {
             customerStore.clearCustomer()

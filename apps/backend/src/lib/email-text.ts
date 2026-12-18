@@ -4,16 +4,7 @@
 // An email's language comes from what the shopper used: an order's `locale` (Medusa keeps the cart's),
 // the customer's `metadata.locale` saved at sign-up, or the locale a restock request was made in.
 
-export const EMAIL_LOCALES = ["en", "lt"] as const
-
-export type EmailLocale = (typeof EMAIL_LOCALES)[number]
-
-// A Medusa locale code ("lt-LT") as an email language; English for anything else.
-export const toEmailLocale = (code: string | null | undefined): EmailLocale => (code?.trim().toLowerCase().startsWith("lt") ? "lt" : "en")
-
-// The Intl locale emails and invoices format prices and dates with: the storefront's own languages
-// (apps/storefront/shared/locales.ts), so an order's dates read the same in its email as on the site.
-export const INTL_LOCALES: Record<EmailLocale, string> = { en: "en-US", lt: "lt-LT" }
+import type { ShopLocale } from "./locales"
 
 const en = {
   layout: {
@@ -445,7 +436,7 @@ const lt: EmailText = {
   },
 }
 
-const TEXT: Record<EmailLocale, EmailText> = { en, lt }
+const TEXT: Record<ShopLocale, EmailText> = { en, lt }
 
 // The words for an email in `locale`; English when none is given.
-export const emailText = (locale: EmailLocale = "en"): EmailText => TEXT[locale]
+export const emailText = (locale: ShopLocale = "en"): EmailText => TEXT[locale]

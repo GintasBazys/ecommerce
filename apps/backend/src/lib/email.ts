@@ -1,6 +1,6 @@
 import type { EmailOrder } from "./email-props"
-import { type EmailLocale, INTL_LOCALES } from "./email-text"
 import { getStorefrontUrl } from "./storefront-url"
+import { SHOP_LANGUAGES, type ShopLocale } from "./locales"
 
 // Nothing here may import Medusa packages: the templates import this file, and the React Email preview
 // (`dev:email`) bundles them without Medusa's database drivers.
@@ -33,11 +33,11 @@ export const STORE_NAME = "Medusa Commerce"
 
 export const orderNumber = (order: EmailOrder) => order.display_id ?? order.id
 
-export const formatPrice = (amount: number, currencyCode: string, locale: EmailLocale = "en") =>
-  new Intl.NumberFormat(INTL_LOCALES[locale], { style: "currency", currency: currencyCode.toUpperCase() }).format(amount)
+export const formatPrice = (amount: number, currencyCode: string, locale: ShopLocale = "en") =>
+  new Intl.NumberFormat(SHOP_LANGUAGES[locale], { style: "currency", currency: currencyCode.toUpperCase() }).format(amount)
 
-export const formatDate = (iso: string | null | undefined, locale: EmailLocale = "en") =>
-  iso ? new Intl.DateTimeFormat(INTL_LOCALES[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : null
+export const formatDate = (iso: string | null | undefined, locale: ShopLocale = "en") =>
+  iso ? new Intl.DateTimeFormat(SHOP_LANGUAGES[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : null
 
 // The address customers can write to, shown in every email: SUPPORT_EMAIL, else the sending address
 // (without a display name, as in "Shop <shop@example.com>"). Replies go to SUPPORT_EMAIL through the
@@ -51,7 +51,8 @@ const segment = (value: string) => encodeURIComponent(value)
 
 // The storefront pages emails link to, by language. English pages are the page files' routes
 // (apps/storefront/app/pages); Lithuanian ones are under /lt with the paths in apps/storefront/i18n/pages.ts.
-const PAGE_PATHS: Record<EmailLocale, Record<"account" | "accountOrders" | "orderStatus" | "product" | "returns" | "shipping" | "contact" | "privacy" | "resetPassword", string>> = {
+// A storefront unit test (test/unit/shared/backend-contract.spec.ts) checks both against the storefront.
+export const PAGE_PATHS: Record<ShopLocale, Record<"account" | "accountOrders" | "orderStatus" | "product" | "returns" | "shipping" | "contact" | "privacy" | "resetPassword", string>> = {
   en: {
     account: "/account",
     accountOrders: "/account/orders",
@@ -78,7 +79,7 @@ const PAGE_PATHS: Record<EmailLocale, Record<"account" | "accountOrders" | "orde
 }
 
 // Storefront pages the emails link to, in the email's language.
-export function getEmailLinks(locale: EmailLocale = "en", storefrontUrl = getStorefrontUrl()) {
+export function getEmailLinks(locale: ShopLocale = "en", storefrontUrl = getStorefrontUrl()) {
   const paths = PAGE_PATHS[locale]
   return {
     shop: locale === "en" ? storefrontUrl : `${storefrontUrl}/${locale}`,
@@ -96,9 +97,9 @@ export function getEmailLinks(locale: EmailLocale = "en", storefrontUrl = getSto
 }
 
 // The storefront's product page path in `locale`, for links built outside the templates (back in stock).
-export const productPagePath = (handle: string, locale: EmailLocale = "en") => `${PAGE_PATHS[locale].product}/${segment(handle)}`
+export const productPagePath = (handle: string, locale: ShopLocale = "en") => `${PAGE_PATHS[locale].product}/${segment(handle)}`
 
 // The reset page of the storefront (customers, in their language) or the admin (users, `locale` left
 // out), under `origin`.
-export const resetPasswordUrl = (origin: string, token: string, email: string, locale: EmailLocale = "en") =>
+export const resetPasswordUrl = (origin: string, token: string, email: string, locale: ShopLocale = "en") =>
   `${origin}${PAGE_PATHS[locale].resetPassword}?token=${segment(token)}&email=${segment(email)}`

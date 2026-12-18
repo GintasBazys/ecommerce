@@ -11,6 +11,7 @@ export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 export const REGISTER_FAILED_MESSAGE = "auth.registerFailed"
 
 export function useCustomerAuth() {
+    const { $api } = useNuxtApp()
     const customerStore = useCustomerStore()
     const cartStore = useCartStore()
     const wishlistStore = useWishlistStore()
@@ -31,7 +32,7 @@ export function useCustomerAuth() {
         loading.value = true
         error.value = null
         try {
-            const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/me", {
+            const res = await $api<{ success: boolean; customer: CustomerDTO | null }>("/api/account/me", {
                 credentials: "include"
             })
             customerStore.setCustomer(res.customer)
@@ -55,7 +56,7 @@ export function useCustomerAuth() {
         loading.value = true
         clearError()
         try {
-            const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/login", {
+            const res = await $api<{ success: boolean; customer: CustomerDTO | null }>("/api/account/login", {
                 method: "POST",
                 credentials: "include",
                 body: {
@@ -102,7 +103,7 @@ export function useCustomerAuth() {
         clearError()
         try {
             // The server saves the page's language on the customer, so their emails are in the language they signed up in.
-            const res = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/account/register", {
+            const res = await $api<{ success: boolean; customer: CustomerDTO | null }>("/api/account/register", {
                 method: "POST",
                 credentials: "include",
                 body: payload
@@ -142,7 +143,7 @@ export function useCustomerAuth() {
             sessionStorage.setItem(SOCIAL_AUTH_REDIRECT_KEY, normalizedCallbackPath)
             sessionStorage.setItem(SOCIAL_AUTH_PROVIDER_KEY, provider)
 
-            const res = await $fetch<{ success: boolean; location: string | null }>(`/api/social/${provider}`, {
+            const res = await $api<{ success: boolean; location: string | null }>(`/api/social/${provider}`, {
                 method: "POST",
                 credentials: "include"
             })

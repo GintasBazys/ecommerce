@@ -5,12 +5,13 @@ import BlogMeta from "~/components/Blog/BlogMeta.vue"
 import BlogPostRow from "~/components/Blog/BlogPostRow.vue"
 import BlogThumbnail from "~/components/Blog/BlogThumbnail.vue"
 import SectionHeading from "~/components/Shared/SectionHeading.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { BLOG_PATH, blogPostPath } from "~~/shared/blog"
 
 // Newest four posts: one image tile and three compact rows, about as tall as a product rail.
 // Renders nothing when there are no posts or the blog is unavailable.
 const POST_COUNT = 4
-const { data } = await useFetch<BlogPostsResponse>("/api/blog/posts", {
+const { data } = await useApi<BlogPostsResponse>("/api/blog/posts", {
     key: "home-blog-posts",
     query: { limit: POST_COUNT },
     default: () => ({ posts: [], count: 0, limit: POST_COUNT, offset: 0 })

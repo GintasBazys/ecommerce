@@ -5,11 +5,11 @@ import { randomUUID } from "crypto"
 import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
 import { productPagePath } from "../lib/email"
 import type { BackInStockEmailProps } from "../lib/email-props"
-import { toEmailLocale } from "../lib/email-text"
 import { getConfiguredStorefrontUrl } from "../lib/storefront-url"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"
 import RestockModuleService, { RestockTarget } from "../modules/restock/service"
+import { toShopLocale } from "../lib/locales"
 
 const BATCH_SIZE = 50
 // Resend retains idempotency keys for 24 hours. Hold uncertain sends before that window expires.
@@ -53,7 +53,7 @@ async function findAvailableVariants(container: MedusaContainer, targets: Restoc
 // variant titles from the Translation Module, and the product page in that language (its English handle
 // redirects to the localized one there).
 async function buildEmailPayload(container: MedusaContainer, variant: RestockVariant, origin: URL, localeCode: string | null): Promise<BackInStockEmailProps> {
-  const locale = toEmailLocale(localeCode)
+  const locale = toShopLocale(localeCode)
   const titles = { id: variant.id, title: variant.title, product: { id: variant.product.id, title: variant.product.title } }
   if (localeCode) {
     await applyTranslations({ localeCode, objects: [titles], container })

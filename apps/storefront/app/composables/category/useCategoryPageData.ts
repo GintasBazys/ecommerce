@@ -13,6 +13,7 @@ import { ALL_PRODUCTS_HANDLES, isAllProductsHandle, type LocalizedHandles } from
 type CategoryWithHandles = ProductCategoryDTO & { handles?: LocalizedHandles }
 
 export async function useCategoryPageData() {
+    const { $api } = useNuxtApp()
     const route = useRoute()
     const { t } = useNuxtApp().$i18n
 
@@ -20,7 +21,7 @@ export async function useCategoryPageData() {
     const isAllProductsPage = computed<boolean>(() => isAllProductsHandle(categorySlug.value))
 
     const request = useAsyncData<CategoryWithHandles | null>(`category:${categorySlug.value}`, () =>
-        isAllProductsPage.value ? Promise.resolve(null) : $fetch<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`)
+        isAllProductsPage.value ? Promise.resolve(null) : $api<CategoryWithHandles | null>(`/api/categories/${categorySlug.value}`)
     )
     const category = computed<ProductCategoryDTO | null>(() => request.data.value ?? null)
     // The category's handle per language, for the page's useLocalizedRouteSlug.

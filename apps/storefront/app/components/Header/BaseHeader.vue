@@ -10,6 +10,8 @@ import type { AnnouncementBarResponse, AnnouncementMessage, LocationItem } from 
 import { allProductsPath } from "~/utils/consts"
 import { countryName } from "~/utils/countryName"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 
 const LazyHeaderSearchDialog = defineAsyncComponent(() => import("~/components/Header/BaseHeaderSearchDialog.vue"))
@@ -30,7 +32,7 @@ const route = useRoute()
 
 const { data: announcementBarData } = await useAsyncData<AnnouncementBarResponse>(
     "announcement-bar-messages",
-    () => $fetch("/api/announcement-bar/messages"),
+    () => $api("/api/announcement-bar/messages"),
     {
         default: () => ({
             announcement_messages: []

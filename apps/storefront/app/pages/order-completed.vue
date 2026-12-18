@@ -7,6 +7,7 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
+import { useApi } from "~/composables/shared/useApi"
 import { purchaseParams } from "~/utils/analytics"
 import { getCreditRows } from "~/utils/cartCredits"
 import { DEFAULT_CURENCY } from "~/utils/consts"
@@ -39,7 +40,7 @@ const {
     pending,
     error,
     refresh
-} = await useFetch<{ order: OrderDTO }>(() => `/api/orders/${encodeURIComponent(orderId.value)}`, {
+} = await useApi<{ order: OrderDTO }>(() => `/api/orders/${encodeURIComponent(orderId.value)}`, {
     method: "GET",
     credentials: "include"
 })

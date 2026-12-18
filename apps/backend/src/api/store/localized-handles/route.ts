@@ -1,9 +1,10 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import { BASE_CONTENT_LOCALE, HANDLE_SOURCES, LOCALIZED_HANDLE_ENTITY_TYPES } from "../../../lib/localized-handles";
+import { HANDLE_SOURCES, LOCALIZED_HANDLE_ENTITY_TYPES } from "../../../lib/localized-handles";
 import { LOCALIZED_HANDLE_MODULE } from "../../../modules/localized-handle";
 import type LocalizedHandleModuleService from "../../../modules/localized-handle/service";
+import { DEFAULT_SHOP_LANGUAGE } from "../../../lib/locales";
 
 export const GetStoreLocalizedHandleSchema = z.object({
   entity_type: z.enum(LOCALIZED_HANDLE_ENTITY_TYPES),
@@ -52,7 +53,7 @@ export async function GET(req: MedusaRequest<unknown, GetStoreLocalizedHandleQue
     entity_type,
     entity_id: record.id,
     handles: {
-      [BASE_CONTENT_LOCALE]: record[source.field],
+      [DEFAULT_SHOP_LANGUAGE]: record[source.field],
       ...Object.fromEntries(rows.map((row) => [row.locale_code, row.handle])),
     },
   });

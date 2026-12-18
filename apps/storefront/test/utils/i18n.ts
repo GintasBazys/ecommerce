@@ -35,7 +35,11 @@ export function translateEn(key: string, namedOrCount?: Named | number, count?: 
     return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in named ? String(named[name]) : match))
 }
 
-// What `useNuxtApp()` gives app code that reads the language or translates (useApiErrorMessage, pageLanguage).
-export function fakeI18nApp() {
-    return { $i18n: { t: translateEn, localeProperties: { value: { language: 'en-US' } } } }
+// What `useNuxtApp()` gives app code in unit tests: English for code that reads the language or translates
+// (useApiErrorMessage, pageLanguage), and a `$api` that calls the global `$fetch`, which tests stub to see requests.
+export function fakeNuxtApp() {
+    return {
+        $i18n: { t: translateEn, localeProperties: { value: { language: 'en-US' } } },
+        $api: (...args: Parameters<typeof $fetch>) => $fetch(...args)
+    }
 }

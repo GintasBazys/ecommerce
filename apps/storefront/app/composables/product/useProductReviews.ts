@@ -11,6 +11,7 @@ export function useProductReviews(options: {
     productMetadata: ComputedRef<Record<string, unknown>>
     onSubmitted?: () => void
 }) {
+    const { $api } = useNuxtApp()
     const submitError = ref<string | null>(null)
     const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
@@ -23,7 +24,7 @@ export function useProductReviews(options: {
         () => `product-reviews:${productId.value}`,
         () =>
             productId.value
-                ? $fetch<ReviewApiResponse>("/api/reviews/list-reviews", { query: { product_id: productId.value, limit: 10, offset: 0 } })
+                ? $api<ReviewApiResponse>("/api/reviews/list-reviews", { query: { product_id: productId.value, limit: 10, offset: 0 } })
                 : Promise.resolve(null),
         { default: () => null }
     )
@@ -83,7 +84,7 @@ export function useProductReviews(options: {
         submitError.value = null
 
         try {
-            await $fetch<ReviewApiResponse>("/api/reviews/add-review", {
+            await $api<ReviewApiResponse>("/api/reviews/add-review", {
                 method: "POST",
                 body: {
                     title: review.title,

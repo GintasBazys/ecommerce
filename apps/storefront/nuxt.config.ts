@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite"
 
 import { LOCALIZED_PAGES, NOINDEX_PATHS, PRIVATE_PATHS } from "./i18n/pages"
-import { STOREFRONT_LOCALES } from "./shared/locales"
+import { DEFAULT_SHOP_LOCALE, SHOP_LANGUAGE_NAMES, SHOP_LANGUAGES, SHOP_LOCALES } from "./shared/locales"
 
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
 // production backend or file storage host.
@@ -83,8 +83,8 @@ export default defineNuxtConfig({
     // English at /, Lithuanian under /lt with the translated paths in i18n/pages.ts. Links go through
     // <NuxtLinkLocale> or useLocalePath(), so a page path is written once, in English.
     i18n: {
-        locales: [...STOREFRONT_LOCALES],
-        defaultLocale: "en",
+        locales: SHOP_LOCALES.map((code) => ({ code, language: SHOP_LANGUAGES[code], name: SHOP_LANGUAGE_NAMES[code], file: `${code}.json` })),
+        defaultLocale: DEFAULT_SHOP_LOCALE,
         strategy: "prefix_except_default",
         customRoutes: "config",
         pages: LOCALIZED_PAGES,
@@ -146,8 +146,7 @@ export default defineNuxtConfig({
         }
     },
 
-    // api-locale first: init-app already calls the API, and every call must carry the page's language.
-    plugins: ["~/plugins/api-locale", "~/plugins/init-app"],
+    plugins: ["~/plugins/init-app"],
 
     vite: {
         plugins: [

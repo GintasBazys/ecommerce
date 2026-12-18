@@ -3,11 +3,11 @@ import { Modules } from "@medusajs/framework/utils";
 import { LOCALIZED_HANDLE_MODULE } from "../modules/localized-handle";
 import type LocalizedHandleModuleService from "../modules/localized-handle/service";
 import type { LocalizedHandleEntityType } from "./localized-handles";
+import { SHOP_LANGUAGES } from "./locales";
 
 // Helpers the seed scripts share to give seeded records their Lithuanian text and handles. Both only add
 // what is missing, so re-running a seed never overwrites translations or handles edited in the admin.
 
-export const SEED_LOCALE = "lt-LT";
 
 export type SeedTranslation = {
   // The translated record's table, as the Translation Module names it ("product", "blog_post").
@@ -30,7 +30,7 @@ export async function seedTranslations(container: MedusaContainer, rows: SeedTra
 
   const translationModuleService = container.resolve(Modules.TRANSLATION);
   const existing = await translationModuleService.listTranslations(
-    { reference_id: rows.map((row) => row.reference_id), locale_code: SEED_LOCALE },
+    { reference_id: rows.map((row) => row.reference_id), locale_code: SHOP_LANGUAGES.lt },
     { select: ["reference_id"] }
   );
   // Also skips a record listed twice (an option shared by several products).
@@ -44,7 +44,7 @@ export async function seedTranslations(container: MedusaContainer, rows: SeedTra
   });
 
   if (missing.length) {
-    await translationModuleService.createTranslations(missing.map((row) => ({ ...row, locale_code: SEED_LOCALE })));
+    await translationModuleService.createTranslations(missing.map((row) => ({ ...row, locale_code: SHOP_LANGUAGES.lt })));
   }
 
   return missing.length;
@@ -71,7 +71,7 @@ export async function seedLocalizedHandles(container: MedusaContainer, rows: See
 
   const localizedHandleService: LocalizedHandleModuleService = container.resolve(LOCALIZED_HANDLE_MODULE);
   const existing = await localizedHandleService.listLocalizedHandles(
-    { locale_code: SEED_LOCALE, entity_type: [...new Set(rows.map((row) => row.entity_type))] },
+    { locale_code: SHOP_LANGUAGES.lt, entity_type: [...new Set(rows.map((row) => row.entity_type))] },
     { select: ["entity_type", "entity_id", "handle"] }
   );
   const withHandle = new Set(existing.map((row) => row.entity_id));
@@ -81,7 +81,7 @@ export async function seedLocalizedHandles(container: MedusaContainer, rows: See
   );
 
   if (missing.length) {
-    await localizedHandleService.createLocalizedHandles(missing.map((row) => ({ ...row, locale_code: SEED_LOCALE })));
+    await localizedHandleService.createLocalizedHandles(missing.map((row) => ({ ...row, locale_code: SHOP_LANGUAGES.lt })));
   }
 
   return missing.length;

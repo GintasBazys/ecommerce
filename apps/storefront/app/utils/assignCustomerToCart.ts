@@ -26,6 +26,7 @@ function getErrorStatus(error: unknown): number | null {
 }
 
 export async function assignCustomerToCart(cartStore: CartStore): Promise<void> {
+    const { $api } = useNuxtApp()
     if (!cartStore.cart?.id) {
         return
     }
@@ -33,8 +34,7 @@ export async function assignCustomerToCart(cartStore: CartStore): Promise<void> 
     let response: { cart: CartStore["cart"] }
 
     try {
-        const requestFetch = import.meta.server ? useRequestFetch() : $fetch
-        response = await requestFetch<{ cart: CartStore["cart"] }>("/api/account/assign-customer", {
+        response = await $api<{ cart: CartStore["cart"] }>("/api/account/assign-customer", {
             method: "POST",
             credentials: "include",
             body: {

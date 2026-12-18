@@ -7,6 +7,8 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -38,7 +40,7 @@ async function fetchPage(): Promise<void> {
     error.value = null
 
     try {
-        const response = await $fetch<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
+        const response = await $api<{ addresses: CustomerAddressDTO[]; count: number }>("/api/account/get-addresses", {
             credentials: "include",
             query: {
                 limit: limit.value,
@@ -63,7 +65,7 @@ async function createAddress(payload: Partial<CustomerAddressDTO>): Promise<void
     try {
         error.value = null
         const { id: _id, customer_id: _customerId, created_at: _createdAt, updated_at: _updatedAt, ...body } = payload
-        await $fetch("/api/account/create-address", { method: "POST", credentials: "include", body })
+        await $api("/api/account/create-address", { method: "POST", credentials: "include", body })
         await fetchPage()
         showAdd.value = false
     } catch {
@@ -76,7 +78,7 @@ async function updateAddress(payload: CustomerAddressDTO): Promise<void> {
 
     try {
         error.value = null
-        await $fetch(`/api/account/update-address/${id}`, { method: "POST", credentials: "include", body })
+        await $api(`/api/account/update-address/${id}`, { method: "POST", credentials: "include", body })
         await fetchPage()
         showEdit.value = false
     } catch {
@@ -89,7 +91,7 @@ async function deleteAddress(id: string): Promise<void> {
 
     try {
         error.value = null
-        await $fetch(`/api/account/delete-address/${id}`, { method: "DELETE", credentials: "include" })
+        await $api(`/api/account/delete-address/${id}`, { method: "DELETE", credentials: "include" })
 
         if (addresses.value.length === 1 && page.value > 1) {
             page.value -= 1

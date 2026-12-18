@@ -1,4 +1,6 @@
-type SnackbarTone = "success" | "error" | "info"
+// Each tone has its own announcement prefix, `snackbar.<tone>` in i18n/locales.
+export const SNACKBAR_TONES = ["success", "error", "info"] as const
+type SnackbarTone = (typeof SNACKBAR_TONES)[number]
 
 type SnackbarState = {
     visible: boolean
