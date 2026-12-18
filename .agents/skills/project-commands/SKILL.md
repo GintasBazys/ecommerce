@@ -17,6 +17,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Stop backend / follow logs | `pnpm run backend:down` / `pnpm run backend:logs` |
 | Lint both apps | `pnpm run lint` |
 | Type-check both apps | `pnpm run type-check` |
+| Unused files, exports and dependencies in both apps (Knip, `knip.jsonc`; a finding kept on purpose gets an ignore entry with a comment saying why) | `pnpm knip` |
 | Run all tests once | `pnpm run test` |
 | Local page check with screenshots (dev servers running; options in `pnpm check:pages --help`) | `pnpm check:pages [paths…]` |
 | Storefront e2e tests (dev servers running; Playwright options pass through) | `pnpm test:e2e [files…]` |

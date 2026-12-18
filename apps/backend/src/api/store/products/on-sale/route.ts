@@ -1,53 +1,25 @@
 import { MedusaResponse } from "@medusajs/framework/http"
-import { HttpTypes, RemoteQueryFunction } from "@medusajs/framework/types"
-import {
-  ContainerRegistrationKeys,
-  getTotalVariantAvailability,
-  PriceListStatus,
-  PriceListType,
-  getVariantAvailability,
-  QueryContext,
-} from "@medusajs/framework/utils"
-import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
+import { RemoteQueryFunction } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, PriceListStatus, PriceListType } from "@medusajs/framework/utils"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 import { getSaleSummary, normalizeOnSaleSort, SaleSummary, sortSaleProducts } from "../../../../lib/on-sale"
+import { inIdOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery } from "../../../../lib/store-product-listing"
 
-type OnSaleProductsQuery = {
-  region_id?: string
-  country_code?: string
-  province?: string
-  limit?: string | number
-  offset?: string | number
+type OnSaleProductsQuery = StoreListingQuery & {
   sort?: string
 }
 
-type ProductVariant = {
-  id?: string
-  manage_inventory?: boolean
-  inventory_quantity?: number
-  calculated_price?: {
-    calculated_amount?: number | string | null
-    original_amount?: number | string | null
-  } | null
-}
-
-type ProductWithVariants = {
+// A sale candidate's prices, enough to tell whether it is on sale and by how much.
+type PricedProduct = {
   id: string
   created_at?: string | Date
-  variants?: ProductVariant[]
-}
-
-const MAX_LIMIT = 48
-
-function parsePositiveInteger(value: string | number | undefined, fallback: number) {
-  const parsed = Number(value ?? fallback)
-
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    return fallback
-  }
-
-  return Math.floor(parsed)
+  variants?: {
+    calculated_price?: {
+      calculated_amount?: number | string | null
+      original_amount?: number | string | null
+    } | null
+  }[]
 }
 
 // Products that could be on sale: those with a variant priced in an active sale price list. Only these are
@@ -87,54 +59,20 @@ export const GET = async (
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const requestQuery = (req.validatedQuery ?? req.query ?? {}) as OnSaleProductsQuery
 
-  const regionId = requestQuery.region_id
-  const countryCode = requestQuery.country_code
-  const province = requestQuery.province
-  const limit = Math.min(parsePositiveInteger(requestQuery.limit, 20), MAX_LIMIT)
-  const offset = parsePositiveInteger(requestQuery.offset, 0)
+  const { region_id } = requestQuery
+  const { limit, offset } = listingPage(requestQuery, { defaultLimit: 20, maxLimit: 48 })
   const sort = normalizeOnSaleSort(requestQuery.sort)
 
-  if (!regionId) {
+  if (!region_id) {
     return res.status(400).json({ message: "region_id is required" })
   }
 
-  const { data: regions } = await query.graph({
-    entity: "region",
-    fields: ["id", "currency_code", "automatic_taxes"],
-    filters: { id: regionId },
-  })
+  const context = await regionPriceContext(req, query, { ...requestQuery, region_id })
 
-  const region = regions[0]
-  const currencyCode = region?.currency_code
-
-  if (!currencyCode) {
+  if (!context) {
     return res.status(400).json({ message: "Invalid region_id" })
   }
 
-  const pricingContext = {
-    region_id: String(regionId),
-    currency_code: currencyCode,
-    ...(countryCode ? { country_code: String(countryCode) } : {}),
-  }
-
-  if (region?.automatic_taxes && countryCode) {
-    req.taxContext = {
-      taxLineContext: {
-        address: {
-          country_code: String(countryCode),
-          ...(province ? { province_code: String(province) } : {}),
-        },
-        locale: req.locale,
-      },
-      taxInclusivityContext: {
-        automaticTaxes: true,
-      },
-    }
-  }
-
-  const context = {
-    variants: { calculated_price: QueryContext(pricingContext) },
-  }
   // Only products sold through the publishable key's sales channels, as on every other store listing.
   const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
   const candidateProductIds = await findSaleCandidateProductIds(query)
@@ -160,7 +98,7 @@ export const GET = async (
       },
       context,
     })
-    const products = rawProducts as ProductWithVariants[]
+    const products = rawProducts as PricedProduct[]
 
     for (const product of products) {
       const summary = getSaleSummary(product.variants)
@@ -184,67 +122,10 @@ export const GET = async (
     return res.json({ products: [], count: saleProducts.length, max_discount_percent: maxDiscountPercent, limit, offset })
   }
 
-  // In the request's language, as Medusa's own /store/products route does (titles, descriptions, options).
-  const { data: rawProducts } = await query.graph({
-    entity: "product",
-    fields: [
-      "*",
-      "collection.*",
-      "type.*",
-      "tags.*",
-      "categories.*",
-      "images.*",
-      "variants.*",
-      "variants.calculated_price.*",
-    ],
-    filters: {
-      id: paginatedProductIds,
-    },
-    context,
-  }, { locale: req.locale })
-  const products = rawProducts as ProductWithVariants[]
-
-  const variants = products.flatMap((product) => product.variants ?? [])
-  const variantIds = variants
-    .map((variant) => variant.id)
-    .filter((id): id is string => typeof id === "string")
-
-  if (variantIds.length) {
-    const publishableKeySalesChannelIds =
-      req.publishable_key_context?.sales_channel_ids ?? []
-
-    const salesChannelId =
-      publishableKeySalesChannelIds.length === 1
-        ? publishableKeySalesChannelIds[0]
-        : undefined
-
-    const availability = salesChannelId
-      ? await getVariantAvailability(query, {
-          variant_ids: variantIds,
-          sales_channel_id: salesChannelId,
-        })
-      : await getTotalVariantAvailability(query, {
-          variant_ids: variantIds,
-        })
-
-    for (const variant of variants) {
-      if (!variant.id || !variant.manage_inventory) {
-        continue
-      }
-
-      variant.inventory_quantity = availability[variant.id]?.availability ?? 0
-    }
-  }
-
-  await wrapProductsWithTaxPrices(req, products as unknown as HttpTypes.StoreProduct[])
-
-  const productsById = new Map(products.map((product) => [product.id, product]))
-  const onSaleProducts = paginatedProductIds
-    .map((productId) => productsById.get(productId))
-    .filter((product): product is NonNullable<typeof product> => Boolean(product))
+  const { products } = await listStoreProducts(req, query, { context, ids: paginatedProductIds })
 
   return res.json({
-    products: onSaleProducts,
+    products: inIdOrder(paginatedProductIds, products),
     count: saleProducts.length,
     max_discount_percent: maxDiscountPercent,
     limit,

@@ -40,7 +40,7 @@ describe("TurnstileChallenge", () => {
     let turnstile: ReturnType<typeof fakeTurnstile>
 
     beforeEach(() => {
-        useRuntimeConfig().public.TURNSTILE_SITE_KEY = "site-key"
+        useRuntimeConfig().public.turnstileSiteKey = "site-key"
         turnstile = fakeTurnstile()
         vi.stubGlobal("turnstile", turnstile)
     })

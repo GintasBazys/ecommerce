@@ -30,7 +30,7 @@ const { apiErrorMessage } = useApiErrorMessage()
 
 definePageMeta({ layout: "checkout" })
 useHead({
-    title: `${t("cart.checkout")} | Medusa Commerce`,
+    title: t("cart.checkout"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 

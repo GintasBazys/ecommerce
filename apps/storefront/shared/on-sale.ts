@@ -1,7 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
 
 // Sort orders the backend's /store/products/on-sale route accepts. The storefront always sends one.
-export const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] as const
+const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] as const
 
 export type OnSaleSort = (typeof ON_SALE_SORTS)[number]
 

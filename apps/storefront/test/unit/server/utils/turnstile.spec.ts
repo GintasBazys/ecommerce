@@ -8,14 +8,17 @@ function createError(input: { statusCode: number; statusMessage: string }) {
 
 const siteverify = vi.fn()
 const event = {} as never
-let runtimeConfig: { turnstileSecretKey: string; turnstileHostnames: string; public: { SITE_URL: string } }
+let runtimeConfig: { turnstileSecretKey: string; turnstileHostnames: string }
+let siteUrl: string
 
 describe("requireTurnstile", () => {
     beforeEach(() => {
         siteverify.mockReset()
-        runtimeConfig = { turnstileSecretKey: "secret", turnstileHostnames: "", public: { SITE_URL: "https://shop.example.com" } }
+        runtimeConfig = { turnstileSecretKey: "secret", turnstileHostnames: "" }
+        siteUrl = "https://shop.example.com"
         vi.stubGlobal("createError", createError)
         vi.stubGlobal("useRuntimeConfig", () => runtimeConfig)
+        vi.stubGlobal("getSiteConfig", () => ({ url: siteUrl }))
         vi.stubGlobal("getHeader", () => undefined)
         vi.stubGlobal("getRequestIP", () => undefined)
         vi.stubGlobal("$fetch", siteverify)
@@ -101,7 +104,7 @@ describe("requireTurnstile", () => {
 
     it("refuses requests in production when no hostname is configured", async () => {
         vi.stubEnv("NODE_ENV", "production")
-        runtimeConfig.public.SITE_URL = ""
+        siteUrl = ""
 
         await expect(requireTurnstile(event, "token", "newsletter")).rejects.toMatchObject({ statusCode: 500 })
         expect(siteverify).not.toHaveBeenCalled()

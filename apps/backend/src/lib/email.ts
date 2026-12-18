@@ -29,8 +29,6 @@ export const Templates = {
 
 export type Template = (typeof Templates)[keyof typeof Templates]
 
-export const STORE_NAME = "Medusa Commerce"
-
 export const orderNumber = (order: EmailOrder) => order.display_id ?? order.id
 
 export const formatPrice = (amount: number, currencyCode: string, locale: ShopLocale = "en") =>

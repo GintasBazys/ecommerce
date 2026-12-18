@@ -72,7 +72,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
     { label: post.value?.title ?? "Article" }
 ])
 
-const metaTitle = computed<string>(() => `${post.value?.title ?? t("blog.article")} | ${siteName.value}`)
+const metaTitle = computed<string>(() => post.value?.title ?? t("blog.article"))
 const metaDescription = computed<string>(() => post.value?.excerpt || t("blog.metaDescription", { title: post.value?.title ?? t("blog.article"), site: siteName.value }))
 const imageUrl = computed<string | undefined>(() => (post.value?.thumbnail ? absoluteUrl(post.value.thumbnail) : undefined))
 

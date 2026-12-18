@@ -4,9 +4,9 @@ import type { ComputedRef, MaybeRefOrGetter } from "vue"
 
 type SchemaPrimitive = string | number | boolean | null
 
-export type SchemaValue = SchemaPrimitive | SchemaObject | SchemaValue[]
+type SchemaValue = SchemaPrimitive | SchemaObject | SchemaValue[]
 
-export interface SchemaObject {
+interface SchemaObject {
     [key: string]: SchemaValue | undefined
 }
 
@@ -69,24 +69,13 @@ export function useSiteIdentity(): {
     organizationSchema: ComputedRef<SchemaNode>
     websiteSchema: ComputedRef<SchemaNode>
 } {
-    const config = useRuntimeConfig()
     const requestUrl = useRequestURL()
     const localePath = useLocalePath()
 
-    const siteName = computed<string>(() => {
-        const configuredSiteName = config.public.SITE_NAME
-        return typeof configuredSiteName === "string" && configuredSiteName.trim() ? configuredSiteName : "Medusa Commerce"
-    })
-
-    const siteUrl = computed<string>(() => {
-        const configuredSiteUrl = config.public.SITE_URL
-
-        if (typeof configuredSiteUrl === "string" && configuredSiteUrl.trim()) {
-            return normalizeSiteUrl(configuredSiteUrl)
-        }
-
-        return normalizeSiteUrl(requestUrl.origin)
-    })
+    const siteConfig = useSiteConfig()
+    // site in nuxt.config.ts (NUXT_SITE_NAME, NUXT_PUBLIC_SITE_URL); the request's origin when no URL is set.
+    const siteName = computed<string>(() => siteConfig.name ?? "")
+    const siteUrl = computed<string>(() => normalizeSiteUrl(siteConfig.url || requestUrl.origin))
 
     const organizationId = computed<string>(() => `${siteUrl.value}/#organization`)
     const websiteId = computed<string>(() => `${siteUrl.value}/#website`)

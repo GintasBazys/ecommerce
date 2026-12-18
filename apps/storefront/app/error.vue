@@ -6,7 +6,6 @@ import AppShell from "~/components/Shared/AppShell.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NotFoundPageContent from "~/components/Shared/NotFoundPageContent.vue"
 import StatusPageContent from "~/components/Shared/StatusPageContent.vue"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 
 const props = defineProps<{
     error: NuxtError
@@ -29,10 +28,9 @@ const message = computed<string>(() => {
 })
 const route = useRoute()
 
-const { siteName } = useSiteIdentity()
 
 useHead(() => ({
-    title: `${statusCode.value} | ${siteName.value}`,
+    title: String(statusCode.value),
     meta: [
         {
             name: "description",

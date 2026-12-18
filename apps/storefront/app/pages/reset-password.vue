@@ -29,7 +29,7 @@ const { pending: isLoading, submit } = useTurnstileSubmit(challenge)
 const redirectTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 useHead({
-    title: `${t("auth.reset.title")} | Medusa Commerce`,
+    title: t("auth.reset.title"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 

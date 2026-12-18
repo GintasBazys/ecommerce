@@ -12,7 +12,7 @@ export type ProductOption = {
     values: string[]
 }
 
-export type ProductOptionValueState = {
+type ProductOptionValueState = {
     value: string
     selected: boolean
     // Some orderable variant has this value together with the other selected values.

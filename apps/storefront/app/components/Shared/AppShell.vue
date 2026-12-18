@@ -7,7 +7,7 @@ import { useSiteIdentity, useStructuredData } from "~/composables/shared/useStru
 import { MAIN_CONTENT_ID } from "~/utils/mainContent"
 import { isIndexablePage } from "~~/i18n/pages"
 
-const { organizationSchema, websiteSchema, absoluteUrl } = useSiteIdentity()
+const { siteName, organizationSchema, websiteSchema, absoluteUrl } = useSiteIdentity()
 const { locales, defaultLocale, localeProperties } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const getRouteBaseName = useRouteBaseName()
@@ -52,8 +52,11 @@ useHead({
     style: [{ key: "app-shell-inline-css", textContent: appShellInlineCss }]
 })
 
+// Pages set only their own title; the shop's name is added here, once, and is the whole title of a page with none.
 useHead(() => ({
     htmlAttrs: { lang: localeProperties.value.language },
+    titleTemplate: (title?: string) => (title ? `${title} | ${siteName.value}` : siteName.value),
+    meta: [{ key: "og:site_name", property: "og:site_name", content: siteName.value }],
     link: alternateLinks.value
 }))
 

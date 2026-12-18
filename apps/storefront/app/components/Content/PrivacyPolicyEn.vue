@@ -108,7 +108,7 @@ import { SUPPORT_EMAIL } from "~/utils/support"
                     <tr>
                         <td>Strictly necessary</td>
                         <td>Security and core store functions</td>
-                        <td>Cart, sign-in session, region selection, checkout state, security preferences</td>
+                        <td>Cart, sign-in session, region selection, the language you chose, checkout state, security preferences</td>
                     </tr>
                     <tr>
                         <td>Analytics</td>

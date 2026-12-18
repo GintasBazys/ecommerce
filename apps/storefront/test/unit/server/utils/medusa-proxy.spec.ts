@@ -108,7 +108,7 @@ describe('medusa proxy utilities', () => {
     })
 
     it('uses generic copy when server configuration is missing', () => {
-        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { MEDUSA_URL: '' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { medusaUrl: '' } }))
 
         expect(() => getMedusaUrl({} as never, '/store/regions')).toThrow('api.generic')
     })
@@ -133,18 +133,18 @@ describe('medusa proxy utilities', () => {
         const event = { node: { req: { headers: {} } } } as never
         vi.stubGlobal('getHeader', () => undefined)
         vi.stubGlobal('getRequestURL', () => new URL('http://shop.test/'))
-        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: 'proxy-secret', public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: 'proxy-secret', public: { publishableKey: 'pk_test' } }))
 
         expect(createMedusaHeaders(event).get(STOREFRONT_PROXY_SECRET_HEADER)).toBe('proxy-secret')
 
-        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: '', public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ storefrontProxySecret: '', public: { publishableKey: 'pk_test' } }))
 
         expect(createMedusaHeaders(event).has(STOREFRONT_PROXY_SECRET_HEADER)).toBe(false)
     })
 
     it('tells Medusa the shopper connected over HTTPS so it sets its Secure session cookie', () => {
         const event = { node: { req: { headers: {} } } } as never
-        vi.stubGlobal('useRuntimeConfig', () => ({ public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ public: { publishableKey: 'pk_test' } }))
         vi.stubGlobal('getHeader', (_event: unknown, name: string) => (name === 'x-forwarded-proto' ? 'https' : undefined))
         vi.stubGlobal('getRequestURL', () => new URL('http://storefront:3000/'))
 
@@ -173,7 +173,7 @@ describe('medusa proxy utilities', () => {
 
     it('asks Medusa for translated text in the request\'s locale', () => {
         const event = { node: { req: { headers: {} } } } as never
-        vi.stubGlobal('useRuntimeConfig', () => ({ public: { PUBLISHABLE_KEY: 'pk_test' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ public: { publishableKey: 'pk_test' } }))
         vi.stubGlobal('getHeader', () => undefined)
         vi.stubGlobal('getRequestURL', () => new URL('http://shop.test/'))
 

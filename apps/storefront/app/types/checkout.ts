@@ -22,7 +22,7 @@ export type CountryOption = {
 
 export type CustomerAddress = CustomerDTO["addresses"][number]
 
-export type CheckoutCartShippingMethod = {
+type CheckoutCartShippingMethod = {
     shipping_option_id?: string | null
 }
 

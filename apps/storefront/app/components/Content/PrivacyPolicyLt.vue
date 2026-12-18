@@ -109,7 +109,7 @@ import { SUPPORT_EMAIL } from "~/utils/support"
                     <tr>
                         <td>Būtinieji</td>
                         <td>Saugumas ir pagrindinės parduotuvės funkcijos</td>
-                        <td>Krepšelis, prisijungimo sesija, regiono pasirinkimas, atsiskaitymo būsena, saugumo nustatymai</td>
+                        <td>Krepšelis, prisijungimo sesija, regiono pasirinkimas, jūsų pasirinkta kalba, atsiskaitymo būsena, saugumo nustatymai</td>
                     </tr>
                     <tr>
                         <td>Analitiniai</td>

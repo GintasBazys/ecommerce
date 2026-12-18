@@ -20,7 +20,7 @@ const turnstile = {
 
 describe("ProductRestockForm", () => {
     beforeEach(() => {
-        useRuntimeConfig().public.TURNSTILE_SITE_KEY = "site-key"
+        useRuntimeConfig().public.turnstileSiteKey = "site-key"
         vi.stubGlobal("turnstile", turnstile)
     })
 
@@ -80,7 +80,7 @@ describe("ProductRestockForm", () => {
     })
 
     it("does not submit when security verification is not configured", async () => {
-        useRuntimeConfig().public.TURNSTILE_SITE_KEY = ""
+        useRuntimeConfig().public.turnstileSiteKey = ""
         const wrapper = trackWrapper(await mountSuspended(ProductRestockForm, {
             props: { variantId: "variant_1", variantTitle: "Large" }
         }))

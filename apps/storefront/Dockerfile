@@ -11,10 +11,6 @@ COPY apps/storefront/package.json apps/storefront/
 RUN pnpm install --frozen-lockfile --filter @ecommerce/storefront...
 
 FROM deps AS build
-ARG STRIPE_PUBLIC_KEY
-ARG NUXT_PUBLIC_STRIPE_PUBLIC_KEY
-ENV STRIPE_PUBLIC_KEY=$STRIPE_PUBLIC_KEY
-ENV NUXT_PUBLIC_STRIPE_PUBLIC_KEY=$NUXT_PUBLIC_STRIPE_PUBLIC_KEY
 # Extra image hosts for @nuxt/image, comma separated (for example the backend domain serving uploads).
 # Read at build time by nuxt.config.ts.
 ARG IMAGE_DOMAINS

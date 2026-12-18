@@ -38,10 +38,10 @@ export function useCategoryPageSeo({
     const canonicalPath = computed<string>(() => (hasFacetedQuery.value ? categoryPath.value : listingPagePath(categoryPath.value, currentPage.value)))
     const metaTitle = computed<string>(() => {
         if (currentPage.value <= 1) {
-            return `${pageHeading.value} | Medusa Commerce`
+            return pageHeading.value
         }
 
-        return `${t("seo.pagedTitle", { title: pageHeading.value, page: currentPage.value })} | Medusa Commerce`
+        return t("seo.pagedTitle", { title: pageHeading.value, page: currentPage.value })
     })
     const metaDescription = computed<string>(() => {
         const baseDescription = basePageDescription.value || t("listing.categoryDescription", { name: pageHeading.value })

@@ -30,7 +30,7 @@ const { data: homeContent } = await useApi<HomeContentResponse>("/api/home-conte
 const fallbackHeading = computed<string>(() => t("home.fallbackHeading", { site: siteName.value }))
 
 useHead({
-    title: `${t("home.metaTitle")} | Medusa Commerce`
+    title: t("home.metaTitle")
 })
 
 useStructuredData(

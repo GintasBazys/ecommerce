@@ -68,8 +68,8 @@ const initialAverage: number | null =
         }
 
         setAverage(reviews.average_rating)
-      } catch (err) {
-        console.error(err)
+      } catch {
+        // The widget shows the error in place of the rating.
         if (isMounted) setError("Could not load rating")
       } finally {
         if (isMounted) setLoading(false)

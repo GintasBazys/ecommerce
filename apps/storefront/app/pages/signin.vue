@@ -20,7 +20,7 @@ const { $api } = useNuxtApp()
 const { t } = useI18n()
 
 useHead({
-    title: `${t("nav.signIn")} | Medusa Commerce`,
+    title: t("nav.signIn"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 definePageMeta({ layout: "default" })

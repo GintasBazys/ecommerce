@@ -38,10 +38,6 @@ export default defineNuxtConfig({
         head: {
             charset: "utf-8",
             viewport: "width=device-width, initial-scale=1",
-            title: "Medusa Commerce",
-            htmlAttrs: {
-                lang: "en"
-            },
             meta: [
                 {
                     name: "description",
@@ -70,6 +66,7 @@ export default defineNuxtConfig({
 
     modules: [
         "@nuxt/eslint",
+        // In a production build it only adds the test types `nuxt typecheck` needs; nothing reaches the output.
         "@nuxt/test-utils/module",
         "@pinia/nuxt",
         "@nuxt/image",
@@ -88,9 +85,9 @@ export default defineNuxtConfig({
         strategy: "prefix_except_default",
         customRoutes: "config",
         pages: LOCALIZED_PAGES,
-        // The URL alone decides the language: / is always English and /lt Lithuanian. Redirecting the home page
-        // by browser language or a remembered cookie sent anyone who had opened one /lt link to /lt on every
-        // later visit, and search engines expect each URL to keep its language. The switcher links to the other one.
+        // The URL decides the language, never the browser's: the module's detection would also remember any /lt page
+        // opened, sending a shopper who followed one /lt link to /lt on every later visit. Only a language chosen
+        // with the switcher is remembered (middleware/language-preference.global.ts).
         detectBrowserLanguage: false
     },
 
@@ -101,8 +98,9 @@ export default defineNuxtConfig({
     },
 
     site: {
-        url: process.env.NUXT_PUBLIC_SITE_URL || process.env.SITE_URL || "",
-        name: process.env.SITE_NAME || "Medusa Commerce",
+        // The shop's name and URL, for titles, structured data, the sitemap and Turnstile. Set at runtime with
+        // NUXT_SITE_NAME and NUXT_PUBLIC_SITE_URL; read with useSiteConfig() and, on the server, getSiteConfig(event).
+        name: "Medusa Commerce",
         // Production default. Staging and preview servers set NUXT_SITE_INDEXABLE=false at runtime, which
         // overrides this and makes robots.txt disallow everything and pages send noindex.
         indexable: true
@@ -115,9 +113,12 @@ export default defineNuxtConfig({
         disallow: PRIVATE_PATHS
     },
 
+    // Every value is set at runtime by the NUXT_* variable of the same name (NUXT_MEDUSA_URL for medusaUrl,
+    // NUXT_PUBLIC_MEDUSA_URL for public.medusaUrl), so the production image is built without them.
     runtimeConfig: {
-        medusaUrl: process.env.NUXT_MEDUSA_URL || process.env.MEDUSA_URL,
-        turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY,
+        // Server-side Medusa URL; public.medusaUrl when empty.
+        medusaUrl: "",
+        turnstileSecretKey: "",
         // Comma-separated storefront hostnames Turnstile tokens must be issued on (NUXT_TURNSTILE_HOSTNAMES).
         // Empty means the host of the site URL. Never list localhost in production.
         turnstileHostnames: "",
@@ -127,22 +128,19 @@ export default defineNuxtConfig({
         storefrontProxySecret: "",
         // Encrypts the order-access cookie that lets guests see their own orders.
         orderAccessSecret: "",
+        // Newsletter signups (server/api/subscribe.ts).
+        mailchimpApiKey: "",
+        mailchimpAudienceId: "",
         public: {
             // Google Analytics 4 measurement ID (NUXT_PUBLIC_GOOGLE_ANALYTICS_ID, G-XXXXXXXXXX); empty turns GA off.
             googleAnalyticsId: "",
             sentry: {
-                dsn: process.env.NUXT_PUBLIC_SENTRY_DSN || ""
+                dsn: ""
             },
-            MEDUSA_URL: process.env.NUXT_PUBLIC_MEDUSA_URL || process.env.MEDUSA_URL,
-            PUBLISHABLE_KEY: process.env.NUXT_PUBLIC_PUBLISHABLE_KEY || process.env.PUBLISHABLE_KEY,
-            STRIPE_PUBLIC_KEY: process.env.NUXT_PUBLIC_STRIPE_PUBLIC_KEY || process.env.STRIPE_PUBLIC_KEY,
-            TURNSTILE_SITE_KEY: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY,
-            SITE_NAME: process.env.SITE_NAME || "Medusa Commerce",
-            SITE_URL: process.env.NUXT_PUBLIC_SITE_URL || process.env.SITE_URL || ""
-        },
-        secret: {
-            mailchimpApiKey: process.env.MAILCHIMP_API_KEY,
-            mailchimpAudienceId: process.env.MAILCHIMP_AUDIENCE_ID
+            medusaUrl: "",
+            publishableKey: "",
+            stripePublicKey: "",
+            turnstileSiteKey: ""
         }
     },
 
@@ -175,9 +173,11 @@ export default defineNuxtConfig({
         }
     },
 
+    // Source map upload at build time: SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT, from the environment or
+    // .env.sentry-build-plugin. Without a token nothing is uploaded.
     sentry: {
-        org: "medusa-test",
-        project: "javascript-nuxt"
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT
     },
 
     sourcemap: {

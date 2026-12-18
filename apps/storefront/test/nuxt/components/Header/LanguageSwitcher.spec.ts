@@ -2,6 +2,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
 import LanguageSwitcher from "~/components/Header/LanguageSwitcher.vue"
+import { useLanguagePreference } from "~/composables/shared/useLanguagePreference"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 describe("LanguageSwitcher", () => {
@@ -22,11 +23,12 @@ describe("LanguageSwitcher", () => {
         expect(wrapper.get("p").text()).toBe("Language")
     })
 
-    it("emits navigate when a language is chosen", async () => {
+    it("remembers the chosen language and emits navigate", async () => {
         const wrapper = trackWrapper(await mountSuspended(LanguageSwitcher, { props: { variant: "panel" }, route: "/about" }))
 
         await wrapper.findAll("a")[1]?.trigger("click")
 
+        expect(useLanguagePreference().value).toBe("lt")
         expect(wrapper.emitted("navigate")).toHaveLength(1)
     })
 })

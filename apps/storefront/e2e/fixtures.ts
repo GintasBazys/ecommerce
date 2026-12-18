@@ -23,7 +23,7 @@ export { expect }
 
 // Waits until Vue has mounted. Pages are server-rendered, so before that a click or Enter does nothing or submits
 // a form natively.
-export async function waitForHydration(page: Page) {
+async function waitForHydration(page: Page) {
     await page.waitForFunction(() => Boolean((document.querySelector("#__nuxt") as { __vue_app__?: unknown } | null)?.__vue_app__))
 }
 
@@ -60,7 +60,7 @@ export async function findPhysicalProduct(page: Page): Promise<ShopProduct> {
 }
 
 // The cart drawer. In development Nuxt DevTools adds a dialog of its own, so the drawer is found by its name.
-export function cartDrawer(page: Page): Locator {
+function cartDrawer(page: Page): Locator {
     return page.getByRole("dialog", { name: /^Cart/ })
 }
 

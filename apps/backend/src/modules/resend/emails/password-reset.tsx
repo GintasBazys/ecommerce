@@ -1,4 +1,4 @@
-import { STORE_NAME } from "../../../lib/email"
+import { STORE_NAME } from "../../../lib/shop"
 import type { PasswordResetEmailProps } from "../../../lib/email-props"
 import { emailText } from "../../../lib/email-text"
 import { EmailLayout, FallbackLink, Paragraph, PrimaryButton } from "../email-layout"

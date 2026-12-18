@@ -19,3 +19,7 @@ export const SHOP_LANGUAGE_NAMES: Record<ShopLocale, string> = { en: "English", 
 export function isShopLanguage(value: unknown): value is ShopLanguage {
     return Object.values<unknown>(SHOP_LANGUAGES).includes(value)
 }
+
+export function isShopLocale(value: unknown): value is ShopLocale {
+    return SHOP_LOCALES.includes(value as ShopLocale)
+}

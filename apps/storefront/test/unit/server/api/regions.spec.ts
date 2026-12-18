@@ -19,7 +19,7 @@ describe('GET /api/regions', () => {
         vi.stubGlobal('setHeader', setHeader)
         vi.stubGlobal('useRuntimeConfig', () => ({
             medusaUrl: 'https://medusa.internal.example',
-            public: { MEDUSA_URL: '', PUBLISHABLE_KEY: 'pk_secret_value' },
+            public: { medusaUrl: '', publishableKey: 'pk_secret_value' },
         }))
         vi.stubGlobal('getRequestURL', () => new URL('https://shop.example/api/regions'))
         vi.stubGlobal('getCookie', () => undefined)
@@ -100,7 +100,7 @@ describe('GET /api/regions', () => {
     })
 
     it('reports a missing Medusa URL as a configuration failure', async () => {
-        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { MEDUSA_URL: '', PUBLISHABLE_KEY: '' } }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: '', public: { medusaUrl: '', publishableKey: '' } }))
         vi.stubGlobal('fetch', vi.fn())
 
         await expect(handler(event())).rejects.toMatchObject({ statusCode: 500, statusMessage: 'api.generic' })

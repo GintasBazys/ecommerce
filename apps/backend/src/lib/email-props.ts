@@ -6,7 +6,7 @@ import type { ShopLocale } from "./locales"
 
 
 // The language an email is written in; English when left out. Every template's props have it.
-export type LocalizedEmailProps = { locale?: ShopLocale }
+type LocalizedEmailProps = { locale?: ShopLocale }
 
 // The order an email is about.
 export type EmailOrder = { id: string; display_id: number | null; currency_code: string }

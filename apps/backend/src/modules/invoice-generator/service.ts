@@ -5,6 +5,7 @@ import PdfPrinter from "pdfmake/js/Printer";
 import { InvoiceConfig } from "./models/invoice-config";
 import { Invoice, InvoiceStatus } from "./models/invoice";
 import { creditTotals } from "../../lib/credit-lines";
+import { STORE_NAME } from "../../lib/shop";
 import { invoiceText, type InvoiceText } from "./invoice-text";
 import { SHOP_LANGUAGES, type ShopLocale, toShopLocale } from "../../lib/locales";
 
@@ -179,7 +180,7 @@ class InvoiceGeneratorService extends MedusaService({
     }
 
     return await this.createInvoiceConfigs({
-      company_name: "Medusa Commerce",
+      company_name: STORE_NAME,
       company_address: "Company address",
       company_phone: "+370 000 00000",
       company_email: "hello@example.com",
@@ -276,7 +277,7 @@ class InvoiceGeneratorService extends MedusaService({
                       },
                     ]
                   : []),
-                { text: config?.company_name || "Medusa Commerce", style: "companyName" },
+                { text: config?.company_name || STORE_NAME, style: "companyName" },
                 { text: config?.company_email || "hello@example.com", style: "muted" },
               ],
             },

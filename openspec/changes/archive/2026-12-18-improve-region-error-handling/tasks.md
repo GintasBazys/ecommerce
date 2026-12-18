@@ -33,4 +33,4 @@
 ## 6. Integration Verification
 
 - [x] 6.1 Add an end-to-end Nuxt test for initial `/api/regions` failure followed by successful manual retry, verifying no misleading empty state, no region-dependent request before readiness, stable hydration, and exactly one dependent initialization after recovery.
-- [ ] 6.2 Run `pnpm run lint`, `pnpm run type-check`, `pnpm run test:unit`, and `pnpm run test:nuxt`, and resolve only failures introduced by this change.
+- [x] 6.2 Run `pnpm run lint`, `pnpm run type-check`, `pnpm run test:unit`, and `pnpm run test:nuxt`, and resolve only failures introduced by this change.

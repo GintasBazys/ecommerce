@@ -7,7 +7,6 @@ import BaseSpinner from "~/components/Shared/BaseSpinner.vue"
 import InfoPage from "~/components/Shared/InfoPage.vue"
 import { useApi } from "~/composables/shared/useApi"
 import { useInfoPage } from "~/composables/shared/useInfoPage"
-import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { routeParamString } from "~/utils/routeParams"
 
 const { t } = useI18n()
@@ -17,9 +16,8 @@ const page = useInfoPage("orderStatus")
 const orderId = computed<string>(() => routeParamString(route.params.id))
 
 // Order links are personal; keep them out of search results.
-const { siteName } = useSiteIdentity()
 useHead({
-    title: () => `${page.metaTitle} | ${siteName.value}`,
+    title: () => page.metaTitle,
     meta: [{ name: "robots", content: "noindex, nofollow" }]
 })
 

@@ -23,7 +23,7 @@ const DOMAIN_NOT_ALLOWED_MESSAGE = t("turnstile.domainNotAllowed")
 const UNSUPPORTED_MESSAGE = t("turnstile.unsupported")
 
 const config = useRuntimeConfig()
-const siteKey = String(config.public.TURNSTILE_SITE_KEY || "")
+const siteKey = config.public.turnstileSiteKey
 const container = useTemplateRef<HTMLElement>("container")
 
 const token = ref<string>("")

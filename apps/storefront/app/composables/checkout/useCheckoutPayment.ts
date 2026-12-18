@@ -84,7 +84,7 @@ export function useCheckoutPayment(options: {
     }
 
     async function initializeStripe(): Promise<void> {
-        stripe = await loadStripe(String(config.public.STRIPE_PUBLIC_KEY))
+        stripe = await loadStripe(config.public.stripePublicKey)
 
         if (!stripe) {
             console.error("Stripe failed to initialize: Stripe.js not loaded")

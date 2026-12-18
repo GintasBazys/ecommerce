@@ -20,7 +20,7 @@ const route = useRoute()
 const customerStore = useCustomerStore()
 const cartStore = useCartStore()
 
-const medusaBaseUrl = String(config.public.MEDUSA_URL || "").replace(/\/+$/, "")
+const medusaBaseUrl = config.public.medusaUrl.replace(/\/+$/, "")
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 const loadingMessage = ref<string>(t("auth.social.starting"))
@@ -199,7 +199,7 @@ async function createCustomer(token: string, metadata: Record<string, unknown>):
         headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
-            "x-publishable-api-key": config.public.PUBLISHABLE_KEY
+            "x-publishable-api-key": config.public.publishableKey
         },
         // The locale is kept on the customer, so Medusa emails them in the language they signed up in.
         body: JSON.stringify({
@@ -244,7 +244,7 @@ async function fetchIdentity(token: string): Promise<Record<string, unknown>> {
         method: "POST",
         headers: {
             Authorization: `Bearer ${token}`,
-            "x-publishable-api-key": config.public.PUBLISHABLE_KEY
+            "x-publishable-api-key": config.public.publishableKey
         }
     })
     const payload = await parseResponsePayload(response)
@@ -343,7 +343,7 @@ async function retrySocialLogin(): Promise<void> {
 }
 
 useHead({
-    title: `${t("auth.social.metaTitle")} | Medusa Commerce`,
+    title: t("auth.social.metaTitle"),
     meta: [{ name: "robots", content: "noindex,nofollow" }]
 })
 

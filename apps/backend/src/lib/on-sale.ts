@@ -1,4 +1,4 @@
-export const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] as const;
+const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] as const;
 
 export type OnSaleSort = (typeof ON_SALE_SORTS)[number];
 
