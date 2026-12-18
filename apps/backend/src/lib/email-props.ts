@@ -1,12 +1,12 @@
 // The props of every email template (src/modules/resend/emails/), and the shapes they share. The
+import type { ShopLocale } from "./locales"
 // builders in order-email.ts, return-email.ts and refund-email.ts fill them from Medusa data; the
 // subscribers fill the account and product ones. Types only, no Medusa imports: the templates and the
 // React Email preview use them.
 
-import type { EmailLocale } from "./email-text"
 
 // The language an email is written in; English when left out. Every template's props have it.
-export type LocalizedEmailProps = { locale?: EmailLocale }
+export type LocalizedEmailProps = { locale?: ShopLocale }
 
 // The order an email is about.
 export type EmailOrder = { id: string; display_id: number | null; currency_code: string }

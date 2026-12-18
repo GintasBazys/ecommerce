@@ -3,7 +3,7 @@
 // and let search engines follow them. SwitchLocalePathLink settles each language's path after the page
 // has set its handles (useLocalizedRouteSlug), so the server's links match the client's. The URL alone sets the language (no cookie or browser redirect).
 // Switching loads the page afresh, so the cart, header categories and everything else already fetched come
-// back from Medusa in the new language (see app/plugins/api-locale.ts).
+// back from Medusa in the new language (see app/plugins/api.ts).
 type Variant = "inline" | "panel"
 
 const { variant = "inline" } = defineProps<{

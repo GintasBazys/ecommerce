@@ -73,6 +73,7 @@ function getValidatedRegions(payload: unknown): RegionDTO[] {
 }
 
 export const useRegionStore = defineStore("regionStore", () => {
+    const { $api } = useNuxtApp()
     const cookieOptions = {
         sameSite: "lax" as const,
         path: "/",
@@ -146,8 +147,7 @@ export const useRegionStore = defineStore("regionStore", () => {
         errorMessage.value = null
 
         try {
-            const requestFetch = useRequestFetch()
-            const data = await requestFetch<RegionsResponse>("/api/regions")
+            const data = await $api<RegionsResponse>("/api/regions")
             const nextRegions = getValidatedRegions(data)
             const nextRegion = nextRegions.find((region) => region.id === regionIdCookie.value) ?? nextRegions[0]
 

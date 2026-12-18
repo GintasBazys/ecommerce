@@ -11,6 +11,8 @@ import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } f
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
+const { $api } = useNuxtApp()
+
 const config = useRuntimeConfig()
 const locale = pageLanguage()
 const router = useRouter()
@@ -293,7 +295,7 @@ async function validateAndAuthenticate(): Promise<void> {
         }
 
         loadingMessage.value = t("auth.social.signingIn")
-        const sessionPayload = await $fetch<{ success: boolean; customer: CustomerDTO | null }>("/api/social/session", {
+        const sessionPayload = await $api<{ success: boolean; customer: CustomerDTO | null }>("/api/social/session", {
             method: "POST",
             credentials: "include",
             body: { token }

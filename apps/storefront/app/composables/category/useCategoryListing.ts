@@ -2,6 +2,7 @@ import type { ProductCategoryDTO } from "@medusajs/types"
 import type { Ref } from "vue"
 import type { CategoryProductsResponse, FacetItem } from "~/types/category-listing"
 
+import { useApi } from "~/composables/shared/useApi"
 import { useListingResults } from "~/composables/shared/useListingResults"
 import { LISTING_PAGE_SIZE, useListingUrlState } from "~/composables/shared/useListingUrlState"
 import { categorySortOptions, DEFAULT_CATEGORY_SORT, parseCategoryListingQuery, toCategoryListingQuery, toListingFilterParams } from "~/utils/categoryListing"
@@ -16,7 +17,7 @@ type LoadReason = "initial" | "sort" | "filters" | "page"
 
 
 // The product listing of a category page, following the filters, sort and page in the URL.
-// Products load through useFetch, so the server's result is reused on hydration instead of fetched again.
+// Products load through useApi (useFetch), so the server's result is reused on hydration instead of fetched again.
 // Await it: it resolves once the first page of products has loaded (or failed to).
 export async function useCategoryListing({ category, isAllProductsPage }: UseCategoryListingOptions) {
     const { t } = useNuxtApp().$i18n
@@ -45,7 +46,7 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
         ...toListingFilterParams(state.value, "child_category_ids")
     }))
 
-    const request = useFetch<CategoryProductsResponse>("/api/products/category-products", {
+    const request = useApi<CategoryProductsResponse>("/api/products/category-products", {
         key: `category-products:${route.path}`,
         query: productQuery,
         immediate: canLoad.value,

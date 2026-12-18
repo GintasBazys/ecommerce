@@ -2,8 +2,8 @@ import type { BigNumberValue, CreateNotificationDTO } from "@medusajs/framework/
 import type { TemplateProps } from "../modules/resend/templates"
 import type { Template } from "./email"
 import type { EmailItem, EmailOrder } from "./email-props"
-import { type EmailLocale, toEmailLocale } from "./email-text"
 import { type Nullable, present, toNumber } from "./query-values"
+import { type ShopLocale, toShopLocale } from "./locales"
 
 // The Medusa side of the emails, shared by the builders in order-email.ts, return-email.ts and
 // refund-email.ts: the order fields every email reads, and the message the send workflows create.
@@ -50,7 +50,7 @@ export const toEmailOrder = (order: EmailOrderQueryResult): EmailOrder => ({
 })
 
 // The language to write an order's emails in: the one it was placed in.
-export const orderEmailLocale = (order: Pick<EmailOrderQueryResult, "locale">): EmailLocale => toEmailLocale(order.locale)
+export const orderEmailLocale = (order: Pick<EmailOrderQueryResult, "locale">): ShopLocale => toShopLocale(order.locale)
 
 export const greetingName = (order: EmailOrderQueryResult, to: string) =>
   order.customer?.first_name || order.shipping_address?.first_name || to.split("@")[0] || "there"

@@ -10,6 +10,8 @@ import { useTurnstileSubmit } from "~/composables/shared/useTurnstileSubmit"
 import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { getPasswordError, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage, translateMessage } = useApiErrorMessage()
 
@@ -55,7 +57,7 @@ async function handleSubmit(event: Event): Promise<void> {
 
     try {
         await submit(async (turnstileToken) => {
-            const payload = await $fetch<{ success?: boolean }>("/api/account/reset-password", {
+            const payload = await $api<{ success?: boolean }>("/api/account/reset-password", {
                 method: "POST",
                 body: { token: token.value, email: email.value, password: password.value, turnstileToken }
             })

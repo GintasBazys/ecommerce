@@ -3,6 +3,8 @@ import en from "../i18n/locales/en.json" with { type: "json" }
 import lt from "../i18n/locales/lt.json" with { type: "json" }
 import { expect, gotoPage, test } from "./fixtures"
 
+import type { APIRequestContext } from "@playwright/test"
+
 // Help pages render their copy in a server island (LocaleIsland); each must come in the page's language.
 const HELP_PAGES = [
     { id: "shipping", en: "/shipping", lt: "/lt/pristatymas" },
@@ -10,6 +12,25 @@ const HELP_PAGES = [
     { id: "faq", en: "/faq", lt: "/lt/duk" },
     { id: "privacy", en: "/privacy", lt: "/lt/privatumo-politika" }
 ] as const
+
+type Named = { id: string, name?: string, title?: string, handle?: string }
+
+// What the storefront API answers in a language, as `$api` asks for it.
+async function apiIn<T>(request: APIRequestContext, path: string, locale: string, query: Record<string, string> = {}): Promise<T> {
+    const response = await request.get(path, { params: { ...query, locale } })
+    expect(response.ok(), `${path} in ${locale}`).toBe(true)
+    return response.json() as Promise<T>
+}
+
+// Records whose English text differs from their Lithuanian text, so a page showing the English one is caught.
+function translatedPairs<T extends Named>(english: T[], lithuanian: T[], text: (item: T) => string | undefined) {
+    const lithuanianById = new Map(lithuanian.map((item) => [item.id, item]))
+    return english.flatMap((item) => {
+        const translated = lithuanianById.get(item.id)
+        const [en, lt] = [text(item), translated && text(translated)]
+        return translated && en && lt && en !== lt ? [{ en, lt, lithuanian: translated }] : []
+    })
+}
 
 test.describe("Lithuanian storefront", () => {
     test("a shopper browses from /lt to a category and a product on Lithuanian paths", async ({ page }) => {
@@ -22,6 +43,38 @@ test.describe("Lithuanian storefront", () => {
         await page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 }).first().click()
         await expect(page).toHaveURL(/\/lt\/preke\//)
         await expect(page.locator('link[rel="alternate"][hreflang="en-US"]')).toHaveAttribute("href", /\/product\//)
+    })
+
+    test("a category page on /lt shows the category's Lithuanian name when rendered on the server", async ({ page, request }) => {
+        const [english, lithuanian] = await Promise.all([
+            apiIn<Named[]>(request, "/api/categories/navigation", "en-US"),
+            apiIn<Named[]>(request, "/api/categories/navigation", "lt-LT")
+        ])
+        const [category] = translatedPairs(english, lithuanian, (item) => item.name)
+        test.skip(!category, "No category has a Lithuanian name of its own.")
+
+        await gotoPage(page, `/lt/kategorija/${category!.lithuanian.handle}`)
+
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(category!.lt)
+    })
+
+    test("special offers on /lt show the products' Lithuanian titles", async ({ page, request }) => {
+        const { regions } = await apiIn<{ regions: Named[] }>(request, "/api/regions", "en-US")
+        const query = { region_id: regions[0]?.id ?? "", limit: "48", offset: "0", sort: "newest" }
+        const [english, lithuanian] = await Promise.all([
+            apiIn<{ products: Named[] }>(request, "/api/products/on-sale", "en-US", query),
+            apiIn<{ products: Named[] }>(request, "/api/products/on-sale", "lt-LT", query)
+        ])
+        const titles = translatedPairs(english.products, lithuanian.products, (item) => item.title)
+        test.skip(!titles.length, "No sale product has a Lithuanian title of its own.")
+
+        await gotoPage(page, "/lt/specialus-pasiulymai")
+
+        const main = page.getByRole("main")
+        await expect(main).toContainText(titles[0]!.lt)
+        for (const { en } of titles) {
+            await expect(main).not.toContainText(en)
+        }
     })
 
     test("the language switcher opens the same page in the other language", async ({ page }) => {

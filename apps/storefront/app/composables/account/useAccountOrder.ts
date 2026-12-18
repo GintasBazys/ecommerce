@@ -9,7 +9,7 @@ export const ACCOUNT_ORDER_ROUTE = "account-orders-id"
 // request through the common key; on other account pages the key is empty and nothing is fetched.
 export function useAccountOrder() {
     const route = useRoute()
-    const requestFetch = useRequestFetch()
+    const { $api } = useNuxtApp()
     const routeBaseName = useRouteBaseName()
 
     const orderId = computed<string>(() => (routeBaseName(route) === ACCOUNT_ORDER_ROUTE ? routeParamString(route.params.id) : ""))
@@ -21,7 +21,7 @@ export function useAccountOrder() {
                 return null
             }
 
-            const response = await requestFetch<{ order: InvoiceOrderDTO }>(`/api/orders/${encodeURIComponent(orderId.value)}`, {
+            const response = await $api<{ order: InvoiceOrderDTO }>(`/api/orders/${encodeURIComponent(orderId.value)}`, {
                 credentials: "include"
             })
 

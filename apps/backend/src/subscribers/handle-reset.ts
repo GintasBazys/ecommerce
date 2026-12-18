@@ -3,7 +3,6 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { ICacheService } from "@medusajs/framework/types"
 import { customerEmailLocale } from "../lib/customer-locale"
 import { resetPasswordUrl, Templates } from "../lib/email"
-import { type EmailLocale, toEmailLocale } from "../lib/email-text"
 import { toNotifications } from "../lib/email-query"
 import {
   createPasswordResetTokenState,
@@ -11,6 +10,7 @@ import {
   getRemainingPasswordResetTokenTtl,
 } from "../lib/password-reset"
 import { getStorefrontUrl, normalizeUrl } from "../lib/storefront-url"
+import { type ShopLocale, toShopLocale } from "../lib/locales"
 
 // Emails a password reset link: customers go to the storefront's /reset-password, admin users to the
 // admin's. The token is remembered so it can be used once (src/lib/password-reset.ts). Customers get the
@@ -28,12 +28,12 @@ export default async function resetPasswordTokenHandler({
   const adminConfig = config.admin || {}
 
   let urlPrefix = ""
-  let locale: EmailLocale = "en"
+  let locale: ShopLocale = "en"
 
   if (actor_type === "customer") {
     urlPrefix = getStorefrontUrl()
     const requested = metadata?.locale
-    locale = typeof requested === "string" && requested ? toEmailLocale(requested) : await customerEmailLocale(container, { email })
+    locale = typeof requested === "string" && requested ? toShopLocale(requested) : await customerEmailLocale(container, { email })
   } else {
     const backendUrl =
       normalizeUrl(process.env.MEDUSA_BACKEND_URL) || (adminConfig.backendUrl !== "/" ? normalizeUrl(adminConfig.backendUrl) : "")

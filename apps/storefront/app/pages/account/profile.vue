@@ -6,6 +6,8 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -61,7 +63,7 @@ async function onSubmit(): Promise<void> {
     isSubmitting.value = true
 
     try {
-        await $fetch("/api/account/update-customer", {
+        await $api("/api/account/update-customer", {
             method: "POST",
             body: customerData,
             credentials: "include"

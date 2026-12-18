@@ -3,25 +3,20 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
-const componentsDir = fileURLToPath(new URL("../../../app/components", import.meta.url))
+import { PRIVACY_SECTION_LABELS } from "~/utils/privacyPolicySections"
 
-function source(path: string): string {
-    return readFileSync(`${componentsDir}/${path}`, "utf8")
-}
-
-function sectionIds(path: string): string[] {
-    return [...source(path).matchAll(/<h2[^>]*\sid="([^"]+)"/g)].map((match) => match[1]!)
+// The ids of a policy component's section headings, in order.
+function sectionIds(component: string): string[] {
+    const source = readFileSync(fileURLToPath(new URL(`../../../app/components/Content/${component}`, import.meta.url)), "utf8")
+    return [...source.matchAll(/<h2[^>]*\sid="([^"]+)"/g)].map((match) => match[1]!)
 }
 
 // The policy is one component per language (islands/PrivacyContent.vue); the side rail links to its sections by id.
 describe("privacy policy", () => {
     it("has the same sections in both languages, in the order the side rail lists them", () => {
-        const island = source("islands/PrivacyContent.vue")
-        const labelsBlock = island.match(/en: \{([^}]*)\}/)?.[1] ?? ""
-        const railIds = [...labelsBlock.matchAll(/^\s*"?([\w-]+)"?:/gm)].map((match) => match[1])
+        const railIds = Object.keys(PRIVACY_SECTION_LABELS.en)
 
-        expect(railIds.length).toBeGreaterThan(0)
-        expect(sectionIds("Content/PrivacyPolicyEn.vue")).toEqual(railIds)
-        expect(sectionIds("Content/PrivacyPolicyLt.vue")).toEqual(railIds)
+        expect(sectionIds("PrivacyPolicyEn.vue")).toEqual(railIds)
+        expect(sectionIds("PrivacyPolicyLt.vue")).toEqual(railIds)
     })
 })

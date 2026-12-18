@@ -3,6 +3,7 @@ import type { OrderReturnsResponse } from "~~/shared/returns"
 
 import OrderInvoice from "@/components/Orders/OrderInvoice.vue"
 import { useAccountOrder } from "~/composables/account/useAccountOrder"
+import { useApi } from "~/composables/shared/useApi"
 import { routeParamString } from "~/utils/routeParams"
 
 definePageMeta({
@@ -17,9 +18,9 @@ const { data: order, pending, error, refresh } = await useAccountOrder()
 // order shows without them if this fails.
 const route = useRoute()
 const orderId = computed<string>(() => routeParamString(route.params.id))
-const { data: returnsData, refresh: refreshReturns } = useLazyFetch<OrderReturnsResponse>(
+const { data: returnsData, refresh: refreshReturns } = useApi<OrderReturnsResponse>(
     () => `/api/orders/${encodeURIComponent(orderId.value)}/returns`,
-    { credentials: "include", server: false }
+    { credentials: "include", server: false, lazy: true }
 )
 
 async function onReturnsChanged(): Promise<void> {

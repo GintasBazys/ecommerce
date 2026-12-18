@@ -7,6 +7,7 @@ import { formatPrice } from "@/utils/formatPrice"
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import { useApi } from "~/composables/shared/useApi"
 import { allProductsPath } from "~/utils/consts"
 import { getAccountOrderPath } from "~/utils/orderPaths"
 
@@ -23,7 +24,7 @@ const perPageOptions = [5, 10, 20, 50]
 const SKELETON_ROWS = 5
 const perPageSelectOptions = perPageOptions.map((option) => ({ label: String(option), value: option }))
 
-const { data: ordersData, pending } = await useFetch<OrdersResponse>(
+const { data: ordersData, pending } = await useApi<OrdersResponse>(
     () => {
         const params = new URLSearchParams({
             page: String(page.value),

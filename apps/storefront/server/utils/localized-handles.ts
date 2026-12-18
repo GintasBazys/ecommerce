@@ -1,7 +1,8 @@
 import type { H3Event } from "h3"
+import type { LocalizedHandleEntityType, LocalizedHandles } from "~~/shared/localized-handles"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { BASE_HANDLE_LOCALE, type LocalizedHandleEntityType, type LocalizedHandles } from "~~/shared/localized-handles"
+import { DEFAULT_SHOP_LANGUAGE } from "~~/shared/locales"
 
 type StoreLocalizedHandleResponse = {
     entity_id?: string
@@ -28,7 +29,7 @@ export async function resolveLocalizedHandle(
         const payload = await fetchMedusaJson<StoreLocalizedHandleResponse>(event, `/store/localized-handles?${searchParams.toString()}`, {
             method: "GET"
         })
-        const ownHandle = payload.handles?.[BASE_HANDLE_LOCALE]
+        const ownHandle = payload.handles?.[DEFAULT_SHOP_LANGUAGE]
 
         return payload.entity_id && ownHandle ? { entityId: payload.entity_id, ownHandle, handles: payload.handles ?? {} } : null
     } catch (error: unknown) {

@@ -72,10 +72,10 @@ export function pageRouteName(key: string): string {
 
 const ROBOTS_BY_ROUTE_NAME = new Map(Object.entries(PAGES).map(([key, page]) => [pageRouteName(key), page.robots]))
 
-// Whether search engines may index the page with this route name (useRouteBaseName()). Unknown routes, such as
-// the 404 catch-all, are not.
-export function isIndexablePage(routeName: string | undefined): boolean {
-    return routeName !== undefined && ROBOTS_BY_ROUTE_NAME.has(routeName) && !ROBOTS_BY_ROUTE_NAME.get(routeName)
+// Whether search engines may index the page with this route name, as useRouteBaseName() gives it (the router
+// allows symbols). Unknown routes, such as the 404 catch-all, are not.
+export function isIndexablePage(routeName: string | symbol | undefined): boolean {
+    return typeof routeName === "string" && ROBOTS_BY_ROUTE_NAME.has(routeName) && !ROBOTS_BY_ROUTE_NAME.get(routeName)
 }
 
 export const PRIVATE_PATHS = pathsMarked("private")

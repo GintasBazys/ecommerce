@@ -1,6 +1,5 @@
 import type { CartDTO, CustomerDTO } from "@medusajs/types"
 
-
 type NavigationCategory = {
     id: string
     handle: string
@@ -34,7 +33,11 @@ function hasCustomerSessionHint(cookieHeader: string): boolean {
         .some((cookieName) => !NON_AUTH_COOKIE_KEYS.has(cookieName))
 }
 
-export default defineNuxtPlugin(async () => {
+// Waits for the `api` plugin: everything below calls the API through `$api`.
+export default defineNuxtPlugin({
+    name: "init-app",
+    dependsOn: ["api"],
+    async setup() {
     const cartStore = useCartStore()
     const regionStore = useRegionStore()
     const wishlistStore = useWishlistStore()
@@ -59,7 +62,7 @@ export default defineNuxtPlugin(async () => {
     const config = useRuntimeConfig()
     const productStore = useProductStore()
 
-    const requestFetch = useRequestFetch()
+    const { $api } = useNuxtApp()
     const requestHeaders = useRequestHeaders(["cookie", "x-forwarded-proto"])
     const cookieHeader = requestHeaders.cookie || ""
 
@@ -74,7 +77,7 @@ export default defineNuxtPlugin(async () => {
         }
 
         try {
-            categoriesState.value = await requestFetch("/api/categories/navigation", {
+            categoriesState.value = await $api<NavigationCategory[]>("/api/categories/navigation", {
                 credentials: "include",
                 headers: {
                     "Content-Type": "application/json",
@@ -93,7 +96,7 @@ export default defineNuxtPlugin(async () => {
         }
 
         try {
-            const { customer } = await requestFetch<{ customer: CustomerDTO | null }>("/api/account/me", {
+            const { customer } = await $api<{ customer: CustomerDTO | null }>("/api/account/me", {
                 credentials: "include"
             })
             customerState.value = customer ?? null
@@ -123,10 +126,9 @@ export default defineNuxtPlugin(async () => {
             }
 
             try {
-                const { cart } = await $fetch<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
+                const { cart } = await $api<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
                     query: { region_id: regionStore.regionStoreId },
                     headers: {
-                        ...requestHeaders,
                         "Content-Type": "application/json",
                         "x-publishable-api-key": config.public.PUBLISHABLE_KEY
                     }
@@ -173,4 +175,5 @@ export default defineNuxtPlugin(async () => {
     customerStore.setCustomer(customerState.value ?? null)
 
     wishlistStore.clearWishlist()
+    }
 })

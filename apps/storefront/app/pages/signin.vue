@@ -15,6 +15,8 @@ import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
 import { isValidEmail } from "~~/shared/validation"
 
+const { $api } = useNuxtApp()
+
 const { t } = useI18n()
 
 useHead({
@@ -131,7 +133,7 @@ async function handleReset(event: Event): Promise<void> {
     try {
         await submitReset(async (turnstileToken) => {
             // The reset email is written in this page's language.
-            await $fetch("/api/account/password-reset", {
+            await $api("/api/account/password-reset", {
                 method: "POST",
                 body: { email: resetEmail.value, turnstileToken }
             })

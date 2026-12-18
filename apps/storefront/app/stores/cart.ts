@@ -9,7 +9,8 @@ interface CartResponseInterface {
 }
 
 export const useCartStore = defineStore("cart", () => {
-    // Every cart request carries the page's language (app/plugins/api-locale.ts): the server keeps the cart's own
+    const { $api } = useNuxtApp()
+    // Every cart request carries the page's language (`$api`, app/plugins/api.ts): the server keeps the cart's own
     // locale in step, and Medusa translates the items into it.
     const { t } = useNuxtApp().$i18n
     const cart = ref<MedusaCart>()
@@ -61,7 +62,7 @@ export const useCartStore = defineStore("cart", () => {
         }
 
         try {
-            const response = await $fetch<CartResponseInterface>("/api/cart/cart", { query: { region_id: regionStore.regionStoreId } })
+            const response = await $api<CartResponseInterface>("/api/cart/cart", { query: { region_id: regionStore.regionStoreId } })
             if (response.cart) {
                 cart.value = response.cart
             }
@@ -84,7 +85,7 @@ export const useCartStore = defineStore("cart", () => {
     }
 
     const postLineItem = async (url: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> => {
-        const response = await $fetch<CartResponseInterface>(url, {
+        const response = await $api<CartResponseInterface>(url, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -160,7 +161,7 @@ export const useCartStore = defineStore("cart", () => {
             return
         }
 
-        const response = await $fetch<CartResponseInterface>(`/api/cart/line-items/delete/${cartId}/${lineItemId}`, {
+        const response = await $api<CartResponseInterface>(`/api/cart/line-items/delete/${cartId}/${lineItemId}`, {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
         })

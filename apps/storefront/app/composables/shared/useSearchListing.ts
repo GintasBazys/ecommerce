@@ -1,5 +1,6 @@
 import type { SearchResponse } from "~/types/interfaces"
 
+import { useApi } from "~/composables/shared/useApi"
 import { useListingResults } from "~/composables/shared/useListingResults"
 import { LISTING_PAGE_SIZE, useListingUrlState } from "~/composables/shared/useListingUrlState"
 import { MIN_SEARCH_LENGTH } from "~/composables/shared/useProductSearch"
@@ -34,7 +35,7 @@ export async function useSearchListing() {
     }))
     const searchBody = computed(() => ({ q: queryText.value }))
 
-    const request = useFetch<SearchResponse>("/api/search", {
+    const request = useApi<SearchResponse>("/api/search", {
         key: "search-results",
         method: "POST",
         query: searchQuery,

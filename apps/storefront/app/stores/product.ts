@@ -22,6 +22,7 @@ export interface CartResponse {
 }
 
 export const useProductStore = defineStore("product", () => {
+    const { $api } = useNuxtApp()
     const products = ref<ProductDTO[]>([])
     const limit = ref<number>(LIMIT)
     const offset = ref<number>(0)
@@ -59,7 +60,7 @@ export const useProductStore = defineStore("product", () => {
         const requestOffset = options.offset ?? 0
 
         try {
-            const response = await $fetch<ProductResponse>("/api/products/products", {
+            const response = await $api<ProductResponse>("/api/products/products", {
                 query: {
                     limit: requestLimit,
                     offset: requestOffset,
@@ -82,7 +83,7 @@ export const useProductStore = defineStore("product", () => {
 
     const fetchLinks = async () => {
         try {
-            const categoriesResponse = await $fetch<NavigationCategory[]>("/api/categories/navigation", {
+            const categoriesResponse = await $api<NavigationCategory[]>("/api/categories/navigation", {
                 credentials: "include",
             })
             setCategories(categoriesResponse)
@@ -100,7 +101,7 @@ export const useProductStore = defineStore("product", () => {
         const requestOffset = options.offset ?? 0
 
         try {
-            const { products } = await $fetch<{ products: ProductDTO[] }>(`/api/categories/best-selling`, {
+            const { products } = await $api<{ products: ProductDTO[] }>(`/api/categories/best-selling`, {
                 query: {
                     limit: requestLimit,
                     offset: requestOffset,

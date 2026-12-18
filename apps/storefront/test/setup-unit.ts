@@ -1,9 +1,10 @@
 import { beforeEach, vi } from 'vitest'
 
-import { fakeI18nApp } from './utils/i18n'
+import { fakeNuxtApp } from './utils/i18n'
 
-// Unit tests run without Nuxt: app code that reads the language or translates gets English.
+// Unit tests run without Nuxt: app code that reads the language or translates gets English, and API calls go
+// through the global `$fetch` the test stubs.
 beforeEach(() => {
-    vi.stubGlobal('useNuxtApp', fakeI18nApp)
-    vi.stubGlobal('tryUseNuxtApp', fakeI18nApp)
+    vi.stubGlobal('useNuxtApp', fakeNuxtApp)
+    vi.stubGlobal('tryUseNuxtApp', fakeNuxtApp)
 })

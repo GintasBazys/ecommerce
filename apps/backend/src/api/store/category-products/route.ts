@@ -117,6 +117,7 @@ export const GET = async (
     }
   }
 
+  // In the request's language, as Medusa's own /store/products route does (titles, descriptions, options).
   const { data: rawProducts, metadata } = await query.graph({
     entity: "product",
     fields: [
@@ -136,7 +137,7 @@ export const GET = async (
       variants: { calculated_price: QueryContext(pricingContext) },
     },
     pagination: { skip: offset, take: limit },
-  })
+  }, { locale: req.locale })
   const products = rawProducts as ProductWithVariants[]
 
   const variants = products.flatMap((product) => product.variants ?? [])
