@@ -1,5 +1,11 @@
 # @ecommerce/storefront
 
+## 1.6.1
+
+### Patch Changes
+
+- 328221e: Subscribe newsletter signups straight away instead of asking them to confirm by email, and tell shoppers when their email is already subscribed.
+
 ## 1.6.0
 
 ### Minor Changes
