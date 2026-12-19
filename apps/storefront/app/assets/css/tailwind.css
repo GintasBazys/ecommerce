@@ -85,6 +85,19 @@
 
     /* max-w-measure: line length for long-form reading text. */
     --container-measure: 68ch;
+
+    /* Hides an element from the top down over the inline animation-duration; AppSnackbar's timer. */
+    --animate-drain: drain linear forwards;
+
+    @keyframes drain {
+        from {
+            clip-path: inset(0 0 0 0);
+        }
+
+        to {
+            clip-path: inset(100% 0 0 0);
+        }
+    }
 }
 
 @layer base {
