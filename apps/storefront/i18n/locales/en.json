@@ -859,7 +859,9 @@
     },
     "newsletter": {
         "emailRequired": "Enter your email address to subscribe.",
-        "confirm": "Almost done: check your inbox and confirm your subscription.",
+        "subscribed": "Thanks for subscribing! Our next newsletter is on its way to your inbox.",
+        "alreadySubscribed": "This email is already subscribed to our newsletter.",
+        "rejoinEmailSent": "You unsubscribed before, so we've emailed you a link to confirm you want to rejoin.",
         "failed": "We couldn't subscribe this email. Please try again.",
         "badge": "Newsletter",
         "title": "Stay up to date",
