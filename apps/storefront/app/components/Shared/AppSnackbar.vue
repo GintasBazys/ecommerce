@@ -8,14 +8,26 @@ const { snackbar, closeSnackbar } = useSnackbar()
 
 const toneClasses = computed<string>(() => {
     if (snackbar.value.tone === "success") {
-        return "border-l-success-400 text-success-200"
+        return "text-success-200"
     }
 
     if (snackbar.value.tone === "error") {
-        return "border-l-danger-400 text-danger-200"
+        return "text-danger-200"
     }
 
-    return "border-l-accent-300 text-accent-100"
+    return "text-accent-100"
+})
+
+const timerClasses = computed<string>(() => {
+    if (snackbar.value.tone === "success") {
+        return "border-success-400"
+    }
+
+    if (snackbar.value.tone === "error") {
+        return "border-danger-400"
+    }
+
+    return "border-accent-300"
 })
 
 const iconClasses = computed<string>(() => {
@@ -49,11 +61,21 @@ const eyebrowText = computed<string>(() =>
         >
             <div v-if="snackbar.visible" class="pointer-events-none fixed inset-x-0 top-4 z-100 flex justify-center px-3 sm:top-5 sm:px-4">
                 <section
-                    class="pointer-events-auto flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-white/10 border-l-4 bg-slate-950/96 px-4 py-4 text-white shadow-elevated ring-1 ring-slate-900/30 backdrop-blur-xl sm:px-5"
+                    class="pointer-events-auto relative flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-l-0 border-white/10 bg-slate-950/96 py-4 pr-4 pl-5 text-white shadow-elevated ring-1 ring-slate-900/30 backdrop-blur-xl sm:pr-5 sm:pl-6"
                     :class="toneClasses"
                     :role="ariaRole"
                     :aria-live="ariaLive"
                 >
+                    <!-- Time left before the notification closes: the curved left edge drains from the top over its duration. -->
+                    <span class="pointer-events-none absolute inset-0 rounded-[inherit] border-l-4 border-white/10" aria-hidden="true"></span>
+                    <span
+                        :key="snackbar.key"
+                        data-snackbar-timer
+                        class="animate-drain pointer-events-none absolute inset-0 rounded-[inherit] border-l-4"
+                        :class="timerClasses"
+                        :style="{ animationDuration: `${snackbar.duration}ms` }"
+                        aria-hidden="true"
+                    ></span>
                     <span
                         class="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-panel sm:h-11 sm:w-11"
                         :class="iconClasses"

@@ -12,34 +12,32 @@ type ModalMobileMode = "center" | "sheet" | "drawer"
 
 const model = defineModel<boolean>({ default: false })
 
-const props = withDefaults(
-    defineProps<{
-        titleId?: string
-        descriptionId?: string
-        ariaLabel?: string
-        overlayClass?: string
-        closeLabel?: string
-        panelClass?: string
-        contentClass?: string
-        size?: ModalSize
-        mobileMode?: ModalMobileMode
-        closeOnBackdrop?: boolean
-        showCloseButton?: boolean
-    }>(),
-    {
-        titleId: undefined,
-        descriptionId: undefined,
-        ariaLabel: undefined,
-        overlayClass: "",
-        closeLabel: undefined,
-        panelClass: "",
-        contentClass: "",
-        size: "md",
-        mobileMode: "center",
-        closeOnBackdrop: true,
-        showCloseButton: true
-    }
-)
+// `overlayClass` replaces the overlay's own classes (the computed of the same name below builds them).
+const {
+    titleId = undefined,
+    descriptionId = undefined,
+    ariaLabel = undefined,
+    overlayClass: customOverlayClass = "",
+    closeLabel = undefined,
+    panelClass = "",
+    contentClass = "",
+    size = "md",
+    mobileMode = "center",
+    closeOnBackdrop = true,
+    showCloseButton = true
+} = defineProps<{
+    titleId?: string
+    descriptionId?: string
+    ariaLabel?: string
+    overlayClass?: string
+    closeLabel?: string
+    panelClass?: string
+    contentClass?: string
+    size?: ModalSize
+    mobileMode?: ModalMobileMode
+    closeOnBackdrop?: boolean
+    showCloseButton?: boolean
+}>()
 
 const emit = defineEmits<{
     close: []
@@ -54,28 +52,28 @@ const MAX_WIDTH_CLASSES: Record<ModalMobileMode, Record<ModalSize, string>> = {
     drawer: { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" }
 }
 
-const sizeClass = computed<string>(() => MAX_WIDTH_CLASSES[props.mobileMode][props.size])
+const sizeClass = computed<string>(() => MAX_WIDTH_CLASSES[mobileMode][size])
 
 const overlayClass = computed<string>(() => {
-    if (props.overlayClass) {
-        return `fixed inset-0 flex overflow-hidden ${props.overlayClass}`
+    if (customOverlayClass) {
+        return `fixed inset-0 flex overflow-hidden ${customOverlayClass}`
     }
 
-    if (props.mobileMode === "drawer") {
+    if (mobileMode === "drawer") {
         return "fixed inset-0 z-90 flex justify-end overflow-hidden bg-slate-950/45"
     }
 
-    const placement = props.mobileMode === "sheet" ? "items-end sm:items-center sm:justify-center" : "items-center justify-center"
+    const placement = mobileMode === "sheet" ? "items-end sm:items-center sm:justify-center" : "items-center justify-center"
 
     return `fixed inset-0 z-90 flex overflow-hidden bg-slate-950/55 p-3 sm:p-4 ${placement}`
 })
 
 const panelBaseClass = computed<string>(() => {
-    if (props.mobileMode === "drawer") {
+    if (mobileMode === "drawer") {
         return `relative flex h-full w-full flex-col overflow-hidden bg-white shadow-elevated ${sizeClass.value}`
     }
 
-    const radius = props.mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
+    const radius = mobileMode === "sheet" ? "rounded-t-3xl sm:rounded-3xl" : "rounded-3xl"
 
     return `relative flex max-h-full min-h-0 w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-elevated ${radius} ${sizeClass.value}`
 })
@@ -90,7 +88,7 @@ function onBackdropPointerDown(event: PointerEvent): void {
 }
 
 function onBackdropPointerUp(event: PointerEvent): void {
-    if (props.closeOnBackdrop && backdropPointerStarted.value && event.target === event.currentTarget) {
+    if (closeOnBackdrop && backdropPointerStarted.value && event.target === event.currentTarget) {
         close()
     }
 

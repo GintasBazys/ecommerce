@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 
-withDefaults(
-    defineProps<{
-        items: BreadcrumbItem[]
-        tone?: "default" | "inverse"
-    }>(),
-    {
-        tone: "default"
-    }
-)
+const { tone = "default" } = defineProps<{
+    items: BreadcrumbItem[]
+    tone?: "default" | "inverse"
+}>()
 </script>
 
 <template>

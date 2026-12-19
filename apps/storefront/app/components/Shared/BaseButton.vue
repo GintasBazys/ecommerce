@@ -16,22 +16,19 @@ type ButtonVariant = "plain" | "primary" | "secondary" | "accent" | "danger"
 type ButtonSize = "none" | "icon"
 type ButtonType = "button" | "submit" | "reset"
 
-const props = withDefaults(
-    defineProps<{
-        variant?: ButtonVariant
-        size?: ButtonSize
-        type?: ButtonType
-        disabled?: boolean
-        loading?: boolean
-    }>(),
-    {
-        variant: "plain",
-        size: "none",
-        type: "button",
-        disabled: false,
-        loading: false,
-    }
-)
+const {
+    variant = "plain",
+    size = "none",
+    type = "button",
+    disabled = false,
+    loading = false
+} = defineProps<{
+    variant?: ButtonVariant
+    size?: ButtonSize
+    type?: ButtonType
+    disabled?: boolean
+    loading?: boolean
+}>()
 
 const buttonRef = useTemplateRef<HTMLButtonElement>("buttonRef")
 const attrs = useAttrs()
@@ -50,8 +47,8 @@ const sizeClasses: Record<ButtonSize, string> = {
 }
 
 const buttonClasses = computed(() => [
-    variantClasses[props.variant],
-    sizeClasses[props.size],
+    variantClasses[variant],
+    sizeClasses[size],
     attrs.class
 ])
 const buttonAttrs = computed(() => {
@@ -59,7 +56,7 @@ const buttonAttrs = computed(() => {
 
     return restAttrs
 })
-const isDisabled = computed(() => props.disabled || props.loading)
+const isDisabled = computed(() => disabled || loading)
 
 function focus(options?: Parameters<HTMLButtonElement["focus"]>[0]): void {
     buttonRef.value?.focus(options)

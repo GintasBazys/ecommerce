@@ -1,4 +1,4 @@
-import type { ICacheService } from "@medusajs/framework/types"
+import type { ICachingModuleService } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { getPasswordResetTokenCacheKey } from "../../lib/password-reset"
@@ -11,8 +11,8 @@ export type InvalidatePasswordResetTokenStepInput = {
 export const invalidatePasswordResetTokenStep = createStep(
   "invalidate-password-reset-token",
   async (input: InvalidatePasswordResetTokenStepInput, { container }) => {
-    const cacheService = container.resolve<ICacheService>(Modules.CACHE)
-    await cacheService.invalidate(getPasswordResetTokenCacheKey(input.token)).catch(() => void 0)
+    const caching = container.resolve<ICachingModuleService>(Modules.CACHING)
+    await caching.clear({ key: getPasswordResetTokenCacheKey(input.token) }).catch(() => void 0)
 
     return new StepResponse(undefined)
   }

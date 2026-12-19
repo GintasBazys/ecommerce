@@ -56,7 +56,7 @@ The local development server runs at `http://127.0.0.1:3000`. It expects the Med
 
 ## Styling
 
-Styles use Tailwind CSS v4 through the `@tailwindcss/vite` plugin; there is no PostCSS or SCSS setup. The entry stylesheet `app/assets/css/tailwind.css` imports Tailwind, loads the theme tokens (brand colors, label sizes, radii, shadows) from `tailwind.config.ts` with `@config`, and defines the shared `ui-*` component classes.
+Styles use Tailwind CSS v4 through the `@tailwindcss/vite` plugin; there is no PostCSS or SCSS setup. The entry stylesheet `app/assets/css/tailwind.css` imports Tailwind, declares the theme tokens (brand colors, label sizes, shadows) in its `@theme` block, and defines the shared `ui-*` component classes.
 
 ## Environment Variables
 
