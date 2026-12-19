@@ -1,18 +1,27 @@
 import { createHash } from "node:crypto"
 
+import type { NewsletterSubscription } from "~~/shared/newsletter"
+
 import { serverFailure, customerError } from "#server/utils/errors"
 import { requireTurnstile } from "#server/utils/turnstile"
 import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
-type MailchimpErrorResponse = {
+type MailchimpMemberResponse = {
+    status?: string
     title?: string
 }
 
-// Adds the email to the Mailchimp audience with double opt-in: new contacts are created as "pending"
-// and Mailchimp emails them a confirmation link, so nobody is subscribed without consenting (GDPR).
-// The upsert leaves existing contacts unchanged and answers the same way, so the response does not
-// reveal whether an address is already on the list.
-export default defineEventHandler(async (event) => {
+type MailchimpMemberBody = {
+    email_address: string
+    status: "subscribed" | "pending"
+    status_if_new?: "subscribed"
+}
+
+// Adds the email to the Mailchimp audience as subscribed. Submitting the form is the shopper's consent, so there
+// is no confirmation email (the API ignores the audience's double opt-in setting). A shopper already on the list
+// is told so. Mailchimp does not let the API put back a contact who unsubscribed or bounced ("Member In
+// Compliance State"); for them it sends its own email with a link to rejoin.
+export default defineEventHandler(async (event): Promise<NewsletterSubscription> => {
     const body = await readBody<{ email?: unknown; turnstileToken?: unknown }>(event)
     const email = toTrimmedString(body?.email).toLowerCase()
 
@@ -33,27 +42,40 @@ export default defineEventHandler(async (event) => {
 
     const subscriberHash = createHash("md5").update(email).digest("hex")
     const url = `https://${dc}.api.mailchimp.com/3.0/lists/${encodeURIComponent(audienceId)}/members/${subscriberHash}`
+    const authorization = `Basic ${Buffer.from(`anystring:${apiKey}`).toString("base64")}`
 
-    const response = await $fetch
-        .raw<MailchimpErrorResponse>(url, {
-            method: "PUT",
-            headers: {
-                Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString("base64")}`,
-                "Content-Type": "application/json"
-            },
-            body: {
-                email_address: email,
-                status_if_new: "pending"
-            },
-            ignoreResponseError: true
-        })
-        .catch((error: unknown) => {
-            throw serverFailure(502, "Subscription failed", error)
-        })
+    const member = (method: "GET" | "PUT", memberBody?: MailchimpMemberBody) =>
+        $fetch
+            .raw<MailchimpMemberResponse>(url, {
+                method,
+                headers: { Authorization: authorization, "Content-Type": "application/json" },
+                body: memberBody,
+                ignoreResponseError: true
+            })
+            .catch((error: unknown) => {
+                throw serverFailure(502, "Subscription failed", error)
+            })
 
-    if (response.status < 200 || response.status >= 300) {
-        throw serverFailure(502, "Mailchimp subscription failed", { status: response.status, title: response._data?.title })
+    const existing = await member("GET")
+    if (existing.status === 200 && existing._data?.status === "subscribed") {
+        return { status: "alreadySubscribed" }
     }
 
-    return { success: true }
+    let response = await member("PUT", { email_address: email, status: "subscribed", status_if_new: "subscribed" })
+    if (isSuccess(response.status)) {
+        return { status: "subscribed" }
+    }
+
+    if (response.status === 400 && response._data?.title === "Member In Compliance State") {
+        response = await member("PUT", { email_address: email, status: "pending" })
+        if (isSuccess(response.status)) {
+            return { status: "rejoinEmailSent" }
+        }
+    }
+
+    throw serverFailure(502, "Mailchimp subscription failed", { status: response.status, title: response._data?.title })
 })
+
+function isSuccess(status: number): boolean {
+    return status >= 200 && status < 300
+}

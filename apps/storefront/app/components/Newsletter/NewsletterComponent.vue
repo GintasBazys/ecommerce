@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { NewsletterSubscription } from "~~/shared/newsletter"
 
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
@@ -34,13 +35,15 @@ async function handleSubscribe(e: Event): Promise<void> {
 
     try {
         await submit(async (turnstileToken) => {
-            await $api<{ success: boolean }>("/api/subscribe", {
+            const { status } = await $api<NewsletterSubscription>("/api/subscribe", {
                 method: "POST",
                 body: { email, turnstileToken }
             })
 
-            successMessage.value = t("newsletter.confirm")
-            track("newsletter_subscribed", {})
+            successMessage.value = t(`newsletter.${status}`)
+            if (status === "subscribed") {
+                track("newsletter_subscribed", {})
+            }
             form.reset()
         })
     } catch (error: unknown) {

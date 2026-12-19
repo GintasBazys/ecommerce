@@ -859,7 +859,9 @@
     },
     "newsletter": {
         "emailRequired": "Norėdami prenumeruoti, įveskite el. pašto adresą.",
-        "confirm": "Beveik baigta: patikrinkite el. paštą ir patvirtinkite prenumeratą.",
+        "subscribed": "Ačiū, kad užsiprenumeravote! Kitas mūsų naujienlaiškis atkeliaus į jūsų pašto dėžutę.",
+        "alreadySubscribed": "Šis el. pašto adresas jau užprenumeravo mūsų naujienlaiškį.",
+        "rejoinEmailSent": "Anksčiau atsisakėte prenumeratos, todėl išsiuntėme laišką su nuoroda, kuria galite ją atnaujinti.",
         "failed": "Nepavyko užprenumeruoti šio el. pašto adreso. Bandykite dar kartą.",
         "badge": "Naujienlaiškis",
         "title": "Būkite informuoti",

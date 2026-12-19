@@ -9,6 +9,8 @@ const { requireTurnstile, fetchRaw } = vi.hoisted(() => ({
 
 vi.mock("../../../../server/utils/turnstile", () => ({ requireTurnstile }))
 
+const memberUrl = expect.stringMatching(/^https:\/\/us21\.api\.mailchimp\.com\/3\.0\/lists\/audience\/members\/[a-f0-9]{32}$/)
+
 async function loadHandler(body: unknown) {
     stubRouteGlobals(body)
     vi.stubGlobal("useRuntimeConfig", () => ({ mailchimpApiKey: "key-us21", mailchimpAudienceId: "audience" }))
@@ -39,27 +41,59 @@ describe("POST /api/subscribe", () => {
         expect(fetchRaw).not.toHaveBeenCalled()
     })
 
-    it("adds new contacts as pending so Mailchimp asks them to confirm", async () => {
+    it("subscribes a new contact straight away, without a confirmation email", async () => {
+        fetchRaw.mockResolvedValueOnce({ status: 404, _data: { title: "Resource Not Found" } })
         const handler = await loadHandler({ email: " Shopper@Example.com ", turnstileToken: "token" })
         const event = {} as never
 
         const result = await handler(event)
 
         expect(requireTurnstile).toHaveBeenCalledWith(event, "token", "newsletter")
-        expect(fetchRaw).toHaveBeenCalledWith(
-            expect.stringMatching(/^https:\/\/us21\.api\.mailchimp\.com\/3\.0\/lists\/audience\/members\/[a-f0-9]{32}$/),
+        expect(fetchRaw).toHaveBeenNthCalledWith(1, memberUrl, expect.objectContaining({ method: "GET" }))
+        expect(fetchRaw).toHaveBeenNthCalledWith(
+            2,
+            memberUrl,
             expect.objectContaining({
                 method: "PUT",
-                body: { email_address: "shopper@example.com", status_if_new: "pending" }
+                body: { email_address: "shopper@example.com", status: "subscribed", status_if_new: "subscribed" }
             })
         )
         // Mailchimp's member record is not passed back to the browser.
-        expect(result).toEqual({ success: true })
+        expect(result).toEqual({ status: "subscribed" })
+    })
+
+    it("tells a contact already on the list without changing it", async () => {
+        fetchRaw.mockResolvedValueOnce({ status: 200, _data: { status: "subscribed" } })
+        const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
+
+        await expect(handler({} as never)).resolves.toEqual({ status: "alreadySubscribed" })
+        expect(fetchRaw).toHaveBeenCalledTimes(1)
+    })
+
+    it("subscribes a contact Mailchimp still had as pending", async () => {
+        fetchRaw.mockResolvedValueOnce({ status: 200, _data: { status: "pending" } })
+        const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
+
+        await expect(handler({} as never)).resolves.toEqual({ status: "subscribed" })
+        expect(fetchRaw).toHaveBeenLastCalledWith(memberUrl, expect.objectContaining({ method: "PUT" }))
+    })
+
+    it("asks Mailchimp to email a rejoin link to a contact who unsubscribed", async () => {
+        fetchRaw
+            .mockResolvedValueOnce({ status: 200, _data: { status: "unsubscribed" } })
+            .mockResolvedValueOnce({ status: 400, _data: { title: "Member In Compliance State" } })
+        const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
+
+        await expect(handler({} as never)).resolves.toEqual({ status: "rejoinEmailSent" })
+        expect(fetchRaw).toHaveBeenLastCalledWith(
+            memberUrl,
+            expect.objectContaining({ method: "PUT", body: { email_address: "shopper@example.com", status: "pending" } })
+        )
     })
 
     it("hides Mailchimp's error details", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {})
-        fetchRaw.mockResolvedValue({ status: 400, _data: { title: "Forgotten Email Not Subscribed" } })
+        fetchRaw.mockResolvedValueOnce({ status: 404, _data: {} }).mockResolvedValueOnce({ status: 400, _data: { title: "Forgotten Email Not Subscribed" } })
         const handler = await loadHandler({ email: "shopper@example.com", turnstileToken: "token" })
 
         await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 502, statusMessage: "api.generic" })
