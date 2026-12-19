@@ -9,7 +9,7 @@ function setup(customer?: Record<string, unknown>) {
   const services: Record<string, unknown> = {
     [ContainerRegistrationKeys.QUERY]: { graph },
     [Modules.NOTIFICATION]: { createNotifications },
-    [Modules.CACHE]: cache,
+    [Modules.CACHING]: cache,
     [ContainerRegistrationKeys.CONFIG_MODULE]: { admin: { path: "/app" } },
   }
   const container = { resolve: (key: string) => services[key] }
@@ -38,7 +38,13 @@ describe("password reset subscriber", () => {
 
     await run("customer")
 
-    expect(cache.set).toHaveBeenCalled()
+    // Kept in the Caching Module for the link's 15 minutes, and not cleared by unrelated data changes.
+    expect(cache.set).toHaveBeenCalledWith({
+      key: expect.stringMatching(/^password-reset:[0-9a-f]{64}$/),
+      data: { status: "active", expires_at: expect.any(Number) },
+      ttl: 900,
+      options: { autoInvalidate: false },
+    })
     expect(createNotifications).toHaveBeenCalledWith([
       {
         to: "a+b@example.com",

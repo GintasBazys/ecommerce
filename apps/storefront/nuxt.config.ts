@@ -17,7 +17,7 @@ const imageDomains = [
 ]
 
 export default defineNuxtConfig({
-    compatibilityDate: "2025-07-15",
+    compatibilityDate: "2026-12-19",
 
     experimental: {
         componentIslands: true

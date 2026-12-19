@@ -1,13 +1,11 @@
 import {
     AbstractAuthModuleProvider,
     MedusaError,
-    Modules,
   } from "@medusajs/framework/utils"
   import type {
     AuthIdentityProviderService,
     AuthenticationInput,
     AuthenticationResponse,
-    ICacheService,
     Logger,
   } from "@medusajs/framework/types"
   
@@ -24,7 +22,6 @@ import {
   
   type InjectedDependencies = {
     logger: Logger
-    [Modules.CACHE]?: ICacheService
   }
   
   type OAuthState = {
@@ -54,17 +51,15 @@ import {
     static DISPLAY_NAME = "Facebook"
   
     protected logger_: Logger
-    protected cache_: ICacheService | undefined
     protected options_: Options
     protected oauthVersion_: string
   
     constructor(
-      { logger, [Modules.CACHE]: cache }: InjectedDependencies,
+      { logger }: InjectedDependencies,
       options: Options
     ) {
       super()
       this.logger_ = logger
-      this.cache_ = cache
       this.options_ = options
       this.oauthVersion_ = options.oauthVersion ?? "v22.0"
     }
@@ -91,7 +86,7 @@ import {
   
     async authenticate(
       data: AuthenticationInput,
-      _authIdentityProviderService: AuthIdentityProviderService
+      authIdentityProviderService: AuthIdentityProviderService
     ): Promise<AuthenticationResponse> {
       const callbackUrl =
         (data.body?.callback_url as string | undefined) || this.options_.callbackUrl
@@ -101,11 +96,12 @@ import {
       }
   
       const scopes = (this.options_.scopes ?? ["email", "public_profile"]).join(",")
-      const state = crypto.randomUUID()
+      const state = crypto.randomBytes(32).toString("hex")
   
-      await this.cache_?.set(
-        `fb_state:${state}`,
-        { callbackUrl } as OAuthState,
+      // The Auth Module keeps OAuth state in the Caching Module, as Medusa's Google provider does.
+      await authIdentityProviderService.setState(
+        state,
+        { callbackUrl } satisfies OAuthState,
         this.options_.stateTtl ?? 600
       )
   
@@ -138,14 +134,13 @@ import {
         return { success: false, error: "Missing OAuth code" }
       }
   
-      const cached = state
-        ? ((await this.cache_?.get(`fb_state:${state}`)) as OAuthState | undefined)
-        : undefined
-  
-      const callbackUrl = cached?.callbackUrl ?? this.options_.callbackUrl
-      if (!callbackUrl) {
-        return { success: false, error: "Missing callback URL to complete OAuth" }
+      // getState also deletes the entry, so a callback URL works once. Without a saved state the sign-in
+      // was not started here, or it expired: refuse it, so another site cannot complete one for the shopper.
+      const saved = state ? ((await authIdentityProviderService.getState(state)) as OAuthState | null) : null
+      if (!saved?.callbackUrl) {
+        return { success: false, error: "No state provided, or session expired" }
       }
+      const callbackUrl = saved.callbackUrl
   
       const tokenParams = new URLSearchParams({
         client_id: this.options_.clientId,
@@ -212,10 +207,6 @@ import {
             access_token: accessToken,
           },
         })
-      }
-  
-      if (state) {
-        await this.cache_?.invalidate(`fb_state:${state}`).catch(() => void 0)
       }
   
       return { success: true, authIdentity }

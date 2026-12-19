@@ -1,10 +1,10 @@
 # Storefront design system
 
-Tokens live in `apps/storefront/tailwind.config.ts`; shared classes live in `apps/storefront/app/assets/css/tailwind.css`. Prefer, in this order: a shared component, a `ui-*` class, a token utility, and only then a raw Tailwind palette class. Do not add hex values or arbitrary colour, font-size, radius or shadow values (`text-[…]`, `shadow-[…]`); add a token instead.
+Tokens and shared classes live in `apps/storefront/app/assets/css/tailwind.css`: tokens in its `@theme` block, classes in `@layer components`. There is no `tailwind.config.ts`. Prefer, in this order: a shared component, a `ui-*` class, a token utility, and only then a raw Tailwind palette class. Do not add hex values or arbitrary colour, font-size, radius or shadow values (`text-[…]`, `shadow-[…]`); add a token instead.
 
 ## Colour tokens
 
-Semantic scales alias Tailwind's palette, so changing an alias in the config recolours the whole storefront.
+Semantic scales alias Tailwind's palette (`--color-ink-primary: var(--color-slate-950)`), so changing an alias in `@theme` recolours the whole storefront. A token's name is its utility minus the namespace: `--color-ink-primary` gives `text-ink-primary`, `--shadow-card` gives `shadow-card`.
 
 | Token | Aliases | Use for |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Semantic scales alias Tailwind's palette, so changing an alias in the config rec
 
 Raw `slate-*` stays the neutral scale for borders, dividers and text on dark surfaces such as the header and footer (`text-slate-200`, `text-white/85`). Do not use raw `amber`, `rose`, `red` or `emerald`; use the semantic name.
 
-Config colours are inlined into utilities and are **not** emitted as `--color-ink-*` CSS variables. In custom CSS, use `@apply` (as `tailwind.css` does) instead of `var(--color-ink-primary)`.
+Tokens are CSS variables, so custom CSS can use `var(--color-ink-primary)` as well as `@apply`. A component `<style>` that uses `@apply` needs `@reference` to the stylesheet by relative path first (see `Home/HomeSeoContent.vue`).
 
 ## Type, radius, shadow, width
 
