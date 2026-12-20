@@ -1,5 +1,12 @@
 # @ecommerce/storefront
 
+## 1.6.1
+
+### Patch Changes
+
+- 1905c14: Upgrade Medusa to 2.25, keep password reset links and Facebook sign-in state in the Caching Module, and move the storefront's Tailwind tokens into `@theme`. Notifications show the time left before they close on their coloured edge.
+- 328221e: Subscribe newsletter signups straight away instead of asking them to confirm by email, and tell shoppers when their email is already subscribed.
+
 ## 1.6.0
 
 ### Minor Changes
