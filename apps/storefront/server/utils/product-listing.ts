@@ -20,7 +20,7 @@ import {
     toShownPriceStats
 } from "#server/utils/product-search"
 import { fetchStoreProducts } from "#server/utils/products"
-import { parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
+import { parseCountryCode, parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
@@ -31,8 +31,9 @@ import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 export type ProductListingOptions = ProductSearchQuery & {
     regionId: string
     countryCode: string | null
-    // The /store/products fields to load for each product; prices and stock are always loaded.
-    fields?: string
+    // The /store/products fields to load for each product (a card's, a suggestion's); prices and stock are
+    // always loaded.
+    fields: string
 }
 
 const MAX_LISTING_LIMIT = 48
@@ -45,7 +46,7 @@ export function parseListingParams(
 ): Pick<ProductListingOptions, "regionId" | "countryCode" | "offset" | "limit"> & ProductSearchFilters {
     return {
         regionId: getRequiredRegionId(query.region_id),
-        countryCode: query.country_code ? String(query.country_code) : null,
+        countryCode: parseCountryCode(query.country_code) || null,
         offset: parsePositiveInteger(query.offset, 0),
         limit: Math.min(Math.max(parsePositiveInteger(query.limit, defaultLimit), 1), MAX_LISTING_LIMIT),
         categoryIds: parseIds(query[categoryIdsParam]),

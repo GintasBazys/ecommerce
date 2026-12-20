@@ -15,22 +15,23 @@ type BestSellingQuery = {
     offset: number
 }
 
-// Best-selling products as product cards. `cookie` is the session to price them for; "" prices them for nobody.
-async function loadBestSelling(event: H3Event, { regionId, countryCode, limit, offset }: BestSellingQuery, cookie?: string) {
+// Best-selling products as product cards, priced for the shopper's session when `forwardSession` is set and
+// for nobody otherwise.
+async function loadBestSelling(event: H3Event, { regionId, countryCode, limit, offset }: BestSellingQuery, { forwardSession }: { forwardSession: boolean }) {
     const searchParams = new URLSearchParams({ region_id: regionId, limit: String(limit), offset: String(offset) })
 
     if (countryCode) {
         searchParams.set("country_code", countryCode)
     }
 
-    const { products } = await fetchMedusaJson<{ products?: ProductCardSource[] }>(event, `/store/products/bestselling?${searchParams.toString()}`, {
-        cookie
-    })
+    const { products } = await fetchMedusaJson<{ products?: ProductCardSource[] }>(event, `/store/products/bestselling?${searchParams.toString()}`,
+        forwardSession ? {} : { cookie: "" }
+    )
 
     return { products: (products ?? []).map(toProductCard) }
 }
 
-const cachedBestSelling = definePublicCachedFunction("best-selling", (event: H3Event, query: BestSellingQuery) => loadBestSelling(event, query, ""), {
+const cachedBestSelling = definePublicCachedFunction("best-selling", (event: H3Event, query: BestSellingQuery) => loadBestSelling(event, query, { forwardSession: false }), {
     keyOf: (_event, { regionId, countryCode, limit, offset }) => [regionId, countryCode, limit, offset]
 })
 
@@ -47,7 +48,7 @@ export default defineEventHandler(async (event) => {
 
     try {
         // Medusa prices a signed-in shopper's products for their customer group, so those go to Medusa uncached.
-        return await (hasSessionCookie(event) ? loadBestSelling(event, bestSellingQuery) : cachedBestSelling(event, bestSellingQuery))
+        return await (hasSessionCookie(event) ? loadBestSelling(event, bestSellingQuery, { forwardSession: true }) : cachedBestSelling(event, bestSellingQuery))
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch products")
     }

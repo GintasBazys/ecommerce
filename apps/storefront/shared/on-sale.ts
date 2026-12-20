@@ -20,8 +20,9 @@ export function parseOnSaleSort(value: unknown): OnSaleSort {
     return ON_SALE_SORTS.includes(sort as OnSaleSort) ? (sort as OnSaleSort) : DEFAULT_ON_SALE_SORT
 }
 
-export type OnSaleProductsResponse = {
-    products: ProductCardProduct[]
+// /api/products/on-sale; Medusa's /store/products/on-sale sends the same with whole products.
+export type OnSaleProductsResponse<Product = ProductCardProduct> = {
+    products: Product[]
     count: number
     max_discount_percent: number
 }

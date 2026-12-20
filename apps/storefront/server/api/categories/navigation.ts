@@ -26,15 +26,33 @@ function getCategoryImageUrl(category: NavigationCategoryResponse): string | nul
     return images.find((image) => image.type === "thumbnail")?.url || images.find((image) => image.url)?.url || null
 }
 
-// Every page's header renders these, so they are cached per language.
-const fetchNavigationCategories = definePublicCachedFunction("navigation-categories", async (event: H3Event) => {
-    const { product_categories } = await fetchMedusaJson<{ product_categories: NavigationCategoryResponse[] }>(
-        event,
-        "/store/product-categories?fields=id,name,handle,rank,parent_category_id,+product_category_image.url,+product_category_image.type",
-        { cookie: "" }
-    )
+const PAGE_SIZE = 100
+const FIELDS = "id,name,handle,rank,parent_category_id,+product_category_image.url,+product_category_image.type"
 
-    return (product_categories || []).map<NavigationCategory>((category) => ({
+// Every category, page by page: Medusa sends 50 at most unless asked for more.
+async function fetchAllCategories(event: H3Event): Promise<NavigationCategoryResponse[]> {
+    const categories: NavigationCategoryResponse[] = []
+
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { product_categories = [], count = 0 } = await fetchMedusaJson<{ product_categories?: NavigationCategoryResponse[]; count?: number }>(
+            event,
+            `/store/product-categories?fields=${FIELDS}&limit=${PAGE_SIZE}&offset=${offset}`,
+            { cookie: "" }
+        )
+        categories.push(...product_categories)
+
+        if (product_categories.length < PAGE_SIZE || categories.length >= count) {
+            return categories
+        }
+    }
+}
+
+// Every page's header, the home page's category tiles and a category page's parent and subcategory links
+// render these, so they are cached per language.
+const fetchNavigationCategories = definePublicCachedFunction("navigation-categories", async (event: H3Event) => {
+    const categories = await fetchAllCategories(event)
+
+    return categories.map<NavigationCategory>((category) => ({
         id: category.id,
         handle: category.handle || "",
         name: category.name || "",

@@ -1,5 +1,5 @@
 import type { SearchSuggestionsResponse } from "@/types/interfaces"
-import type { ProductDTO } from "@medusajs/types"
+import type { SearchSuggestion } from "~~/shared/search-suggestion"
 
 import { allProductsPath, productPagePath } from "~/utils/consts"
 import { debounce } from "~/utils/debounce"
@@ -14,7 +14,7 @@ export function useProductSearch() {
     const query = ref<string>("")
     const loading = ref<boolean>(false)
     const error = ref<string | null>(null)
-    const results = ref<ProductDTO[]>([])
+    const results = ref<SearchSuggestion[]>([])
     const hasSearched = ref<boolean>(false)
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 
@@ -92,12 +92,12 @@ export function useProductSearch() {
         return handle ? productPagePath(handle) : allProductsPath()
     }
 
-    function getProductMeta(product: ProductDTO): string {
-        return product.collection?.title || product.type?.value || product.subtitle || t("search.viewDetails")
+    function getProductMeta(suggestion: SearchSuggestion): string {
+        return suggestion.meta || t("search.viewDetails")
     }
 
-    function getProductImage(product: ProductDTO): string {
-        return product.thumbnail || product.images?.[0]?.url || "/images/about/about-premium.jpg"
+    function getProductImage(suggestion: SearchSuggestion): string {
+        return suggestion.image || "/images/about/about-premium.jpg"
     }
 
     onBeforeUnmount(() => {

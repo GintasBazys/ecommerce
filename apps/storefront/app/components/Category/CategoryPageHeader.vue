@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { CategoryLink } from "~/types/category-listing"
+import type { NavigationCategory } from "~/types/navigation"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import CategoryBubble from "~/components/Shared/CategoryBubble.vue"
@@ -13,8 +13,8 @@ defineProps<{
     title: string
     description: string
     image: string
-    parentLink: CategoryLink | null
-    childLinks: CategoryLink[]
+    parentCategory: NavigationCategory | null
+    childCategories: NavigationCategory[]
 }>()
 </script>
 
@@ -46,13 +46,13 @@ defineProps<{
             </div>
         </div>
 
-        <nav v-if="parentLink || childLinks.length" class="mt-4" :aria-label="$t('listing.relatedCategories')">
+        <nav v-if="parentCategory || childCategories.length" class="mt-4" :aria-label="$t('listing.relatedCategories')">
             <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                <li v-if="parentLink" class="w-20 shrink-0 sm:w-24">
-                    <CategoryBubble :to="parentLink.to" :name="parentLink.label" :image-url="parentLink.imageUrl" back />
+                <li v-if="parentCategory" class="w-20 shrink-0 sm:w-24">
+                    <CategoryBubble :category="parentCategory" back />
                 </li>
-                <li v-for="link in childLinks" :key="link.id" class="w-20 shrink-0 sm:w-24">
-                    <CategoryBubble :to="link.to" :name="link.label" :image-url="link.imageUrl" />
+                <li v-for="child in childCategories" :key="child.id" class="w-20 shrink-0 sm:w-24">
+                    <CategoryBubble :category="child" />
                 </li>
             </ul>
         </nav>

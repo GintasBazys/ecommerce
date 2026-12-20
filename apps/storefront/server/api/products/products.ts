@@ -3,6 +3,7 @@ import type { ProductDTO } from "@medusajs/types"
 import { genericError, serverFailure } from "#server/utils/errors"
 import { resolveLocalizedHandle } from "#server/utils/localized-handles"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { parseCountryCode, parseListingPage } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 import { PRODUCT_CARD_FIELDS, type ProductCardProduct, toProductCard } from "~~/shared/product-card"
@@ -15,20 +16,9 @@ type ProductsResponse = {
     handles?: Record<string, string>
 }
 
-const DEFAULT_LIMIT = Number(LIMIT) || 12
-const MAX_LIMIT = 48
 const MAX_HANDLE_LOOKUP = 8
-
-function parseBoundedInteger(value: unknown, fallbackValue: number, maximumValue: number): number {
-    const source = Array.isArray(value) ? value[0] : value
-    const parsedValue = Number.parseInt(String(source ?? ""), 10)
-
-    if (!Number.isFinite(parsedValue) || parsedValue < 0) {
-        return fallbackValue
-    }
-
-    return Math.min(parsedValue, maximumValue)
-}
+// The product page's fields; every other request gets product cards.
+const PRODUCT_PAGE_FIELDS = `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
 
 function parseHandles(value: unknown): string[] {
     const values = Array.isArray(value) ? value : [value]
@@ -44,19 +34,19 @@ function parseHandles(value: unknown): string[] {
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
 
-    const limit = parseBoundedInteger(query.limit, DEFAULT_LIMIT, MAX_LIMIT)
-    const offset = parseBoundedInteger(query.offset, 0, Number.MAX_SAFE_INTEGER)
+    const { limit, offset } = parseListingPage(query, { defaultLimit: LIMIT, maxLimit: 48 })
     const categoryId = query.category_id != null ? String(query.category_id) : null
     const requestedHandle = query.handle ? String(query.handle) : null
     const requestedHandles = parseHandles(query.handles)
     const order = query.order ? String(query.order) : "-created_at"
-    // `card` returns only what a product card shows (shared/product-card.ts).
-    const isCardView = query.view === "card"
 
     const regionId = getRequiredRegionId(query.region_id)
-    const countryCode = query.country_code ? String(query.country_code) : ""
-    const fields = isCardView ? PRODUCT_CARD_FIELDS : `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
-    const shapeProducts = (products: ProductDTO[]): ProductCardProduct[] | ProductDTO[] => (isCardView ? products.map(toProductCard) : products)
+    const countryCode = parseCountryCode(query.country_code)
+    // A `handle` lookup is the product page, which shows the whole product. Every list (new arrivals, related
+    // and recently viewed products) feeds product cards, so it loads and sends only what a card shows.
+    const isProductPage = requestedHandle !== null
+    const fields = isProductPage ? PRODUCT_PAGE_FIELDS : PRODUCT_CARD_FIELDS
+    const shapeProducts = (products: ProductDTO[]): ProductDTO[] | ProductCardProduct[] => (isProductPage ? products : products.map(toProductCard))
 
     const queryParams = new URLSearchParams({
         fields,

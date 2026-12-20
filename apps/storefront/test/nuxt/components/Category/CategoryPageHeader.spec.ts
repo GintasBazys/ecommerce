@@ -1,6 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import type { NavigationCategory } from '~/types/navigation'
+
 import CategoryPageHeader from '~/components/Category/CategoryPageHeader.vue'
 import { cleanupMountedWrappers, trackWrapper } from '~~/test/utils/dom'
 
@@ -9,21 +11,21 @@ describe('CategoryPageHeader', () => {
         cleanupMountedWrappers()
     })
 
-    function mountHeader(parentLink: { id: string; label: string; to: string; imageUrl?: string | null } | null) {
+    function mountHeader(parentCategory: NavigationCategory | null) {
         return mountSuspended(CategoryPageHeader, {
             props: {
-                breadcrumbItems: [{ label: 'Home', to: '/' }, ...(parentLink ? [{ label: parentLink.label, to: parentLink.to }] : []), { label: 'T-shirts' }],
+                breadcrumbItems: [{ label: 'Home', to: '/' }, { label: 'T-shirts' }],
                 title: 'T-shirts',
                 description: '',
                 image: '/images/hero-premium.jpg',
-                parentLink,
-                childLinks: [{ id: 'pcat_v', label: 'V-necks', to: '/category/v-necks', imageUrl: null }],
+                parentCategory,
+                childCategories: [{ id: 'pcat_v', name: 'V-necks', handle: 'v-necks', imageUrl: null, parentId: 'pcat_t' }],
             },
         })
     }
 
     it('links back to the parent category and down to the subcategories', async () => {
-        const wrapper = trackWrapper(await mountHeader({ id: 'pcat_shirts', label: 'Shirts', to: '/category/shirts', imageUrl: null }))
+        const wrapper = trackWrapper(await mountHeader({ id: 'pcat_shirts', name: 'Shirts', handle: 'shirts', imageUrl: null, parentId: null }))
         const links = wrapper.findAll('nav[aria-label="Related categories"] a')
 
         expect(links.map((link) => link.attributes('href'))).toEqual(['/category/shirts', '/category/v-necks'])

@@ -1,6 +1,7 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { Ref } from "vue"
 import type { CategoryProductsResponse, FacetItem } from "~/types/category-listing"
+import type { NavigationCategory } from "~/types/navigation"
 
 import { useApi } from "~/composables/shared/useApi"
 import { useListingResults } from "~/composables/shared/useListingResults"
@@ -9,6 +10,8 @@ import { categorySortOptions, DEFAULT_CATEGORY_SORT, parseCategoryListingQuery, 
 
 type UseCategoryListingOptions = {
     category: Readonly<Ref<ProductCategoryDTO | null>>
+    // The category's direct subcategories (useCategoryPageData), the only categories offered as a filter.
+    childCategories: Readonly<Ref<NavigationCategory[]>>
     isAllProductsPage: Readonly<Ref<boolean>>
 }
 
@@ -19,7 +22,7 @@ type LoadReason = "initial" | "sort" | "filters" | "page"
 // The product listing of a category page, following the filters, sort and page in the URL.
 // Products load through useApi (useFetch), so the server's result is reused on hydration instead of fetched again.
 // Await it: it resolves once the first page of products has loaded (or failed to).
-export async function useCategoryListing({ category, isAllProductsPage }: UseCategoryListingOptions) {
+export async function useCategoryListing({ category, childCategories, isAllProductsPage }: UseCategoryListingOptions) {
     const { t } = useNuxtApp().$i18n
     const route = useRoute()
     const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
@@ -92,9 +95,8 @@ export async function useCategoryListing({ category, isAllProductsPage }: UseCat
     // A page past the last one (an old or hand-edited ?page=).
     const isPageOutOfRange = computed<boolean>(() => Boolean(data.value) && currentPage.value > totalPages.value)
 
-    // Only the category's direct subcategories are offered as a filter.
     const childCategoryFacets = computed<FacetItem[]>(() => {
-        const childIds = new Set(isAllProductsPage.value ? [] : (category.value?.category_children ?? []).map((child) => child.id))
+        const childIds = new Set(childCategories.value.map((child) => child.id))
         return facets.value.categories.filter((item) => childIds.has(item.id))
     })
 

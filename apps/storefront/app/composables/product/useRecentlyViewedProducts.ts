@@ -66,12 +66,11 @@ export function useRecentlyViewedProducts(options: {
     let requestId = 0
 
     async function fetchProductsByHandles(handles: string[]): Promise<ProductCardProduct[]> {
-        const response = await $api<ProductListResponse<ProductCardProduct>>("/api/products/products", {
+        const response = await $api<ProductListResponse>("/api/products/products", {
             query: {
                 handles: handles.join(","),
                 region_id: options.regionStoreId.value,
                 country_code: options.selectedCountryCode.value,
-                view: "card",
                 limit: handles.length
             }
         })

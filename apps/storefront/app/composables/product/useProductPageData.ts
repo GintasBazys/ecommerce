@@ -2,7 +2,7 @@ import { onScopeDispose, shallowRef } from "vue"
 
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
-import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
+import type { ProductCategorySummary, ProductListResponse, ProductPageResponse, ProductTag } from "~/types/product"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
 import type { ProductCardProduct } from "~~/shared/product-card"
 
@@ -37,7 +37,7 @@ export async function useProductPageData(options: {
     }))
 
     const regionReady = computed(() => options.regionStatus.value === "ready")
-    const productFetch = useApi<ProductListResponse>("/api/products/products", {
+    const productFetch = useApi<ProductPageResponse>("/api/products/products", {
         params: productParams,
         enabled: regionReady,
         watch: false
@@ -91,7 +91,7 @@ export async function useProductPageData(options: {
 
     const productUrl = computed<string>(() => pageUrl(productPath.value))
 
-    const relatedData = shallowRef<ProductListResponse<ProductCardProduct>>()
+    const relatedData = shallowRef<ProductListResponse>()
     // Related products load in the browser after mount; server and hydration both render the loading state.
     const relatedPending = ref<boolean>(true)
     const relatedError = ref<unknown | null>(null)
@@ -117,14 +117,13 @@ export async function useProductPageData(options: {
         relatedError.value = null
 
         try {
-            const response = await $api<ProductListResponse<ProductCardProduct>>("/api/products/products", {
+            const response = await $api<ProductListResponse>("/api/products/products", {
                 signal: controller.signal,
                 query: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
-                    view: "card",
-                    limit: RELATED_LIMIT + 1
+                        limit: RELATED_LIMIT + 1
                 }
             })
 

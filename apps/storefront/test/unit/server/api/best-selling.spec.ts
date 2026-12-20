@@ -69,7 +69,7 @@ describe('GET /api/categories/best-selling', () => {
         cookies['connect.sid'] = 's%3Asession'
         await handler({})
 
-        expect(fetchMedusaJson.mock.calls[0]?.[2]).toEqual({ cookie: undefined })
+        expect(fetchMedusaJson.mock.calls[0]?.[2]).toEqual({})
     })
 
     it('refuses a missing region before asking Medusa', async () => {

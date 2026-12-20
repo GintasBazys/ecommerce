@@ -1,4 +1,5 @@
 import type { Ref } from "vue"
+import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryProductsResponse } from "~/types/category-listing"
 
 import { useSiteIdentity, type SchemaNode, createBreadcrumbSchema, useStructuredData } from "~/composables/shared/useStructuredData"
@@ -9,6 +10,8 @@ import { productPagePath } from "~/utils/consts"
 type HeadLink = { rel: "canonical"; href: string } | { rel: "prev"; href: string } | { rel: "next"; href: string }
 
 type UseCategoryPageSeoOptions = {
+    // The visible breadcrumb, ending with this page (useCategoryPageData).
+    breadcrumbItems: Readonly<Ref<BreadcrumbItem[]>>
     pageHeading: Readonly<Ref<string>>
     basePageDescription: Readonly<Ref<string>>
     categoryPath: Readonly<Ref<string>>
@@ -21,6 +24,7 @@ type UseCategoryPageSeoOptions = {
 }
 
 export function useCategoryPageSeo({
+    breadcrumbItems,
     pageHeading,
     basePageDescription,
     categoryPath,
@@ -82,10 +86,7 @@ export function useCategoryPageSeo({
 
     const breadcrumbSchema = computed<SchemaNode>(() =>
         createBreadcrumbSchema(
-            [
-                { name: t("nav.home"), path: "/" },
-                { name: pageHeading.value, path: categoryPath.value }
-            ],
+            breadcrumbItems.value.map((item) => ({ name: item.label, path: item.to ?? categoryPath.value })),
             pageUrl
         )
     )

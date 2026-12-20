@@ -64,7 +64,6 @@ export const useProductStore = defineStore("product", () => {
                 query: {
                     limit: requestLimit,
                     offset: requestOffset,
-                    view: "card",
                     ...(regionId ? { region_id: regionId } : {}),
                     ...(countryCode ? { country_code: countryCode } : {})
                 }

@@ -10,12 +10,13 @@ import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
 const SUMMARY_LENGTH = 200
 
-// The Medusa product fields toProductCard reads. A whole ProductDTO fits too (the product page's wishlist button).
+// The Medusa product fields toProductCard reads. A whole ProductDTO fits too (the product page's wishlist button);
+// a card does not (it has no `thumbnail`), so a card cannot be run through toProductCard again by mistake.
 export type ProductCardSource = {
     id: string
     title?: string | null
     handle?: string | null
-    thumbnail?: string | null
+    thumbnail: string | null
     subtitle?: string | null
     description?: string | null
     images?: { url: string }[] | null

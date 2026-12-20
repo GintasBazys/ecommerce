@@ -8,13 +8,6 @@ export type CategoryImage = {
     url?: string
 }
 
-export type CategoryLink = {
-    id: string
-    label: string
-    to: string
-    imageUrl?: string | null
-}
-
 // The price filter's chosen ends; either may be open.
 export type CategoryPriceSelection = {
     min: number | null

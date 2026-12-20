@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ProductOptionGroup } from "~/utils/productOptions"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import ProductRestockForm from "~/components/Product/ProductRestockForm.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import StarRating from "~/components/Shared/StarRating.vue"
 import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
+import { toProductCard } from "~~/shared/product-card"
 import { canRequestRestock } from "~~/shared/variant-availability"
 
 const { t } = useI18n()
@@ -46,7 +48,9 @@ const emit = defineEmits<{
 // Low stock is only shown for counted stock that cannot be backordered.
 const LOW_STOCK_THRESHOLD = 5
 
-const wishlist = useWishlistToggle(() => props.product)
+// The wishlist shows saved products as product cards.
+const productCard = computed<ProductCardProduct>(() => toProductCard(props.product))
+const wishlist = useWishlistToggle(productCard)
 const showOptions = computed<boolean>(() => (props.product.variants?.length ?? 0) > 1)
 const lowStockCount = computed<number | null>(() => {
     const variant = props.selectedVariant

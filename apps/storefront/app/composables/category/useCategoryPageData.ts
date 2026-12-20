@@ -1,6 +1,6 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
-import type { CategoryImage, CategoryLink } from "~/types/category-listing"
+import type { CategoryImage } from "~/types/category-listing"
 import type { NavigationCategory } from "~/types/navigation"
 
 import { getChildCategories } from "~/utils/categories"
@@ -44,24 +44,18 @@ export async function useCategoryPageData() {
     // The parent and direct subcategories, linked under the page heading. They come from the navigation categories
     // every page loads (app/plugins/init-app.ts), which carry each category's image and handle in this language.
     const { categories: navigationCategories } = storeToRefs(useProductStore())
-    const toCategoryLink = (link: NavigationCategory): CategoryLink => ({
-        id: link.id,
-        label: link.name,
-        to: categoryPagePath(link.handle),
-        imageUrl: link.imageUrl ?? null
-    })
-    const parentCategoryLink = computed<CategoryLink | null>(() => {
+    const parentCategory = computed<NavigationCategory | null>(() => {
         const parentId = category.value?.parent_category_id
-        const parent = parentId ? navigationCategories.value.find((item) => item.id === parentId) : undefined
-        return parent ? toCategoryLink(parent) : null
+        return (parentId && navigationCategories.value.find((item) => item.id === parentId)) || null
     })
-    const childCategoryLinks = computed<CategoryLink[]>(() =>
-        category.value ? getChildCategories(navigationCategories.value, category.value.id).map(toCategoryLink) : []
+    const childCategories = computed<NavigationCategory[]>(() =>
+        category.value ? getChildCategories(navigationCategories.value, category.value.id) : []
     )
+    // The last item is this page; the structured data's breadcrumb (useCategoryPageSeo) follows the same list.
     const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
         { label: t("nav.home"), to: "/" },
-        ...(parentCategoryLink.value ? [{ label: parentCategoryLink.value.label, to: parentCategoryLink.value.to }] : []),
-        { label: pageHeading.value }
+        ...(parentCategory.value ? [{ label: parentCategory.value.name, to: categoryPagePath(parentCategory.value.handle) }] : []),
+        { label: pageHeading.value, to: categoryPath.value }
     ])
 
     await request
@@ -83,8 +77,8 @@ export async function useCategoryPageData() {
         pageHeading,
         basePageDescription,
         bannerImage,
-        parentCategoryLink,
-        childCategoryLinks,
+        parentCategory,
+        childCategories,
         breadcrumbItems
     }
 }

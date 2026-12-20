@@ -25,10 +25,7 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const payload = await fetchMedusaJson<Omit<OnSaleProductsResponse, "products"> & { products: ProductCardSource[] }>(
-            event,
-            `/store/products/on-sale?${searchParams.toString()}`
-        )
+        const payload = await fetchMedusaJson<OnSaleProductsResponse<ProductCardSource>>(event, `/store/products/on-sale?${searchParams.toString()}`)
         setHeader(event, "Cache-Control", "no-store")
         return { ...payload, products: payload.products.map(toProductCard) } satisfies OnSaleProductsResponse
     } catch (error: unknown) {
