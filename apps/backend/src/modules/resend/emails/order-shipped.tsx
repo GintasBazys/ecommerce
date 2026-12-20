@@ -33,7 +33,7 @@ export default function OrderShippedEmail({ order, customer_name, items, remaini
               {entry.url ? (
                 <>
                   {" · "}
-                  <Link href={entry.url} className="font-bold text-brand underline">
+                  <Link href={entry.url} className="font-bold text-accent underline">
                     {t.trackParcel}
                   </Link>
                 </>
@@ -49,7 +49,7 @@ export default function OrderShippedEmail({ order, customer_name, items, remaini
       {remaining_quantity > 0 ? <Paragraph>{t.remaining(remaining_quantity)}</Paragraph> : null}
       <Details columns={[{ title: layout.shippingTo, lines: shipping_address }]} />
       <Paragraph>
-        <Link href={links.orderStatus(order.id)} className="text-brand underline">
+        <Link href={links.orderStatus(order.id)} className="text-accent underline">
           {t.viewStatus}
         </Link>
       </Paragraph>

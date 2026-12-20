@@ -7,6 +7,7 @@ import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
 import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
+import { getChildCategories, getTopLevelCategories } from "~/utils/categories"
 import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
@@ -31,6 +32,15 @@ const locationModel = computed<string>({
     set: (value) => emit("update-location", value)
 })
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
+
+// Top-level categories, each followed by its subcategories, which are indented under it. Two levels, as on
+// the desktop catalog menu.
+const categoryEntries = computed<{ category: NavigationCategory; isChild: boolean }[]>(() =>
+    getTopLevelCategories(props.categories).flatMap((category) => [
+        { category, isChild: false },
+        ...getChildCategories(props.categories, category.id).map((child) => ({ category: child, isChild: true }))
+    ])
+)
 
 const primaryLinkClass =
     "shadow-card block rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
@@ -132,13 +142,14 @@ function closeDrawer(): void {
                             <ul
                                 class="shadow-card divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white/80 bg-white/70"
                             >
-                                <li v-for="cat in categories" :key="cat.id">
+                                <li v-for="{ category, isChild } in categoryEntries" :key="category.id">
                                     <NuxtLinkLocale
-                                        class="hover:text-accent-900 flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-white"
-                                        :to="categoryPagePath(cat.handle)"
+                                        class="hover:text-accent-900 flex min-h-11 items-center justify-between gap-3 py-3 pr-4 text-sm transition hover:bg-white"
+                                        :class="isChild ? 'text-ink-muted pl-8' : 'pl-4 font-medium text-slate-700'"
+                                        :to="categoryPagePath(category.handle)"
                                         @click="closeDrawer"
                                     >
-                                        {{ cat.name }}
+                                        {{ category.name }}
                                         <svg
                                             viewBox="0 0 20 20"
                                             fill="currentColor"

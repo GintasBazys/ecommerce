@@ -5,3 +5,7 @@ export function getTopLevelCategories(categories: NavigationCategory[]): Navigat
     const ids = new Set(categories.map((category) => category.id))
     return categories.filter((category) => !category.parentId || !ids.has(category.parentId))
 }
+
+export function getChildCategories(categories: NavigationCategory[], parentId: string): NavigationCategory[] {
+    return categories.filter((category) => category.parentId === parentId)
+}

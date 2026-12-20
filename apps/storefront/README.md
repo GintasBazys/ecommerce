@@ -74,8 +74,8 @@ NUXT_PUBLIC_SITE_URL=
 NUXT_MAILCHIMP_API_KEY=
 NUXT_MAILCHIMP_AUDIENCE_ID=
 NUXT_PUBLIC_GOOGLE_ANALYTICS_ID=    # G-XXXXXXXXXX; empty turns analytics off
-NUXT_PUBLIC_SENTRY_DSN=
-NUXT_SENTRY_DSN=
+NUXT_PUBLIC_SENTRY_DSN=             # your Sentry project's DSN; browser errors and CSP reports
+NUXT_SENTRY_DSN=                    # optional; server errors fall back to the public DSN
 ```
 
 ## Available Scripts
