@@ -46,7 +46,7 @@ defineProps<{
             </div>
         </div>
 
-        <nav v-if="parentLink || childLinks.length" class="mt-4" :aria-label="$t('listing.subcategories')">
+        <nav v-if="parentLink || childLinks.length" class="mt-4" :aria-label="$t('listing.relatedCategories')">
             <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                 <li v-if="parentLink" class="w-20 shrink-0 sm:w-24">
                     <CategoryBubble :to="parentLink.to" :name="parentLink.label" :image-url="parentLink.imageUrl" back />
