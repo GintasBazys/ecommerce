@@ -46,6 +46,34 @@ describe("localized handles", () => {
     expect(body.products[0]?.handle).toBe("medusa-dzemperis");
   });
 
+  it("looks up only records that carry a handle, never carts, addresses, prices or metadata", async () => {
+    const listLocalizedHandles = jest.fn().mockResolvedValue([]);
+    const container = { resolve: () => ({ listLocalizedHandles }) } as never;
+    const body = {
+      cart: {
+        id: "cart_1",
+        shipping_address: { id: "caaddr_1", city: "Vilnius" },
+        items: [
+          { id: "item_1", product_id: "prod_1", product_handle: "medusa-sweatshirt", variant: { id: "variant_1", product_id: "prod_1" } },
+          { id: "item_2", product_id: "prod_2", variant: { id: "variant_2", calculated_price: { id: "price_1" } } },
+        ],
+      },
+      product: { id: "prod_3", handle: "medusa-mug", categories: [{ id: "pcat_1", handle: "mugs" }], metadata: { id: "prod_9", handle: "kept" } },
+      post: { id: "01KP41ARB32D32W8R8JND0GM3F", slug: "how-to-wash" },
+    };
+
+    await applyLocalizedHandles({ localeCode: "lt-LT", body, container });
+
+    expect(listLocalizedHandles).toHaveBeenCalledTimes(1);
+    expect(listLocalizedHandles.mock.calls[0][0].entity_id.sort()).toEqual(
+      ["01KP41ARB32D32W8R8JND0GM3F", "pcat_1", "prod_1", "prod_3"].sort()
+    );
+
+    listLocalizedHandles.mockClear();
+    await applyLocalizedHandles({ localeCode: "lt-LT", body: { regions: [{ id: "reg_1", name: "Europe" }] }, container });
+    expect(listLocalizedHandles).not.toHaveBeenCalled();
+  });
+
   it("accepts lowercase hyphenated handles only", () => {
     expect(HANDLE_PATTERN.test("medusa-dzemperis")).toBe(true);
     expect(HANDLE_PATTERN.test("Medusa")).toBe(false);

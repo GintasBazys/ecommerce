@@ -1,4 +1,7 @@
+import type { H3Event } from "h3"
+
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { definePublicCachedFunction } from "#server/utils/public-cache"
 
 type StoreAnnouncementMessage = {
     id: string
@@ -30,19 +33,26 @@ function normalizeAnnouncementMessage(message: StoreAnnouncementMessage) {
     }
 }
 
+// Every page's header shows these, so they are cached per language. Medusa picks the scheduled messages, so a
+// message can start or end up to a cache period late.
+const fetchAnnouncementMessages = definePublicCachedFunction("announcement-messages", async (event: H3Event) => {
+    const payload = await fetchMedusaJson<StoreAnnouncementBarResponse>(event, "/store/announcement-bar/messages", {
+        method: "GET",
+        cookie: ""
+    })
+
+    return {
+        announcement_messages: (payload.announcement_messages || [])
+            .map(normalizeAnnouncementMessage)
+            .filter((message): message is NonNullable<ReturnType<typeof normalizeAnnouncementMessage>> => Boolean(message))
+    }
+})
+
 export default defineEventHandler(async (event) => {
     setHeader(event, "Cache-Control", "no-store")
 
     try {
-        const payload = await fetchMedusaJson<StoreAnnouncementBarResponse>(event, "/store/announcement-bar/messages", {
-            method: "GET"
-        })
-
-        return {
-            announcement_messages: (payload.announcement_messages || [])
-                .map(normalizeAnnouncementMessage)
-                .filter((message): message is NonNullable<ReturnType<typeof normalizeAnnouncementMessage>> => Boolean(message))
-        }
+        return await fetchAnnouncementMessages(event)
     } catch {
         return {
             announcement_messages: []

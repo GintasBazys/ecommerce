@@ -17,6 +17,8 @@ export type CspConfig = {
     reportOnly: boolean
     // Where browsers send violation reports (NUXT_CSP_REPORT_URI); empty uses Sentry's security endpoint.
     reportUri: string
+    // NUXT_CSP_TRUSTED_TYPES=true adds the report-only Trusted Types audit (see createCspHeaders).
+    trustedTypes: boolean
     medusaUrl: string | undefined
     // Whether a Google Analytics measurement ID is set (NUXT_PUBLIC_GOOGLE_ANALYTICS_ID).
     googleAnalytics: boolean
@@ -141,16 +143,17 @@ export function createCspHeaders(config: CspConfig): (nonce: string) => Record<s
             `script-src 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
             ...otherDirectives
         ]
-        // Trusted Types is always report-only, and only sent where its reports go somewhere: Vue's
-        // v-html, useHead's JSON-LD and the third-party loaders still write strings to DOM sinks, and the
-        // reports show which need a policy before it can be enforced.
-        const trustedTypes = reportUri ? [TRUSTED_TYPES] : []
+        // Trusted Types is an opt-in audit, always report-only, and only sent where its reports go somewhere.
+        // Vue's v-html, useHead's JSON-LD and the third-party loaders still write strings to DOM sinks, so
+        // every page logs violations to the console and sends reports; turn it on to collect them while
+        // working towards enforcing it, not permanently.
+        const trustedTypes = config.trustedTypes && reportUri ? [TRUSTED_TYPES] : []
         const headers: Record<string, string> = reportOnly
             ? { "Content-Security-Policy-Report-Only": [...policy, ...trustedTypes].join("; ") }
             : { "Content-Security-Policy": policy.join("; ") }
 
-        if (!reportOnly && reportUri) {
-            headers["Content-Security-Policy-Report-Only"] = [TRUSTED_TYPES, ...reporting].join("; ")
+        if (!reportOnly && trustedTypes.length) {
+            headers["Content-Security-Policy-Report-Only"] = [...trustedTypes, ...reporting].join("; ")
         }
 
         if (reportUri) {

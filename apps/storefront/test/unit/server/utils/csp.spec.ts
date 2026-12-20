@@ -7,6 +7,7 @@ const SENTRY_REPORT_URI = 'https://o1.ingest.de.sentry.io/api/42/security/?sentr
 const baseConfig: CspConfig = {
     reportOnly: true,
     reportUri: '',
+    trustedTypes: false,
     medusaUrl: 'http://localhost:9000/',
     googleAnalytics: true,
     sentryDsn: 'https://pub@o1.ingest.de.sentry.io/42',
@@ -93,12 +94,17 @@ describe('CSP headers', () => {
         expect(policy.get('connect-src')).toEqual(["'self'", 'https://*.stripe.com'])
     })
 
-    it('sends everything report-only, Trusted Types included, by default', () => {
+    it('sends everything report-only by default, without Trusted Types', () => {
         const headers = headersFor()
 
         expect(Object.keys(headers)).toEqual(['Content-Security-Policy-Report-Only', 'Reporting-Endpoints'])
-        expect(headers['Content-Security-Policy-Report-Only']).toContain("require-trusted-types-for 'script'")
+        expect(headers['Content-Security-Policy-Report-Only']).not.toContain('trusted-types')
         expect(headers['Reporting-Endpoints']).toBe(`csp-endpoint="${SENTRY_REPORT_URI}"`)
+        expect(Object.keys(headersFor({ reportOnly: false }))).toEqual(['Content-Security-Policy', 'Reporting-Endpoints'])
+    })
+
+    it('adds the Trusted Types audit, report-only, when NUXT_CSP_TRUSTED_TYPES is true', () => {
+        expect(headersFor({ trustedTypes: true })['Content-Security-Policy-Report-Only']).toContain("require-trusted-types-for 'script'")
     })
 
     it('stays report-only unless NUXT_CSP_REPORT_ONLY is false', () => {
@@ -107,7 +113,7 @@ describe('CSP headers', () => {
     })
 
     it('enforces the policy on false but keeps Trusted Types report-only', () => {
-        const headers = headersFor({ reportOnly: false })
+        const headers = headersFor({ reportOnly: false, trustedTypes: true })
 
         expect(headers['Content-Security-Policy']).toContain("'nonce-abc123+/='")
         expect(headers['Content-Security-Policy']).not.toContain('trusted-types')
@@ -141,8 +147,8 @@ describe('CSP headers', () => {
     })
 
     it('sends Trusted Types only where its reports go, also once enforcing', () => {
-        expect(headersFor({ sentryDsn: '' })['Content-Security-Policy-Report-Only']).not.toContain('trusted-types')
-        expect(Object.keys(headersFor({ sentryDsn: '', reportOnly: false }))).toEqual(['Content-Security-Policy'])
+        expect(headersFor({ sentryDsn: '', trustedTypes: true })['Content-Security-Policy-Report-Only']).not.toContain('trusted-types')
+        expect(Object.keys(headersFor({ sentryDsn: '', reportOnly: false, trustedTypes: true }))).toEqual(['Content-Security-Policy'])
     })
 
     it('sends no reports without a usable endpoint or DSN', () => {

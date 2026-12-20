@@ -37,8 +37,10 @@ export default defineNuxtPlugin((nuxtApp) => {
     nuxtApp.hook("app:error", report)
 
     onNuxtReady(async () => {
-        const Sentry = await import("@sentry/nuxt")
-        Sentry.init({
+        // Destructured so the bundler keeps only what is used; a namespace import shipped Session Replay and the
+        // feedback widget too (about 80 KB gzipped), which this shop does not turn on.
+        const { browserTracingIntegration, captureException, init } = await import("@sentry/nuxt")
+        init({
             dsn,
             tracesSampleRate: 0.1,
             // Sentry 11 always enables logs; drop them so the browser sends errors and traces only.
@@ -52,10 +54,10 @@ export default defineNuxtPlugin((nuxtApp) => {
                 httpBodies: [],
                 stackFrameVariables: false
             },
-            integrations: [Sentry.browserTracingIntegration({ router, routeLabel: "path" })]
+            integrations: [browserTracingIntegration({ router, routeLabel: "path" })]
         })
         captureError = (error) => {
-            Sentry.captureException(error)
+            captureException(error)
         }
         pending.splice(0).forEach(captureError)
     })

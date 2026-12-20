@@ -8,6 +8,7 @@ export default defineNitroPlugin((nitroApp) => {
     const cspHeaders = createCspHeaders({
         reportOnly: config.csp.reportOnly,
         reportUri: config.csp.reportUri,
+        trustedTypes: config.csp.trustedTypes === true,
         medusaUrl: config.public.medusaUrl,
         googleAnalytics: Boolean(config.public.googleAnalyticsId),
         sentryDsn: config.public.sentry.dsn

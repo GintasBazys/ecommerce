@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { fetchMedusaJson } = vi.hoisted(() => ({ fetchMedusaJson: vi.fn() }))
+
+vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()),
+    fetchMedusaJson,
+}))
+
+function createError(input: { statusCode: number; statusMessage: string }) {
+    return Object.assign(new Error(input.statusMessage), input)
+}
+
+type Handler = (event: unknown) => Promise<unknown>
+type CacheOptions = {
+    getKey: (...args: unknown[]) => string
+    shouldBypassCache: (...args: unknown[]) => boolean
+}
+
+describe('GET /api/categories/best-selling', () => {
+    let handler: Handler
+    let options: CacheOptions
+    let query: Record<string, unknown>
+    let cookies: Record<string, string>
+
+    beforeEach(async () => {
+        vi.resetModules()
+        fetchMedusaJson.mockReset().mockResolvedValue({ products: [{ id: 'prod_1' }] })
+        query = { region_id: 'reg_eu', country_code: 'lt', locale: 'lt-LT' }
+        cookies = {}
+        vi.stubGlobal('createError', createError)
+        vi.stubGlobal('defineEventHandler', (value: Handler) => value)
+        vi.stubGlobal('setHeader', vi.fn())
+        vi.stubGlobal('getQuery', () => query)
+        vi.stubGlobal('getCookie', (_event: unknown, name: string) => cookies[name])
+        vi.stubGlobal('defineCachedFunction', (fn: unknown, opts: CacheOptions) => {
+            options = opts
+            return fn
+        })
+
+        handler = (await import('../../../../server/api/categories/best-selling')).default as Handler
+    })
+
+    it('asks Medusa without the shopper cookie and keys the entry on the whole query', async () => {
+        await expect(handler({})).resolves.toEqual({ products: [{ id: 'prod_1' }] })
+
+        const [, path, requestOptions] = fetchMedusaJson.mock.calls[0] ?? []
+        expect(path).toContain('region_id=reg_eu')
+        expect(path).toContain('country_code=lt')
+        expect(requestOptions).toEqual({ cookie: '' })
+
+        const args = { regionId: 'reg_eu', countryCode: 'lt', limit: '8', offset: '0', view: 'anything' }
+        expect(options.getKey({}, args)).toBe('lt-LT:reg_eu:lt:8:0:anything')
+        expect(options.shouldBypassCache({})).toBe(false)
+    })
+
+    it('skips the cache for a signed-in shopper, whose prices can follow their customer group', async () => {
+        cookies['connect.sid'] = 's%3Asession'
+
+        await handler({})
+
+        expect(options.shouldBypassCache({})).toBe(true)
+        expect(fetchMedusaJson.mock.calls[0]?.[2]).toEqual({})
+    })
+
+    it('refuses a missing region before asking Medusa', async () => {
+        query = {}
+
+        await expect(handler({})).rejects.toMatchObject({ statusCode: 400 })
+        expect(fetchMedusaJson).not.toHaveBeenCalled()
+    })
+})

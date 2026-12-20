@@ -31,7 +31,13 @@ export default defineNuxtConfig({
 
     nitro: {
         // Brotli and gzip copies of the built assets, served when the browser accepts them.
-        compressPublicAssets: { brotli: true, gzip: true }
+        compressPublicAssets: { brotli: true, gzip: true },
+        // Cached functions (server/utils/public-cache.ts) keep their entries here, in this process's memory. Nitro's
+        // default store never evicts, so a key built from request input could grow it without limit; this one
+        // drops the least recently used entries past 500 or 32 MB.
+        storage: {
+            cache: { driver: "lru-cache", max: 500, maxSize: 32 * 1024 * 1024 }
+        }
     },
 
     app: {

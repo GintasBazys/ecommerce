@@ -28,6 +28,9 @@ type LocalizedHandleRow = { entity_id: string; handle: string };
 
 const ID_BATCH_SIZE = 500;
 
+// Collects the ids whose handle replaceLocalizedHandles could swap: records with a handle or slug of their own,
+// and the product of a line item with a product_handle. Carts, addresses, prices and variants have neither, so
+// their ids never reach the lookup, and a response without any handle makes no query at all.
 function gatherIds(value: unknown, ids: Set<string>): void {
   if (Array.isArray(value)) {
     value.forEach((item) => gatherIds(item, ids));
@@ -40,16 +43,19 @@ function gatherIds(value: unknown, ids: Set<string>): void {
 
   const record = value as Record<string, unknown>;
 
-  if (typeof record.id === "string" && record.id) {
+  if (typeof record.id === "string" && record.id && (typeof record.handle === "string" || typeof record.slug === "string")) {
     ids.add(record.id);
   }
 
-  // Cart and order line items name their product by id and handle.
-  if (typeof record.product_id === "string" && record.product_id) {
+  if (typeof record.product_id === "string" && record.product_id && typeof record.product_handle === "string") {
     ids.add(record.product_id);
   }
 
-  Object.values(record).forEach((child) => gatherIds(child, ids));
+  for (const [key, child] of Object.entries(record)) {
+    if (key !== "metadata") {
+      gatherIds(child, ids);
+    }
+  }
 }
 
 // Swaps each record's handle (products, categories) or slug (blog) for its localized one, and a line item's
@@ -89,7 +95,7 @@ export function replaceLocalizedHandles(value: unknown, handlesById: Map<string,
 }
 
 // Gives every record in `body` its handle in `localeCode`, in place, the way Medusa's applyTranslations gives
-// it translated text. Records are found by id anywhere in the body, so one call covers a whole response.
+// it translated text. Records with a handle are found anywhere in the body, so one call covers a whole response.
 export async function applyLocalizedHandles({
   localeCode,
   body,

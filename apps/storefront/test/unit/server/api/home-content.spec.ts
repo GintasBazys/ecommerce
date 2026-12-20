@@ -36,7 +36,7 @@ describe('GET /api/home-content', () => {
 
         const result = await handler({})
 
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/home-content', { method: 'GET' })
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/home-content', { method: 'GET', cookie: '' })
         expect(result).toEqual({
             hero: [{ id: 'hb_1', title: 'Winter sale', subtitle: null, alt_text: 'Coats on sale', link_url: '/special-offers', image_url: 'https://cdn.test/a.webp', mobile_image_url: null }],
             hero_side: [],
@@ -53,7 +53,7 @@ describe('GET /api/home-content', () => {
 
         const result = (await handler({})) as { seo: { heading: string; content_html: string } }
 
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/home-content', { method: 'GET' })
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/home-content', { method: 'GET', cookie: '' })
         expect(result.seo).toEqual({ heading: 'Online shop', content_html: '<p>Fast delivery</p>' })
     })
 
