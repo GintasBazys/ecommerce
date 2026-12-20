@@ -1,10 +1,11 @@
-import type { ProductDTO, CartDTO } from "@medusajs/types"
+import type { CartDTO } from "@medusajs/types"
 import type { NavigationCategory } from "~/types/navigation"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { LIMIT } from "@/utils/consts"
 
 interface ProductResponse {
-    products: ProductDTO[]
+    products: ProductCardProduct[]
     count: number
     productLimit: number
     productOffset: number
@@ -23,18 +24,18 @@ export interface CartResponse {
 
 export const useProductStore = defineStore("product", () => {
     const { $api } = useNuxtApp()
-    const products = ref<ProductDTO[]>([])
+    const products = ref<ProductCardProduct[]>([])
     const limit = ref<number>(LIMIT)
     const offset = ref<number>(0)
     const totalCount = ref<number>(0)
-    const bestSellers = ref<ProductDTO[]>([])
+    const bestSellers = ref<ProductCardProduct[]>([])
 
-    const setProducts = (newProducts: ProductDTO[]) => {
+    const setProducts = (newProducts: ProductCardProduct[]) => {
         if (Array.isArray(newProducts)) {
             products.value = newProducts
         }
     }
-    const setBestSellers = (newProducts: ProductDTO[]) => {
+    const setBestSellers = (newProducts: ProductCardProduct[]) => {
         bestSellers.value = newProducts
     }
 
@@ -91,7 +92,7 @@ export const useProductStore = defineStore("product", () => {
             console.error("Failed to fetch categories:", error)
         }
     }
-    const fetchBestSellers = async (regionId?: string, countryCode?: string, options: ProductFetchOptions = {}) => {
+    const fetchBestSellers = async (regionId?: string, countryCode?: string, options: Omit<ProductFetchOptions, "view"> = {}) => {
         const regionStore = useRegionStore()
         if (regionStore.status !== "ready" || !regionId || !countryCode) {
             return
@@ -101,11 +102,10 @@ export const useProductStore = defineStore("product", () => {
         const requestOffset = options.offset ?? 0
 
         try {
-            const { products } = await $api<{ products: ProductDTO[] }>(`/api/categories/best-selling`, {
+            const { products } = await $api<{ products: ProductCardProduct[] }>(`/api/categories/best-selling`, {
                 query: {
                     limit: requestLimit,
                     offset: requestOffset,
-                    ...(options.view ? { view: options.view } : {}),
                     ...(regionId ? { region_id: regionId } : {}),
                     ...(countryCode ? { country_code: countryCode } : {})
                 }

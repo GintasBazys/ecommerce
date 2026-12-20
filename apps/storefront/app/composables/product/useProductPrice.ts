@@ -1,22 +1,13 @@
 import { computed } from "vue"
 
-import type { ProductVariantDTO } from "@medusajs/types"
 import type { Ref } from "vue"
+import type { VariantPrice } from "~~/shared/product-card"
 
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
-type ProductVariantPrice = {
-    calculated_amount?: number | null
-    calculated_amount_with_tax?: number | null
-    calculated_amount_without_tax?: number | null
-    currency_code?: string | null
-    is_calculated_price_tax_inclusive?: boolean | null
-    original_amount?: number | null
-}
-
-type ProductVariantWithPrice = ProductVariantDTO & {
-    calculated_price?: ProductVariantPrice | null
+type ProductVariantWithPrice = {
+    calculated_price?: VariantPrice | null
 }
 
 // Only prices from a "sale" price list that are below the original count as offers; other price lists are

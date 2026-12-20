@@ -12,8 +12,7 @@ await callOnce(async () => {
     }
 
     await productStore.fetchBestSellers(regionStoreId.value ?? "", selectedCountryCode.value ?? "", {
-        limit: LIMIT * 2,
-        view: "card"
+        limit: LIMIT * 2
     })
 })
 </script>

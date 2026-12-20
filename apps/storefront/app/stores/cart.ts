@@ -1,4 +1,5 @@
 import type { CartDTO as MedusaCart } from "@medusajs/types"
+import type { VariantAvailability } from "~~/shared/variant-availability"
 
 import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
 
@@ -102,12 +103,7 @@ export const useCartStore = defineStore("cart", () => {
     // request if its turn in the queue has not come yet; once sent, the server may still apply it, so the cart
     // is reloaded to stay truthful.
     const addLineItem = (
-        selectedVariant: {
-            inventory_quantity?: number | null
-            manage_inventory?: boolean
-            allow_backorder?: boolean
-            id: string | null
-        },
+        selectedVariant: VariantAvailability,
         quantity = 1,
         { signal }: { signal?: AbortSignal } = {}
     ): Promise<void> => queueCartMutation(async () => {

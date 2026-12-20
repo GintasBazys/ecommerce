@@ -4,9 +4,10 @@ import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } 
 import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
+import { PRODUCT_CARD_FIELDS, type ProductCardProduct, toProductCard } from "~~/shared/product-card"
 
 type ProductsResponse = {
-    products?: unknown[]
+    products?: ProductCardProduct[]
     count?: number
     // With `handle`: the product's handle in every language (useLocalizedRouteSlug).
     handles?: Record<string, string>
@@ -47,14 +48,13 @@ export default defineEventHandler(async (event) => {
     const requestedHandle = query.handle ? String(query.handle) : null
     const requestedHandles = parseHandles(query.handles)
     const order = query.order ? String(query.order) : "-created_at"
-    const view = query.view ? String(query.view) : "default"
+    // `card` returns only what a product card shows (shared/product-card.ts).
+    const isCardView = query.view === "card"
 
     const regionId = getRequiredRegionId(query.region_id)
     const countryCode = query.country_code ? String(query.country_code) : ""
-    const fields =
-        view === "card"
-            ? `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
-            : `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
+    const fields = isCardView ? PRODUCT_CARD_FIELDS : `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
+    const shapeProducts = (products: ProductCardProduct[]) => (isCardView ? products.map(toProductCard) : products)
 
     const queryParams = new URLSearchParams({
         fields,
@@ -124,7 +124,7 @@ export default defineEventHandler(async (event) => {
             setHeader(event, "Cache-Control", "no-store")
 
             return {
-                products: responses.flatMap((response) => response?.products?.[0] ?? []),
+                products: shapeProducts(responses.flatMap((response) => response?.products?.[0] ?? [])),
                 count: responses.length
             }
         } catch (error: unknown) {
@@ -153,7 +153,8 @@ export default defineEventHandler(async (event) => {
             throw serverFailure(502, "Medusa returned an unreadable products response")
         }
 
-        return localizedHandles ? { ...payload, handles: localizedHandles } : payload
+        const shaped = { ...payload, products: shapeProducts(payload.products ?? []) }
+        return localizedHandles ? { ...shaped, handles: localizedHandles } : shaped
     } catch (error: unknown) {
         setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch products")

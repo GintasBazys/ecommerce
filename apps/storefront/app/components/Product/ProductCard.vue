@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
+import type { ProductCardProduct, ProductCardVariant } from "~~/shared/product-card"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
@@ -15,7 +15,7 @@ const { t, n } = useI18n()
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
 
 const { product, compact = false } = defineProps<{
-    product: ProductDTO
+    product: ProductCardProduct
     compact?: boolean
 }>()
 
@@ -25,7 +25,7 @@ const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCa
 
 // The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
 // else any orderable one, else the first.
-const selectedVariant = computed<ProductVariantDTO | null>(() => {
+const selectedVariant = computed<ProductCardVariant | null>(() => {
     const variants = product.variants ?? []
     const orderable = variants.filter((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null)
     return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null

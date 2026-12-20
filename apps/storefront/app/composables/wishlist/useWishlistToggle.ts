@@ -1,13 +1,13 @@
-import type { ProductDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
 import type { WishlistItem } from "~/types/wishlist"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 // Save or remove a product from the signed-in customer's wishlist, with the snackbar feedback every
 // wishlist button gives. Guests are asked to sign in.
-export function useWishlistToggle(product: MaybeRefOrGetter<ProductDTO | null>) {
+export function useWishlistToggle(product: MaybeRefOrGetter<ProductCardProduct | null>) {
     const wishlistStore = useWishlistStore()
     const customerStore = useCustomerStore()
     const { showSnackbar } = useSnackbar()

@@ -1,4 +1,4 @@
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 // Sort orders the backend's /store/products/on-sale route accepts. The storefront always sends one.
 const ON_SALE_SORTS = ["newest", "discount", "price_asc", "price_desc"] as const
@@ -21,7 +21,7 @@ export function parseOnSaleSort(value: unknown): OnSaleSort {
 }
 
 export type OnSaleProductsResponse = {
-    products: ProductDTO[]
+    products: ProductCardProduct[]
     count: number
     max_discount_percent: number
 }

@@ -3,11 +3,12 @@ import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { parsePositiveInteger } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { type OnSaleProductsResponse, parseOnSaleSort } from "~~/shared/on-sale"
+import { toProductCard } from "~~/shared/product-card"
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 48
 
-// The backend returns full product cards (prices, images, availability), so no field list is sent.
+// Offers as product cards. The backend sends whole products (it ignores a field list), so they are cut down here.
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
 
@@ -31,7 +32,7 @@ export default defineEventHandler(async (event) => {
     try {
         const payload = await fetchMedusaJson<OnSaleProductsResponse>(event, `/store/products/on-sale?${searchParams.toString()}`)
         setHeader(event, "Cache-Control", "no-store")
-        return payload
+        return { ...payload, products: payload.products.map(toProductCard) }
     } catch (error: unknown) {
         setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch on-sale products")
