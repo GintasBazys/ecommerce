@@ -19,7 +19,7 @@ export default function CustomerWelcomeEmail({ first_name, locale }: CustomerWel
       <PrimaryButton href={links.shop}>{layout.startShopping}</PrimaryButton>
       <Paragraph>
         {t.detailsBefore}
-        <Link href={links.account} className="text-brand underline">
+        <Link href={links.account} className="text-accent underline">
           {t.yourAccount}
         </Link>
         {t.detailsAfter}

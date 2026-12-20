@@ -1,4 +1,4 @@
-import { loadEnv, defineConfig, Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { loadEnv, defineConfig } from "@medusajs/framework/utils";
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd());
 
@@ -78,7 +78,6 @@ module.exports = defineConfig({
                     },
                     {
                         resolve: "@medusajs/medusa/auth-google",
-                        dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
                         id: "google",
                         options: {
                             clientId: process.env.GOOGLE_CLIENT_ID,
@@ -87,14 +86,12 @@ module.exports = defineConfig({
                         },
                     },
                     {
-                        resolve: "./src/modules/auth-facebook", // <= path to the files above
-                        dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
+                        resolve: "./src/modules/auth-facebook",
                         id: "facebook",
                         options: {
                             clientId: process.env.FACEBOOK_CLIENT_ID,
                             clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
                             callbackUrl: process.env.FACEBOOK_CALLBACK_URL, // frontend URL that later calls Medusa's /callback
-                            scopes: ["email", "public_profile"], // optional; defaults to these                    // optional override
                         },
                     },
                 ],

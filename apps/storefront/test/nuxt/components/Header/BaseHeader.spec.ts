@@ -130,8 +130,39 @@ describe('BaseHeader', () => {
 
         expect(wrapper.get('#catalog-menu').text()).toContain('Shop by category')
         expect(wrapper.get('a[href="/category/new-arrivals"]').text()).toContain('New arrivals')
-        expect(wrapper.find('img[alt="New arrivals category image"]').exists()).toBe(true)
         expect(wrapper.get('a[href="/category/accessories"]').text()).toContain('Accessories')
+    })
+
+    it('shows one card for a hovered category without subcategories', async () => {
+        const wrapper = await mountHeader()
+
+        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
+        await flushNuxtUpdates()
+
+        const menu = wrapper.get('#catalog-menu')
+        const linkCount = (handle: string) => menu.findAll(`a[href="/category/${handle}"]`).length
+        // The left list item and the one card; the other top-level categories are not repeated as tiles.
+        expect(menu.text()).toContain('View all in New arrivals')
+        expect(linkCount('new-arrivals')).toBe(2)
+        expect(linkCount('accessories')).toBe(1)
+
+        await menu.get('ul[aria-label="Product categories"] a[href="/category/accessories"]').trigger('mouseenter')
+        expect(menu.text()).toContain('View all in Accessories')
+        expect(linkCount('new-arrivals')).toBe(1)
+        expect(linkCount('accessories')).toBe(2)
+    })
+
+    it('shows the category initial when a menu image fails to load', async () => {
+        const wrapper = await mountHeader()
+
+        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
+        await flushNuxtUpdates()
+
+        const card = wrapper.findAll('#catalog-menu a[href="/category/new-arrivals"]')[1]!
+        await card.get('img').trigger('error')
+
+        expect(card.find('img').exists()).toBe(false)
+        expect(card.get('[aria-hidden="true"]').text()).toBe('N')
     })
 
     it('shows subcategories of the hovered top-level category in the mega menu', async () => {

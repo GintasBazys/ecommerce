@@ -1,11 +1,15 @@
 // Each tone has its own announcement prefix, `snackbar.<tone>` in i18n/locales.
 export const SNACKBAR_TONES = ["success", "error", "info"] as const
-type SnackbarTone = (typeof SNACKBAR_TONES)[number]
+export type SnackbarTone = (typeof SNACKBAR_TONES)[number]
 
 type SnackbarState = {
     visible: boolean
     message: string
     tone: SnackbarTone
+    // How long it stays open, in ms; AppSnackbar's side bar drains over this time.
+    duration: number
+    // Changes with every showSnackbar call, so the bar restarts when a new message replaces the current one.
+    key: number
 }
 
 let snackbarTimer: ReturnType<typeof setTimeout> | null = null
@@ -14,7 +18,9 @@ export function useSnackbar() {
     const snackbar = useState<SnackbarState>("app-snackbar", () => ({
         visible: false,
         message: "",
-        tone: "info"
+        tone: "info",
+        duration: 0,
+        key: 0
     }))
 
     function closeSnackbar(): void {
@@ -30,7 +36,9 @@ export function useSnackbar() {
         snackbar.value = {
             visible: true,
             message,
-            tone
+            tone,
+            duration,
+            key: snackbar.value.key + 1
         }
 
         if (snackbarTimer) {

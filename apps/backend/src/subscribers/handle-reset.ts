@@ -1,13 +1,13 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import type { ICacheService } from "@medusajs/framework/types"
+import type { ICachingModuleService } from "@medusajs/framework/types"
 import { customerEmailLocale } from "../lib/customer-locale"
 import { resetPasswordUrl, Templates } from "../lib/email"
 import { toNotifications } from "../lib/email-query"
 import {
   createPasswordResetTokenState,
   getPasswordResetTokenCacheKey,
-  getRemainingPasswordResetTokenTtl,
+  passwordResetTokenCacheEntry,
 } from "../lib/password-reset"
 import { getStorefrontUrl, normalizeUrl } from "../lib/storefront-url"
 import { type ShopLocale, toShopLocale } from "../lib/locales"
@@ -23,7 +23,7 @@ export default async function resetPasswordTokenHandler({
   container,
 }: SubscriberArgs<{ entity_id: string; token: string; actor_type: string; metadata?: Record<string, unknown> }>) {
   const notificationModuleService = container.resolve(Modules.NOTIFICATION)
-  const cacheService = container.resolve<ICacheService>(Modules.CACHE)
+  const caching = container.resolve<ICachingModuleService>(Modules.CACHING)
   const config = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE)
   const adminConfig = config.admin || {}
 
@@ -43,7 +43,7 @@ export default async function resetPasswordTokenHandler({
 
   const tokenState = createPasswordResetTokenState()
 
-  await cacheService.set(getPasswordResetTokenCacheKey(token), tokenState, getRemainingPasswordResetTokenTtl(tokenState))
+  await caching.set(passwordResetTokenCacheEntry(getPasswordResetTokenCacheKey(token), tokenState))
 
   await notificationModuleService.createNotifications(
     toNotifications({ to: email, template: Templates.PASSWORD_RESET, data: { reset_url: resetPasswordUrl(urlPrefix, token, email, locale), locale } })

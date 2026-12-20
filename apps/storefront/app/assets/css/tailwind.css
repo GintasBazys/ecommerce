@@ -1,5 +1,104 @@
 @import "tailwindcss";
-@config "../../../tailwind.config.ts";
+
+/* Design tokens. Semantic colours alias Tailwind's palette, so changing an alias here recolours the whole
+   storefront. See .agents/skills/project-conventions/design-system.md. */
+@theme {
+    /* Primary actions: the near-black slate of the header, footer and primary buttons. */
+    --color-brand: var(--color-slate-950);
+    --color-brand-hover: var(--color-slate-800);
+    --color-brand-soft: var(--color-slate-100);
+
+    /* Gold accents: tints, links, badges, markers. `cta` is the muted gold of accent buttons. */
+    --color-accent-50: var(--color-amber-50);
+    --color-accent-100: var(--color-amber-100);
+    --color-accent-200: var(--color-amber-200);
+    --color-accent-300: var(--color-amber-300);
+    --color-accent-400: var(--color-amber-400);
+    --color-accent-500: var(--color-amber-500);
+    --color-accent-600: var(--color-amber-600);
+    --color-accent-700: var(--color-amber-700);
+    --color-accent-800: var(--color-amber-800);
+    --color-accent-900: var(--color-amber-900);
+    --color-accent-950: var(--color-amber-950);
+    --color-accent-cta: #cda45e;
+    --color-accent-cta-hover: #d8b57a;
+
+    --color-danger-50: var(--color-rose-50);
+    --color-danger-100: var(--color-rose-100);
+    --color-danger-200: var(--color-rose-200);
+    --color-danger-300: var(--color-rose-300);
+    --color-danger-400: var(--color-rose-400);
+    --color-danger-500: var(--color-rose-500);
+    --color-danger-600: var(--color-rose-600);
+    --color-danger-700: var(--color-rose-700);
+    --color-danger-800: var(--color-rose-800);
+    --color-danger-900: var(--color-rose-900);
+    --color-danger-950: var(--color-rose-950);
+
+    --color-success-50: var(--color-emerald-50);
+    --color-success-100: var(--color-emerald-100);
+    --color-success-200: var(--color-emerald-200);
+    --color-success-300: var(--color-emerald-300);
+    --color-success-400: var(--color-emerald-400);
+    --color-success-500: var(--color-emerald-500);
+    --color-success-600: var(--color-emerald-600);
+    --color-success-700: var(--color-emerald-700);
+    --color-success-800: var(--color-emerald-800);
+    --color-success-900: var(--color-emerald-900);
+    --color-success-950: var(--color-emerald-950);
+
+    --color-warning-50: var(--color-amber-50);
+    --color-warning-100: var(--color-amber-100);
+    --color-warning-200: var(--color-amber-200);
+    --color-warning-300: var(--color-amber-300);
+    --color-warning-400: var(--color-amber-400);
+    --color-warning-500: var(--color-amber-500);
+    --color-warning-600: var(--color-amber-600);
+    --color-warning-700: var(--color-amber-700);
+    --color-warning-800: var(--color-amber-800);
+    --color-warning-900: var(--color-amber-900);
+    --color-warning-950: var(--color-amber-950);
+
+    --color-focus: var(--color-amber-300);
+    --color-surface-soft: var(--color-slate-50);
+
+    /* Text on light surfaces, from strongest to weakest. */
+    --color-ink-primary: var(--color-slate-950);
+    --color-ink-secondary: var(--color-slate-700);
+    --color-ink-muted: var(--color-slate-600);
+    --color-ink-subtle: var(--color-slate-500);
+
+    --font-sans: "Archivo", sans-serif;
+
+    --text-label-xs: 0.72rem;
+    --text-label-xs--line-height: 1rem;
+    --text-label-sm: 0.78rem;
+    --text-label-sm--line-height: 1.1rem;
+
+    --tracking-label: 0.14em;
+    --tracking-label-tight: 0.12em;
+
+    --shadow-card: 0 10px 26px rgba(2, 6, 23, 0.05);
+    --shadow-panel: 0 18px 48px rgba(2, 6, 23, 0.08);
+    --shadow-elevated: 0 22px 54px rgba(2, 6, 23, 0.14);
+    --shadow-sticky: 0 -4px 16px rgba(2, 6, 23, 0.08);
+
+    /* max-w-measure: line length for long-form reading text. */
+    --container-measure: 68ch;
+
+    /* Hides an element from the top down over the inline animation-duration; AppSnackbar's timer. */
+    --animate-drain: drain linear forwards;
+
+    @keyframes drain {
+        from {
+            clip-path: inset(0 0 0 0);
+        }
+
+        to {
+            clip-path: inset(100% 0 0 0);
+        }
+    }
+}
 
 @layer base {
     html,
@@ -21,51 +120,59 @@
 }
 
 @layer components {
-    /* Buttons. Prefer <BaseButton variant="…">; use these classes directly on links styled as buttons. */
+    /* Buttons. Prefer <BaseButton variant="…">, which applies these classes; use them directly on links styled
+       as buttons. The shape, focus ring and disabled state are shared; each variant adds only its colours. */
+    .ui-btn-primary,
+    .ui-btn-secondary,
+    .ui-btn-accent,
+    .ui-btn-danger {
+        @apply inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
     .ui-btn-primary {
-        @apply bg-brand hover:bg-brand-hover focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply bg-brand text-white hover:bg-brand-hover;
     }
 
     .ui-btn-secondary {
-        @apply hover:border-accent-300 hover:text-ink-primary focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply border border-slate-300 text-slate-800 hover:border-accent-300 hover:text-ink-primary;
     }
 
     .ui-btn-accent {
-        @apply bg-accent-cta hover:bg-accent-cta-hover focus-visible:ring-focus text-ink-primary inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply bg-accent-cta text-ink-primary hover:bg-accent-cta-hover;
     }
 
     /* Destructive confirmations ("Delete address"). */
     .ui-btn-danger {
-        @apply bg-danger-700 hover:bg-danger-800 focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply bg-danger-700 text-white hover:bg-danger-800;
     }
 
     /* Red discount label on product cards, the gallery and the buy box ("Sale", "−20%"). */
     .ui-sale-badge {
-        @apply bg-danger-600 inline-flex items-center rounded-lg px-2 py-1 text-sm leading-none font-bold text-white;
+        @apply inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-sm leading-none font-bold text-white;
     }
 
     /* A settings panel in the mobile drawer (Country, Language) and its small uppercase label. */
     .ui-drawer-panel {
-        @apply shadow-panel rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4;
+        @apply rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4 shadow-panel;
     }
 
     .ui-drawer-panel-label {
-        @apply text-label-xs tracking-label text-ink-subtle mb-2 block font-semibold uppercase;
+        @apply mb-2 block text-label-xs font-semibold tracking-label text-ink-subtle uppercase;
     }
 
     /* Small uppercase kicker above a heading. */
     .ui-eyebrow {
-        @apply text-label-xs tracking-label-tight text-accent-800 font-bold uppercase;
+        @apply text-label-xs font-bold tracking-label-tight text-accent-800 uppercase;
     }
 
     /* Form field label (and fieldset legend). */
     .ui-label {
-        @apply text-ink-primary mb-1.5 block text-sm font-semibold;
+        @apply mb-1.5 block text-sm font-semibold text-ink-primary;
     }
 
     /* The one text field style (inputs, textareas). Prefer <BaseInput>; aria-invalid turns it red. */
     .ui-field {
-        @apply focus:border-accent-400 focus:ring-accent-100 aria-invalid:border-danger-400 aria-invalid:focus:ring-danger-100 text-ink-primary min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-hidden transition placeholder:text-slate-400 focus:ring-2 sm:text-sm;
+        @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-ink-primary outline-hidden transition placeholder:text-slate-400 focus:border-accent-400 focus:ring-2 focus:ring-accent-100 aria-invalid:border-danger-400 aria-invalid:focus:ring-danger-100 sm:text-sm;
     }
 
     .richtext {

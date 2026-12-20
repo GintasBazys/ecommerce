@@ -2,7 +2,7 @@
 
 These instructions apply within `apps/backend/` and add to the repository root `AGENTS.md`.
 
-- This is the `@ecommerce/backend` package: a Medusa v2 (`@medusajs/*` 2.23.x, pinned exactly) commerce server with PostgreSQL and Redis. Paths below are relative to `apps/backend/`.
+- This is the `@ecommerce/backend` package: a Medusa v2 (`@medusajs/*` 2.25.x, pinned exactly) commerce server with PostgreSQL and Redis. Paths below are relative to `apps/backend/`.
 - Load `building-with-medusa` before changing modules, workflows, API routes, links, subscribers, or jobs; `db-generate` / `db-migrate` for data model changes; `building-admin-dashboard-customizations` for `src/admin/`.
 
 ## Layout

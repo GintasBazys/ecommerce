@@ -37,11 +37,11 @@ export default function OrderDeliveredEmail({ order, customer_name, items, date,
       <Panel title={t.notQuiteRight}>
         <Paragraph>
           {t.returnsBefore(RETURN_WINDOW_DAYS)}
-          <Link href={links.accountOrder(order.id)} className="text-brand underline">
+          <Link href={links.accountOrder(order.id)} className="text-accent underline">
             {t.yourOrder}
           </Link>
           {t.returnsBetween}
-          <Link href={links.returns} className="text-brand underline">
+          <Link href={links.returns} className="text-accent underline">
             {t.howReturnsWork}
           </Link>
           {t.returnsAfter}

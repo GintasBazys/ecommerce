@@ -10,16 +10,18 @@ import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 // A titled row of product cards that slides by whole cards: arrows from the sm breakpoint, swipe or drag
 // anywhere, and no scrollbar. While `loading`, placeholder cards hold the row's height.
-const props = withDefaults(
-    defineProps<{
-        title: string
-        products: ProductDTO[]
-        linkTo?: string
-        linkLabel?: string
-        loading?: boolean
-    }>(),
-    { linkTo: "", linkLabel: "", loading: false }
-)
+const {
+    products,
+    linkTo = "",
+    linkLabel = "",
+    loading = false
+} = defineProps<{
+    title: string
+    products: ProductDTO[]
+    linkTo?: string
+    linkLabel?: string
+    loading?: boolean
+}>()
 
 const PLACEHOLDER_COUNT = 6
 const ITEM_CLASS = "min-w-0 shrink-0 basis-[44%] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
@@ -28,7 +30,7 @@ const ITEM_CLASS = "min-w-0 shrink-0 basis-[44%] sm:basis-[31%] md:basis-[23.5%]
 const FEW_ITEMS_CLASS = "min-w-0 shrink-0 basis-[calc(50%-0.375rem)] sm:basis-[31%] md:basis-[23.5%] lg:basis-[calc((100%-3rem)/5)] xl:basis-[calc((100%-3.75rem)/6)]"
 const FEW_ITEMS_MAX = 2
 
-const itemClass = computed<string>(() => (props.products.length <= FEW_ITEMS_MAX ? FEW_ITEMS_CLASS : ITEM_CLASS))
+const itemClass = computed<string>(() => (products.length <= FEW_ITEMS_MAX ? FEW_ITEMS_CLASS : ITEM_CLASS))
 
 // Pulling past either end moves the track only this fraction of the distance.
 const EDGE_RESISTANCE = 0.35
@@ -118,7 +120,7 @@ function onFocusIn(event: FocusEvent): void {
 useResizeObserver(viewport, measure)
 
 watch(
-    () => props.products.length,
+    () => products.length,
     async () => {
         await nextTick()
         measure()

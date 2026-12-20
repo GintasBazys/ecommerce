@@ -26,6 +26,10 @@ function getSnackbarElement(): HTMLElement {
     return getBodyElement('[role="status"], [role="alert"]', 'Snackbar')
 }
 
+function getTimerElement(): HTMLElement {
+    return getBodyElement('[data-snackbar-timer]', 'Snackbar timer')
+}
+
 function getDismissButton(): HTMLButtonElement {
     const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((element) =>
         element.textContent?.includes('Dismiss notification')
@@ -61,7 +65,7 @@ describe('AppSnackbar', () => {
         expect(snackbar.getAttribute('aria-live')).toBe('polite')
         expect(snackbar.textContent).toContain('Success')
         expect(snackbar.textContent).toContain('Your account is ready.')
-        expect(snackbar.className).toContain('border-l-success-400')
+        expect(getTimerElement().className).toContain('border-success-400')
     })
 
     it('renders errors as assertive action-needed notifications', async () => {
@@ -74,7 +78,30 @@ describe('AppSnackbar', () => {
         expect(snackbar.getAttribute('aria-live')).toBe('assertive')
         expect(snackbar.textContent).toContain('Action needed')
         expect(snackbar.textContent).toContain('Email or password is incorrect')
-        expect(snackbar.className).toContain('border-l-danger-400')
+        expect(getTimerElement().className).toContain('border-danger-400')
+    })
+
+    it('drains its side bar over the time it stays open', async () => {
+        await mountSnackbar()
+        await showMountedSnackbar('Sign in to save products to your wishlist.')
+
+        const timer = getTimerElement()
+
+        expect(timer.className).toContain('animate-drain')
+        expect(timer.className).toContain('border-accent-300')
+        expect(timer.style.animationDuration).toBe('30000ms')
+    })
+
+    it('restarts the side bar when a new message replaces the current one', async () => {
+        await mountSnackbar()
+        await showMountedSnackbar('Added to wishlist', 'success')
+
+        const firstTimer = getTimerElement()
+
+        await showMountedSnackbar('Removed from wishlist', 'success')
+
+        expect(getTimerElement()).not.toBe(firstTimer)
+        expect(getSnackbarElement().textContent).toContain('Removed from wishlist')
     })
 
     it('can be dismissed by the user', async () => {

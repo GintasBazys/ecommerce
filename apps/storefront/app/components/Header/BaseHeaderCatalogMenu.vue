@@ -2,8 +2,8 @@
 import type { NavigationCategory } from "~/types/navigation"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { getTopLevelCategories } from "~/utils/categories"
+import CategoryImage from "~/components/Shared/CategoryImage.vue"
+import { getChildCategories, getTopLevelCategories } from "~/utils/categories"
 import { allProductsPath, categoryPagePath } from "~/utils/consts"
 
 const props = defineProps<{
@@ -25,12 +25,7 @@ const activeCategory = computed<NavigationCategory | null>(
     () => topLevelCategories.value.find((category) => category.id === activeCategoryId.value) ?? topLevelCategories.value[0] ?? null
 )
 
-const activeChildren = computed<NavigationCategory[]>(() =>
-    activeCategory.value ? props.categories.filter((category) => category.parentId === activeCategory.value?.id) : []
-)
-
-// Without subcategories the right panel shows every top-level category as an image tile.
-const tileCategories = computed<NavigationCategory[]>(() => (activeChildren.value.length ? activeChildren.value : topLevelCategories.value))
+const activeChildren = computed<NavigationCategory[]>(() => (activeCategory.value ? getChildCategories(props.categories, activeCategory.value.id) : []))
 
 function toggleCatalogMenu(): void {
     emit("update:open", !props.open)
@@ -137,35 +132,44 @@ onBeforeUnmount(() => {
                     </NuxtLinkLocale>
                 </div>
 
-                <div class="overflow-y-auto py-4 pl-6">
-                    <div v-if="activeChildren.length && activeCategory" class="mb-3 flex items-center justify-between gap-4">
+                <div v-if="activeCategory" class="overflow-y-auto py-4 pl-6">
+                    <div class="mb-3 flex items-center justify-between gap-4">
                         <p class="text-lg font-semibold text-ink-primary">{{ activeCategory.name }}</p>
-                        <NuxtLinkLocale :to="categoryPagePath(activeCategory.handle)" class="text-sm font-semibold text-accent-900 hover:underline" @click="closeCatalogMenu">
+                        <NuxtLinkLocale
+                            v-if="activeChildren.length"
+                            :to="categoryPagePath(activeCategory.handle)"
+                            class="text-sm font-semibold text-accent-900 hover:underline"
+                            @click="closeCatalogMenu"
+                        >
                             {{ $t("header.viewAllIn", { name: activeCategory.name }) }}
                         </NuxtLinkLocale>
                     </div>
-                    <div class="grid grid-cols-3 gap-3 xl:grid-cols-4">
-                        <NuxtLinkLocale
-                            v-for="category in tileCategories"
-                            :key="category.id"
-                            :to="categoryPagePath(category.handle)"
-                            class="group flex items-center gap-3 rounded-2xl border border-slate-100 p-2 transition hover:border-accent-200 hover:bg-accent-50/40 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                            @click="closeCatalogMenu"
-                        >
-                            <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                                <NuxtImage
-                                    v-if="category.imageUrl"
-                                    :src="category.imageUrl"
-                                    :alt="$t('header.categoryImage', { name: category.name })"
-                                    width="112"
-                                    height="112"
-                                    loading="lazy"
-                                    class="h-full w-full object-cover"
-                                />
-                            </span>
-                            <span class="min-w-0 truncate text-sm font-semibold text-ink-primary group-hover:text-accent-900">{{ category.name }}</span>
-                        </NuxtLinkLocale>
-                    </div>
+                    <ul v-if="activeChildren.length" class="grid grid-cols-3 gap-3 xl:grid-cols-4" :aria-label="activeCategory.name">
+                        <li v-for="category in activeChildren" :key="category.id">
+                            <NuxtLinkLocale
+                                :to="categoryPagePath(category.handle)"
+                                class="group flex items-center gap-3 rounded-2xl border border-slate-100 p-2 transition hover:border-accent-200 hover:bg-accent-50/40 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                                @click="closeCatalogMenu"
+                            >
+                                <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 text-lg">
+                                    <CategoryImage :name="category.name" :image-url="category.imageUrl" :size="112" />
+                                </span>
+                                <span class="min-w-0 truncate text-sm font-semibold text-ink-primary group-hover:text-accent-900">{{ category.name }}</span>
+                            </NuxtLinkLocale>
+                        </li>
+                    </ul>
+                    <!-- A category without subcategories gets one card that leads to all of its products. -->
+                    <NuxtLinkLocale
+                        v-else
+                        :to="categoryPagePath(activeCategory.handle)"
+                        class="group flex max-w-md items-center gap-4 rounded-2xl border border-slate-100 p-3 transition hover:border-accent-200 hover:bg-accent-50/40 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+                        @click="closeCatalogMenu"
+                    >
+                        <span class="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 text-3xl">
+                            <CategoryImage :name="activeCategory.name" :image-url="activeCategory.imageUrl" :size="192" />
+                        </span>
+                        <span class="text-sm font-semibold text-accent-900 group-hover:underline">{{ $t("header.viewAllIn", { name: activeCategory.name }) }}</span>
+                    </NuxtLinkLocale>
                 </div>
             </div>
         </div>

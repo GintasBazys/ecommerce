@@ -1,10 +1,10 @@
-import type { ICacheService } from "@medusajs/framework/types"
+import type { ICachingModuleService } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
   getPasswordResetTokenCacheKey,
-  getRemainingPasswordResetTokenTtl,
   INVALID_PASSWORD_RESET_TOKEN_ERROR,
+  passwordResetTokenCacheEntry,
   type PasswordResetTokenState,
 } from "../../lib/password-reset"
 
@@ -21,15 +21,15 @@ type ConsumedToken = {
 export const consumePasswordResetTokenStep = createStep(
   "consume-password-reset-token",
   async (input: ConsumePasswordResetTokenStepInput, { container }) => {
-    const cacheService = container.resolve<ICacheService>(Modules.CACHE)
+    const caching = container.resolve<ICachingModuleService>(Modules.CACHING)
     const cacheKey = getPasswordResetTokenCacheKey(input.token)
-    const tokenState = await cacheService.get<PasswordResetTokenState>(cacheKey)
+    const tokenState = (await caching.get({ key: cacheKey })) as PasswordResetTokenState | null
 
     if (!tokenState || tokenState.status !== "active" || tokenState.expires_at <= Date.now()) {
       throw new MedusaError(MedusaError.Types.UNAUTHORIZED, INVALID_PASSWORD_RESET_TOKEN_ERROR)
     }
 
-    await cacheService.set(cacheKey, { ...tokenState, status: "consuming" }, getRemainingPasswordResetTokenTtl(tokenState))
+    await caching.set(passwordResetTokenCacheEntry(cacheKey, { ...tokenState, status: "consuming" }))
 
     return new StepResponse<void, ConsumedToken>(undefined, { cacheKey, tokenState })
   },
@@ -39,9 +39,7 @@ export const consumePasswordResetTokenStep = createStep(
     }
 
     // The password was not changed, so the link stays usable until it expires.
-    const cacheService = container.resolve<ICacheService>(Modules.CACHE)
-    await cacheService
-      .set(consumed.cacheKey, consumed.tokenState, getRemainingPasswordResetTokenTtl(consumed.tokenState))
-      .catch(() => void 0)
+    const caching = container.resolve<ICachingModuleService>(Modules.CACHING)
+    await caching.set(passwordResetTokenCacheEntry(consumed.cacheKey, consumed.tokenState)).catch(() => void 0)
   }
 )

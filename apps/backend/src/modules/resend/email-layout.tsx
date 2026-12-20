@@ -29,19 +29,20 @@ import type { ShopLocale } from "../../lib/locales"
 //
 // Built for every mail client: one 600px column of tables (React Email's Section/Row/Column), inline
 // styles (Tailwind is inlined at render), no web fonts, SVG or background images, and nothing that
-// breaks when Outlook drops border-radius. Colours follow the storefront (tailwind.config.ts): slate
-// text, brand blue for actions, thin slate dividers; all text meets 4.5:1 contrast on white.
+// breaks when Outlook drops border-radius. Colours are the storefront's tokens
+// (apps/storefront/app/assets/css/tailwind.css) as hex: near-black slate for text and buttons, gold
+// (accent-900) for links and labels, thin slate dividers; all text meets 4.5:1 contrast on white.
 
 const colors = {
-  ink: "#0f172a",
-  muted: "#475569",
-  subtle: "#64748b",
-  line: "#e2e8f0",
-  page: "#f1f5f9",
-  soft: "#f8fafc",
-  brand: "#1743a3",
-  accent: "#8a6a2f",
-  success: "#047857",
+  ink: "#020617", // ink-primary, slate-950
+  muted: "#475569", // ink-muted, slate-600
+  subtle: "#64748b", // ink-subtle, slate-500
+  line: "#e2e8f0", // slate-200
+  page: "#f1f5f9", // slate-100
+  soft: "#f8fafc", // surface-soft, slate-50
+  brand: "#020617", // brand, slate-950
+  accent: "#78350f", // accent-900, amber-900
+  success: "#047857", // success-700, emerald-700
 }
 
 const tailwindConfig = {
@@ -152,13 +153,13 @@ function LayoutBody({ preview, label, heading, intro, order, date, children }: O
                 {supportEmail ? (
                   <>
                     {text.layout.orWriteTo}
-                    <Link href={`mailto:${supportEmail}`} className="text-brand underline">
+                    <Link href={`mailto:${supportEmail}`} className="text-accent underline">
                       {supportEmail}
                     </Link>
                   </>
                 ) : null}
                 {". "}
-                <Link href={links.contact} className="text-brand underline">
+                <Link href={links.contact} className="text-accent underline">
                   {text.layout.contactUs}
                 </Link>
               </Text>
@@ -219,7 +220,7 @@ export function FallbackLink({ href }: { href: string }) {
   return (
     <Text className="m-0 mt-3 text-[13px] leading-[20px] text-subtle">
       {text.layout.fallbackLink}{" "}
-      <Link href={href} className="break-all text-brand underline">
+      <Link href={href} className="break-all text-accent underline">
         {href}
       </Link>
     </Text>
@@ -299,7 +300,7 @@ export function ItemList({ title, items }: { title: string; items: ItemRow[] }) 
               {item.note ? <Text className="m-0 text-[13px] italic leading-[20px] text-muted">“{item.note}”</Text> : null}
               {item.action ? (
                 <Text className="m-0 text-[13px] leading-[20px]">
-                  <Link href={item.action.href} className="font-bold text-brand underline">
+                  <Link href={item.action.href} className="font-bold text-accent underline">
                     {item.action.label}
                   </Link>
                 </Text>
