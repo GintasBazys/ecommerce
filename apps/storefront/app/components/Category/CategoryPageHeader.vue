@@ -3,14 +3,17 @@ import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryLink } from "~/types/category-listing"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
+import CategoryBubble from "~/components/Shared/CategoryBubble.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 
-// A short full-width title banner over the category image, followed by subcategory links.
+// A short full-width title banner over the category image, followed by links back to the parent category and
+// down to the subcategories.
 defineProps<{
     breadcrumbItems: BreadcrumbItem[]
     title: string
     description: string
     image: string
+    parentLink: CategoryLink | null
     childLinks: CategoryLink[]
 }>()
 </script>
@@ -43,15 +46,13 @@ defineProps<{
             </div>
         </div>
 
-        <nav v-if="childLinks.length" class="mt-4" :aria-label="$t('listing.subcategories')">
-            <ul class="flex flex-wrap gap-2">
-                <li v-for="link in childLinks" :key="link.id">
-                    <NuxtLinkLocale
-                        :to="link.to"
-                        class="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-ink-secondary transition hover:border-accent-300 hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-                    >
-                        {{ link.label }}
-                    </NuxtLinkLocale>
+        <nav v-if="parentLink || childLinks.length" class="mt-4" :aria-label="$t('listing.subcategories')">
+            <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                <li v-if="parentLink" class="w-20 shrink-0 sm:w-24">
+                    <CategoryBubble :to="parentLink.to" :name="parentLink.label" :image-url="parentLink.imageUrl" back />
+                </li>
+                <li v-for="link in childLinks" :key="link.id" class="w-20 shrink-0 sm:w-24">
+                    <CategoryBubble :to="link.to" :name="link.label" :image-url="link.imageUrl" />
                 </li>
             </ul>
         </nav>

@@ -667,6 +667,7 @@
         },
         "inStockOnly": "Tik esančios sandėlyje",
         "subcategories": "Subkategorijos",
+        "backToCategory": "Atgal į {category}",
         "price": {
             "under": "Iki {price}",
             "over": "Virš {price}",

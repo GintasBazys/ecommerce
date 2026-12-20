@@ -667,6 +667,7 @@
         },
         "inStockOnly": "In stock only",
         "subcategories": "Subcategories",
+        "backToCategory": "Back to {category}",
         "price": {
             "under": "Under {price}",
             "over": "Over {price}",

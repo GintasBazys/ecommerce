@@ -25,7 +25,7 @@ const isFilterDrawerOpen = ref<boolean>(false)
 // The filter panel is defined once and rendered in both the desktop sidebar and the mobile drawer.
 const [DefineFiltersPanel, FiltersPanel] = createReusableTemplate()
 
-const { category, categoryHandles, isAllProductsPage, bannerImage, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
+const { category, categoryHandles, isAllProductsPage, bannerImage, parentCategoryLink, childCategoryLinks, categoryPath, pageHeading, basePageDescription, breadcrumbItems } =
     await useCategoryPageData()
 // After the data loads, so a server render opened with another language's slug answers with the redirect.
 useLocalizedRouteSlug(categoryHandles, "slug")
@@ -106,6 +106,7 @@ useScrollToListStart(productsStartRef, [currentPage])
                 :title="pageHeading"
                 :description="basePageDescription"
                 :image="bannerImage"
+                :parent-link="parentCategoryLink"
                 :child-links="childCategoryLinks"
             />
 

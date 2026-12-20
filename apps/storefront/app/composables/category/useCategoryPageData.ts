@@ -1,7 +1,9 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CategoryImage, CategoryLink } from "~/types/category-listing"
+import type { NavigationCategory } from "~/types/navigation"
 
+import { getChildCategories } from "~/utils/categories"
 import { categoryPagePath } from "~/utils/consts"
 import { routeParamString } from "~/utils/routeParams"
 import { ALL_PRODUCTS_HANDLES, isAllProductsHandle, type LocalizedHandles } from "~~/shared/localized-handles"
@@ -39,13 +41,28 @@ export async function useCategoryPageData() {
     const categoryPath = computed<string>(() => categoryPagePath(categorySlug.value))
     const pageHeading = computed<string>(() => (isAllProductsPage.value ? t("listing.allProductsTitle") : category.value?.name || t("listing.facets.category")))
     const basePageDescription = computed<string>(() => (isAllProductsPage.value ? t("listing.allProductsDescription") : category.value?.description || ""))
-    // Direct subcategories, shown as quick links under the page heading.
+    // The parent and direct subcategories, linked under the page heading. They come from the navigation categories
+    // every page loads (app/plugins/init-app.ts), which carry each category's image and handle in this language.
+    const { categories: navigationCategories } = storeToRefs(useProductStore())
+    const toCategoryLink = (link: NavigationCategory): CategoryLink => ({
+        id: link.id,
+        label: link.name,
+        to: categoryPagePath(link.handle),
+        imageUrl: link.imageUrl ?? null
+    })
+    const parentCategoryLink = computed<CategoryLink | null>(() => {
+        const parentId = category.value?.parent_category_id
+        const parent = parentId ? navigationCategories.value.find((item) => item.id === parentId) : undefined
+        return parent ? toCategoryLink(parent) : null
+    })
     const childCategoryLinks = computed<CategoryLink[]>(() =>
-        (category.value?.category_children ?? [])
-            .filter((child) => child.handle && child.name)
-            .map((child) => ({ id: child.id, label: child.name, to: categoryPagePath(child.handle) }))
+        category.value ? getChildCategories(navigationCategories.value, category.value.id).map(toCategoryLink) : []
     )
-    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [{ label: t("nav.home"), to: "/" }, { label: pageHeading.value }])
+    const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+        { label: t("nav.home"), to: "/" },
+        ...(parentCategoryLink.value ? [{ label: parentCategoryLink.value.label, to: parentCategoryLink.value.to }] : []),
+        { label: pageHeading.value }
+    ])
 
     await request
 
@@ -66,6 +83,7 @@ export async function useCategoryPageData() {
         pageHeading,
         basePageDescription,
         bannerImage,
+        parentCategoryLink,
         childCategoryLinks,
         breadcrumbItems
     }
