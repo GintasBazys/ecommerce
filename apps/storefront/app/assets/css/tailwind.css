@@ -126,53 +126,53 @@
     .ui-btn-secondary,
     .ui-btn-accent,
     .ui-btn-danger {
-        @apply focus-visible:ring-focus inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .ui-btn-primary {
-        @apply bg-brand hover:bg-brand-hover text-white;
+        @apply bg-brand text-white hover:bg-brand-hover;
     }
 
     .ui-btn-secondary {
-        @apply hover:border-accent-300 hover:text-ink-primary border border-slate-300 text-slate-800;
+        @apply border border-slate-300 text-slate-800 hover:border-accent-300 hover:text-ink-primary;
     }
 
     .ui-btn-accent {
-        @apply bg-accent-cta hover:bg-accent-cta-hover text-ink-primary;
+        @apply bg-accent-cta text-ink-primary hover:bg-accent-cta-hover;
     }
 
     /* Destructive confirmations ("Delete address"). */
     .ui-btn-danger {
-        @apply bg-danger-700 hover:bg-danger-800 text-white;
+        @apply bg-danger-700 text-white hover:bg-danger-800;
     }
 
     /* Red discount label on product cards, the gallery and the buy box ("Sale", "−20%"). */
     .ui-sale-badge {
-        @apply bg-danger-600 inline-flex items-center rounded-lg px-2 py-1 text-sm leading-none font-bold text-white;
+        @apply inline-flex items-center rounded-lg bg-danger-600 px-2 py-1 text-sm leading-none font-bold text-white;
     }
 
     /* A settings panel in the mobile drawer (Country, Language) and its small uppercase label. */
     .ui-drawer-panel {
-        @apply shadow-panel rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4;
+        @apply rounded-3xl border border-white/80 bg-linear-to-b from-white to-slate-50 p-4 shadow-panel;
     }
 
     .ui-drawer-panel-label {
-        @apply text-label-xs tracking-label text-ink-subtle mb-2 block font-semibold uppercase;
+        @apply mb-2 block text-label-xs font-semibold tracking-label text-ink-subtle uppercase;
     }
 
     /* Small uppercase kicker above a heading. */
     .ui-eyebrow {
-        @apply text-label-xs tracking-label-tight text-accent-800 font-bold uppercase;
+        @apply text-label-xs font-bold tracking-label-tight text-accent-800 uppercase;
     }
 
     /* Form field label (and fieldset legend). */
     .ui-label {
-        @apply text-ink-primary mb-1.5 block text-sm font-semibold;
+        @apply mb-1.5 block text-sm font-semibold text-ink-primary;
     }
 
     /* The one text field style (inputs, textareas). Prefer <BaseInput>; aria-invalid turns it red. */
     .ui-field {
-        @apply focus:border-accent-400 focus:ring-accent-100 aria-invalid:border-danger-400 aria-invalid:focus:ring-danger-100 text-ink-primary min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-hidden transition placeholder:text-slate-400 focus:ring-2 sm:text-sm;
+        @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-ink-primary outline-hidden transition placeholder:text-slate-400 focus:border-accent-400 focus:ring-2 focus:ring-accent-100 aria-invalid:border-danger-400 aria-invalid:focus:ring-danger-100 sm:text-sm;
     }
 
     .richtext {

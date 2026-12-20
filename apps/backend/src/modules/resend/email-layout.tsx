@@ -29,8 +29,9 @@ import type { ShopLocale } from "../../lib/locales"
 //
 // Built for every mail client: one 600px column of tables (React Email's Section/Row/Column), inline
 // styles (Tailwind is inlined at render), no web fonts, SVG or background images, and nothing that
-// breaks when Outlook drops border-radius. Colours follow the storefront (tailwind.config.ts): slate
-// text, brand blue for actions, thin slate dividers; all text meets 4.5:1 contrast on white.
+// breaks when Outlook drops border-radius. Colours follow the storefront's tokens
+// (apps/storefront/app/assets/css/tailwind.css): slate text, brand blue for actions, thin slate dividers;
+// all text meets 4.5:1 contrast on white.
 
 const colors = {
   ink: "#0f172a",

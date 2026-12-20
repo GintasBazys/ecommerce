@@ -1,52 +1,23 @@
 <script setup lang="ts">
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { type SnackbarTone, useSnackbar } from "~/composables/shared/useSnackbar"
 
 const { t } = useI18n()
 
 const { snackbar, closeSnackbar } = useSnackbar()
 
-const toneClasses = computed<string>(() => {
-    if (snackbar.value.tone === "success") {
-        return "text-success-200"
-    }
+// Each tone's colours: the notification's eyebrow text, its draining side bar, and its icon badge.
+const TONE_CLASSES: Record<SnackbarTone, { text: string; timer: string; icon: string }> = {
+    success: { text: "text-success-200", timer: "border-success-400", icon: "bg-success-400 text-ink-primary" },
+    error: { text: "text-danger-200", timer: "border-danger-400", icon: "bg-danger-400 text-white" },
+    info: { text: "text-accent-100", timer: "border-accent-300", icon: "bg-accent-300 text-ink-primary" }
+}
 
-    if (snackbar.value.tone === "error") {
-        return "text-danger-200"
-    }
-
-    return "text-accent-100"
-})
-
-const timerClasses = computed<string>(() => {
-    if (snackbar.value.tone === "success") {
-        return "border-success-400"
-    }
-
-    if (snackbar.value.tone === "error") {
-        return "border-danger-400"
-    }
-
-    return "border-accent-300"
-})
-
-const iconClasses = computed<string>(() => {
-    if (snackbar.value.tone === "success") {
-        return "bg-success-400 text-ink-primary"
-    }
-
-    if (snackbar.value.tone === "error") {
-        return "bg-danger-400 text-white"
-    }
-
-    return "bg-accent-300 text-ink-primary"
-})
+const toneClasses = computed(() => TONE_CLASSES[snackbar.value.tone])
 
 const ariaRole = computed<"status" | "alert">(() => (snackbar.value.tone === "error" ? "alert" : "status"))
 const ariaLive = computed<"polite" | "assertive">(() => (snackbar.value.tone === "error" ? "assertive" : "polite"))
-const eyebrowText = computed<string>(() =>
-    t(`snackbar.${snackbar.value.tone}`)
-)
+const eyebrowText = computed<string>(() => t(`snackbar.${snackbar.value.tone}`))
 </script>
 
 <template>
@@ -62,23 +33,26 @@ const eyebrowText = computed<string>(() =>
             <div v-if="snackbar.visible" class="pointer-events-none fixed inset-x-0 top-4 z-100 flex justify-center px-3 sm:top-5 sm:px-4">
                 <section
                     class="pointer-events-auto relative flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-l-0 border-white/10 bg-slate-950/96 py-4 pr-4 pl-5 text-white shadow-elevated ring-1 ring-slate-900/30 backdrop-blur-xl sm:pr-5 sm:pl-6"
-                    :class="toneClasses"
+                    :class="toneClasses.text"
                     :role="ariaRole"
                     :aria-live="ariaLive"
                 >
                     <!-- Time left before the notification closes: the curved left edge drains from the top over its duration. -->
-                    <span class="pointer-events-none absolute inset-0 rounded-[inherit] border-l-4 border-white/10" aria-hidden="true"></span>
+                    <span
+                        class="pointer-events-none absolute inset-0 rounded-[inherit] border-l-4 border-white/10"
+                        aria-hidden="true"
+                    ></span>
                     <span
                         :key="snackbar.key"
                         data-snackbar-timer
-                        class="animate-drain pointer-events-none absolute inset-0 rounded-[inherit] border-l-4"
-                        :class="timerClasses"
+                        class="pointer-events-none absolute inset-0 animate-drain rounded-[inherit] border-l-4"
+                        :class="toneClasses.timer"
                         :style="{ animationDuration: `${snackbar.duration}ms` }"
                         aria-hidden="true"
                     ></span>
                     <span
                         class="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-panel sm:h-11 sm:w-11"
-                        :class="iconClasses"
+                        :class="toneClasses.icon"
                         aria-hidden="true"
                     >
                         <svg v-if="snackbar.tone === 'success'" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
@@ -105,7 +79,7 @@ const eyebrowText = computed<string>(() =>
                     </span>
 
                     <div class="min-w-0 flex-1 pt-0.5">
-                        <p class="text-label-xs tracking-label font-bold uppercase opacity-75">
+                        <p class="text-label-xs font-bold tracking-label uppercase opacity-75">
                             {{ eyebrowText }}
                         </p>
                         <p class="mt-1 text-base leading-6 font-semibold text-white sm:text-lg sm:leading-7">

@@ -12,12 +12,11 @@ type ModalMobileMode = "center" | "sheet" | "drawer"
 
 const model = defineModel<boolean>({ default: false })
 
-// `overlayClass` replaces the overlay's own classes (the computed of the same name below builds them).
 const {
     titleId = undefined,
     descriptionId = undefined,
     ariaLabel = undefined,
-    overlayClass: customOverlayClass = "",
+    overlayClass = "",
     closeLabel = undefined,
     panelClass = "",
     contentClass = "",
@@ -54,9 +53,10 @@ const MAX_WIDTH_CLASSES: Record<ModalMobileMode, Record<ModalSize, string>> = {
 
 const sizeClass = computed<string>(() => MAX_WIDTH_CLASSES[mobileMode][size])
 
-const overlayClass = computed<string>(() => {
-    if (customOverlayClass) {
-        return `fixed inset-0 flex overflow-hidden ${customOverlayClass}`
+// A custom `overlayClass` replaces the overlay's own placement, backdrop and stacking classes.
+const overlayClasses = computed<string>(() => {
+    if (overlayClass) {
+        return `fixed inset-0 flex overflow-hidden ${overlayClass}`
     }
 
     if (mobileMode === "drawer") {
@@ -101,7 +101,7 @@ useBodyScrollLock(model)
 
 <template>
     <Teleport to="body">
-        <div v-if="model" :class="overlayClass" @pointerdown="onBackdropPointerDown" @pointerup="onBackdropPointerUp">
+        <div v-if="model" :class="overlayClasses" @pointerdown="onBackdropPointerDown" @pointerup="onBackdropPointerUp">
             <section
                 ref="panel"
                 :class="[panelBaseClass, panelClass]"

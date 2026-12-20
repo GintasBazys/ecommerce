@@ -15,7 +15,7 @@ function setup() {
     retrieve: jest.fn(async () => ({ id: "authid_1" })),
     create: jest.fn(),
   }
-  const provider = new FacebookAuthProviderService({ logger: {} as never }, options)
+  const provider = new FacebookAuthProviderService({}, options)
   return { provider, identities, service: identities as never }
 }
 
@@ -41,7 +41,7 @@ describe("Facebook auth provider", () => {
     ["without a state", { code: "abc" }],
     ["with a state it did not issue", { code: "abc", state: "unknown" }],
   ])("refuses a callback %s before contacting Facebook", async (_, query) => {
-    const { provider, identities, service } = setup()
+    const { provider, service } = setup()
 
     const result = await provider.validateCallback({ query } as never, service)
 
@@ -50,7 +50,7 @@ describe("Facebook auth provider", () => {
   })
 
   it("completes a sign-in once per state", async () => {
-    const { provider, identities, service } = setup()
+    const { provider, service } = setup()
     const started = await provider.authenticate({ body: { callback_url: "https://shop.example.com/register/social" } } as never, service)
     const state = new URL(started.location!).searchParams.get("state")!
     fetchMock
