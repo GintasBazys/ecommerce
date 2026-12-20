@@ -1,4 +1,4 @@
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
 import type { ProductListingResponse } from "~~/shared/product-listing"
 
 export type { FacetItem, ListingFacets } from "~~/shared/product-listing"
@@ -12,13 +12,7 @@ export type CategoryLink = {
     id: string
     label: string
     to: string
-}
-
-export type CategoryProduct = ProductDTO & {
-    collection?: { id: string; title?: string } | null
-    type?: { id: string; value?: string } | null
-    tags?: { id: string; value?: string }[]
-    categories?: { id: string; name?: string; parent_category_id?: string | null }[]
+    imageUrl?: string | null
 }
 
 // The price filter's chosen ends; either may be open.
@@ -34,7 +28,7 @@ export type CategoryPriceBounds = {
     currencyCode: string
 }
 
-export type CategoryProductsResponse = ProductListingResponse<CategoryProduct>
+export type CategoryProductsResponse = ProductListingResponse<ProductCardProduct>
 
 export type CategorySortOption = {
     // A message key; ListingToolbar shows it in the page's language.

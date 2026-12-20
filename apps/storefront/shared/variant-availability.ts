@@ -1,3 +1,6 @@
+// The Medusa store API fields isVariantAvailable reads, to add to a product request.
+export const VARIANT_AVAILABILITY_FIELDS = "+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder"
+
 export type VariantAvailability = {
     id?: string | null
     manage_inventory?: boolean | null

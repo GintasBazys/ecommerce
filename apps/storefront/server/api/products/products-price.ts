@@ -1,10 +1,11 @@
 import type { ProductDTO } from "@medusajs/types"
 
 import { toUpstreamError } from "#server/utils/medusa-proxy"
-import { fetchAllStoreProducts, getAggregatedProductPrice, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { fetchAllStoreProducts, getAggregatedProductPrice } from "#server/utils/products"
 import { parsePositiveInteger } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
+import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
 type VariantPriceField = "calculated_amount" | "original_amount"
 

@@ -14,7 +14,6 @@ interface ProductResponse {
 type ProductFetchOptions = {
     limit?: number
     offset?: number
-    view?: "default" | "card"
 }
 
 export interface CartResponse {
@@ -65,7 +64,7 @@ export const useProductStore = defineStore("product", () => {
                 query: {
                     limit: requestLimit,
                     offset: requestOffset,
-                    ...(options.view ? { view: options.view } : {}),
+                    view: "card",
                     ...(regionId ? { region_id: regionId } : {}),
                     ...(countryCode ? { country_code: countryCode } : {})
                 }
@@ -92,7 +91,7 @@ export const useProductStore = defineStore("product", () => {
             console.error("Failed to fetch categories:", error)
         }
     }
-    const fetchBestSellers = async (regionId?: string, countryCode?: string, options: Omit<ProductFetchOptions, "view"> = {}) => {
+    const fetchBestSellers = async (regionId?: string, countryCode?: string, options: ProductFetchOptions = {}) => {
         const regionStore = useRegionStore()
         if (regionStore.status !== "ready" || !regionId || !countryCode) {
             return

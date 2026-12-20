@@ -4,6 +4,7 @@ import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { useApi } from "~/composables/shared/useApi"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
@@ -90,7 +91,7 @@ export async function useProductPageData(options: {
 
     const productUrl = computed<string>(() => pageUrl(productPath.value))
 
-    const relatedData = shallowRef<ProductListResponse>()
+    const relatedData = shallowRef<ProductListResponse<ProductCardProduct>>()
     // Related products load in the browser after mount; server and hydration both render the loading state.
     const relatedPending = ref<boolean>(true)
     const relatedError = ref<unknown | null>(null)
@@ -116,12 +117,13 @@ export async function useProductPageData(options: {
         relatedError.value = null
 
         try {
-            const response = await $api<ProductListResponse>("/api/products/products", {
+            const response = await $api<ProductListResponse<ProductCardProduct>>("/api/products/products", {
                 signal: controller.signal,
                 query: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
+                    view: "card",
                     limit: RELATED_LIMIT + 1
                 }
             })
@@ -153,7 +155,7 @@ export async function useProductPageData(options: {
         void refreshRelatedProducts()
     })
 
-    const relatedProducts = computed<ProductDTO[]>(() => {
+    const relatedProducts = computed<ProductCardProduct[]>(() => {
         const currentProductId = product.value?.id
 
         return (relatedData.value?.products ?? []).filter((item) => item.id !== currentProductId).slice(0, RELATED_LIMIT)

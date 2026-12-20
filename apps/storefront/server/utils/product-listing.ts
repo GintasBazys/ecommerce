@@ -19,9 +19,10 @@ import {
     toIndexPriceBounds,
     toShownPriceStats
 } from "#server/utils/product-search"
-import { fetchStoreProducts, VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { fetchStoreProducts } from "#server/utils/products"
 import { parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
+import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
 // Product listings (search results and category pages) served from the product search index:
 // the index ranks, filters, facets and pages; /store/products then loads the page's products so
@@ -30,8 +31,8 @@ import { getRequiredRegionId } from "#server/utils/region"
 export type ProductListingOptions = ProductSearchQuery & {
     regionId: string
     countryCode: string | null
-    // /store/products fields for the cards, beyond prices and stock.
-    extraFields?: string
+    // The /store/products fields to load for each product; prices and stock are always loaded.
+    fields?: string
 }
 
 const MAX_LISTING_LIMIT = 48
@@ -129,13 +130,13 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
 async function fetchProducts(
     event: H3Event,
     ids: string[],
-    options: Pick<ProductListingOptions, "regionId" | "countryCode" | "extraFields">
+    options: Pick<ProductListingOptions, "regionId" | "countryCode" | "fields">
 ): Promise<ProductDTO[]> {
     if (!ids.length) {
         return []
     }
 
-    const fields = [options.extraFields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].filter(Boolean).join(",")
+    const fields = [options.fields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].filter(Boolean).join(",")
     const searchParams = new URLSearchParams({ fields, region_id: options.regionId, limit: String(ids.length) })
     for (const id of ids) {
         searchParams.append("id[]", id)
@@ -181,7 +182,7 @@ async function labelFacet<T extends { id: string }>(
 }
 
 export async function fetchProductListing(event: H3Event, options: ProductListingOptions): Promise<ProductListingPage> {
-    const { regionId, countryCode, extraFields, minPrice, maxPrice, ...query } = options
+    const { regionId, countryCode, fields, minPrice, maxPrice, ...query } = options
     const taxKey = taxFactorKey(regionId, countryCode)
 
     // Suggestions have no price facet or filter; only a price sort needs the currency.
@@ -209,7 +210,7 @@ export async function fetchProductListing(event: H3Event, options: ProductListin
     const counts = readFacetCounts(result)
 
     const [products, categories, collections, types, tags] = await Promise.all([
-        fetchProducts(event, hitIds, { regionId, countryCode, extraFields }),
+        fetchProducts(event, hitIds, { regionId, countryCode, fields }),
         labelFacet<{ id: string; name?: string }>(event, counts.categories, "/store/product-categories", "product_categories", "name"),
         labelFacet<{ id: string; title?: string }>(event, counts.collections, "/store/collections", "collections", "title"),
         labelFacet<{ id: string; value?: string }>(event, counts.types, "/store/product-types", "product_types", "value"),

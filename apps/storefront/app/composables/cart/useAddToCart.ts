@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter } from "vue"
-import type { ProductCardProduct, ProductCardVariant } from "~~/shared/product-card"
+import type { ProductCardVariant } from "~~/shared/product-card"
 
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
@@ -8,7 +8,8 @@ import { addToCartParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 type UseAddToCartOptions = {
-    product?: MaybeRefOrGetter<ProductCardProduct | null | undefined>
+    // For analytics: the product's id and name.
+    product?: MaybeRefOrGetter<{ id: string; title?: string | null } | null | undefined>
 }
 
 

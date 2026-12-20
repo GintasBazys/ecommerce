@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { definePublicCachedFunction, PUBLIC_DATA_MAX_AGE } from '../../../../server/utils/public-cache'
+import { definePublicCachedFunction } from '../../../../server/utils/public-cache'
 
 type CacheOptions = {
     name: string
@@ -8,7 +8,6 @@ type CacheOptions = {
     maxAge: number
     swr: boolean
     getKey: (...args: unknown[]) => string
-    shouldBypassCache?: (...args: unknown[]) => boolean
 }
 
 describe('definePublicCachedFunction', () => {
@@ -27,15 +26,12 @@ describe('definePublicCachedFunction', () => {
     it('keeps entries briefly and serves stale ones while refreshing', () => {
         definePublicCachedFunction('regions', async () => [])
 
-        expect(options).toMatchObject({ name: 'regions', group: 'medusa', maxAge: PUBLIC_DATA_MAX_AGE, swr: true })
-        expect(PUBLIC_DATA_MAX_AGE).toBeLessThanOrEqual(300)
+        expect(options).toMatchObject({ name: 'regions', group: 'medusa', maxAge: 60, swr: true })
     })
 
     it('keys entries by the allowlisted language and the given parts, escaped', () => {
-        const shouldBypassCache = () => false
         definePublicCachedFunction('best-selling', async (_event, _region: string) => [], {
-            keyOf: (_event, region) => [region, 8],
-            shouldBypassCache
+            keyOf: (_event, region) => [region, 8]
         })
 
         query = { locale: 'lt-LT' }
@@ -44,6 +40,5 @@ describe('definePublicCachedFunction', () => {
         // A language the shop does not have reaches Medusa as no language, so it shares the default entry.
         query = { locale: 'xx-XX' }
         expect(options.getKey({}, 'reg_1')).toBe('default:reg_1:8')
-        expect(options.shouldBypassCache).toBe(shouldBypassCache)
     })
 })

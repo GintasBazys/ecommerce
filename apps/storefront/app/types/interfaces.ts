@@ -1,5 +1,6 @@
 import type { AddressDTO, OrderDTO } from "@medusajs/types"
 import type { JwtPayload } from "jwt-decode"
+import type { ProductCardProduct } from "~~/shared/product-card"
 import type { ProductListingPage } from "~~/shared/product-listing"
 
 export interface CustomJwtPayload extends JwtPayload {
@@ -21,9 +22,10 @@ export interface ShippingOption {
     type?: { code?: string | null } | null
 }
 
-// /api/search: one page of ranked products, with facets and the price span of the matches.
-// The typeahead ignores facets and priceRange, which the server leaves empty for suggestions.
-export type SearchResponse = ProductListingPage
+// /api/search: one page of ranked products, with facets and the price span of the matches. Suggestions are
+// whole products, and the typeahead ignores facets and priceRange, which the server leaves empty for them.
+export type SearchSuggestionsResponse = ProductListingPage
+export type SearchResponse = ProductListingPage<ProductCardProduct>
 
 export type Review = {
     id: string

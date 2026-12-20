@@ -1,13 +1,15 @@
+import type { ProductDTO } from "@medusajs/types"
+
 import { genericError, serverFailure } from "#server/utils/errors"
 import { resolveLocalizedHandle } from "#server/utils/localized-handles"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
 import { PRODUCT_CARD_FIELDS, type ProductCardProduct, toProductCard } from "~~/shared/product-card"
+import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
 type ProductsResponse = {
-    products?: ProductCardProduct[]
+    products?: ProductDTO[]
     count?: number
     // With `handle`: the product's handle in every language (useLocalizedRouteSlug).
     handles?: Record<string, string>
@@ -54,7 +56,7 @@ export default defineEventHandler(async (event) => {
     const regionId = getRequiredRegionId(query.region_id)
     const countryCode = query.country_code ? String(query.country_code) : ""
     const fields = isCardView ? PRODUCT_CARD_FIELDS : `*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS},*categories,+metadata`
-    const shapeProducts = (products: ProductCardProduct[]) => (isCardView ? products.map(toProductCard) : products)
+    const shapeProducts = (products: ProductDTO[]): ProductCardProduct[] | ProductDTO[] => (isCardView ? products.map(toProductCard) : products)
 
     const queryParams = new URLSearchParams({
         fields,

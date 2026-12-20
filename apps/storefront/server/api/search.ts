@@ -2,6 +2,7 @@ import { customerError } from "#server/utils/errors"
 import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { fetchProductListing, parseListingParams } from "#server/utils/product-listing"
 import { parseProductSearchSort } from "#server/utils/product-search"
+import { PRODUCT_CARD_FIELDS, toProductCard } from "~~/shared/product-card"
 
 type SearchRequestBody = {
     q?: string
@@ -23,14 +24,20 @@ export default defineEventHandler(async (event) => {
 
     setHeader(event, "Cache-Control", "no-store")
 
+    const suggest = String(query.suggest ?? "false") === "true"
+
     try {
-        return await fetchProductListing(event, {
+        // Suggestions show a product's collection or type; the results page shows product cards.
+        const page = await fetchProductListing(event, {
             ...listingParams,
             q,
             scopeCategoryId: null,
             sort: parseProductSearchSort(query.sort),
-            suggest: String(query.suggest ?? "false") === "true"
+            suggest,
+            fields: suggest ? undefined : PRODUCT_CARD_FIELDS
         })
+
+        return suggest ? page : { ...page, products: page.products.map(toProductCard) }
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch search results")
     }

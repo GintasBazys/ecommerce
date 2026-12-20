@@ -1,4 +1,5 @@
 import type { H3Event } from "h3"
+import type { VariantPrice } from "~~/shared/variant-price"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
@@ -13,23 +14,9 @@ type StoreProductsResponse<Product> = {
     offset?: number
 }
 
-type ProductPrice = {
-    calculated_amount?: number | null
-    calculated_amount_with_tax?: number | null
-    calculated_amount_without_tax?: number | null
-    original_amount?: number | null
-    original_amount_with_tax?: number | null
-    original_amount_without_tax?: number | null
-    currency_code?: string | null
-    is_calculated_price_tax_inclusive?: boolean | null
-    is_original_price_tax_inclusive?: boolean | null
-}
-
 type ProductVariantPricing = {
-    calculated_price?: ProductPrice | null
+    calculated_price?: VariantPrice | null
 }
-
-export const VARIANT_AVAILABILITY_FIELDS = "+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder"
 
 type ProductFetchOptions = {
     pageSize?: number
@@ -38,12 +25,12 @@ type ProductFetchOptions = {
     concurrency?: number
 }
 
-type ProductPriceField = keyof Pick<ProductPrice, "calculated_amount" | "original_amount">
+type ProductPriceField = keyof Pick<VariantPrice, "calculated_amount" | "original_amount">
 type ProductWithUnknownVariants = {
     variants?: unknown[] | null
 }
 
-function getResolvedVariantPrice(price: ProductPrice | null | undefined, field: ProductPriceField): number | null {
+function getResolvedVariantPrice(price: VariantPrice | null | undefined, field: ProductPriceField): number | null {
     if (!price) {
         return null
     }

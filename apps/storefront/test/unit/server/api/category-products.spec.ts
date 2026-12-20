@@ -72,7 +72,7 @@ describe("GET /api/products/category-products", () => {
         const result = await handler({} as never)
 
         expect(result).toEqual({
-            products: [{ id: "prod_b" }, { id: "prod_a" }],
+            products: [expect.objectContaining({ id: "prod_b", summary: "" }), expect.objectContaining({ id: "prod_a" })],
             count: 11,
             facets: { categories: [{ id: "pcat_jeans", label: "Jeans", count: 2 }], collections: [], types: [], tags: [] },
             priceRange: { min: 10, max: 50, currencyCode: "eur" }
@@ -88,14 +88,15 @@ describe("GET /api/products/category-products", () => {
         expect(params.getAll("id[]")).toEqual(["prod_b", "prod_a"])
         expect(params.get("fields")?.split(",")).toEqual(
             expect.arrayContaining([
-                "*collection",
-                "*categories",
+                "images.url",
                 "*variants.calculated_price",
                 "+variants.inventory_quantity",
                 "+variants.manage_inventory",
                 "+variants.allow_backorder"
             ])
         )
+        // Cards need no collection, type or category.
+        expect(params.get("fields")).not.toContain("collection")
     })
 
     it("lists all products newest first when no category or known order is given", async () => {

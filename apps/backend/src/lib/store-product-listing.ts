@@ -33,15 +33,22 @@ type StoreListingProduct = {
   [field: string]: unknown
 }
 
-// Every field a product card and the product page need, as /store/products returns them.
+// What the storefront's product cards show (apps/storefront/shared/product-card.ts): these listings only feed
+// cards. type_id is for the tax lines wrapProductsWithTaxPrices looks up.
 const STORE_PRODUCT_FIELDS = [
-  "*",
-  "collection.*",
-  "type.*",
-  "tags.*",
-  "categories.*",
-  "images.*",
-  "variants.*",
+  "id",
+  "title",
+  "handle",
+  "thumbnail",
+  "subtitle",
+  "description",
+  "metadata",
+  "type_id",
+  "images.url",
+  "variants.id",
+  "variants.title",
+  "variants.manage_inventory",
+  "variants.allow_backorder",
   "variants.calculated_price.*",
 ]
 

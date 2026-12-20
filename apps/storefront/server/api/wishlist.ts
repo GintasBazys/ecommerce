@@ -1,11 +1,10 @@
-import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 
 import { customerError, genericError, serverFailure } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
 import { getRequiredRegionId } from "#server/utils/region"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+import { PRODUCT_CARD_FIELDS, type ProductCardSource, toProductCard } from "~~/shared/product-card"
 
 type MedusaWishlistItem = {
     id: string
@@ -27,10 +26,8 @@ type MedusaWishlistMutationResponse = {
 }
 
 type StoreProductResponse = {
-    product?: ProductDTO | null
+    product?: ProductCardSource | null
 }
-
-const PRODUCT_FIELDS = `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
 
 function getRequiredString(value: unknown): string {
     const text = typeof value === "string" ? value.trim() : ""
@@ -45,14 +42,14 @@ function getRequiredString(value: unknown): string {
 async function fetchWishlistProduct(event: H3Event, productId: string, regionId: string, countryCode: string) {
     try {
         const params = new URLSearchParams({
-            fields: PRODUCT_FIELDS,
+            fields: PRODUCT_CARD_FIELDS,
             region_id: regionId,
             country_code: countryCode
         })
 
         const payload = await fetchMedusaJson<StoreProductResponse>(event, `/store/products/${productId}?${params.toString()}`)
 
-        return payload.product ?? null
+        return payload.product ? toProductCard(payload.product) : null
     } catch {
         return null
     }

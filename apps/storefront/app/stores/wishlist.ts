@@ -1,7 +1,8 @@
 import type { WishlistItem, WishlistMutationResponse, WishlistResponse } from "~/types/wishlist"
-import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { getApiErrorStatus } from "~~/shared/api-errors"
+import { type ProductCardSource, toProductCard } from "~~/shared/product-card"
+
 
 export const useWishlistStore = defineStore("wishlist", () => {
     const { $api } = useNuxtApp()
@@ -70,7 +71,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
     }
 
-    async function addProduct(product: ProductCardProduct): Promise<void> {
+    async function addProduct(product: ProductCardSource): Promise<void> {
         if (!product.id || isProductSaved(product.id) || isProductMutating(product.id)) {
             return
         }
@@ -87,7 +88,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
             })
 
             if (response.wishlist_item) {
-                items.value = [{ ...response.wishlist_item, product }, ...items.value]
+                items.value = [{ ...response.wishlist_item, product: toProductCard(product) }, ...items.value]
             }
         } finally {
             setProductMutating(product.id, false)
@@ -116,7 +117,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
     }
 
-    async function toggleProduct(product: ProductCardProduct): Promise<"added" | "removed" | "noop"> {
+    async function toggleProduct(product: ProductCardSource): Promise<"added" | "removed" | "noop"> {
         if (!product.id) {
             return "noop"
         }

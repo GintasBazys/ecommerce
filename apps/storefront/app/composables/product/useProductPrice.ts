@@ -1,7 +1,7 @@
 import { computed } from "vue"
 
 import type { Ref } from "vue"
-import type { VariantPrice } from "~~/shared/product-card"
+import type { VariantPrice } from "~~/shared/variant-price"
 
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"

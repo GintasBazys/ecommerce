@@ -1,6 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
 import type { ProductListResponse } from "~/types/product"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 
 const RECENTLY_VIEWED_PRODUCTS_KEY = "recently-viewed-products"
@@ -59,13 +60,13 @@ export function useRecentlyViewedProducts(options: {
     selectedCountryCode: Ref<string | null | undefined>
 }) {
     const { $api } = useNuxtApp()
-    const products = ref<ProductDTO[]>([])
+    const products = ref<ProductCardProduct[]>([])
     const pending = ref<boolean>(false)
     const error = ref<unknown | null>(null)
     let requestId = 0
 
-    async function fetchProductsByHandles(handles: string[]): Promise<ProductDTO[]> {
-        const response = await $api<ProductListResponse>("/api/products/products", {
+    async function fetchProductsByHandles(handles: string[]): Promise<ProductCardProduct[]> {
+        const response = await $api<ProductListResponse<ProductCardProduct>>("/api/products/products", {
             query: {
                 handles: handles.join(","),
                 region_id: options.regionStoreId.value,

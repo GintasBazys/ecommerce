@@ -39,16 +39,14 @@ describe('toProductCard', () => {
         ],
     }
 
-    it('keeps exactly what the card reads', () => {
+    it('keeps exactly what the card shows', () => {
         expect(toProductCard(product)).toEqual({
             id: 'prod_1',
             title: 'Medusa Mug',
             handle: 'medusa-mug',
-            thumbnail: null,
-            subtitle: 'Ceramic',
-            description: '<p>A mug.</p>',
-            images: [{ url: 'https://cdn.test/1.webp' }],
-            metadata: { averageRating: 4.5 },
+            image: 'https://cdn.test/1.webp',
+            summary: 'A mug.',
+            rating: 4.5,
             variants: [
                 {
                     id: 'variant_1',
@@ -70,11 +68,13 @@ describe('toProductCard', () => {
         })
     })
 
-    it('drops the images when there is a thumbnail, and the metadata without a rating', () => {
-        const card = toProductCard({ ...product, thumbnail: 'https://cdn.test/t.webp', metadata: { internalNote: 'x' }, variants: [] })
+    it('prefers the thumbnail, and falls back to the subtitle and no rating', () => {
+        const card = toProductCard({ ...product, thumbnail: 'https://cdn.test/t.webp', description: '<p></p>', metadata: { averageRating: 0 }, variants: null })
 
-        expect(card.images).toEqual([])
-        expect(card.metadata).toBeNull()
-        expect(card.variants).toEqual([])
+        expect(card).toMatchObject({ image: 'https://cdn.test/t.webp', summary: 'Ceramic', rating: null, variants: [] })
+    })
+
+    it('shortens a long description to what two lines can show', () => {
+        expect(toProductCard({ ...product, description: 'a'.repeat(500) }).summary).toHaveLength(200)
     })
 })

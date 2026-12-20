@@ -1,4 +1,4 @@
-import type { SearchResponse } from "@/types/interfaces"
+import type { SearchSuggestionsResponse } from "@/types/interfaces"
 import type { ProductDTO } from "@medusajs/types"
 
 import { allProductsPath, productPagePath } from "~/utils/consts"
@@ -43,7 +43,7 @@ export function useProductSearch() {
         loading.value = true
         error.value = null
 
-        const products = await $api<SearchResponse>("/api/search", {
+        const products = await $api<SearchSuggestionsResponse>("/api/search", {
             method: "POST",
             headers: {
                 Accept: "application/json",

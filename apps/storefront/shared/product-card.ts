@@ -1,39 +1,45 @@
 import type { VariantAvailability } from "~~/shared/variant-availability"
+import type { VariantPrice } from "~~/shared/variant-price"
 
-// What a product card (app/components/Product/ProductCard.vue) reads from a product. Whole Medusa products
-// carry every image, category, collection, variant column and a large price object, so the routes that only
-// feed cards cut products down to this with toProductCard and pages do not carry the rest in their payload.
-// A whole ProductDTO still fits this type, so the card also renders products fetched for other uses.
+import { toPlainText } from "~~/shared/plainText"
+import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
-// The price fields the storefront reads from a variant's calculated_price (useProductPrice).
-export type VariantPrice = {
-    calculated_amount?: number | null
-    calculated_amount_with_tax?: number | null
-    calculated_amount_without_tax?: number | null
-    original_amount?: number | null
-    currency_code?: string | null
-    is_calculated_price_tax_inclusive?: boolean | null
-    // Only a "sale" price list makes an offer (isSalePrice).
-    calculated_price?: { price_list_type?: string | null } | null
-}
+// What a product card (app/components/Product/ProductCard.vue) shows, worked out once from a Medusa product by
+// toProductCard. Every route that feeds cards sends this instead of whole products, which carry every image,
+// category, collection, variant column, an HTML description and a large price object.
 
-export type ProductCardVariant = VariantAvailability & {
-    id: string
-    title?: string | null
-    calculated_price?: VariantPrice | null
-}
+const SUMMARY_LENGTH = 200
 
-export type ProductCardProduct = {
+// The Medusa product fields toProductCard reads. A whole ProductDTO fits too (the product page's wishlist button).
+export type ProductCardSource = {
     id: string
     title?: string | null
     handle?: string | null
     thumbnail?: string | null
     subtitle?: string | null
     description?: string | null
-    // The card falls back to the first image when there is no thumbnail.
     images?: { url: string }[] | null
-    metadata?: { averageRating?: unknown } | null
-    variants?: ProductCardVariant[] | null
+    metadata?: Record<string, unknown> | null
+    variants?: (VariantAvailability & { id: string; title?: string | null; calculated_price?: VariantPrice | null })[] | null
+}
+
+export type ProductCardVariant = VariantAvailability & {
+    id: string
+    title: string | null
+    calculated_price: VariantPrice | null
+}
+
+export type ProductCardProduct = {
+    id: string
+    title: string
+    handle: string | null
+    // The thumbnail, else the first image.
+    image: string | null
+    // Plain text from the description, else the subtitle, for the two lines under the title.
+    summary: string
+    // The average review rating, when the product has reviews.
+    rating: number | null
+    variants: ProductCardVariant[]
 }
 
 // The Medusa store API fields a card needs, for routes that fetch products only to show them as cards.
@@ -49,9 +55,7 @@ export const PRODUCT_CARD_FIELDS = [
     "variants.id",
     "variants.title",
     "*variants.calculated_price",
-    "+variants.inventory_quantity",
-    "+variants.manage_inventory",
-    "+variants.allow_backorder"
+    VARIANT_AVAILABILITY_FIELDS
 ].join(",")
 
 function toCardPrice(price: VariantPrice | null | undefined): VariantPrice | null {
@@ -70,23 +74,19 @@ function toCardPrice(price: VariantPrice | null | undefined): VariantPrice | nul
     }
 }
 
-// Copies only what the card reads; whatever else Medusa sent is dropped.
-export function toProductCard(product: ProductCardProduct): ProductCardProduct {
-    const averageRating = product.metadata?.averageRating
-    const firstImage = product.images?.[0]
+export function toProductCard(product: ProductCardSource): ProductCardProduct {
+    const rating = Number(product.metadata?.averageRating)
 
     return {
         id: product.id,
-        title: product.title,
-        handle: product.handle,
-        thumbnail: product.thumbnail,
-        subtitle: product.subtitle,
-        description: product.description,
-        images: !product.thumbnail && firstImage ? [{ url: firstImage.url }] : [],
-        metadata: averageRating == null ? null : { averageRating },
+        title: product.title ?? "",
+        handle: product.handle || null,
+        image: product.thumbnail || product.images?.[0]?.url || null,
+        summary: (toPlainText(product.description) || toPlainText(product.subtitle)).slice(0, SUMMARY_LENGTH),
+        rating: rating > 0 ? rating : null,
         variants: (product.variants ?? []).map((variant) => ({
             id: variant.id,
-            title: variant.title,
+            title: variant.title ?? null,
             manage_inventory: variant.manage_inventory,
             allow_backorder: variant.allow_backorder,
             inventory_quantity: variant.inventory_quantity,

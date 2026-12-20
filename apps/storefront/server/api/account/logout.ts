@@ -1,6 +1,7 @@
 import type { StoreCartLike } from "#server/utils/cart"
 import type { H3Event } from "h3"
 
+import { SESSION_COOKIE } from "#server/utils/auth-token"
 import { createCartWithItems, getCartCookieOptions, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
 import { assertMedusaResponse, fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
         throw toUpstreamError(error, "Error during logout")
     }
 
-    deleteCookie(event, "connect.sid", { path: "/", httpOnly: true, sameSite: "lax" })
+    deleteCookie(event, SESSION_COOKIE, { path: "/", httpOnly: true, sameSite: "lax" })
 
     if (cartId) {
         await replaceCartForGuest(event, signedInCart)

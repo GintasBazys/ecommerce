@@ -1,8 +1,9 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
 
-export type ProductListResponse = {
-    products?: ProductDTO[]
+// /api/products/products; with `view: "card"`, its products are product cards (shared/product-card.ts).
+export type ProductListResponse<Product = ProductDTO> = {
+    products?: Product[]
     count?: number
     productLimit?: number
     productOffset?: number
