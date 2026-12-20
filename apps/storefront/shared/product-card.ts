@@ -1,3 +1,4 @@
+import type { ProductView } from "~~/shared/product-view"
 import type { VariantAvailability } from "~~/shared/variant-availability"
 import type { VariantPrice } from "~~/shared/variant-price"
 
@@ -95,3 +96,5 @@ export function toProductCard(product: ProductCardSource): ProductCardProduct {
         }))
     }
 }
+
+export const PRODUCT_CARD_VIEW: ProductView<ProductCardProduct> = { fields: PRODUCT_CARD_FIELDS, toItem: toProductCard }

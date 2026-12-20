@@ -116,7 +116,8 @@ export async function regionPriceContext(
 }
 
 /**
- * Products as /store/products returns them: in the request's language, priced with `context` (tax-inclusive
+ * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
+ * request's language, priced with `context` (tax-inclusive
  * where the region needs it), and each stock-managed variant's `inventory_quantity` set to what can be sold (in
  * the publishable key's sales channel when it has exactly one, otherwise across all locations). `ids` limits the
  * products; their order is query.graph's. `count` is the number of matches before pagination.

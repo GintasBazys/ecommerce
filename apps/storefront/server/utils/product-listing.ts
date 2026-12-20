@@ -1,6 +1,7 @@
 import type { ProductDTO } from "@medusajs/types"
 import type { H3Event } from "h3"
 import type { FacetItem, ProductListingPage } from "~~/shared/product-listing"
+import type { ProductView } from "~~/shared/product-view"
 
 import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
@@ -20,7 +21,7 @@ import {
     toShownPriceStats
 } from "#server/utils/product-search"
 import { fetchStoreProducts } from "#server/utils/products"
-import { parseCountryCode, parseIds, parsePositiveInteger, parsePriceFilter } from "#server/utils/query"
+import { parseCountryCode, parseIds, parseListingPage, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
@@ -28,12 +29,11 @@ import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 // the index ranks, filters, facets and pages; /store/products then loads the page's products so
 // cards show live region prices and stock.
 
-export type ProductListingOptions = ProductSearchQuery & {
+export type ProductListingOptions<Item> = ProductSearchQuery & {
     regionId: string
     countryCode: string | null
-    // The /store/products fields to load for each product (a card's, a suggestion's); prices and stock are
-    // always loaded.
-    fields: string
+    // What each product is sent as (a product card, a search suggestion).
+    view: ProductView<Item>
 }
 
 const MAX_LISTING_LIMIT = 48
@@ -43,12 +43,15 @@ const MAX_LISTING_LIMIT = 48
 export function parseListingParams(
     query: Record<string, unknown>,
     { categoryIdsParam, defaultLimit }: { categoryIdsParam: string; defaultLimit: number }
-): Pick<ProductListingOptions, "regionId" | "countryCode" | "offset" | "limit"> & ProductSearchFilters {
+): Pick<ProductListingOptions<unknown>, "regionId" | "countryCode" | "offset" | "limit"> & ProductSearchFilters {
+    const { limit, offset } = parseListingPage(query, { defaultLimit, maxLimit: MAX_LISTING_LIMIT })
+
     return {
         regionId: getRequiredRegionId(query.region_id),
         countryCode: parseCountryCode(query.country_code) || null,
-        offset: parsePositiveInteger(query.offset, 0),
-        limit: Math.min(Math.max(parsePositiveInteger(query.limit, defaultLimit), 1), MAX_LISTING_LIMIT),
+        offset,
+        // A page of none would still run the search.
+        limit: Math.max(limit, 1),
         categoryIds: parseIds(query[categoryIdsParam]),
         collectionIds: parseIds(query.collection_ids),
         typeIds: parseIds(query.type_ids),
@@ -131,13 +134,14 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
 async function fetchProducts(
     event: H3Event,
     ids: string[],
-    options: Pick<ProductListingOptions, "regionId" | "countryCode" | "fields">
+    options: { regionId: string; countryCode: string | null; fields: string }
 ): Promise<ProductDTO[]> {
     if (!ids.length) {
         return []
     }
 
-    const fields = [options.fields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].filter(Boolean).join(",")
+    // Prices and stock always, for the tax factor (readTaxFactor).
+    const fields = [options.fields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].join(",")
     const searchParams = new URLSearchParams({ fields, region_id: options.regionId, limit: String(ids.length) })
     for (const id of ids) {
         searchParams.append("id[]", id)
@@ -182,8 +186,8 @@ async function labelFacet<T extends { id: string }>(
     }
 }
 
-export async function fetchProductListing(event: H3Event, options: ProductListingOptions): Promise<ProductListingPage> {
-    const { regionId, countryCode, fields, minPrice, maxPrice, ...query } = options
+export async function fetchProductListing<Item>(event: H3Event, options: ProductListingOptions<Item>): Promise<ProductListingPage<Item>> {
+    const { regionId, countryCode, view, minPrice, maxPrice, ...query } = options
     const taxKey = taxFactorKey(regionId, countryCode)
 
     // Suggestions have no price facet or filter; only a price sort needs the currency.
@@ -211,7 +215,7 @@ export async function fetchProductListing(event: H3Event, options: ProductListin
     const counts = readFacetCounts(result)
 
     const [products, categories, collections, types, tags] = await Promise.all([
-        fetchProducts(event, hitIds, { regionId, countryCode, fields }),
+        fetchProducts(event, hitIds, { regionId, countryCode, fields: view.fields }),
         labelFacet<{ id: string; name?: string }>(event, counts.categories, "/store/product-categories", "product_categories", "name"),
         labelFacet<{ id: string; title?: string }>(event, counts.collections, "/store/collections", "collections", "title"),
         labelFacet<{ id: string; value?: string }>(event, counts.types, "/store/product-types", "product_types", "value"),
@@ -225,7 +229,7 @@ export async function fetchProductListing(event: H3Event, options: ProductListin
     const taxFactor = hydratedTaxFactor ?? taxFactors.get(taxKey) ?? 1
 
     return {
-        products,
+        products: products.map(view.toItem),
         count: result.metadata.count ?? products.length,
         offset: query.offset,
         limit: query.limit,

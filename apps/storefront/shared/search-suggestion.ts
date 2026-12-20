@@ -1,3 +1,5 @@
+import type { ProductView } from "~~/shared/product-view"
+
 // What a search suggestion (the header search's typeahead) shows, worked out from a Medusa product by
 // toSearchSuggestion, so suggestions carry no more than a title, link, image and one line under the title.
 
@@ -34,3 +36,5 @@ export function toSearchSuggestion(product: SearchSuggestionSource): SearchSugge
         meta: product.collection?.title || product.type?.value || product.subtitle || null
     }
 }
+
+export const SEARCH_SUGGESTION_VIEW: ProductView<SearchSuggestion> = { fields: SEARCH_SUGGESTION_FIELDS, toItem: toSearchSuggestion }

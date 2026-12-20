@@ -37,7 +37,7 @@ export async function useProductPageData(options: {
     }))
 
     const regionReady = computed(() => options.regionStatus.value === "ready")
-    const productFetch = useApi<ProductPageResponse>("/api/products/products", {
+    const productFetch = useApi<ProductPageResponse>("/api/products/product", {
         params: productParams,
         enabled: regionReady,
         watch: false
@@ -50,7 +50,7 @@ export async function useProductPageData(options: {
         }
     })
 
-    const product = computed<ProductDTO | null>(() => data.value?.products?.[0] ?? null)
+    const product = computed<ProductDTO | null>(() => data.value?.product ?? null)
     // The product's handle in every language, for useLocalizedRouteSlug.
     const productHandles = computed<LocalizedHandles | null>(() => (product.value ? (data.value?.handles ?? null) : null))
     const productNotFound = computed<boolean>(
@@ -123,7 +123,7 @@ export async function useProductPageData(options: {
                     ...(primaryCategory.value?.id ? { category_id: primaryCategory.value.id } : {}),
                     region_id: options.regionStoreId.value,
                     country_code: options.selectedCountryCode.value,
-                        limit: RELATED_LIMIT + 1
+                    limit: RELATED_LIMIT + 1
                 }
             })
 

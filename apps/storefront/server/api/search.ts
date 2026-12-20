@@ -2,8 +2,8 @@ import { customerError } from "#server/utils/errors"
 import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { fetchProductListing, parseListingParams } from "#server/utils/product-listing"
 import { parseProductSearchSort } from "#server/utils/product-search"
-import { PRODUCT_CARD_FIELDS, toProductCard } from "~~/shared/product-card"
-import { SEARCH_SUGGESTION_FIELDS, toSearchSuggestion } from "~~/shared/search-suggestion"
+import { PRODUCT_CARD_VIEW, type ProductCardProduct } from "~~/shared/product-card"
+import { SEARCH_SUGGESTION_VIEW, type SearchSuggestion } from "~~/shared/search-suggestion"
 
 type SearchRequestBody = {
     q?: string
@@ -29,16 +29,14 @@ export default defineEventHandler(async (event) => {
 
     try {
         // The typeahead shows search suggestions (shared/search-suggestion.ts), the results page product cards.
-        const page = await fetchProductListing(event, {
+        return await fetchProductListing<ProductCardProduct | SearchSuggestion>(event, {
             ...listingParams,
             q,
             scopeCategoryId: null,
             sort: parseProductSearchSort(query.sort),
             suggest,
-            fields: suggest ? SEARCH_SUGGESTION_FIELDS : PRODUCT_CARD_FIELDS
+            view: suggest ? SEARCH_SUGGESTION_VIEW : PRODUCT_CARD_VIEW
         })
-
-        return { ...page, products: suggest ? page.products.map(toSearchSuggestion) : page.products.map(toProductCard) }
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch search results")
     }

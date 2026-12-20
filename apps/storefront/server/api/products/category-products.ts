@@ -2,7 +2,7 @@ import type { ProductSearchSort } from "#server/utils/product-search"
 
 import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { fetchProductListing, parseListingParams } from "#server/utils/product-listing"
-import { PRODUCT_CARD_FIELDS, toProductCard } from "~~/shared/product-card"
+import { PRODUCT_CARD_VIEW } from "~~/shared/product-card"
 
 // A category page's product listing (or the all-products page's, without a category_id), served from
 // the product search index: filters, facet counts, price range, sort and paging come from the index,
@@ -35,10 +35,10 @@ export default defineEventHandler(async (event) => {
             scopeCategoryId: query.category_id ? String(query.category_id) : null,
             sort: ORDER_TO_SORT[requestedOrder] ?? ORDER_TO_SORT[DEFAULT_ORDER]!,
             suggest: false,
-            fields: PRODUCT_CARD_FIELDS
+            view: PRODUCT_CARD_VIEW
         })
 
-        return { products: products.map(toProductCard), count, facets, priceRange }
+        return { products, count, facets, priceRange }
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch category products")
     }

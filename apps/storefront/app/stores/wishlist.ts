@@ -3,7 +3,6 @@ import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
-
 export const useWishlistStore = defineStore("wishlist", () => {
     const { $api } = useNuxtApp()
     const items = ref<WishlistItem[]>([])

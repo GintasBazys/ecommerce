@@ -12,7 +12,15 @@ import { getRequestLocale } from "#server/utils/medusa-proxy"
 // depend on anything else in the request: fetch with `cookie: ""` so no shopper's session reaches Medusa, and
 // call the uncached function directly when the answer would depend on the shopper. Entries live in this
 // process's bounded LRU store (nitro.storage.cache in nuxt.config.ts).
-export function definePublicCachedFunction<T, Args extends unknown[] = []>(
+// A function that takes arguments must say how they key the cache: without `keyOf`, every argument would share
+// one entry.
+export function definePublicCachedFunction<T>(name: string, fn: (event: H3Event) => Promise<T>): (event: H3Event) => Promise<T>
+export function definePublicCachedFunction<T, Args extends [unknown, ...unknown[]]>(
+    name: string,
+    fn: (event: H3Event, ...args: Args) => Promise<T>,
+    options: { keyOf: (event: H3Event, ...args: Args) => Array<string | number> }
+): (event: H3Event, ...args: Args) => Promise<T>
+export function definePublicCachedFunction<T, Args extends unknown[]>(
     name: string,
     fn: (event: H3Event, ...args: Args) => Promise<T>,
     { keyOf }: { keyOf?: (event: H3Event, ...args: Args) => Array<string | number> } = {}
