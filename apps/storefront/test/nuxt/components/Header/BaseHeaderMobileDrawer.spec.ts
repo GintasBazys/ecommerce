@@ -5,8 +5,6 @@ import BaseHeaderMobileDrawer from "~/components/Header/BaseHeaderMobileDrawer.v
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 const drawerProps = {
-    topOffset: 0,
-    headerHeight: 64,
     categories: [],
     locationItems: [],
     locationValue: "lt",
