@@ -113,7 +113,7 @@ These are operator checks, not pre-launch gates. Escalate failures to the respon
 ## Follow-up work (non-blocking)
 
 - [ ] NEXT-01 — Add any missing production build and critical checkout regression checks to CI.
-- [ ] NEXT-02 — If CSP is report-only, assign an owner and review date. Verify Stripe, Turnstile, Cloudflare, consented Google Analytics and Sentry before enforcement. Track Trusted Types separately.
+- [ ] NEXT-02 — If CSP is report-only, assign an owner and review date. Verify Stripe, Turnstile, Cloudflare, consented Google Analytics and Sentry before enforcement. Track Trusted Types separately: it is off unless `NUXT_CSP_TRUSTED_TYPES=true`, which adds a report-only audit; turn it on for a review window only.
 - [ ] NEXT-03 — Revisit backup frequency, point-in-time recovery and single-server capacity as order volume grows.
 - [ ] NEXT-04 — If OPS-06 was accepted without it, add backend error reporting (Sentry or equivalent) to Medusa.
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import ProductGrid from "~/components/Shared/ProductGrid.vue"
@@ -8,7 +8,7 @@ import { allProductsPath } from "~/utils/consts"
 defineProps<{
     loading: boolean
     errorMessage: string | null
-    products: ProductDTO[]
+    products: ProductCardProduct[]
     hasActiveFilters: boolean
     retryable: boolean
 }>()

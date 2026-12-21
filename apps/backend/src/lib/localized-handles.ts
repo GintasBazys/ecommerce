@@ -28,9 +28,11 @@ type LocalizedHandleRow = { entity_id: string; handle: string };
 
 const ID_BATCH_SIZE = 500;
 
-function gatherIds(value: unknown, ids: Set<string>): void {
+// Calls `visit` on every object in `value`, at any depth, except inside metadata (which is free-form and never
+// holds records).
+function forEachRecord(value: unknown, visit: (record: Record<string, unknown>) => void): void {
   if (Array.isArray(value)) {
-    value.forEach((item) => gatherIds(item, ids));
+    value.forEach((item) => forEachRecord(item, visit));
     return;
   }
 
@@ -39,57 +41,51 @@ function gatherIds(value: unknown, ids: Set<string>): void {
   }
 
   const record = value as Record<string, unknown>;
+  visit(record);
 
-  if (typeof record.id === "string" && record.id) {
-    ids.add(record.id);
+  for (const [key, child] of Object.entries(record)) {
+    if (key !== "metadata") {
+      forEachRecord(child, visit);
+    }
   }
+}
 
-  // Cart and order line items name their product by id and handle.
-  if (typeof record.product_id === "string" && record.product_id) {
-    ids.add(record.product_id);
-  }
+// A record with a handle (products, categories) or slug (blog) of its own, which may have a localized one.
+function ownHandleId(record: Record<string, unknown>): string | undefined {
+  return typeof record.id === "string" && record.id && (typeof record.handle === "string" || typeof record.slug === "string")
+    ? record.id
+    : undefined;
+}
 
-  Object.values(record).forEach((child) => gatherIds(child, ids));
+// A cart or order line item, which names its product by id and handle.
+function lineItemProductId(record: Record<string, unknown>): string | undefined {
+  return typeof record.product_id === "string" && record.product_id && typeof record.product_handle === "string"
+    ? record.product_id
+    : undefined;
 }
 
 // Swaps each record's handle (products, categories) or slug (blog) for its localized one, and a line item's
 // product_handle for its product's. Records without a localized handle keep their own.
 export function replaceLocalizedHandles(value: unknown, handlesById: Map<string, string>): void {
-  if (Array.isArray(value)) {
-    value.forEach((item) => replaceLocalizedHandles(item, handlesById));
-    return;
-  }
+  forEachRecord(value, (record) => {
+    const ownId = ownHandleId(record);
+    const localizedHandle = ownId ? handlesById.get(ownId) : undefined;
 
-  if (!isObject(value)) {
-    return;
-  }
-
-  const record = value as Record<string, unknown>;
-  const localizedHandle = typeof record.id === "string" ? handlesById.get(record.id) : undefined;
-
-  if (localizedHandle) {
-    if (typeof record.handle === "string") {
-      record.handle = localizedHandle;
-    } else if (typeof record.slug === "string") {
-      record.slug = localizedHandle;
+    if (localizedHandle) {
+      record[typeof record.handle === "string" ? "handle" : "slug"] = localizedHandle;
     }
-  }
 
-  const productHandle = typeof record.product_id === "string" ? handlesById.get(record.product_id) : undefined;
+    const productId = lineItemProductId(record);
+    const productHandle = productId ? handlesById.get(productId) : undefined;
 
-  if (productHandle && typeof record.product_handle === "string") {
-    record.product_handle = productHandle;
-  }
-
-  for (const [key, child] of Object.entries(record)) {
-    if (key !== "metadata") {
-      replaceLocalizedHandles(child, handlesById);
+    if (productHandle) {
+      record.product_handle = productHandle;
     }
-  }
+  });
 }
 
 // Gives every record in `body` its handle in `localeCode`, in place, the way Medusa's applyTranslations gives
-// it translated text. Records are found by id anywhere in the body, so one call covers a whole response.
+// it translated text. Records with a handle are found anywhere in the body, so one call covers a whole response.
 export async function applyLocalizedHandles({
   localeCode,
   body,
@@ -103,8 +99,16 @@ export async function applyLocalizedHandles({
     return;
   }
 
+  // Only records whose handle replaceLocalizedHandles could swap: carts, addresses, prices and variants have
+  // none, so a response without handles makes no query.
   const ids = new Set<string>();
-  gatherIds(body, ids);
+  forEachRecord(body, (record) => {
+    for (const id of [ownHandleId(record), lineItemProductId(record)]) {
+      if (id) {
+        ids.add(id);
+      }
+    }
+  });
 
   if (!ids.size) {
     return;

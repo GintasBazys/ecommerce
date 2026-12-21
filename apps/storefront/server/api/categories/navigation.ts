@@ -1,6 +1,8 @@
 import type { ProductCategoryDTO } from "@medusajs/types"
+import type { H3Event } from "h3"
 
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { definePublicCachedFunction } from "#server/utils/public-cache"
 
 type NavigationCategory = {
     id: string
@@ -24,24 +26,47 @@ function getCategoryImageUrl(category: NavigationCategoryResponse): string | nul
     return images.find((image) => image.type === "thumbnail")?.url || images.find((image) => image.url)?.url || null
 }
 
-export default defineEventHandler(async (event) => {
-    try {
-        const { product_categories } = await fetchMedusaJson<{ product_categories: NavigationCategoryResponse[] }>(
+const PAGE_SIZE = 100
+const FIELDS = "id,name,handle,rank,parent_category_id,+product_category_image.url,+product_category_image.type"
+
+// Every category, page by page: Medusa sends 50 at most unless asked for more.
+async function fetchAllCategories(event: H3Event): Promise<NavigationCategoryResponse[]> {
+    const categories: NavigationCategoryResponse[] = []
+
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { product_categories = [], count = 0 } = await fetchMedusaJson<{ product_categories?: NavigationCategoryResponse[]; count?: number }>(
             event,
-            "/store/product-categories?fields=id,name,handle,rank,parent_category_id,+product_category_image.url,+product_category_image.type"
+            `/store/product-categories?fields=${FIELDS}&limit=${PAGE_SIZE}&offset=${offset}`,
+            { cookie: "" }
         )
+        categories.push(...product_categories)
 
-        setHeader(event, "Cache-Control", "no-store")
+        if (product_categories.length < PAGE_SIZE || categories.length >= count) {
+            return categories
+        }
+    }
+}
 
-        return (product_categories || []).map<NavigationCategory>((category) => ({
-            id: category.id,
-            handle: category.handle || "",
-            name: category.name || "",
-            imageUrl: getCategoryImageUrl(category),
-            parentId: category.parent_category_id || null
-        }))
+// Every page's header, the home page's category tiles and a category page's parent and subcategory links
+// render these, so they are cached per language.
+const fetchNavigationCategories = definePublicCachedFunction("navigation-categories", async (event: H3Event) => {
+    const categories = await fetchAllCategories(event)
+
+    return categories.map<NavigationCategory>((category) => ({
+        id: category.id,
+        handle: category.handle || "",
+        name: category.name || "",
+        imageUrl: getCategoryImageUrl(category),
+        parentId: category.parent_category_id || null
+    }))
+})
+
+export default defineEventHandler(async (event) => {
+    setHeader(event, "Cache-Control", "no-store")
+
+    try {
+        return await fetchNavigationCategories(event)
     } catch (error: unknown) {
-        setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch navigation categories")
     }
 })

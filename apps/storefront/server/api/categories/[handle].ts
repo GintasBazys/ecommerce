@@ -4,6 +4,9 @@ import { customerError } from "#server/utils/errors"
 import { resolveLocalizedHandle } from "#server/utils/localized-handles"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
+// What the category page reads; its parent and subcategories come from the navigation categories.
+const CATEGORY_FIELDS = "id,name,handle,description,parent_category_id,+product_category_image.url,+product_category_image.type"
+
 // One category by its handle in any language, with its handle in every language (useLocalizedRouteSlug).
 export default defineEventHandler(async (event) => {
     const handle = event.context.params?.handle
@@ -21,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
         const data = await fetchMedusaJson<{ product_categories: ProductCategoryDTO[] }>(
             event,
-            `/store/product-categories?handle=${encodeURIComponent(resolved.ownHandle)}&fields=*category_children,*products,+product_category_image.url,+product_category_image.type`
+            `/store/product-categories?handle=${encodeURIComponent(resolved.ownHandle)}&fields=${CATEGORY_FIELDS}`
         )
 
         const category = data.product_categories?.[0]

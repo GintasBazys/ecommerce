@@ -1,16 +1,20 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
+import type { VariantPrice } from "~~/shared/variant-price"
 
 import ProductCard from "~/components/Product/ProductCard.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
-function product(inventoryQuantity?: number): ProductDTO {
+function product(inventoryQuantity?: number): ProductCardProduct {
     return {
         id: "prod_1",
         title: "Product",
         handle: "product",
+        image: null,
+        summary: "",
+        rating: null,
         variants: [{
             id: "variant_1",
             title: "Default variant",
@@ -18,7 +22,7 @@ function product(inventoryQuantity?: number): ProductDTO {
             inventory_quantity: inventoryQuantity,
             calculated_price: { calculated_amount: 34, currency_code: "eur" }
         }]
-    } as unknown as ProductDTO
+    }
 }
 
 describe("ProductCard availability", () => {
@@ -65,7 +69,7 @@ describe("ProductCard pricing", () => {
             original_amount: 50,
             currency_code: "eur",
             calculated_price: { price_list_type: "sale" }
-        } as unknown as NonNullable<ProductDTO["variants"]>[number]["calculated_price"]
+        } satisfies VariantPrice
 
         const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
 
@@ -83,7 +87,7 @@ describe("ProductCard pricing", () => {
             original_amount: 2060,
             currency_code: "eur",
             calculated_price: { price_list_type: "sale" }
-        } as unknown as NonNullable<ProductDTO["variants"]>[number]["calculated_price"]
+        } satisfies VariantPrice
 
         const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
 
@@ -101,19 +105,13 @@ describe("ProductCard pricing", () => {
 describe("ProductCard summary", () => {
     afterEach(() => cleanupMountedWrappers())
 
-    it("shows the description as plain text", async () => {
-        const item = { ...product(), description: "<p>Lightweight linen pants</p>" } as ProductDTO
+    it("shows the summary, keeping the line's height when there is none", async () => {
+        const item = { ...product(), summary: "Lightweight linen pants" }
         const wrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: item } }))
         expect(wrapper.find("[data-testid='product-card-summary']").text()).toBe("Lightweight linen pants")
-    })
-
-    it("falls back to the subtitle and leaves the line empty when there is no text", async () => {
-        const withSubtitle = { ...product(), description: null, subtitle: "Summer edit" } as unknown as ProductDTO
-        const subtitleWrapper = trackWrapper(await mountSuspended(ProductCard, { props: { product: withSubtitle } }))
-        expect(subtitleWrapper.find("[data-testid='product-card-summary']").text()).toBe("Summer edit")
 
         const empty = trackWrapper(await mountSuspended(ProductCard, { props: { product: product() } }))
         // The line keeps its height so prices and buttons stay aligned across a grid row.
-        expect(empty.find("[data-testid='product-card-summary']").text()).toBe("")
+        expect(empty.find("[data-testid='product-card-summary']").exists()).toBe(true)
     })
 })

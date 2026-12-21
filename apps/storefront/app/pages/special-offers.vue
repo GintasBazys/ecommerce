@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ProductDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import AppBreadcrumbs from "~/components/Shared/AppBreadcrumbs.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
@@ -58,7 +58,7 @@ watch([regionStoreId, selectedCountryCode, regionStatus, currentPage, sort], () 
     }
 })
 
-const products = computed<ProductDTO[]>(() => data.value?.products ?? [])
+const products = computed<ProductCardProduct[]>(() => data.value?.products ?? [])
 const totalCount = computed<number>(() => data.value?.count ?? 0)
 const maxDiscount = computed<number>(() => data.value?.max_discount_percent ?? 0)
 const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))

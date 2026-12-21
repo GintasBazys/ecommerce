@@ -2,8 +2,9 @@ import { onScopeDispose, shallowRef } from "vue"
 
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef, Ref } from "vue"
-import type { ProductCategorySummary, ProductListResponse, ProductTag } from "~/types/product"
+import type { ProductCategorySummary, ProductListResponse, ProductPageResponse, ProductTag } from "~/types/product"
 import type { LocalizedHandles } from "~~/shared/localized-handles"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { useApi } from "~/composables/shared/useApi"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
@@ -36,7 +37,7 @@ export async function useProductPageData(options: {
     }))
 
     const regionReady = computed(() => options.regionStatus.value === "ready")
-    const productFetch = useApi<ProductListResponse>("/api/products/products", {
+    const productFetch = useApi<ProductPageResponse>("/api/products/product", {
         params: productParams,
         enabled: regionReady,
         watch: false
@@ -49,7 +50,7 @@ export async function useProductPageData(options: {
         }
     })
 
-    const product = computed<ProductDTO | null>(() => data.value?.products?.[0] ?? null)
+    const product = computed<ProductDTO | null>(() => data.value?.product ?? null)
     // The product's handle in every language, for useLocalizedRouteSlug.
     const productHandles = computed<LocalizedHandles | null>(() => (product.value ? (data.value?.handles ?? null) : null))
     const productNotFound = computed<boolean>(
@@ -153,7 +154,7 @@ export async function useProductPageData(options: {
         void refreshRelatedProducts()
     })
 
-    const relatedProducts = computed<ProductDTO[]>(() => {
+    const relatedProducts = computed<ProductCardProduct[]>(() => {
         const currentProductId = product.value?.id
 
         return (relatedData.value?.products ?? []).filter((item) => item.id !== currentProductId).slice(0, RELATED_LIMIT)

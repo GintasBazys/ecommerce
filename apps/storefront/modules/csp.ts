@@ -48,7 +48,8 @@ export default defineNuxtModule({
     setup(_options, nuxt) {
         // Report-only until reports are clean; NUXT_CSP_REPORT_ONLY=false enforces it. NUXT_CSP_REPORT_URI
         // overrides where violation reports go, which is Sentry's security endpoint for the public DSN by default.
-        nuxt.options.runtimeConfig.csp ??= { reportOnly: true, reportUri: "" }
+        // NUXT_CSP_TRUSTED_TYPES=true turns on the report-only Trusted Types audit.
+        nuxt.options.runtimeConfig.csp ??= { reportOnly: true, reportUri: "", trustedTypes: false }
 
         // The first hook that sees the route rules Nuxt and modules add while Nitro starts. Nuxt's payload
         // rules (`*/_payload.json`) come later; they copy page rules and are files, so the check skips them.

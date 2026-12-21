@@ -11,10 +11,7 @@ await callOnce(async () => {
         return
     }
 
-    await productStore.fetchData(regionStoreId.value ?? "", selectedCountryCode.value ?? "", {
-        limit: LIMIT * 2,
-        view: "card"
-    })
+    await productStore.fetchData(regionStoreId.value ?? "", selectedCountryCode.value ?? "", { limit: LIMIT * 2 })
 })
 </script>
 

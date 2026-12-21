@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseIds, parsePriceFilter } from "../../../../server/utils/query"
+import { parseCountryCode, parseIds, parseListingPage, parsePriceFilter } from "../../../../server/utils/query"
 
 describe("parseIds", () => {
     it("reads comma-separated and repeated values, trimmed and without empty entries", () => {
@@ -19,5 +19,22 @@ describe("parsePriceFilter", () => {
         expect(parsePriceFilter("abc")).toBeNull()
         expect(parsePriceFilter("")).toBeNull()
         expect(parsePriceFilter(undefined)).toBeNull()
+    })
+})
+
+describe("parseListingPage", () => {
+    it("reads whole numbers, caps the limit and falls back for the rest", () => {
+        expect(parseListingPage({ limit: "08.7", offset: "16" }, { defaultLimit: 8, maxLimit: 48 })).toEqual({ limit: 8, offset: 16 })
+        expect(parseListingPage({ limit: "100000", offset: "-1" }, { defaultLimit: 8, maxLimit: 48 })).toEqual({ limit: 48, offset: 0 })
+        expect(parseListingPage({}, { defaultLimit: 8, maxLimit: 48 })).toEqual({ limit: 8, offset: 0 })
+    })
+})
+
+describe("parseCountryCode", () => {
+    it("accepts two letters, lowercased, and nothing else", () => {
+        expect(parseCountryCode("LT")).toBe("lt")
+        expect(parseCountryCode("ltu")).toBe("")
+        expect(parseCountryCode(["lt"])).toBe("")
+        expect(parseCountryCode(undefined)).toBe("")
     })
 })

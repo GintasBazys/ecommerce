@@ -1,5 +1,5 @@
-import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { MaybeRefOrGetter } from "vue"
+import type { ProductCardVariant } from "~~/shared/product-card"
 
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
@@ -8,7 +8,8 @@ import { addToCartParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 type UseAddToCartOptions = {
-    product?: MaybeRefOrGetter<ProductDTO | null | undefined>
+    // For analytics: the product's id and name.
+    product?: MaybeRefOrGetter<{ id: string; title?: string | null } | null | undefined>
 }
 
 
@@ -30,7 +31,7 @@ export function useAddToCart(options: UseAddToCartOptions = {}) {
     let pending: AbortController | null = null
     onScopeDispose(() => pending?.abort())
 
-    async function addToCart(variant: ProductVariantDTO | null | undefined, quantity = 1): Promise<void> {
+    async function addToCart(variant: ProductCardVariant | null | undefined, quantity = 1): Promise<void> {
         if (!variant || adding.value) {
             return
         }

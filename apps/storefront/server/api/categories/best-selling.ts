@@ -1,43 +1,55 @@
+import type { H3Event } from "h3"
 
+import { hasSessionCookie } from "#server/utils/auth-token"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { VARIANT_AVAILABILITY_FIELDS } from "#server/utils/products"
+import { definePublicCachedFunction } from "#server/utils/public-cache"
+import { parseCountryCode, parseListingPage } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { LIMIT } from "@/utils/consts"
+import { type ProductCardSource, toProductCard } from "~~/shared/product-card"
 
-export default defineEventHandler(async (event) => {
-    const query = getQuery(event)
+type BestSellingQuery = {
+    regionId: string
+    countryCode: string
+    limit: number
+    offset: number
+}
 
-    const limit = query.limit != null ? String(query.limit) : String(LIMIT)
-    const offset = query.offset != null ? String(query.offset) : "0"
-    const regionId = getRequiredRegionId(query.region_id)
-    const countryCode = query.country_code ? String(query.country_code) : ""
-    const view = query.view ? String(query.view) : "default"
-
-    const searchParams = new URLSearchParams({
-        region_id: regionId,
-        limit,
-        offset
-    })
-
-    if (view === "card") {
-        searchParams.set(
-            "fields",
-            `id,title,handle,thumbnail,subtitle,description,*images,+metadata,*collection,*type,*categories,*variants.calculated_price,${VARIANT_AVAILABILITY_FIELDS}`
-        )
-    } else {
-        searchParams.set("fields", VARIANT_AVAILABILITY_FIELDS)
-    }
+// Best-selling products as product cards, priced for the shopper's session when `forwardSession` is set and
+// for nobody otherwise.
+async function loadBestSelling(event: H3Event, { regionId, countryCode, limit, offset }: BestSellingQuery, { forwardSession }: { forwardSession: boolean }) {
+    const searchParams = new URLSearchParams({ region_id: regionId, limit: String(limit), offset: String(offset) })
 
     if (countryCode) {
         searchParams.set("country_code", countryCode)
     }
 
+    const { products } = await fetchMedusaJson<{ products?: ProductCardSource[] }>(event, `/store/products/bestselling?${searchParams.toString()}`,
+        forwardSession ? {} : { cookie: "" }
+    )
+
+    return { products: (products ?? []).map(toProductCard) }
+}
+
+const cachedBestSelling = definePublicCachedFunction("best-selling", (event: H3Event, query: BestSellingQuery) => loadBestSelling(event, query, { forwardSession: false }), {
+    keyOf: (_event, { regionId, countryCode, limit, offset }) => [regionId, countryCode, limit, offset]
+})
+
+export default defineEventHandler(async (event) => {
+    const query = getQuery(event)
+    setHeader(event, "Cache-Control", "no-store")
+
+    // Validated before the try, so a bad region is a 400 rather than an upstream failure.
+    const bestSellingQuery: BestSellingQuery = {
+        regionId: getRequiredRegionId(query.region_id),
+        countryCode: parseCountryCode(query.country_code),
+        ...parseListingPage(query, { defaultLimit: LIMIT, maxLimit: 48 })
+    }
+
     try {
-        const payload = await fetchMedusaJson(event, `/store/products/bestselling?${searchParams.toString()}`)
-        setHeader(event, "Cache-Control", "no-store")
-        return payload
+        // Medusa prices a signed-in shopper's products for their customer group, so those go to Medusa uncached.
+        return await (hasSessionCookie(event) ? loadBestSelling(event, bestSellingQuery, { forwardSession: true }) : cachedBestSelling(event, bestSellingQuery))
     } catch (error: unknown) {
-        setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch products")
     }
 })

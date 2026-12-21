@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProductVariantDTO } from "@medusajs/types"
+import type { VariantPrice } from "~~/shared/variant-price"
 
 import { useProductPrice } from "~/composables/product/useProductPrice"
 import { DEFAULT_CURENCY } from "~/utils/consts"
@@ -16,23 +16,15 @@ const {
     showTaxLabel?: boolean
 }>()
 
-const selectedVariant = computed<ProductVariantDTO | null>(
-    () =>
-        ({
-            inventory_quantity: 0,
-            calculated_price: {
-                calculated_amount: amountWithoutTax,
-                calculated_amount_with_tax: amountWithTax,
-                calculated_amount_without_tax: amountWithoutTax,
-                original_amount: amountWithTax,
-                currency_code: currencyCode,
-                is_calculated_price_tax_inclusive: false,
-                calculated_price: {
-                    price_list_type: "default"
-                }
-            }
-        }) as ProductVariantDTO
-)
+// useProductPrice formats a variant's calculated price, so the line's amounts are passed as one.
+const selectedVariant = computed<{ calculated_price: VariantPrice }>(() => ({
+    calculated_price: {
+        calculated_amount: amountWithoutTax,
+        calculated_amount_with_tax: amountWithTax,
+        calculated_amount_without_tax: amountWithoutTax,
+        currency_code: currencyCode
+    }
+}))
 
 const { displayPrice, taxLabel } = useProductPrice(selectedVariant)
 const hasTax = computed<boolean>(() => amountWithTax > amountWithoutTax)

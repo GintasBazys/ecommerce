@@ -1,5 +1,5 @@
-import type { ProductDTO } from "@medusajs/types"
 import type { WishlistItem, WishlistMutationResponse, WishlistResponse } from "~/types/wishlist"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
@@ -70,7 +70,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
     }
 
-    async function addProduct(product: ProductDTO): Promise<void> {
+    async function addProduct(product: ProductCardProduct): Promise<void> {
         if (!product.id || isProductSaved(product.id) || isProductMutating(product.id)) {
             return
         }
@@ -116,7 +116,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
     }
 
-    async function toggleProduct(product: ProductDTO): Promise<"added" | "removed" | "noop"> {
+    async function toggleProduct(product: ProductCardProduct): Promise<"added" | "removed" | "noop"> {
         if (!product.id) {
             return "noop"
         }

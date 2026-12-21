@@ -13,6 +13,19 @@ export function parsePositiveInteger(value: unknown, fallbackValue: number): num
     return Math.floor(parsedValue)
 }
 
+// A listing page from `limit` and `offset`: whole numbers, the limit capped, the defaults for anything else.
+export function parseListingPage(query: Record<string, unknown>, { defaultLimit, maxLimit }: { defaultLimit: number; maxLimit: number }) {
+    return {
+        limit: Math.min(parsePositiveInteger(query.limit, defaultLimit), maxLimit),
+        offset: parsePositiveInteger(query.offset, 0)
+    }
+}
+
+// A two-letter ISO country code, lowercased, the only shape Medusa accepts for tax pricing; "" for anything else.
+export function parseCountryCode(value: unknown): string {
+    return typeof value === "string" && /^[a-z]{2}$/i.test(value) ? value.toLowerCase() : ""
+}
+
 // Comma-separated or repeated id query values, trimmed, empty entries dropped.
 export function parseIds(value: unknown): string[] {
     const values = Array.isArray(value) ? value : typeof value === "string" ? [value] : []

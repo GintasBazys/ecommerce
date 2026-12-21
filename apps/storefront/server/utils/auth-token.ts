@@ -4,9 +4,16 @@ import { customerError, serverFailure } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson } from "#server/utils/medusa-proxy"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
+// Medusa's session cookie, which a signed-in shopper's requests carry.
+export const SESSION_COOKIE = "connect.sid"
+
+export function hasSessionCookie(event: H3Event): boolean {
+    return Boolean(getCookie(event, SESSION_COOKIE))
+}
+
 // The signed-in shopper's Medusa session cookie; without one, the request is refused with sign-in copy.
 export function requireSessionToken(event: H3Event): string {
-    const token = getCookie(event, "connect.sid")
+    const token = getCookie(event, SESSION_COOKIE)
 
     if (!token) {
         throw customerError(401, API_ERROR_MESSAGES.signInRequired)

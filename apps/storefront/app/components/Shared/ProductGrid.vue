@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 // A dense product card grid. While the first results load it shows placeholder cards in the same layout;
 // while later results load it keeps the current cards, dimmed.
 const { products, loading, columns } = defineProps<{
-    products: ProductDTO[]
+    products: ProductCardProduct[]
     loading: boolean
     // 4 beside a filter sidebar, 5 at full width.
     columns: 4 | 5

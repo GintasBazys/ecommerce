@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
+import type { ProductCardProduct, ProductCardVariant } from "~~/shared/product-card"
 
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
@@ -7,7 +7,6 @@ import { useAddToCart } from "~/composables/cart/useAddToCart"
 import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
 import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
 import { productPagePath } from "~/utils/consts"
-import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const { t, n } = useI18n()
@@ -15,7 +14,7 @@ const { t, n } = useI18n()
 const FALLBACK_IMAGE = "/images/about/about-premium.jpg"
 
 const { product, compact = false } = defineProps<{
-    product: ProductDTO
+    product: ProductCardProduct
     compact?: boolean
 }>()
 
@@ -25,27 +24,19 @@ const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCa
 
 // The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
 // else any orderable one, else the first.
-const selectedVariant = computed<ProductVariantDTO | null>(() => {
-    const variants = product.variants ?? []
+const selectedVariant = computed<ProductCardVariant | null>(() => {
+    const variants = product.variants
     const orderable = variants.filter((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null)
     return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null
 })
 
 const productHref = computed<string>(() => (product.handle ? productPagePath(product.handle) : "#"))
 
-// Short preview under the title; the subtitle stands in when there is no description.
-const productSummary = computed<string>(() => toPlainText(product.description) || toPlainText(product.subtitle))
-
-const productImage = computed<string>(() => product.thumbnail || product.images?.[0]?.url || FALLBACK_IMAGE)
+const productImage = computed<string>(() => product.image || FALLBACK_IMAGE)
 
 const { displayPrice, originalPrice, taxLabel, isOnSale, discountPercent } = useProductPrice(selectedVariant)
 
-const averageRating = computed<number | null>(() => {
-    const rating = Number(product?.metadata?.averageRating)
-    return rating > 0 ? rating : null
-})
-
-const roundedRating = computed<number>(() => (averageRating.value ? Math.round(averageRating.value) : 0))
+const roundedRating = computed<number>(() => (product.rating ? Math.round(product.rating) : 0))
 
 const variantLabel = computed<string>(() => selectedVariant.value?.title || t("product.selectedOption"))
 
@@ -59,7 +50,7 @@ const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, t
 
 const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? t("product.availableToOrder") : t("product.currentlyUnavailable")))
 
-const ratingLabel = computed<string>(() => (averageRating.value ? t("reviews.rated", { rating: n(averageRating.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : ""))
+const ratingLabel = computed<string>(() => (product.rating ? t("reviews.rated", { rating: n(product.rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) : ""))
 
 const priceLabel = computed<string>(() => {
     if (!displayPrice.value) {
@@ -149,10 +140,10 @@ async function addToCart(): Promise<void> {
             </NuxtLinkLocale>
 
             <p class="-mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-ink-subtle" data-testid="product-card-summary">
-                {{ productSummary }}
+                {{ product.summary }}
             </p>
 
-            <div v-if="averageRating" class="flex items-center gap-1 text-accent-500">
+            <div v-if="product.rating" class="flex items-center gap-1 text-accent-500">
                 <span class="flex items-center" aria-hidden="true">
                     <svg
                         v-for="i in 5"

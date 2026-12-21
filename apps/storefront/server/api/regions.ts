@@ -1,16 +1,18 @@
 import { randomUUID } from "node:crypto"
 
 import type { RegionDTO } from "@medusajs/types"
+import type { H3Event } from "h3"
 
 import { genericError } from "#server/utils/errors"
 import { fetchMedusaResponse, getDependencyFailure, safeJson } from "#server/utils/medusa-proxy"
+import { definePublicCachedFunction } from "#server/utils/public-cache"
 import { normalizeRegionsPayload } from "#server/utils/region"
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
 type FailureCategory = "configuration" | "invalid_response" | "network" | "timeout" | "upstream_client" | "upstream_server"
 
-export default defineEventHandler(async (event) => {
-    setHeader(event, "Cache-Control", "no-store")
+// Every page needs the regions, so they are cached per language; a failed load is logged and never cached.
+const fetchRegions = definePublicCachedFunction("regions", async (event: H3Event) => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 3000)
     const correlationId = randomUUID()
@@ -29,7 +31,7 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const response = await fetchMedusaResponse(event, "/store/regions", { signal: controller.signal }).catch((error: unknown) => {
+        const response = await fetchMedusaResponse(event, "/store/regions", { signal: controller.signal, cookie: "" }).catch((error: unknown) => {
             // fetchMedusaResponse has already turned a network failure or timeout into a 503; anything else it
             // throws is a 500 (a missing Medusa URL, an unexpected fetch error).
             throw fail(getDependencyFailure(error) ?? "configuration", getApiErrorStatus(error) ?? 500)
@@ -55,4 +57,9 @@ export default defineEventHandler(async (event) => {
     } finally {
         clearTimeout(timer)
     }
+})
+
+export default defineEventHandler((event) => {
+    setHeader(event, "Cache-Control", "no-store")
+    return fetchRegions(event)
 })

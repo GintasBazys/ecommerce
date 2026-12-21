@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useResizeObserver } from "@vueuse/core"
 
-import type { ProductDTO } from "@medusajs/types"
+import type { ProductCardProduct } from "~~/shared/product-card"
 
 import ProductCard from "~/components/Product/ProductCard.vue"
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
@@ -17,7 +17,7 @@ const {
     loading = false
 } = defineProps<{
     title: string
-    products: ProductDTO[]
+    products: ProductCardProduct[]
     linkTo?: string
     linkLabel?: string
     loading?: boolean

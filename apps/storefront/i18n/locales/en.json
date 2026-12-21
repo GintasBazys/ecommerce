@@ -666,7 +666,8 @@
             "availability": "Availability"
         },
         "inStockOnly": "In stock only",
-        "subcategories": "Subcategories",
+        "relatedCategories": "Related categories",
+        "backToCategory": "Back to {category}",
         "price": {
             "under": "Under {price}",
             "over": "Over {price}",

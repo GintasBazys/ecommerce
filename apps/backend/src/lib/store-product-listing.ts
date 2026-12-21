@@ -33,15 +33,22 @@ type StoreListingProduct = {
   [field: string]: unknown
 }
 
-// Every field a product card and the product page need, as /store/products returns them.
+// What the storefront's product cards show (apps/storefront/shared/product-card.ts): these listings only feed
+// cards. type_id is for the tax lines wrapProductsWithTaxPrices looks up.
 const STORE_PRODUCT_FIELDS = [
-  "*",
-  "collection.*",
-  "type.*",
-  "tags.*",
-  "categories.*",
-  "images.*",
-  "variants.*",
+  "id",
+  "title",
+  "handle",
+  "thumbnail",
+  "subtitle",
+  "description",
+  "metadata",
+  "type_id",
+  "images.url",
+  "variants.id",
+  "variants.title",
+  "variants.manage_inventory",
+  "variants.allow_backorder",
   "variants.calculated_price.*",
 ]
 
@@ -109,7 +116,8 @@ export async function regionPriceContext(
 }
 
 /**
- * Products as /store/products returns them: in the request's language, priced with `context` (tax-inclusive
+ * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
+ * request's language, priced with `context` (tax-inclusive
  * where the region needs it), and each stock-managed variant's `inventory_quantity` set to what can be sold (in
  * the publishable key's sales channel when it has exactly one, otherwise across all locations). `ids` limits the
  * products; their order is query.graph's. `count` is the number of matches before pagination.
