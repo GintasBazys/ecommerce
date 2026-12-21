@@ -32,7 +32,7 @@ const eyebrowText = computed<string>(() => t(`snackbar.${snackbar.value.tone}`))
         >
             <div v-if="snackbar.visible" class="pointer-events-none fixed inset-x-0 top-4 z-100 flex justify-center px-3 sm:top-5 sm:px-4">
                 <section
-                    class="pointer-events-auto relative flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-l-0 border-white/10 bg-slate-950/96 py-4 pr-4 pl-5 text-white shadow-elevated ring-1 ring-slate-900/30 backdrop-blur-xl sm:pr-5 sm:pl-6"
+                    class="pointer-events-auto relative flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-3xl border border-l-0 border-white/10 bg-slate-950/96 py-4 pr-4 pl-5 text-white shadow-elevated ring-1 ring-slate-900/30 sm:pr-5 sm:pl-6"
                     :class="toneClasses.text"
                     :role="ariaRole"
                     :aria-live="ariaLive"
