@@ -14,7 +14,8 @@ const img = useImage()
 const carouselId = useId()
 // The track holds a copy of the last slide before the first and of the first after the last,
 // so wrapping around animates one step instead of sweeping back across every slide.
-const SLIDE_TRANSITION_MS = 300
+// Matches the track's duration-[400ms].
+const SLIDE_TRANSITION_MS = 400
 const trackPosition = ref<number>(1)
 const jumping = ref<boolean>(false)
 let settleTimer: ReturnType<typeof setTimeout> | null = null
@@ -140,8 +141,8 @@ const trackStyle = computed(() => ({
             >
                 <div
                     :id="carouselId"
-                    class="flex items-start"
-                    :class="dragging || jumping ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    class="flex items-start will-change-transform"
+                    :class="dragging || jumping ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
                     :style="trackStyle"
                     aria-live="polite"
                 >

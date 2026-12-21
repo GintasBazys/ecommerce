@@ -77,8 +77,8 @@ function step(direction: 1 | -1): void {
                 @dragstart.prevent
             >
                 <div
-                    class="flex"
-                    :class="dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    class="flex will-change-transform"
+                    :class="dragging ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
                     :style="mobileTrackStyle"
                 >
                     <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">

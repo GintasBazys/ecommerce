@@ -34,6 +34,9 @@ const itemClass = computed<string>(() => (products.length <= FEW_ITEMS_MAX ? FEW
 
 // Pulling past either end moves the track only this fraction of the distance.
 const EDGE_RESISTANCE = 0.35
+// A flick carries on as if the track kept its release speed (pixels per millisecond) for this long,
+// so a fast flick moves further than a slow drag of the same length, as native scrolling does.
+const MOMENTUM_MS = 100
 
 const headingId = useId()
 const trackId = useId()
@@ -58,9 +61,9 @@ const canScrollForward = computed<boolean>(() => baseOffset.value < maxOffset.va
 
 const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
     enabled: () => maxOffset.value > 0,
-    onRelease(offset) {
+    onRelease(offset, velocity) {
         const stride = itemStride.value || 1
-        const cards = Math.round(-offset / stride)
+        const cards = Math.round(-(offset + velocity * MOMENTUM_MS) / stride)
         // A short flick still moves one card.
         moveBy(cards === 0 && Math.abs(offset) > 30 ? -Math.sign(offset) : cards)
     }
@@ -157,8 +160,8 @@ onMounted(measure)
                 <ul
                     :id="trackId"
                     ref="track"
-                    class="relative flex gap-3"
-                    :class="dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    class="relative flex gap-3 will-change-transform"
+                    :class="dragging ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
                     :style="trackStyle"
                     :aria-labelledby="headingId"
                     @focusin="onFocusIn"
