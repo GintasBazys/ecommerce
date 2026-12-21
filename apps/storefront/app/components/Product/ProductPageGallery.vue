@@ -68,7 +68,7 @@ function step(direction: 1 | -1): void {
         <div class="relative -mx-4 sm:mx-0 lg:hidden">
             <div
                 ref="mobileViewport"
-                class="touch-pan-y overflow-hidden select-none sm:rounded-2xl"
+                class="touch-pan-y overflow-hidden select-none sm:rounded-2xl [&_:is(a,img)]:[-webkit-user-drag:none]"
                 @pointerdown="onPointerDown"
                 @pointermove="onPointerMove"
                 @pointerup="onPointerUp"

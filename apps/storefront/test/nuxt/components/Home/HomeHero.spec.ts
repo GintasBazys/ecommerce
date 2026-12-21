@@ -76,6 +76,24 @@ describe("HomeHero", () => {
         expect(activeSlideLabel(wrapper)).toBe("1 of 3")
     })
 
+    it("moves on a quick flick that is shorter than the drag distance", async () => {
+        const wrapper = trackWrapper(await mountSuspended(HomeHero, { props: { slides, sideBanners: [] } }))
+        const viewport = wrapper.get(".touch-pan-y")
+        const init = { pointerId: 1, pointerType: "mouse", button: 0, clientY: 100 }
+        let clock = 1000
+        vi.spyOn(performance, "now").mockImplementation(() => clock)
+
+        await viewport.trigger("pointerdown", { ...init, clientX: 300 })
+        clock += 20
+        await viewport.trigger("pointermove", { ...init, clientX: 280 })
+        clock += 20
+        await viewport.trigger("pointermove", { ...init, clientX: 260 })
+        await viewport.trigger("pointerup", { ...init, clientX: 260 })
+        vi.restoreAllMocks()
+
+        expect(activeSlideLabel(wrapper)).toBe("2 of 3")
+    })
+
     it("does not follow the banner link when a swipe ends", async () => {
         const wrapper = trackWrapper(await mountSuspended(HomeHero, { props: { slides, sideBanners: [] } }))
 

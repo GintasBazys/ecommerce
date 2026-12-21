@@ -149,7 +149,7 @@ onMounted(measure)
             <!-- The padding lets cards run to the screen edge on small screens; overflow is clipped at the padding edge. -->
             <div
                 ref="viewport"
-                class="-mx-4 touch-pan-y overflow-hidden px-4 pb-2 select-none sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+                class="-mx-4 touch-pan-y overflow-hidden px-4 pb-2 select-none sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [&_:is(a,img)]:[-webkit-user-drag:none]"
                 @pointerdown="onPointerDown"
                 @pointermove="onPointerMove"
                 @pointerup="onPointerUp"

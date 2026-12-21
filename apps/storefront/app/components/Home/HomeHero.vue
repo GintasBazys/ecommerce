@@ -100,16 +100,22 @@ onBeforeUnmount(() => {
     }
 })
 
+// A flick at least this long (pixels) and this fast (pixels per millisecond) changes slide even when it is
+// shorter than the drag threshold.
+const FLICK_MIN_DISTANCE = 20
+const FLICK_MIN_SPEED = 0.4
+
 const viewport = useTemplateRef<HTMLElement>("viewport")
 const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
     enabled: () => loops.value,
-    onRelease(offset) {
+    onRelease(offset, velocity) {
         const width = viewport.value?.clientWidth ?? 0
         const threshold = Math.min(80, Math.max(40, width * 0.2))
+        const flick = Math.abs(offset) > FLICK_MIN_DISTANCE && Math.abs(velocity) >= FLICK_MIN_SPEED && Math.sign(velocity) === Math.sign(offset)
 
-        if (offset <= -threshold) {
+        if (offset <= -threshold || (flick && offset < 0)) {
             step(1)
-        } else if (offset >= threshold) {
+        } else if (offset >= threshold || (flick && offset > 0)) {
             step(-1)
         }
     }
@@ -131,7 +137,7 @@ const trackStyle = computed(() => ({
         >
             <div
                 ref="viewport"
-                class="touch-pan-y overflow-hidden select-none"
+                class="touch-pan-y overflow-hidden select-none [&_:is(a,img)]:[-webkit-user-drag:none]"
                 @pointerdown="onPointerDown"
                 @pointermove="onPointerMove"
                 @pointerup="onPointerUp"

@@ -21,15 +21,16 @@ interface PointerSample {
 
 /**
  * Horizontal swipe with touch or mouse for a carousel track.
- * The element should use `touch-action: pan-y` so the browser keeps vertical scrolling;
- * a movement that starts mostly vertical is ignored. While dragging, `dragOffset` follows the
- * pointer, at most once per frame, and a click that ends a swipe is cancelled so it does not
- * follow the link under it.
+ * The element should use `touch-action: pan-y` so the browser keeps vertical scrolling; a touch
+ * that starts mostly vertical is ignored. A mouse drag does not scroll the page, so it only has
+ * to move sideways far enough. While dragging, `dragOffset` follows the pointer, at most once per
+ * frame, and a click that ends a swipe is cancelled so it does not follow the link under it.
  */
 export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: UseHorizontalSwipeOptions) {
     const dragOffset = ref<number>(0)
     const dragging = ref<boolean>(false)
     let pointerId: number | null = null
+    let pointerType = ""
     let startX = 0
     let startY = 0
     let suppressClick = false
@@ -69,6 +70,7 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         }
 
         pointerId = event.pointerId
+        pointerType = event.pointerType
         startX = event.clientX
         startY = event.clientY
         dragging.value = false
@@ -85,13 +87,20 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         const deltaY = event.clientY - startY
 
         if (!dragging.value) {
-            if (Math.abs(deltaX) < SWIPE_START_DISTANCE && Math.abs(deltaY) < SWIPE_START_DISTANCE) {
-                return
-            }
+            if (pointerType === "mouse") {
+                // A hand on a mouse rarely moves in a straight line, and there is no page scroll to leave room for.
+                if (Math.abs(deltaX) < SWIPE_START_DISTANCE) {
+                    return
+                }
+            } else {
+                if (Math.abs(deltaX) < SWIPE_START_DISTANCE && Math.abs(deltaY) < SWIPE_START_DISTANCE) {
+                    return
+                }
 
-            if (Math.abs(deltaY) > Math.abs(deltaX)) {
-                pointerId = null
-                return
+                if (Math.abs(deltaY) > Math.abs(deltaX)) {
+                    pointerId = null
+                    return
+                }
             }
 
             dragging.value = true
@@ -122,6 +131,16 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         cancelSwipe()
     }
 
+    // The browser can take the pointer away mid-drag (for example to start its own drag of a link or image,
+    // or for a system gesture). Settle where the track was left rather than jumping back to the start.
+    function onPointerCancel(event: PointerEvent): void {
+        if (event.pointerId === pointerId && dragging.value) {
+            options.onRelease(pendingOffset, 0)
+        }
+
+        cancelSwipe()
+    }
+
     function cancelSwipe(): void {
         cancelFrame()
         pointerId = null
@@ -146,7 +165,7 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         onPointerDown,
         onPointerMove,
         onPointerUp,
-        onPointerCancel: cancelSwipe,
+        onPointerCancel,
         onClickCapture
     }
 }
