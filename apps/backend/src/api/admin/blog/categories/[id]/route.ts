@@ -1,4 +1,4 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
@@ -15,26 +15,15 @@ export const PostAdminUpdateBlogCategorySchema = z.object({
 
 type PostAdminUpdateBlogCategoryBody = z.infer<typeof PostAdminUpdateBlogCategorySchema>;
 
-export async function GET(req: MedusaRequest, res: MedusaResponse) {
+export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const category = await blogService.retrieveBlogCategory(req.params.id);
 
   res.status(200).json({ category });
 }
 
-export async function POST(req: MedusaRequest<PostAdminUpdateBlogCategoryBody>, res: MedusaResponse) {
-  const parsedBody = PostAdminUpdateBlogCategorySchema.safeParse(req.validatedBody ?? req.body);
-
-  if (!parsedBody.success) {
-    res.status(400).json({
-      type: "invalid_data",
-      message: "Invalid request body",
-      errors: z.treeifyError(parsedBody.error),
-    });
-    return;
-  }
-
-  const body = parsedBody.data;
+export async function POST(req: AuthenticatedMedusaRequest<PostAdminUpdateBlogCategoryBody>, res: MedusaResponse) {
+  const body = req.validatedBody;
 
   const { result } = await updateBlogCategoryWorkflow(req.scope).run({
     input: {
@@ -50,7 +39,7 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogCategoryBody>, 
   res.status(200).json(result);
 }
 
-export async function DELETE(req: MedusaRequest, res: MedusaResponse) {
+export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const { result } = await deleteBlogCategoryWorkflow(req.scope).run({
     input: {
       id: req.params.id,

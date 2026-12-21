@@ -32,8 +32,11 @@ import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
 import { PostRestockRequestSchema } from "./store/restock-requests/validators"
-import { GetAdminBlogPostsSchema } from "./admin/blog/posts/route"
-import { GetAdminBlogCategoriesSchema } from "./admin/blog/categories/route"
+import { GetAdminBlogPostsSchema, PostAdminCreateBlogPostSchema } from "./admin/blog/posts/route"
+import { PostAdminUpdateBlogPostSchema } from "./admin/blog/posts/[id]/route"
+import { GetAdminBlogCategoriesSchema, PostAdminCreateBlogCategorySchema } from "./admin/blog/categories/route"
+import { PostAdminUpdateBlogCategorySchema } from "./admin/blog/categories/[id]/route"
+import { GetAdminReviewsSchema } from "./admin/reviews/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
@@ -71,7 +74,8 @@ const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
 //   holding its id, while the storefront only shows it to the shopper who placed it;
 // - return requests: Medusa creates a return for anyone holding the order id, without checking that
 //   the items were delivered or are still in the return window. The storefront checks both, for the
-//   signed-in customer who placed the order. The same goes for listing and canceling an order's returns.
+//   signed-in customer who placed the order. The same goes for listing and canceling an order's returns;
+// - restock requests: Turnstile, so bots can't sign arbitrary addresses up for back-in-stock emails.
 const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/auth/customer/emailpass", method: "POST" },
   { matcher: "/auth/customer/emailpass/register", method: "POST" },
@@ -82,6 +86,7 @@ const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/store/returns", method: "POST" },
   { matcher: "/store/orders/:id/returns", method: "GET" },
   { matcher: "/store/orders/:id/returns/:return_id/cancel", method: "POST" },
+  { matcher: "/store/restock-requests", method: "POST" },
 ]
 
 export default defineMiddlewares({
@@ -145,6 +150,26 @@ export default defineMiddlewares({
       matcher: "/admin/blog/categories",
       methods: ["GET"],
       middlewares: [validateAndTransformQuery(GetAdminBlogCategoriesSchema, { isList: true, defaultLimit: 100 })],
+    },
+    {
+      matcher: "/admin/blog/posts",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminCreateBlogPostSchema)],
+    },
+    {
+      matcher: "/admin/blog/posts/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminUpdateBlogPostSchema)],
+    },
+    {
+      matcher: "/admin/blog/categories",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminCreateBlogCategorySchema)],
+    },
+    {
+      matcher: "/admin/blog/categories/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PostAdminUpdateBlogCategorySchema)],
     },
     {
       matcher: "/store/product-categories",
@@ -225,6 +250,11 @@ export default defineMiddlewares({
       matcher: "/auth/:actor_type/:auth_provider/update",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostAuthUpdateSchema)],
+    },
+    {
+      matcher: "/admin/reviews",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(GetAdminReviewsSchema, { isList: true, defaultLimit: 20 })],
     },
     {
       matcher: "/admin/reviews/status",

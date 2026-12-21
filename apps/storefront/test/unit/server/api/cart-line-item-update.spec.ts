@@ -22,7 +22,7 @@ vi.mock("../../../../server/utils/cart", () => ({
 describe("cart line-item quantity update", () => {
     beforeEach(() => {
         vi.stubGlobal("defineEventHandler", <T>(handler: T) => handler)
-        vi.stubGlobal("getRouterParam", (_event: unknown, name: string) => name === "cartId" ? "cart_1" : "item_1")
+        vi.stubGlobal("getRouterParam", (_event: unknown, name: string) => name === "cartId" ? "cart_1" : "cali_1")
         vi.stubGlobal("getCookie", () => null)
         vi.stubGlobal("createError", (data: { statusCode: number; statusMessage: string }) => Object.assign(new Error(data.statusMessage), data))
         vi.stubGlobal("readBody", async () => ({ variant_id: "variant_1", quantity: 4 }))
@@ -34,7 +34,7 @@ describe("cart line-item quantity update", () => {
         await handler({} as never)
 
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, "/store/carts/cart_1/line-items/item_1", {
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, "/store/carts/cart_1/line-items/cali_1", {
             method: "POST", body: JSON.stringify({ quantity: 4 })
         })
     })
@@ -52,8 +52,8 @@ describe("cart line-item quantity update", () => {
         vi.stubGlobal("readBody", async () => ({ variant_id: "variant_other", quantity: 4 }))
         fetchMedusaJson.mockRejectedValueOnce(new Error("payment session"))
         const currentCart = { id: "cart_1", items: [
-            { id: "item_1", variant_id: "variant_actual", quantity: 2 },
-            { id: "item_2", variant_id: "variant_2", quantity: 1 }
+            { id: "cali_1", variant_id: "variant_actual", quantity: 2 },
+            { id: "cali_2", variant_id: "variant_2", quantity: 1 }
         ] }
         retrieveExpandedCart.mockResolvedValueOnce(currentCart)
         recoverPoisonedCart.mockResolvedValueOnce({ success: true, cart: currentCart })
@@ -63,8 +63,8 @@ describe("cart line-item quantity update", () => {
 
         expect(recoverPoisonedCart).toHaveBeenCalledWith(expect.objectContaining({
             nextItems: [
-                { id: "item_1", variant_id: "variant_actual", quantity: 4 },
-                { id: "item_2", variant_id: "variant_2", quantity: 1 }
+                { id: "cali_1", variant_id: "variant_actual", quantity: 4 },
+                { id: "cali_2", variant_id: "variant_2", quantity: 1 }
             ]
         }))
     })
@@ -76,5 +76,13 @@ describe("cart line-item quantity update", () => {
 
         await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 404 })
         expect(recoverPoisonedCart).not.toHaveBeenCalled()
+    })
+
+    it("refuses a line item id that is not a Medusa id, so it cannot change the Medusa path", async () => {
+        vi.stubGlobal("getRouterParam", (_event: unknown, name: string) => name === "cartId" ? "cart_1" : "%2e%2e")
+        const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "api.cart.itemNotFound" })
+        expect(fetchMedusaJson).not.toHaveBeenCalled()
     })
 })

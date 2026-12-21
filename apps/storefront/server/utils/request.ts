@@ -9,3 +9,15 @@ export function isSecureRequest(event: H3Event): boolean {
 
     return protocol === "https"
 }
+
+// Medusa ids are letters and digits after the model's prefix ("cali_01K…"); a custom model without a prefix
+// has a bare ULID. A route parameter must have this shape before it goes into a Medusa path, so it can only
+// name a record and never change the path (a "%2e%2e" segment would otherwise climb a level).
+export function isMedusaId(value: unknown, prefix?: string): value is string {
+    if (typeof value !== "string") {
+        return false
+    }
+
+    const id = prefix ? (value.startsWith(`${prefix}_`) ? value.slice(prefix.length + 1) : "") : value
+    return /^[a-zA-Z0-9]+$/.test(id)
+}

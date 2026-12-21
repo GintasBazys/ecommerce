@@ -1,4 +1,4 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { BLOG_MODULE } from "../../../../modules/blog";
@@ -32,10 +32,9 @@ export const PostAdminCreateBlogPostSchema = z.object({
 type GetAdminBlogPostsQuery = z.infer<typeof GetAdminBlogPostsSchema>;
 type PostAdminCreateBlogPostBody = z.infer<typeof PostAdminCreateBlogPostSchema>;
 
-export async function GET(req: MedusaRequest<GetAdminBlogPostsQuery>, res: MedusaResponse) {
+export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const query = req.validatedQuery ?? {};
-  const { limit = 15, offset = 0, q, status, category_id } = query;
+  const { limit = 15, offset = 0, q, status, category_id } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 
@@ -67,19 +66,8 @@ export async function GET(req: MedusaRequest<GetAdminBlogPostsQuery>, res: Medus
   });
 }
 
-export async function POST(req: MedusaRequest<PostAdminCreateBlogPostBody>, res: MedusaResponse) {
-  const parsedBody = PostAdminCreateBlogPostSchema.safeParse(req.validatedBody ?? req.body);
-
-  if (!parsedBody.success) {
-    res.status(400).json({
-      type: "invalid_data",
-      message: "Invalid request body",
-      errors: z.treeifyError(parsedBody.error),
-    });
-    return;
-  }
-
-  const body = parsedBody.data;
+export async function POST(req: AuthenticatedMedusaRequest<PostAdminCreateBlogPostBody>, res: MedusaResponse) {
+  const body = req.validatedBody;
 
   const { result } = await createBlogPostWorkflow(req.scope).run({
     input: {
