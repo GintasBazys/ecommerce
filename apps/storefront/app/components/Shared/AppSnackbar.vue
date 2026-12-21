@@ -44,12 +44,17 @@ const eyebrowText = computed<string>(() => t(`snackbar.${snackbar.value.tone}`))
                     ></span>
                     <span
                         :key="snackbar.key"
-                        data-snackbar-timer
-                        class="pointer-events-none absolute inset-0 animate-drain rounded-[inherit] border-l-4"
-                        :class="toneClasses.timer"
+                        class="pointer-events-none absolute inset-0 animate-drain overflow-hidden"
                         :style="{ animationDuration: `${snackbar.duration}ms` }"
                         aria-hidden="true"
-                    ></span>
+                    >
+                        <span
+                            data-snackbar-timer
+                            class="absolute inset-0 animate-drain-counter rounded-3xl border-l-4"
+                            :class="toneClasses.timer"
+                            :style="{ animationDuration: `${snackbar.duration}ms` }"
+                        ></span>
+                    </span>
                     <span
                         class="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-panel sm:h-11 sm:w-11"
                         :class="toneClasses.icon"

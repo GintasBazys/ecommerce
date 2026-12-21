@@ -87,9 +87,12 @@ describe('AppSnackbar', () => {
 
         const timer = getTimerElement()
 
-        expect(timer.className).toContain('animate-drain')
+        // The bar stays in place while the window around it slides away, so the two move together.
+        expect(timer.className).toContain('animate-drain-counter')
         expect(timer.className).toContain('border-accent-300')
         expect(timer.style.animationDuration).toBe('30000ms')
+        expect(timer.parentElement?.className).toMatch(/\banimate-drain\b/)
+        expect(timer.parentElement?.style.animationDuration).toBe('30000ms')
     })
 
     it('restarts the side bar when a new message replaces the current one', async () => {
