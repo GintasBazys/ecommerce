@@ -28,14 +28,10 @@ describe('server cart utilities', () => {
         getRequestLocale.mockReturnValue(null)
     })
 
-    it('reads the current cart id from supported session cookies', () => {
+    it('reads the current cart id from its cookie', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_current' }))
 
         expect(getSessionCartId({} as never)).toBe('cart_current')
-
-        vi.stubGlobal('parseCookies', () => ({ cartId: 'cart_legacy' }))
-
-        expect(getSessionCartId({} as never)).toBe('cart_legacy')
     })
 
     it.each(['../orders/order_1#', 'cart_1/../../orders/order_1', 'order_1', ''])('ignores a cart cookie that is not a cart id: %s', (cartId) => {

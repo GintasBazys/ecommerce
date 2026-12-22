@@ -24,10 +24,7 @@ import {
   DeleteCategoryImagesSchema,
   UpdateCategoryImagesSchema,
 } from "./admin/categories/[category_id]/images/batch/route"
-import {
-  GetStoreReviewsSchema,
-  PostStoreReviewSchema,
-} from "./store/reviews/route"
+import { PostStoreReviewSchema } from "./store/reviews/route"
 import { GetStoreProductReviewsSchema } from "./store/products/[id]/reviews/route"
 import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
@@ -81,7 +78,8 @@ const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
 // - restock requests: Turnstile, so bots can't sign arbitrary addresses up for back-in-stock emails.
 // Express matches these against the path as sent, so a literal segment only guards a route that has that same
 // literal segment. Where Medusa's route has a parameter there, use one here too and check its value, as
-// src/lib/emailpass-guard.ts does.
+// src/lib/emailpass-guard.ts does. Where Medusa's route has a literal segment, use the literal: Medusa registers
+// literal paths before ones with parameters, so /transfer/:action here would run after /transfer/request answered.
 const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/store/orders/:id", method: "GET" },
   { matcher: "/store/orders/:id/invoices", method: "GET" },
@@ -137,8 +135,9 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [authenticate("customer", ["bearer"], { allowUnregistered: true })],
     },
-    // Without these, the blog list routes ignore limit, offset and filters (req.validatedQuery is unset). A list's
-    // default page size is set in its schema, createFindParams({ limit }); a defaultLimit here never applies.
+    // Without these, the custom list routes ignore limit, offset and filters (req.validatedQuery is unset). A list's
+    // default page size is set in its schema, createFindParams({ limit }); a defaultLimit here never applies, and
+    // neither do default fields: the handlers read their modules directly and choose the fields themselves.
     {
       matcher: "/store/blog/posts",
       methods: ["GET"],
@@ -221,12 +220,7 @@ export default defineMiddlewares({
     {
       matcher: "/admin/announcement-bar/messages",
       methods: ["GET"],
-      middlewares: [
-        validateAndTransformQuery(GetAdminAnnouncementMessagesSchema, {
-          defaults: ["id", "message", "link_url", "is_active", "starts_at", "ends_at", "sort_order", "created_at", "updated_at"],
-          isList: true,
-        }),
-      ],
+      middlewares: [validateAndTransformQuery(GetAdminAnnouncementMessagesSchema, { isList: true })],
     },
     {
       matcher: "/admin/announcement-bar/messages",
@@ -284,44 +278,9 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(DeleteCategoryImagesSchema)],
     },
     {
-      matcher: "/store/reviews",
-      methods: ["GET"],
-      middlewares: [
-        validateAndTransformQuery(GetStoreReviewsSchema, {
-          defaults: [
-            "id",
-            "title",
-            "content",
-            "rating",
-            "first_name",
-            "last_name",
-            "product_id",
-            "created_at",
-            "updated_at",
-          ],
-          isList: true,
-        }),
-      ],
-    },
-    {
       matcher: "/store/products/:id/reviews",
       methods: ["GET"],
-      middlewares: [
-        validateAndTransformQuery(GetStoreProductReviewsSchema, {
-          defaults: [
-            "id",
-            "title",
-            "content",
-            "rating",
-            "first_name",
-            "last_name",
-            "product_id",
-            "created_at",
-            "updated_at",
-          ],
-          isList: true,
-        }),
-      ],
+      middlewares: [validateAndTransformQuery(GetStoreProductReviewsSchema, { isList: true })],
     },
     {
       matcher: "/store/reviews",

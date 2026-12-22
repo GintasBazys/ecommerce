@@ -1,12 +1,27 @@
 import type { Server } from "node:http"
 import type { AddressInfo } from "node:net"
+import path from "node:path"
 import { Modules } from "@medusajs/framework/utils"
 
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../lib/storefront-proxy"
 import middlewares from "../middlewares"
 
-// Medusa's own Express, so paths are matched as in production.
-const express = jest.requireActual(require.resolve("express", { paths: [require.resolve("@medusajs/framework/http")] }))
+// Medusa's own Express and route order, so paths are matched as in production.
+const medusaHttp = require.resolve("@medusajs/framework/http")
+const express = jest.requireActual(require.resolve("express", { paths: [medusaHttp] }))
+const { RoutesSorter } = jest.requireActual(path.join(path.dirname(medusaHttp), "routes-sorter"))
+
+// The Medusa routes behind the guards, with their paths as Medusa has them.
+const MEDUSA_ROUTES = [
+  "/auth/:actor_type/:auth_provider",
+  "/auth/:actor_type/:auth_provider/register",
+  "/auth/:actor_type/:auth_provider/reset-password",
+  "/auth/:actor_type/:auth_provider/update",
+  "/store/orders/:id/transfer/request",
+  "/store/orders/:id/transfer/accept",
+  "/store/orders/:id/transfer/decline",
+  "/store/orders/:id/transfer/cancel",
+]
 
 const SECRET = "secret-value"
 const LOGIN = { email: "ada@example.com", password: "right-password" }
@@ -43,19 +58,19 @@ describe("storefront-only routes", () => {
       req.scope = { resolve: (key: string) => services[key] }
       next()
     })
-    // The guards from middlewares.ts, registered as Medusa does: router[method](matcher, middleware).
-    for (const { matcher, methods, middlewares: handlers } of middlewares.routes ?? []) {
-      if (/^\/(auth|store\/orders)\//.test(String(matcher)) && methods && handlers?.length === 1) {
-        for (const method of methods) {
-          app[String(method).toLowerCase()](matcher, handlers[0])
-        }
-      }
-    }
+    const guards = (middlewares.routes ?? []).filter(
+      ({ matcher, methods, middlewares: handlers }) => /^\/(auth|store\/orders)\//.test(String(matcher)) && methods && handlers?.length === 1
+    )
     // Stands in for Medusa's routes: answers with the body it was given.
     const reached = (req: { body?: unknown }, res: { json: (body: unknown) => void }) => res.json({ reached: true, body: req.body })
-    app.all("/auth/:actor_type/:auth_provider", reached)
-    app.all("/auth/:actor_type/:auth_provider/:action", reached)
-    app.all("/store/orders/:id/transfer/:action", reached)
+    const routes = MEDUSA_ROUTES.map((matcher) => ({ matcher, methods: ["GET", "POST"], middlewares: [reached] }))
+
+    // As Medusa registers them: guards and routes sorted together, each with router[method](matcher, handler).
+    for (const { matcher, methods, middlewares: handlers } of new RoutesSorter([...guards, ...routes]).sort()) {
+      for (const method of methods) {
+        app[method.toLowerCase()](matcher, handlers[0])
+      }
+    }
 
     await new Promise<void>((resolve) => {
       server = app.listen(0, "127.0.0.1", resolve)
@@ -109,10 +124,27 @@ describe("storefront-only routes", () => {
   })
 
   describe("on the admin's routes", () => {
-    it.each(["/auth/user/emailpass", "/auth/%75ser/%65mailpass", "/auth/user/emailpass/register"])("lets admins and invited people use %s", async (path) => {
+    it.each(["/auth/user/emailpass", "/auth/%75ser/%65mailpass"])("lets admins and invited people use %s", async (path) => {
       for (const email of ["admin@example.com", "invited@example.com"]) {
         const body = { email, password: "right-password" }
         expect((await call(path, { body })).json).toEqual({ reached: true, body })
+      }
+    })
+
+    it("lets invited people register", async () => {
+      const body = { email: "invited@example.com", password: "new-password" }
+      expect((await call("/auth/user/emailpass/register", { body })).json).toEqual({ reached: true, body })
+    })
+
+    it("answers an admin's email as it answers a stranger's", async () => {
+      const register = (email: string) => call("/auth/user/emailpass/register", { body: { email, password: "guess" } })
+      const admin = await register("admin@example.com")
+      expect(admin.status).toBe(401)
+      expect(admin).toEqual(await register("stranger@example.com"))
+
+      // Medusa answers these itself, before it looks the email up.
+      for (const body of [{ email: "stranger@example.com" }, { email: "stranger@example.com", password: "" }, { email: "stranger@example.com", password: 1 }]) {
+        expect((await call("/auth/user/emailpass", { body })).json).toEqual({ reached: true, body })
       }
     })
 

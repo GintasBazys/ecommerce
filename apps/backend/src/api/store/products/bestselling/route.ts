@@ -2,12 +2,11 @@ import { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
-import { inIdOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery, visibleProductIds } from "../../../../lib/store-product-listing"
+import { listingPage, listRankedProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
 
 type RankedProductRow = {
   product_id: string
   quantity_sold: string | number
-  total_count: string | number
 }
 
 export const GET = async (
@@ -18,49 +17,10 @@ export const GET = async (
   const pgConnection = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   const requestQuery = (req.validatedQuery ?? req.query ?? {}) as StoreListingQuery
   const { region_id } = requestQuery
-  const { limit, offset } = listingPage(requestQuery, { defaultLimit: 20 })
+  const page = listingPage(requestQuery, { defaultLimit: 20 })
 
   if (!region_id) {
     return res.status(400).json({ message: "region_id is required" })
-  }
-
-  // Ranks only products the store may show, so the count and every page are right.
-  const visibleIds = await visibleProductIds(req, query)
-  const rankedProducts = (await pgConnection.raw(
-    `
-      WITH ranked_products AS (
-        SELECT
-          oli.product_id,
-          SUM(oi.quantity) AS quantity_sold
-        FROM order_item oi
-        INNER JOIN order_line_item oli ON oi.item_id = oli.id
-        INNER JOIN "order" o ON oi.order_id = o.id
-        WHERE
-          oi.deleted_at IS NULL
-          AND oli.deleted_at IS NULL
-          AND o.deleted_at IS NULL
-          AND o.is_draft_order = false
-          AND o.canceled_at IS NULL
-          AND o.status != 'canceled'
-          AND oli.product_id = ANY(?)
-        GROUP BY oli.product_id
-      )
-      SELECT
-        product_id,
-        quantity_sold,
-        COUNT(*) OVER() AS total_count
-      FROM ranked_products
-      ORDER BY quantity_sold DESC, product_id ASC
-      LIMIT ?
-      OFFSET ?
-    `,
-    [visibleIds, limit, offset]
-  )) as { rows?: RankedProductRow[] } | RankedProductRow[]
-
-  const rows = Array.isArray(rankedProducts) ? rankedProducts : rankedProducts.rows ?? []
-
-  if (!rows.length) {
-    return res.json({ products: [], count: 0, limit, offset })
   }
 
   const context = await regionPriceContext(req, query, { ...requestQuery, region_id })
@@ -69,14 +29,40 @@ export const GET = async (
     return res.status(400).json({ message: "Invalid region_id" })
   }
 
-  const productIds = rows.map((row) => row.product_id)
-  const { products } = await listStoreProducts(req, query, { context, ids: productIds })
-  const quantitySold = new Map(rows.map((row) => [row.product_id, Number(row.quantity_sold)]))
+  const ranking = (await pgConnection.raw(`
+    SELECT
+      oli.product_id,
+      SUM(oi.quantity) AS quantity_sold
+    FROM order_item oi
+    INNER JOIN order_line_item oli ON oi.item_id = oli.id
+    INNER JOIN "order" o ON oi.order_id = o.id
+    WHERE
+      oi.deleted_at IS NULL
+      AND oli.deleted_at IS NULL
+      AND o.deleted_at IS NULL
+      AND o.is_draft_order = false
+      AND o.canceled_at IS NULL
+      AND o.status != 'canceled'
+      AND oli.product_id IS NOT NULL
+    GROUP BY oli.product_id
+    ORDER BY quantity_sold DESC, product_id ASC
+  `)) as { rows: RankedProductRow[] }
+  const quantitySold = new Map(ranking.rows.map((row) => [row.product_id, Number(row.quantity_sold)]))
+  const soldIds = [...quantitySold.keys()]
+
+  // Drop what the store may not show before paging, so the count and every page are right.
+  const { data: visibleProducts } = await query.graph({
+    entity: "product",
+    fields: ["id"],
+    filters: { id: soldIds, ...visibleProductFilters(req) },
+  })
+  const visibleIds = new Set(visibleProducts.map((product) => product.id))
+  const rankedIds = soldIds.filter((id) => visibleIds.has(id))
+  const { products, count } = await listRankedProducts(req, query, { context, rankedIds, page })
 
   return res.json({
-    products: inIdOrder(productIds, products).map((product) => ({ ...product, quantity_sold: quantitySold.get(product.id) })),
-    count: Number(rows[0]?.total_count ?? 0),
-    limit,
-    offset,
+    products: products.map((product) => ({ ...product, quantity_sold: quantitySold.get(product.id) })),
+    count,
+    ...page,
   })
 }

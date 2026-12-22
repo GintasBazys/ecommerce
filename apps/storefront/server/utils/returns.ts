@@ -4,7 +4,6 @@ import type { ApiMessageKey, MessageParams } from "~~/shared/api-errors"
 
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
-import { requireMedusaId } from "#server/utils/request"
 import {
     MAX_RETURN_NOTE_LENGTH,
     type MedusaQuantity,
@@ -211,9 +210,4 @@ export async function fetchOrderReturns(event: H3Event, orderId: string): Promis
     )
 
     return response.returns ?? []
-}
-
-// Medusa return ids from a route param (`return_` followed by letters and digits); anything else is rejected.
-export function parseReturnIdParam(param: unknown): string {
-    return requireMedusaId(param, "return", "api.returns.notFound")
 }

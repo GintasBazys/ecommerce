@@ -67,8 +67,7 @@ export function isPoisonedPaymentSessionError(error: unknown): boolean {
 }
 
 export function getSessionCartId(event: H3Event) {
-    const cookies = parseCookies(event)
-    const cartId = cookies.cart_id || cookies.cartId
+    const cartId = parseCookies(event).cart_id
     // A shopper can edit their cookies, and this goes into Medusa paths.
     return isMedusaId(cartId, "cart") ? cartId : null
 }

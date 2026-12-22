@@ -11,6 +11,9 @@ export const GetStoreProductReviewsSchema = createFindParams({ limit: 10 })
 
 type GetStoreProductReviewsQuery = z.infer<typeof GetStoreProductReviewsSchema>
 
+// What anyone may read about a review: not whose account wrote it, nor its moderation status.
+const PUBLIC_REVIEW_FIELDS = ["id", "title", "content", "rating", "first_name", "last_name", "product_id", "created_at", "updated_at"]
+
 export const GET = async (
   req: MedusaRequest<unknown, GetStoreProductReviewsQuery>,
   res: MedusaResponse
@@ -28,6 +31,7 @@ export const GET = async (
       status: "approved",
     },
     {
+      select: PUBLIC_REVIEW_FIELDS,
       take: limit,
       skip: offset,
       order: {

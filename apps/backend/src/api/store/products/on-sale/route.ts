@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, PriceListStatus, PriceListType } from "@medu
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 import { getSaleSummary, normalizeOnSaleSort, SaleSummary, sortSaleProducts } from "../../../../lib/on-sale"
-import { inIdOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
+import { listingPage, listRankedProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
 
 type OnSaleProductsQuery = StoreListingQuery & {
   sort?: string
@@ -60,7 +60,7 @@ export const GET = async (
   const requestQuery = (req.validatedQuery ?? req.query ?? {}) as OnSaleProductsQuery
 
   const { region_id } = requestQuery
-  const { limit, offset } = listingPage(requestQuery, { defaultLimit: 20, maxLimit: 48 })
+  const page = listingPage(requestQuery, { defaultLimit: 20, maxLimit: 48 })
   const sort = normalizeOnSaleSort(requestQuery.sort)
 
   if (!region_id) {
@@ -110,22 +110,10 @@ export const GET = async (
 
   // Newest first, which every sort keeps as its tie-breaker.
   saleProducts.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id))
-  const sortedSaleProducts = sortSaleProducts(saleProducts, sort)
-  const paginatedProductIds = sortedSaleProducts.slice(offset, offset + limit).map((product) => product.id)
+  const rankedIds = sortSaleProducts(saleProducts, sort).map((product) => product.id)
   // Largest saving across every sale product, for "Up to X% off" headings.
   const maxDiscountPercent = saleProducts.reduce((max, product) => Math.max(max, product.discount_percent), 0)
+  const { products, count } = await listRankedProducts(req, query, { context, rankedIds, page })
 
-  if (!paginatedProductIds.length) {
-    return res.json({ products: [], count: saleProducts.length, max_discount_percent: maxDiscountPercent, limit, offset })
-  }
-
-  const { products } = await listStoreProducts(req, query, { context, ids: paginatedProductIds })
-
-  return res.json({
-    products: inIdOrder(paginatedProductIds, products),
-    count: saleProducts.length,
-    max_discount_percent: maxDiscountPercent,
-    limit,
-    offset,
-  })
+  return res.json({ products, count, max_discount_percent: maxDiscountPercent, ...page })
 }

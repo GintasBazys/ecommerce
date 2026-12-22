@@ -1,7 +1,7 @@
 import { getTotalVariantAvailability, getVariantAvailability } from "@medusajs/framework/utils"
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 
-import { inIdOrder, listingPage, listStoreProducts, regionPriceContext } from "../store-product-listing"
+import { listingPage, listRankedProducts, listStoreProducts, regionPriceContext } from "../store-product-listing"
 
 jest.mock("@medusajs/framework/utils", () => ({
   ...jest.requireActual("@medusajs/framework/utils"),
@@ -10,7 +10,7 @@ jest.mock("@medusajs/framework/utils", () => ({
 }))
 jest.mock("@medusajs/medusa/api/store/products/helpers", () => ({ wrapProductsWithTaxPrices: jest.fn() }))
 
-const request = (overrides: Record<string, unknown> = {}) => ({ locale: "lt-LT", ...overrides }) as any
+const request = (sales_channel_ids = ["sc_1"]) => ({ locale: "lt-LT", publishable_key_context: { sales_channel_ids } }) as any
 
 describe("listingPage", () => {
   it("uses the defaults for missing, negative or non-numeric values", () => {
@@ -21,12 +21,6 @@ describe("listingPage", () => {
   it("rounds down and caps the limit", () => {
     expect(listingPage({ limit: "12.7", offset: 3.2 }, { defaultLimit: 20 })).toEqual({ limit: 12, offset: 3 })
     expect(listingPage({ limit: 500 }, { defaultLimit: 20, maxLimit: 48 })).toEqual({ limit: 48, offset: 0 })
-  })
-})
-
-describe("inIdOrder", () => {
-  it("orders products by the ids and drops ids without a product", () => {
-    expect(inIdOrder(["c", "a", "x", "b"], [{ id: "a" }, { id: "b" }, { id: "c" }])).toEqual([{ id: "c" }, { id: "a" }, { id: "b" }])
   })
 })
 
@@ -56,7 +50,7 @@ describe("listStoreProducts", () => {
     const query = { graph: jest.fn().mockResolvedValue({ data: products, metadata: { count: 7 } }) } as any
     jest.mocked(getVariantAvailability).mockResolvedValue({ v1: { availability: 3 }, v2: { availability: 9 } } as any)
 
-    const result = await listStoreProducts(request({ publishable_key_context: { sales_channel_ids: ["sc_1"] } }), query, {
+    const result = await listStoreProducts(request(), query, {
       context: {} as any,
       ids: ["p1"],
       page: { limit: 10, offset: 20 },
@@ -78,11 +72,36 @@ describe("listStoreProducts", () => {
     const query = { graph: jest.fn().mockResolvedValue({ data: [{ id: "p1", variants: [{ id: "v1", manage_inventory: true }] }] }) } as any
     jest.mocked(getTotalVariantAvailability).mockResolvedValue({} as any)
 
-    const { products, count } = await listStoreProducts(request(), query, { context: {} as any })
+    const { products, count } = await listStoreProducts(request(["sc_1", "sc_2"]), query, { context: {} as any })
 
-    expect(query.graph).toHaveBeenCalledWith(expect.objectContaining({ filters: { status: "published" } }), expect.anything())
+    expect(query.graph).toHaveBeenCalledWith(expect.objectContaining({ filters: { status: "published", sales_channels: { id: ["sc_1", "sc_2"] } } }), expect.anything())
     expect(getTotalVariantAvailability).toHaveBeenCalled()
     expect(products[0].variants?.[0].inventory_quantity).toBe(0)
     expect(count).toBe(1)
+  })
+
+  it("refuses a key without sales channels, as /store/products does", async () => {
+    const query = { graph: jest.fn() } as any
+
+    await expect(listStoreProducts(request([]), query, { context: {} as any })).rejects.toThrow("needs to have a sales channel")
+    expect(query.graph).not.toHaveBeenCalled()
+  })
+})
+
+describe("listRankedProducts", () => {
+  it("loads one page in the ranked order and counts every ranked product", async () => {
+    const query = { graph: jest.fn().mockResolvedValue({ data: [{ id: "a" }, { id: "b" }] }) } as any
+    const list = (offset: number) => listRankedProducts(request(), query, { context: {} as any, rankedIds: ["c", "b", "a"], page: { limit: 2, offset } })
+
+    expect(await list(1)).toEqual({ products: [{ id: "b" }, { id: "a" }], count: 3 })
+    expect(query.graph).toHaveBeenCalledWith(expect.objectContaining({ filters: expect.objectContaining({ id: ["b", "a"] }) }), expect.anything())
+
+    // An id whose product is gone since it was ranked is left out.
+    query.graph.mockResolvedValueOnce({ data: [{ id: "a" }] })
+    expect((await list(1)).products).toEqual([{ id: "a" }])
+
+    query.graph.mockClear()
+    expect(await list(4)).toEqual({ products: [], count: 3 })
+    expect(query.graph).not.toHaveBeenCalled()
   })
 })

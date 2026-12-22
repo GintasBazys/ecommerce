@@ -12,9 +12,8 @@ class ProductReviewModuleService extends MedusaService({
     @MedusaContext() sharedContext?: Context<EntityManager>
   ): Promise<number> { 
     const result = await sharedContext?.manager?.execute(
-      `SELECT AVG(rating) as average 
-       FROM review 
-       WHERE product_id = '${productId}' AND status = 'approved'`
+      "SELECT AVG(rating) AS average FROM review WHERE product_id = ? AND status = 'approved'",
+      [productId]
     )
 
     return parseFloat(parseFloat(result?.[0]?.average ?? 0).toFixed(2))

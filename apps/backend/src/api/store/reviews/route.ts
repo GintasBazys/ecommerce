@@ -1,13 +1,8 @@
 import type {
   AuthenticatedMedusaRequest,
-  MedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
-import { createFindParams } from "@medusajs/medusa/api/utils/validators"
-import { PRODUCT_REVIEW_MODULE } from "../../../modules/product-review"
-import ProductReviewModuleService from "../../../modules/product-review/service"
 import { createReviewWorkflow } from "../../../workflows/create-review"
 
 export const PostStoreReviewSchema = z.object({
@@ -27,51 +22,7 @@ export const PostStoreReviewSchema = z.object({
   last_name: z.string().trim().min(1).max(100),
 })
 
-export const GetStoreReviewsSchema = createFindParams({ limit: 20 }).merge(
-  z.object({
-    product_id: z.string().optional(),
-  })
-)
-
 type PostStoreReviewReq = z.infer<typeof PostStoreReviewSchema>
-type GetStoreReviewsQuery = z.infer<typeof GetStoreReviewsSchema>
-
-export async function GET(
-  req: MedusaRequest<unknown, GetStoreReviewsQuery>,
-  res: MedusaResponse
-) {
-  const { product_id, limit, offset } = req.validatedQuery
-
-  const reviewModuleService: ProductReviewModuleService = req.scope.resolve(
-    PRODUCT_REVIEW_MODULE
-  )
-
-  const filters: Record<string, unknown> = {
-    status: "approved",
-  }
-
-  if (product_id) {
-    filters.product_id = product_id
-  }
-
-  const [reviews, count] = await reviewModuleService.listAndCountReviews(filters, {
-    take: limit,
-    skip: offset,
-    order: {
-      created_at: "DESC",
-    },
-  })
-
-  res.json({
-    reviews,
-    count,
-    limit,
-    offset,
-    average_rating: product_id
-      ? await reviewModuleService.getAverageRating(product_id)
-      : 0,
-  })
-}
 
 export async function POST(
   req: AuthenticatedMedusaRequest<PostStoreReviewReq>,

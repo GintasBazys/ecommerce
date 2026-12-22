@@ -21,8 +21,8 @@ export function isMedusaId(value: unknown, prefix?: string): value is string {
         return false
     }
 
-    const id = prefix ? (value.startsWith(`${prefix}_`) ? value.slice(prefix.length + 1) : "") : value
-    return /^[a-zA-Z0-9]+$/.test(id)
+    const start = prefix ? `${prefix}_` : ""
+    return value.startsWith(start) && /^[a-zA-Z0-9]+$/.test(value.slice(start.length))
 }
 
 // The id, when it has a Medusa id's shape (isMedusaId). Anything else is refused with `message`, or with generic
