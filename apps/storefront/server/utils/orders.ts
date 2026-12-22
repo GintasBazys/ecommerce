@@ -34,6 +34,9 @@ export function emailMatchesOrder(order: Pick<OrderDTO, "email">, email: string 
 
 type OwnedOrderFields = Pick<OrderDTO, "id" | "customer_id">
 
+// Medusa leaves customer_id out of a store order unless it is asked for, and without it nobody owns the order.
+const OWNER_FIELD = "+customer_id"
+
 // Never by email: Medusa does not verify emails at registration, so anyone could register with a guest's
 // email. A guest's order therefore stays outside an account created later with the same email.
 function customerOwnsOrder(customer: CustomerDTO | null, order: OwnedOrderFields): boolean {
@@ -65,7 +68,7 @@ export async function fetchAuthorizedStoreOrder(event: H3Event, idParam: unknown
     const id = parseOrderIdParam(idParam)
     const [order, hasAccess, customer] = await Promise.all([
         // Gift cards and store credit (loyalty plugin) are credit lines; the order page and invoice list them.
-        fetchStoreOrder(event, id, "+credit_line_total,*credit_lines"),
+        fetchStoreOrder(event, id, `${OWNER_FIELD},+credit_line_total,*credit_lines`),
         hasOrderAccess(event, id),
         fetchCurrentCustomer(event)
     ])
@@ -87,7 +90,7 @@ export async function fetchCustomerOwnedStoreOrder<T extends OwnedOrderFields = 
         throw customerError(401, API_ERROR_MESSAGES.signInRequired)
     }
 
-    const order = await fetchStoreOrder<T>(event, id, fields)
+    const order = await fetchStoreOrder<T>(event, id, fields ? `${OWNER_FIELD},${fields}` : OWNER_FIELD)
 
     if (!customerOwnsOrder(customer, order)) {
         throw customerError(403, ORDER_ACCESS_DENIED_MESSAGE)

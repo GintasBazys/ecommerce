@@ -22,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 // `*items.variant.product`). The fulfillment fields are allowed by the backend for this storefront-only
 // route (STORE_ORDER_RETURN_FIELDS in apps/backend/src/api/middlewares.ts).
 export const RETURN_ORDER_FIELDS =
-    "+customer_id,+cart.id,+fulfillments.delivered_at,+fulfillments.shipped_at,+fulfillments.items.line_item_id"
+    "+cart.id,+fulfillments.delivered_at,+fulfillments.shipped_at,+fulfillments.items.line_item_id"
 
 // Shipping orders are marked delivered by hand in the admin. Until they are, a shipped item counts as
 // delivered this many days after shipping (the longest delivery time on /shipping), so the window

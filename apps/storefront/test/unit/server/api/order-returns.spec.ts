@@ -34,7 +34,11 @@ function medusa({
         }
         if (path === "/store/orders/order_01ABC/returns") {return { returns: [{ id: "return_01", status: "requested" }] }}
         if (path.endsWith("/cancel")) {return { return_id: "return_01" }}
-        if (path.startsWith("/store/orders/")) {return { order }}
+        if (path.startsWith("/store/orders/")) {
+            // Like Medusa, leaves customer_id out unless the request asks for it.
+            const { customer_id, ...rest } = order as typeof ORDER
+            return { order: decodeURIComponent(path).includes("+customer_id") ? { ...rest, customer_id } : rest }
+        }
         if (path.startsWith("/store/return-reasons")) {return { return_reasons: [{ id: "rr_size", label: "Wrong size", value: "wrong_size" }] }}
         if (path.startsWith("/store/shipping-options")) {return { shipping_options: options }}
         if (path === "/store/returns") {return { return: { id: "ret_01", display_id: 1, status: "requested", order_id: "order_01ABC" } }}
