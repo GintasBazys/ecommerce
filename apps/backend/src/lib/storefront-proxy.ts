@@ -4,7 +4,7 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
 // Header the storefront's Nuxt server sends on every Medusa request. Routes guarded with
 // requireStorefrontProxy only answer requests that carry it, so they can't be called straight from
 // the internet: the storefront route in front of them runs its own checks first (see
-// STOREFRONT_ONLY_ROUTES in src/api/middlewares.ts).
+// STOREFRONT_ONLY_ROUTES and EMAILPASS_ROUTES in src/api/middlewares.ts).
 export const STOREFRONT_PROXY_SECRET_HEADER = "x-storefront-proxy-secret"
 
 const sha256 = (value: string) => crypto.createHash("sha256").update(value).digest()

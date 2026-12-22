@@ -115,12 +115,23 @@ export async function regionPriceContext(
   }
 }
 
+// What every store listing may show, as on /store/products: published products sold through the publishable
+// key's sales channels.
+export function visibleProductFilters(req: StoreRequest) {
+  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
+
+  return {
+    status: "published" as const,
+    ...(salesChannelIds.length ? { sales_channels: { id: salesChannelIds } } : {}),
+  }
+}
+
 /**
  * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
  * request's language, priced with `context` (tax-inclusive
  * where the region needs it), and each stock-managed variant's `inventory_quantity` set to what can be sold (in
- * the publishable key's sales channel when it has exactly one, otherwise across all locations). `ids` limits the
- * products; their order is query.graph's. `count` is the number of matches before pagination.
+ * the publishable key's sales channel when it has exactly one, otherwise across all locations). Only products the
+ * store may show (visibleProductFilters). `ids` limits the products; their order is query.graph's. `count` is the number of matches before pagination.
  */
 export async function listStoreProducts(
   req: StoreRequest,
@@ -131,7 +142,7 @@ export async function listStoreProducts(
     {
       entity: "product",
       fields: STORE_PRODUCT_FIELDS,
-      filters: ids ? { id: ids } : {},
+      filters: { ...visibleProductFilters(req), ...(ids ? { id: ids } : {}) },
       context,
       ...(page ? { pagination: { skip: page.offset, take: page.limit } } : {}),
     },

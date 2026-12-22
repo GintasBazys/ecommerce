@@ -38,6 +38,13 @@ describe('server cart utilities', () => {
         expect(getSessionCartId({} as never)).toBe('cart_legacy')
     })
 
+    it.each(['../orders/order_1#', 'cart_1/../../orders/order_1', 'order_1', ''])('ignores a cart cookie that is not a cart id: %s', (cartId) => {
+        vi.stubGlobal('parseCookies', () => ({ cart_id: cartId }))
+
+        expect(getSessionCartId({} as never)).toBeNull()
+        expect(() => assertCartOwnership({} as never, cartId)).toThrow('api.cart.notFound')
+    })
+
     it('allows the matching session cart', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 

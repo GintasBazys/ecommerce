@@ -4,7 +4,7 @@ import { ContainerRegistrationKeys, PriceListStatus, PriceListType } from "@medu
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 import { getSaleSummary, normalizeOnSaleSort, SaleSummary, sortSaleProducts } from "../../../../lib/on-sale"
-import { inIdOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery } from "../../../../lib/store-product-listing"
+import { inIdOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
 
 type OnSaleProductsQuery = StoreListingQuery & {
   sort?: string
@@ -73,8 +73,6 @@ export const GET = async (
     return res.status(400).json({ message: "Invalid region_id" })
   }
 
-  // Only products sold through the publishable key's sales channels, as on every other store listing.
-  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
   const candidateProductIds = await findSaleCandidateProductIds(query)
   const saleProducts: (SaleSummary & { id: string; created_at: number })[] = []
   const batchSize = 200
@@ -93,8 +91,7 @@ export const GET = async (
       ],
       filters: {
         id: candidateProductIds.slice(currentOffset, currentOffset + batchSize),
-        status: "published",
-        ...(salesChannelIds.length ? { sales_channels: { id: salesChannelIds } } : {}),
+        ...visibleProductFilters(req),
       },
       context,
     })

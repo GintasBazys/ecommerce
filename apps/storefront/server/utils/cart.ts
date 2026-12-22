@@ -3,7 +3,7 @@ import type { ApiMessageKey } from "~~/shared/api-errors"
 
 import { serverFailure, customerError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
-import { isSecureRequest } from "#server/utils/request"
+import { isMedusaId, isSecureRequest } from "#server/utils/request"
 
 const CART_NOT_FOUND_MESSAGE = "api.cart.notFound"
 
@@ -68,7 +68,9 @@ export function isPoisonedPaymentSessionError(error: unknown): boolean {
 
 export function getSessionCartId(event: H3Event) {
     const cookies = parseCookies(event)
-    return cookies.cart_id || cookies.cartId || null
+    const cartId = cookies.cart_id || cookies.cartId
+    // A shopper can edit their cookies, and this goes into Medusa paths.
+    return isMedusaId(cartId, "cart") ? cartId : null
 }
 
 export function getCartCookieOptions(event: H3Event) {

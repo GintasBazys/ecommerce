@@ -113,6 +113,27 @@ describe('medusa proxy utilities', () => {
         expect(() => getMedusaUrl({} as never, '/store/regions')).toThrow('api.generic')
     })
 
+    it.each([
+        '/store/products/../orders/order_1',
+        '/store/products/../orders/order_1#/reviews?limit=5',
+        '/store/products/%2e%2e/orders/order_1',
+        '/store/products/.%2E/orders/order_1',
+        '/store/products/..\\orders/order_1',
+        '/store/orders/order_1#/reviews',
+        '//example.com/store/orders',
+    ])('refuses the path %s, which would reach another route', (path) => {
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: 'http://medusa:9000', public: { medusaUrl: '' } }))
+
+        expect(() => getMedusaUrl({} as never, path)).toThrow('api.generic')
+    })
+
+    it('leaves ordinary paths and their query as they are', () => {
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: 'http://medusa:9000/', public: { medusaUrl: '' } }))
+        const path = `/store/blog/posts/${encodeURIComponent("žiemos batai/50% off #1?")}?fields=*items,+email&back=../x`
+
+        expect(getMedusaUrl({} as never, path)).toBe(`http://medusa:9000${path}`)
+    })
+
     it('passes through successful Medusa responses', async () => {
         const response = new Response(JSON.stringify({ ok: true }), { status: 200 })
 

@@ -24,6 +24,8 @@ export const GET = async (
     return res.status(400).json({ message: "region_id is required" })
   }
 
+  // The same products listStoreProducts returns, so the count and every page are right.
+  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
   const rankedProducts = (await pgConnection.raw(
     `
       WITH ranked_products AS (
@@ -39,6 +41,15 @@ export const GET = async (
           AND oli.deleted_at IS NULL
           AND o.deleted_at IS NULL
           AND p.deleted_at IS NULL
+          AND p.status = 'published'
+          ${
+            salesChannelIds.length
+              ? `AND EXISTS (
+            SELECT 1 FROM product_sales_channel psc
+            WHERE psc.product_id = p.id AND psc.deleted_at IS NULL AND psc.sales_channel_id = ANY(?)
+          )`
+              : ""
+          }
           AND o.is_draft_order = false
           AND o.canceled_at IS NULL
           AND o.status != 'canceled'
@@ -54,7 +65,7 @@ export const GET = async (
       LIMIT ?
       OFFSET ?
     `,
-    [limit, offset]
+    [...(salesChannelIds.length ? [salesChannelIds] : []), limit, offset]
   )) as { rows?: RankedProductRow[] } | RankedProductRow[]
 
   const rows = Array.isArray(rankedProducts) ? rankedProducts : rankedProducts.rows ?? []

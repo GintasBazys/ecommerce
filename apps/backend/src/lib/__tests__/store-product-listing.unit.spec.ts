@@ -63,7 +63,7 @@ describe("listStoreProducts", () => {
     })
 
     expect(query.graph).toHaveBeenCalledWith(
-      expect.objectContaining({ filters: { id: ["p1"] }, pagination: { skip: 20, take: 10 } }),
+      expect.objectContaining({ filters: { status: "published", sales_channels: { id: ["sc_1"] }, id: ["p1"] }, pagination: { skip: 20, take: 10 } }),
       { locale: "lt-LT" }
     )
     expect(getVariantAvailability).toHaveBeenCalledWith(query, { variant_ids: ["v1", "v2"], sales_channel_id: "sc_1" })
@@ -80,6 +80,7 @@ describe("listStoreProducts", () => {
 
     const { products, count } = await listStoreProducts(request(), query, { context: {} as any })
 
+    expect(query.graph).toHaveBeenCalledWith(expect.objectContaining({ filters: { status: "published" } }), expect.anything())
     expect(getTotalVariantAvailability).toHaveBeenCalled()
     expect(products[0].variants?.[0].inventory_quantity).toBe(0)
     expect(count).toBe(1)

@@ -1,6 +1,7 @@
 import { CART_FIELDS, createCartWithItems, getCartCookieOptions, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
 import { fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
+import { isMedusaId } from "#server/utils/request"
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
@@ -8,7 +9,8 @@ export default defineEventHandler(async (event) => {
     const regionId = getRequiredRegionId(query.region_id)
 
     const forceNew = query.force_new === "1"
-    const cartId = forceNew ? null : getCookie(event, "cart_id") || null
+    const cookieCartId = getCookie(event, "cart_id")
+    const cartId = !forceNew && isMedusaId(cookieCartId, "cart") ? cookieCartId : null
     const countryCode = getCookie(event, "country_code") || null
 
     const cookieOptions = getCartCookieOptions(event)

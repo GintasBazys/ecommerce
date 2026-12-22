@@ -39,6 +39,7 @@ import { PostAdminUpdateBlogCategorySchema } from "./admin/blog/categories/[id]/
 import { GetAdminReviewsSchema } from "./admin/reviews/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
+import { type EmailpassAction, guardEmailpass } from "../lib/emailpass-guard"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
 import { localizeStoreHandles } from "../lib/localized-handles"
 import { translateStoreReturnReasons } from "../lib/return-reason-translations"
@@ -69,24 +70,36 @@ const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
 
 // Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts). Each one has
 // a storefront route in front of it that runs a check Medusa can't:
-// - customer email/password auth: Turnstile, so bots can't skip it by calling Medusa directly;
 // - order details and invoices: Medusa returns the whole order (email, addresses, items) to anyone
 //   holding its id, while the storefront only shows it to the shopper who placed it;
+// - order transfers: requesting one returns the whole order to any signed-in customer when a guest placed it.
+//   The storefront doesn't offer transfers;
 // - return requests: Medusa creates a return for anyone holding the order id, without checking that
 //   the items were delivered or are still in the return window. The storefront checks both, for the
 //   signed-in customer who placed the order. The same goes for listing and canceling an order's returns;
 // - restock requests: Turnstile, so bots can't sign arbitrary addresses up for back-in-stock emails.
+// Express matches these against the path as sent, so a literal segment only guards a route that has that same
+// literal segment. Where Medusa's route has a parameter there, use one here too and check its value, as
+// EMAILPASS_ROUTES does.
 const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
-  { matcher: "/auth/customer/emailpass", method: "POST" },
-  { matcher: "/auth/customer/emailpass/register", method: "POST" },
-  { matcher: "/auth/customer/emailpass/reset-password", method: "POST" },
-  { matcher: "/auth/customer/emailpass/update", method: "POST" },
   { matcher: "/store/orders/:id", method: "GET" },
   { matcher: "/store/orders/:id/invoices", method: "GET" },
+  { matcher: "/store/orders/:id/transfer/request", method: "POST" },
+  { matcher: "/store/orders/:id/transfer/accept", method: "POST" },
+  { matcher: "/store/orders/:id/transfer/decline", method: "POST" },
+  { matcher: "/store/orders/:id/transfer/cancel", method: "POST" },
   { matcher: "/store/returns", method: "POST" },
   { matcher: "/store/orders/:id/returns", method: "GET" },
   { matcher: "/store/orders/:id/returns/:return_id/cancel", method: "POST" },
   { matcher: "/store/restock-requests", method: "POST" },
+]
+
+// Email and password auth (src/lib/emailpass-guard.ts). Medusa logs in on GET as well as POST.
+const EMAILPASS_ROUTES: { matcher: string; methods: MiddlewareVerb[]; action: EmailpassAction }[] = [
+  { matcher: "/auth/:actor_type/:auth_provider", methods: ["GET", "POST"], action: "login" },
+  { matcher: "/auth/:actor_type/:auth_provider/register", methods: ["POST"], action: "register" },
+  { matcher: "/auth/:actor_type/:auth_provider/reset-password", methods: ["POST"], action: "reset-password" },
+  { matcher: "/auth/:actor_type/:auth_provider/update", methods: ["POST"], action: "update" },
 ]
 
 export default defineMiddlewares({
@@ -122,6 +135,11 @@ export default defineMiddlewares({
       matcher,
       methods: [method],
       middlewares: [requireStorefrontProxy],
+    })),
+    ...EMAILPASS_ROUTES.map(({ matcher, methods, action }) => ({
+      matcher,
+      methods,
+      middlewares: [guardEmailpass(action)],
     })),
     // The social sign-in page calls this with the token from the provider callback, before a
     // customer exists, so registered and unregistered identities are both allowed.
