@@ -332,9 +332,9 @@
             "shippingPending": "Shipping method pending",
             "canceledText": "This order has been canceled. Contact us if you have questions about it.",
             "progress": "Order progress",
-            "returnHint": "Want to return something? {signIn} and request a return. Checked out as a guest? {register} with the email you ordered with, then come back to this page and use the sign-in link.",
+            "returnHint": "Want to return something? {signIn} and request a return. Checked out as a guest? {contact} with your order number and we'll arrange it.",
             "signInToOpen": "Sign in to open this order",
-            "createAccount": "Create an account"
+            "contactUs": "Contact us"
         },
         "returns": {
             "request": "Request a return",

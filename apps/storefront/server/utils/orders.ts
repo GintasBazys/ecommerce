@@ -32,14 +32,12 @@ export function emailMatchesOrder(order: Pick<OrderDTO, "email">, email: string 
     return Boolean(orderEmail && email?.trim().toLowerCase() === orderEmail)
 }
 
-type OwnedOrderFields = Pick<OrderDTO, "id" | "email" | "customer_id">
+type OwnedOrderFields = Pick<OrderDTO, "id" | "customer_id">
 
+// Never by email: Medusa does not verify emails at registration, so anyone could register with a guest's
+// email. A guest's order therefore stays outside an account created later with the same email.
 function customerOwnsOrder(customer: CustomerDTO | null, order: OwnedOrderFields): boolean {
-    if (!customer) {
-        return false
-    }
-
-    return Boolean(order.customer_id && customer.id === order.customer_id) || emailMatchesOrder(order, customer.email)
+    return Boolean(customer && order.customer_id && customer.id === order.customer_id)
 }
 
 // `fields` adds to Medusa's default order fields, e.g. "+cart.id".

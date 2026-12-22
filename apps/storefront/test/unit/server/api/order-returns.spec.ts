@@ -97,6 +97,14 @@ describe("order returns routes", () => {
         expect(returnsCall()).toBeUndefined()
     })
 
+    it("refuses a guest's order to an account registered with the same email", async () => {
+        medusa({ customer: { id: "cus_02", email: ORDER.email } })
+        const handler = await loadPost(validBody)
+
+        await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 })
+        expect(returnsCall()).toBeUndefined()
+    })
+
     it("refuses more than was delivered", async () => {
         medusa()
         const handler = await loadPost({ items: [{ id: "item_01", quantity: 3, reason_id: "rr_size" }] })
