@@ -1,11 +1,11 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogCategoryWorkflow } from "../../../../workflows/create-blog-category";
 
-export const GetAdminBlogCategoriesSchema = createFindParams().merge(
+export const GetAdminBlogCategoriesSchema = createFindParams({ limit: 100 }).merge(
   z.object({
     q: z.string().optional(),
     is_active: z.preprocess(
@@ -36,10 +36,9 @@ export const PostAdminCreateBlogCategorySchema = z.object({
 type GetAdminBlogCategoriesQuery = z.infer<typeof GetAdminBlogCategoriesSchema>;
 type PostAdminCreateBlogCategoryBody = z.infer<typeof PostAdminCreateBlogCategorySchema>;
 
-export async function GET(req: MedusaRequest<GetAdminBlogCategoriesQuery>, res: MedusaResponse) {
+export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const query = req.validatedQuery ?? {};
-  const { limit = 15, offset = 0, q, is_active } = query;
+  const { limit, offset, q, is_active } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 
@@ -68,19 +67,8 @@ export async function GET(req: MedusaRequest<GetAdminBlogCategoriesQuery>, res: 
   });
 }
 
-export async function POST(req: MedusaRequest<PostAdminCreateBlogCategoryBody>, res: MedusaResponse) {
-  const parsedBody = PostAdminCreateBlogCategorySchema.safeParse(req.validatedBody ?? req.body);
-
-  if (!parsedBody.success) {
-    res.status(400).json({
-      type: "invalid_data",
-      message: "Invalid request body",
-      errors: z.treeifyError(parsedBody.error),
-    });
-    return;
-  }
-
-  const body = parsedBody.data;
+export async function POST(req: AuthenticatedMedusaRequest<PostAdminCreateBlogCategoryBody>, res: MedusaResponse) {
+  const body = req.validatedBody;
 
   const { result } = await createBlogCategoryWorkflow(req.scope).run({
     input: {

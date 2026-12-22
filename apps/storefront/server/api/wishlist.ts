@@ -47,7 +47,7 @@ async function fetchWishlistProduct(event: H3Event, productId: string, regionId:
             country_code: countryCode
         })
 
-        const payload = await fetchMedusaJson<StoreProductResponse>(event, `/store/products/${productId}?${params.toString()}`)
+        const payload = await fetchMedusaJson<StoreProductResponse>(event, `/store/products/${encodeURIComponent(productId)}?${params.toString()}`)
 
         return payload.product ? toProductCard(payload.product) : null
     } catch {

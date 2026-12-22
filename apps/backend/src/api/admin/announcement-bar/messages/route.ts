@@ -1,4 +1,4 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../../schedule-validators";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
@@ -6,7 +6,7 @@ import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
 import { createAnnouncementMessageWorkflow } from "../../../../workflows/create-announcement-message";
 
-export const GetAdminAnnouncementMessagesSchema = createFindParams().merge(
+export const GetAdminAnnouncementMessagesSchema = createFindParams({ limit: 50 }).merge(
   z.object({
     q: z.string().optional(),
     is_active: z.preprocess(
@@ -40,10 +40,9 @@ export const PostAdminCreateAnnouncementMessageSchema = z.object({
 type GetAdminAnnouncementMessagesQuery = z.infer<typeof GetAdminAnnouncementMessagesSchema>;
 type PostAdminCreateAnnouncementMessageBody = z.infer<typeof PostAdminCreateAnnouncementMessageSchema>;
 
-export async function GET(req: MedusaRequest<GetAdminAnnouncementMessagesQuery>, res: MedusaResponse) {
+export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminAnnouncementMessagesQuery>, res: MedusaResponse) {
   const announcementBarModuleService: AnnouncementBarModuleService = req.scope.resolve(ANNOUNCEMENT_BAR_MODULE);
-  const query = req.validatedQuery ?? {};
-  const { limit = 50, offset = 0, q, is_active } = query;
+  const { limit, offset, q, is_active } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 
@@ -72,19 +71,8 @@ export async function GET(req: MedusaRequest<GetAdminAnnouncementMessagesQuery>,
   });
 }
 
-export async function POST(req: MedusaRequest<PostAdminCreateAnnouncementMessageBody>, res: MedusaResponse) {
-  const parsedBody = PostAdminCreateAnnouncementMessageSchema.safeParse(req.validatedBody ?? req.body);
-
-  if (!parsedBody.success) {
-    res.status(400).json({
-      type: "invalid_data",
-      message: "Invalid request body",
-      errors: z.treeifyError(parsedBody.error),
-    });
-    return;
-  }
-
-  const body = parsedBody.data;
+export async function POST(req: AuthenticatedMedusaRequest<PostAdminCreateAnnouncementMessageBody>, res: MedusaResponse) {
+  const body = req.validatedBody;
 
   const { result } = await createAnnouncementMessageWorkflow(req.scope).run({
     input: {

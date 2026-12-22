@@ -1,6 +1,7 @@
 import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartContext, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { requireMedusaId } from "#server/utils/request"
 
 type UpdateLineItemBody = {
     quantity?: number
@@ -8,11 +9,11 @@ type UpdateLineItemBody = {
 
 export default defineEventHandler(async (event) => {
     const cartId = getRouterParam(event, "cartId")
-    const lineItemId = getRouterParam(event, "lineItemId")
+    const lineItemId = requireMedusaId(getRouterParam(event, "lineItemId"), "cali", CART_ITEM_NOT_FOUND_MESSAGE)
     const body = await readBody<UpdateLineItemBody>(event)
     const { quantity } = body
 
-    if (!cartId || !lineItemId || typeof quantity !== "number" || quantity <= 0) {
+    if (typeof quantity !== "number" || quantity <= 0) {
         throw customerError(400, "api.cart.quantityMin")
     }
 

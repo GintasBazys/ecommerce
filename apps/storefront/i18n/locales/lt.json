@@ -332,9 +332,9 @@
             "shippingPending": "Pristatymo būdas dar nenustatytas",
             "canceledText": "Šis užsakymas atšauktas. Jei turite klausimų, susisiekite su mumis.",
             "progress": "Užsakymo eiga",
-            "returnHint": "Norite ką nors grąžinti? {signIn} ir pateikite grąžinimo prašymą. Pirkote be registracijos? {register} su el. paštu, kurį nurodėte užsakydami, tada grįžkite į šį puslapį ir pasinaudokite prisijungimo nuoroda.",
+            "returnHint": "Norite ką nors grąžinti? {signIn} ir pateikite grąžinimo prašymą. Pirkote be registracijos? {contact}, nurodykite užsakymo numerį ir pasirūpinsime grąžinimu.",
             "signInToOpen": "Prisijunkite, kad atidarytumėte šį užsakymą,",
-            "createAccount": "Susikurkite paskyrą"
+            "contactUs": "Susisiekite su mumis"
         },
         "returns": {
             "request": "Prašyti grąžinimo",

@@ -3,7 +3,7 @@ import type { ProductGalleryImage } from "~/types/product"
 
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
+import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 const { t } = useI18n()
 
@@ -21,15 +21,12 @@ const emit = defineEmits<{
     "select-image": [index: number]
 }>()
 
-// Pulling past the first or last image moves the row only this fraction of the distance.
-const EDGE_RESISTANCE = 0.35
-
 const mainImageId = useId()
 const mobileViewport = useTemplateRef<HTMLElement>("mobileViewport")
 const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
 const hasMany = computed<boolean>(() => productImages.length > 1)
 
-const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(mobileViewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(mobileViewport, {
     enabled: () => hasMany.value,
     onRelease(offset) {
         // Same feel as the product card rows: a short flick is enough to move one image.
@@ -40,8 +37,9 @@ const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPoint
 })
 
 const mobileTrackStyle = computed(() => {
-    const atEdge = (activeImageIndex === 0 && dragOffset.value > 0) || (activeImageIndex === productImages.length - 1 && dragOffset.value < 0)
-    const offset = atEdge ? dragOffset.value * EDGE_RESISTANCE : dragOffset.value
+    const back = activeImageIndex === 0 ? 0 : Infinity
+    const forward = activeImageIndex === productImages.length - 1 ? 0 : Infinity
+    const offset = resistPastEdges(dragOffset.value, back, forward)
     return { transform: `translateX(calc(${activeImageIndex * -100}% + ${offset}px))` }
 })
 
@@ -68,17 +66,12 @@ function step(direction: 1 | -1): void {
         <div class="relative -mx-4 sm:mx-0 lg:hidden">
             <div
                 ref="mobileViewport"
-                class="touch-pan-y overflow-hidden select-none sm:rounded-2xl"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel"
-                @click.capture="onClickCapture"
-                @dragstart.prevent
+                class="ui-swipe-viewport sm:rounded-2xl"
+                v-bind="swipeHandlers"
             >
                 <div
-                    class="flex"
-                    :class="dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    class="ui-swipe-track flex"
+                    :class="{ 'transition-none': dragging }"
                     :style="mobileTrackStyle"
                 >
                     <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">

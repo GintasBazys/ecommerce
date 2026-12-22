@@ -36,7 +36,7 @@ const copy = useLocalizedCopy<ReturnsCopy>({
         steps: [
             {
                 title: "Request the return",
-                detail: "Sign in to your account, open the order and request a return for the item. Checked out as a guest? Create an account with the email you ordered with, then open the order from the order status page. You can cancel a request until we receive the parcel.",
+                detail: "Sign in to your account, open the order and request a return for the item. Checked out as a guest? Contact us with your order number and we'll arrange the return. You can cancel a request until we receive the parcel.",
                 link: { to: "/account/orders", label: "Go to your orders" }
             },
             {
@@ -90,7 +90,7 @@ const copy = useLocalizedCopy<ReturnsCopy>({
         steps: [
             {
                 title: "Pateikite grąžinimo prašymą",
-                detail: "Prisijunkite prie paskyros, atidarykite užsakymą ir pateikite prekės grąžinimo prašymą. Pirkote be registracijos? Susikurkite paskyrą su el. paštu, kurį nurodėte užsakydami, tada atidarykite užsakymą iš užsakymo būsenos puslapio. Prašymą galite atšaukti, kol gausime siuntą.",
+                detail: "Prisijunkite prie paskyros, atidarykite užsakymą ir pateikite prekės grąžinimo prašymą. Pirkote be registracijos? Susisiekite su mumis, nurodykite užsakymo numerį ir pasirūpinsime grąžinimu. Prašymą galite atšaukti, kol gausime siuntą.",
                 link: { to: "/account/orders", label: "Eiti į užsakymus" }
             },
             {

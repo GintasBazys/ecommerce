@@ -35,6 +35,13 @@ describe("PublicOrderStatusTracker", () => {
         expect(wrapper.text()).not.toContain("has been canceled")
     })
 
+    it("sends customers to their account and guests to the contact page for a return", async () => {
+        const wrapper = trackWrapper(await mountSuspended(PublicOrderStatusTracker, { props: { order: order() } }))
+
+        expect(wrapper.text()).toContain("Checked out as a guest? Contact us with your order number")
+        expect(wrapper.findAll("a").map((link) => link.attributes("href"))).toEqual(["/account/orders/order_01", "/contact"])
+    })
+
     it("shows a canceled order without progress", async () => {
         const wrapper = trackWrapper(await mountSuspended(PublicOrderStatusTracker, { props: { order: order({ status: "canceled" }) } }))
 

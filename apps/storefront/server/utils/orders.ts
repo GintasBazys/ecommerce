@@ -4,6 +4,7 @@ import type { H3Event } from "h3"
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { hasOrderAccess } from "#server/utils/order-access"
+import { requireMedusaId } from "#server/utils/request"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 export const ORDER_NOT_FOUND_MESSAGE = "api.orders.notFound"
@@ -31,20 +32,19 @@ export function emailMatchesOrder(order: Pick<OrderDTO, "email">, email: string 
     return Boolean(orderEmail && email?.trim().toLowerCase() === orderEmail)
 }
 
-type OwnedOrderFields = Pick<OrderDTO, "id" | "email" | "customer_id">
+type OwnedOrderFields = Pick<OrderDTO, "id" | "customer_id">
 
+// Never by email: Medusa does not verify emails at registration, so anyone could register with a guest's
+// email. A guest's order therefore stays outside an account created later with the same email.
 function customerOwnsOrder(customer: CustomerDTO | null, order: OwnedOrderFields): boolean {
-    if (!customer) {
-        return false
-    }
-
-    return Boolean(order.customer_id && customer.id === order.customer_id) || emailMatchesOrder(order, customer.email)
+    return Boolean(customer && order.customer_id && customer.id === order.customer_id)
 }
 
-// `fields` adds to Medusa's default order fields, e.g. "+cart.id".
+// `fields` adds to Medusa's default order fields, e.g. "+cart.id". Medusa leaves customer_id out unless it is asked
+// for, so it always is: without it, nobody would own the order.
 export async function fetchStoreOrder<T = OrderDTO>(event: H3Event, id: string, fields?: string): Promise<T> {
-    const query = fields ? `?${new URLSearchParams({ fields }).toString()}` : ""
-    const response = await fetchMedusaJson<{ order: T }>(event, `/store/orders/${encodeURIComponent(id)}${query}`, {
+    const params = new URLSearchParams({ fields: ["+customer_id", fields].filter(Boolean).join(",") })
+    const response = await fetchMedusaJson<{ order: T }>(event, `/store/orders/${encodeURIComponent(id)}?${params.toString()}`, {
         method: "GET"
     })
 
@@ -53,11 +53,7 @@ export async function fetchStoreOrder<T = OrderDTO>(event: H3Event, id: string, 
 
 // Medusa order ids from a route param (`order_` followed by letters and digits); anything else is rejected.
 export function parseOrderIdParam(param: unknown): string {
-    if (typeof param !== "string" || !/^order_[a-zA-Z0-9]+$/.test(param)) {
-        throw customerError(400, ORDER_NOT_FOUND_MESSAGE)
-    }
-
-    return param
+    return requireMedusaId(param, "order", ORDER_NOT_FOUND_MESSAGE)
 }
 
 // The order, if this shopper may see it: through the order-access cookie (guests), or as the

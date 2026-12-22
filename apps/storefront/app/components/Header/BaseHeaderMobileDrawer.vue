@@ -12,8 +12,6 @@ import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
 const props = defineProps<{
-    topOffset: number
-    headerHeight: number
     categories: NavigationCategory[]
     locationItems: LocationItem[]
     locationValue: string
@@ -66,8 +64,7 @@ function closeDrawer(): void {
     <div>
         <aside
             ref="drawerRef"
-            class="shadow-elevated fixed right-0 bottom-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 sm:w-80"
-            :style="{ top: `${topOffset + headerHeight}px` }"
+            class="shadow-elevated fixed inset-y-0 right-0 z-65 w-72 overflow-hidden border-l border-white/60 bg-linear-to-b from-slate-50 to-slate-100 sm:w-80"
             role="dialog"
             aria-modal="true"
             :aria-labelledby="drawerTitleId"

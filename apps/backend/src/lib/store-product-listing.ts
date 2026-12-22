@@ -1,5 +1,5 @@
 import { HttpTypes, RemoteQueryFunction } from "@medusajs/framework/types"
-import { getTotalVariantAvailability, getVariantAvailability, QueryContext } from "@medusajs/framework/utils"
+import { getTotalVariantAvailability, getVariantAvailability, MedusaError, QueryContext } from "@medusajs/framework/utils"
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
@@ -115,23 +115,36 @@ export async function regionPriceContext(
   }
 }
 
+// What every store listing may show, as on /store/products: published products sold through the publishable
+// key's sales channels. A key without any is refused, with that route's message.
+export function visibleProductFilters(req: StoreRequest) {
+  const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
+
+  if (!salesChannelIds.length) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Publishable key needs to have a sales channel configured")
+  }
+
+  return { status: "published" as const, sales_channels: { id: salesChannelIds } }
+}
+
 /**
  * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
- * request's language, priced with `context` (tax-inclusive
- * where the region needs it), and each stock-managed variant's `inventory_quantity` set to what can be sold (in
- * the publishable key's sales channel when it has exactly one, otherwise across all locations). `ids` limits the
- * products; their order is query.graph's. `count` is the number of matches before pagination.
+ * request's language, priced with `context` (tax-inclusive where the region needs it), and each stock-managed
+ * variant's `inventory_quantity` set to what can be sold (in the publishable key's sales channel when it has
+ * exactly one, otherwise across all locations). Only products the store may show (visibleProductFilters).
+ * `ids` limits the products; their order is query.graph's. `count` is the number of matches before pagination.
  */
 export async function listStoreProducts(
   req: StoreRequest,
   query: Query,
   { context, ids, page }: { context: PriceContext; ids?: string[]; page?: { limit: number; offset: number } }
 ) {
+  const visible = visibleProductFilters(req)
   const { data, metadata } = await query.graph(
     {
       entity: "product",
       fields: STORE_PRODUCT_FIELDS,
-      filters: ids ? { id: ids } : {},
+      filters: { ...visible, ...(ids ? { id: ids } : {}) },
       context,
       ...(page ? { pagination: { skip: page.offset, take: page.limit } } : {}),
     },
@@ -143,7 +156,7 @@ export async function listStoreProducts(
   const variantIds = variants.map((variant) => variant.id).filter((id): id is string => typeof id === "string")
 
   if (variantIds.length) {
-    const salesChannelIds = req.publishable_key_context?.sales_channel_ids ?? []
+    const salesChannelIds = visible.sales_channels.id
     const salesChannelId = salesChannelIds.length === 1 ? salesChannelIds[0] : undefined
 
     const availability = salesChannelId
@@ -163,8 +176,23 @@ export async function listStoreProducts(
 }
 
 // `products` in the order of `ids`, without the ids no product was found for.
-export function inIdOrder<T extends { id: string }>(ids: string[], products: T[]) {
+function inIdOrder<T extends { id: string }>(ids: string[], products: T[]) {
   const byId = new Map(products.map((product) => [product.id, product]))
 
   return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
+/**
+ * One page of a listing that ranks products itself (bestsellers, on sale): the products of `rankedIds` on `page`,
+ * in that order. Rank only products that pass visibleProductFilters: `count` is the number of ranked ids.
+ */
+export async function listRankedProducts(
+  req: StoreRequest,
+  query: Query,
+  { context, rankedIds, page }: { context: PriceContext; rankedIds: string[]; page: { limit: number; offset: number } }
+) {
+  const ids = rankedIds.slice(page.offset, page.offset + page.limit)
+  const products = ids.length ? inIdOrder(ids, (await listStoreProducts(req, query, { context, ids })).products) : []
+
+  return { products, count: rankedIds.length }
 }

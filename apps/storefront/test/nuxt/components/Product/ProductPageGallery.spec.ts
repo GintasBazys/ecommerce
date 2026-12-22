@@ -19,7 +19,7 @@ async function mountGallery(activeImageIndex = 0, discountPercent: number | null
 }
 
 async function swipe(wrapper: Awaited<ReturnType<typeof mountGallery>>, fromX: number, toX: number) {
-    const viewport = wrapper.get(".touch-pan-y")
+    const viewport = wrapper.get(".ui-swipe-viewport")
     const init = { pointerId: 1, pointerType: "touch", button: 0, clientY: 100 }
 
     await viewport.trigger("pointerdown", { ...init, clientX: fromX })

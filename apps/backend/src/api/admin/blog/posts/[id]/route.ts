@@ -1,4 +1,4 @@
-import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
@@ -23,7 +23,7 @@ export const PostAdminUpdateBlogPostSchema = z.object({
 
 type PostAdminUpdateBlogPostBody = z.infer<typeof PostAdminUpdateBlogPostSchema>;
 
-export async function GET(req: MedusaRequest, res: MedusaResponse) {
+export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
   const post = await blogService.retrieveBlogPost(req.params.id);
   const images = await blogService.listBlogPostImages({ post_id: req.params.id });
@@ -31,19 +31,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.status(200).json({ post: { ...post, images } });
 }
 
-export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res: MedusaResponse) {
-  const parsedBody = PostAdminUpdateBlogPostSchema.safeParse(req.validatedBody ?? req.body);
-
-  if (!parsedBody.success) {
-    res.status(400).json({
-      type: "invalid_data",
-      message: "Invalid request body",
-      errors: z.treeifyError(parsedBody.error),
-    });
-    return;
-  }
-
-  const body = parsedBody.data;
+export async function POST(req: AuthenticatedMedusaRequest<PostAdminUpdateBlogPostBody>, res: MedusaResponse) {
+  const body = req.validatedBody;
   const thumbnailFileIdProvided = Object.prototype.hasOwnProperty.call(body, "thumbnail_file_id");
   const imagesProvided = Object.prototype.hasOwnProperty.call(body, "images");
 
@@ -70,7 +59,7 @@ export async function POST(req: MedusaRequest<PostAdminUpdateBlogPostBody>, res:
   res.status(200).json(result);
 }
 
-export async function DELETE(req: MedusaRequest, res: MedusaResponse) {
+export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const { result } = await deleteBlogPostWorkflow(req.scope).run({
     input: {
       id: req.params.id,

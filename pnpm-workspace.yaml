@@ -12,41 +12,20 @@ allowBuilds:
   '@medusajs/telemetry': false
   '@swc/core': true
   msgpackr-extract: true
-  better-sqlite3: true
   '@parcel/watcher': false
-  core-js: false
   esbuild: false
   sharp: false
   unrs-resolver: false
-  '@sentry/cli': true
   protobufjs: true
-  vue-demi: true
 overrides:
-  '@simple-git/argv-parser': ^3.0.0
-  '@nuxt/devtools': ^4.3.0
-  shell-quote: ^1.11.0
-  simple-git: ^4.1.0
-  # Security overrides for transitive dependencies (Dependabot alerts).
+  # Security overrides for transitive dependencies whose dependents still allow
+  # a vulnerable version (checked against npm advisories on 2026-12-21).
   ajv@>=8.0.0 <8.18.0: ^8.18.0
-  dompurify: ^3.5.0
   glob@>=9.0.0 <14.0.6: ^14.0.7
   minimatch@>=7.0.0 <11.0.10: ^11.0.10
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  shell-quote: ^1.11.0
   tar: ^8.0.2
-minimumReleaseAgeExclude:
-  - '@sentry/browser-utils@10.59.0'
-  - '@sentry/browser@10.59.0'
-  - '@sentry/cloudflare@10.59.0'
-  - '@sentry/core@10.59.0'
-  - '@sentry/feedback@10.59.0'
-  - '@sentry/node-core@10.59.0'
-  - '@sentry/node@10.59.0'
-  - '@sentry/nuxt@10.59.0'
-  - '@sentry/opentelemetry@10.59.0'
-  - '@sentry/replay-canvas@10.59.0'
-  - '@sentry/replay@10.59.0'
-  - '@sentry/server-utils@10.59.0'
-  - '@sentry/vue@10.59.0'
-  - prettier@3.9.1
 permissions:
   '@nuxtjs/robots':
     skills: true

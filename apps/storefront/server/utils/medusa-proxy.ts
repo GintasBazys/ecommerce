@@ -61,6 +61,17 @@ export function getRequestLocale(event: H3Event): ShopLanguage | null {
     return isShopLanguage(locale) ? locale : null
 }
 
+// Every request below carries the storefront's proxy secret, so a value put in a path must never lead to another
+// route: fetch would resolve "/store/products/../orders/<id>#/reviews" to the order. Refuses any path that a URL
+// parser changes ("..", "%2e%2e", a backslash, "#").
+function assertUnchangedPath(path: string) {
+    const pathname = path.split("?")[0]
+
+    if (new URL(path, "http://medusa.invalid").pathname !== pathname) {
+        throw genericError(400)
+    }
+}
+
 export function getMedusaUrl(event: H3Event, path: string) {
     const runtimeConfig = useRuntimeConfig(event)
     const configuredBaseUrl = runtimeConfig.medusaUrl || runtimeConfig.public.medusaUrl
@@ -70,6 +81,8 @@ export function getMedusaUrl(event: H3Event, path: string) {
     if (!baseUrl) {
         throw serverFailure(500, "Medusa URL is not configured")
     }
+
+    assertUnchangedPath(normalizedPath)
 
     if (baseUrl.endsWith("/store") && normalizedPath.startsWith("/store/")) {
         return `${baseUrl}${normalizedPath.slice("/store".length)}`

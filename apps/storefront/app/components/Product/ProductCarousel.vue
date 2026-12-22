@@ -6,7 +6,7 @@ import type { ProductCardProduct } from "~~/shared/product-card"
 import ProductCard from "~/components/Product/ProductCard.vue"
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import SectionHeading from "~/components/Shared/SectionHeading.vue"
-import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
+import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 // A titled row of product cards that slides by whole cards: arrows from the sm breakpoint, swipe or drag
 // anywhere, and no scrollbar. While `loading`, placeholder cards hold the row's height.
@@ -32,8 +32,9 @@ const FEW_ITEMS_MAX = 2
 
 const itemClass = computed<string>(() => (products.length <= FEW_ITEMS_MAX ? FEW_ITEMS_CLASS : ITEM_CLASS))
 
-// Pulling past either end moves the track only this fraction of the distance.
-const EDGE_RESISTANCE = 0.35
+// A flick carries on as if the track kept its release speed (pixels per millisecond) for this long,
+// so a fast flick moves further than a slow drag of the same length, as native scrolling does.
+const MOMENTUM_MS = 100
 
 const headingId = useId()
 const trackId = useId()
@@ -56,26 +57,19 @@ const baseOffset = computed<number>(() => Math.min(itemOffsets.value[startIndex.
 const canScrollBack = computed<boolean>(() => baseOffset.value > 1)
 const canScrollForward = computed<boolean>(() => baseOffset.value < maxOffset.value - 1)
 
-const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
     enabled: () => maxOffset.value > 0,
-    onRelease(offset) {
+    onRelease(offset, velocity) {
         const stride = itemStride.value || 1
-        const cards = Math.round(-offset / stride)
+        const cards = Math.round(-(offset + velocity * MOMENTUM_MS) / stride)
         // A short flick still moves one card.
         moveBy(cards === 0 && Math.abs(offset) > 30 ? -Math.sign(offset) : cards)
     }
 })
 
 const trackStyle = computed(() => {
-    let position = baseOffset.value - dragOffset.value
-
-    if (position < 0) {
-        position *= EDGE_RESISTANCE
-    } else if (position > maxOffset.value) {
-        position = maxOffset.value + (position - maxOffset.value) * EDGE_RESISTANCE
-    }
-
-    return { transform: `translateX(${-position}px)` }
+    const offset = resistPastEdges(dragOffset.value, baseOffset.value, maxOffset.value - baseOffset.value)
+    return { transform: `translateX(${offset - baseOffset.value}px)` }
 })
 
 function measure(): void {
@@ -146,19 +140,14 @@ onMounted(measure)
             <!-- The padding lets cards run to the screen edge on small screens; overflow is clipped at the padding edge. -->
             <div
                 ref="viewport"
-                class="-mx-4 touch-pan-y overflow-hidden px-4 pb-2 select-none sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel"
-                @click.capture="onClickCapture"
-                @dragstart.prevent
+                class="ui-swipe-viewport -mx-4 px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+                v-bind="swipeHandlers"
             >
                 <ul
                     :id="trackId"
                     ref="track"
-                    class="relative flex gap-3"
-                    :class="dragging ? '' : 'transition-transform duration-300 ease-out motion-reduce:transition-none'"
+                    class="ui-swipe-track relative flex gap-3"
+                    :class="{ 'transition-none': dragging }"
                     :style="trackStyle"
                     :aria-labelledby="headingId"
                     @focusin="onFocusIn"

@@ -176,8 +176,8 @@ function isStepComplete(index: number): boolean {
                 <template #signIn>
                     <NuxtLinkLocale :to="accountOrderPath" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("orders.tracker.signInToOpen") }}</NuxtLinkLocale>
                 </template>
-                <template #register>
-                    <NuxtLinkLocale to="/register" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("orders.tracker.createAccount") }}</NuxtLinkLocale>
+                <template #contact>
+                    <NuxtLinkLocale to="/contact" class="font-semibold text-ink-primary underline underline-offset-2">{{ $t("orders.tracker.contactUs") }}</NuxtLinkLocale>
                 </template>
             </i18n-t>
         </p>
