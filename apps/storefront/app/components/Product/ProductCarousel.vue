@@ -6,7 +6,7 @@ import type { ProductCardProduct } from "~~/shared/product-card"
 import ProductCard from "~/components/Product/ProductCard.vue"
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import SectionHeading from "~/components/Shared/SectionHeading.vue"
-import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
+import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 // A titled row of product cards that slides by whole cards: arrows from the sm breakpoint, swipe or drag
 // anywhere, and no scrollbar. While `loading`, placeholder cards hold the row's height.
@@ -32,8 +32,6 @@ const FEW_ITEMS_MAX = 2
 
 const itemClass = computed<string>(() => (products.length <= FEW_ITEMS_MAX ? FEW_ITEMS_CLASS : ITEM_CLASS))
 
-// Pulling past either end moves the track only this fraction of the distance.
-const EDGE_RESISTANCE = 0.35
 // A flick carries on as if the track kept its release speed (pixels per millisecond) for this long,
 // so a fast flick moves further than a slow drag of the same length, as native scrolling does.
 const MOMENTUM_MS = 100
@@ -70,15 +68,8 @@ const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
 })
 
 const trackStyle = computed(() => {
-    let position = baseOffset.value - dragOffset.value
-
-    if (position < 0) {
-        position *= EDGE_RESISTANCE
-    } else if (position > maxOffset.value) {
-        position = maxOffset.value + (position - maxOffset.value) * EDGE_RESISTANCE
-    }
-
-    return { transform: `translateX(${-position}px)` }
+    const offset = resistPastEdges(dragOffset.value, baseOffset.value, maxOffset.value - baseOffset.value)
+    return { transform: `translateX(${offset - baseOffset.value}px)` }
 })
 
 function measure(): void {

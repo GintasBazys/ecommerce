@@ -1,11 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { effectScope, ref } from "vue"
 
-import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
+import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
-function pointer(clientX: number, timeStamp: number, clientY = 100, pointerType = "touch") {
-    return { pointerId: 1, pointerType, button: 0, clientX, clientY, timeStamp } as PointerEvent
+function pointer(clientX: number, timeStamp: number, clientY = 100, pointerType = "touch", buttons = 1) {
+    return { pointerId: 1, pointerType, button: 0, buttons, clientX, clientY, timeStamp } as PointerEvent
 }
+
+describe("resistPastEdges", () => {
+    it("follows the pointer up to an edge and damps the pull past it", () => {
+        expect(resistPastEdges(-60, 100, 200)).toBe(-60)
+        expect(resistPastEdges(200, 100, 200)).toBe(135)
+        expect(resistPastEdges(-300, 100, 200)).toBe(-235)
+        expect(resistPastEdges(100, 0, Infinity)).toBe(35)
+        expect(resistPastEdges(-100, 0, Infinity)).toBe(-100)
+    })
+})
 
 describe("useHorizontalSwipe", () => {
     let frames: FrameRequestCallback[]
@@ -92,6 +102,33 @@ describe("useHorizontalSwipe", () => {
         swipe.swipeHandlers.onPointerup(pointer(200, 400, 120, "mouse"))
 
         expect(onRelease).toHaveBeenCalledWith(-92, 0)
+    })
+
+    it("does not drag with a mouse that was released outside the element", () => {
+        const { swipe, onRelease } = setup()
+
+        swipe.swipeHandlers.onPointerdown(pointer(300, 0, 100, "mouse"))
+        swipe.swipeHandlers.onPointermove(pointer(302, 16, 140, "mouse"))
+        swipe.swipeHandlers.onPointermove(pointer(200, 400, 100, "mouse", 0))
+        swipe.swipeHandlers.onPointermove(pointer(150, 416, 100, "mouse", 0))
+
+        expect(swipe.dragging.value).toBe(false)
+        expect(frames).toHaveLength(0)
+        expect(onRelease).not.toHaveBeenCalled()
+    })
+
+    it("keeps following the first finger when a second one touches and is cancelled", () => {
+        const { swipe, onRelease } = setup()
+        const second = { ...pointer(100, 30), pointerId: 2 } as PointerEvent
+
+        swipe.swipeHandlers.onPointerdown(pointer(300, 0))
+        swipe.swipeHandlers.onPointermove(pointer(250, 20))
+        swipe.swipeHandlers.onPointerdown(second)
+        swipe.swipeHandlers.onPointercancel(second)
+        expect(swipe.dragging.value).toBe(true)
+
+        swipe.swipeHandlers.onPointerup(pointer(200, 400))
+        expect(onRelease).toHaveBeenCalledExactlyOnceWith(-92, 0)
     })
 
     it("settles where the track was left when the browser cancels a drag", () => {

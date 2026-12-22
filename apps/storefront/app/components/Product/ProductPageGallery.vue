@@ -3,7 +3,7 @@ import type { ProductGalleryImage } from "~/types/product"
 
 import CarouselArrow from "~/components/Shared/CarouselArrow.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
+import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHorizontalSwipe"
 
 const { t } = useI18n()
 
@@ -21,9 +21,6 @@ const emit = defineEmits<{
     "select-image": [index: number]
 }>()
 
-// Pulling past the first or last image moves the row only this fraction of the distance.
-const EDGE_RESISTANCE = 0.35
-
 const mainImageId = useId()
 const mobileViewport = useTemplateRef<HTMLElement>("mobileViewport")
 const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
@@ -40,8 +37,9 @@ const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(mobileViewpor
 })
 
 const mobileTrackStyle = computed(() => {
-    const atEdge = (activeImageIndex === 0 && dragOffset.value > 0) || (activeImageIndex === productImages.length - 1 && dragOffset.value < 0)
-    const offset = atEdge ? dragOffset.value * EDGE_RESISTANCE : dragOffset.value
+    const back = activeImageIndex === 0 ? 0 : Infinity
+    const forward = activeImageIndex === productImages.length - 1 ? 0 : Infinity
+    const offset = resistPastEdges(dragOffset.value, back, forward)
     return { transform: `translateX(calc(${activeImageIndex * -100}% + ${offset}px))` }
 })
 

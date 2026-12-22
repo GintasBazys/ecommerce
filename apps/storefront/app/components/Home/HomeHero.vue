@@ -116,12 +116,12 @@ const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
     onRelease(offset, velocity) {
         const width = viewport.value?.clientWidth ?? 0
         const threshold = Math.min(80, Math.max(40, width * 0.2))
-        const flick = Math.abs(offset) > FLICK_MIN_DISTANCE && Math.abs(velocity) >= FLICK_MIN_SPEED && Math.sign(velocity) === Math.sign(offset)
+        const direction = Math.sign(offset)
+        // Only speed in the drag's own direction counts, so pulling back before letting go is not a flick.
+        const flicked = Math.abs(offset) > FLICK_MIN_DISTANCE && velocity * direction >= FLICK_MIN_SPEED
 
-        if (offset <= -threshold || (flick && offset < 0)) {
-            step(1)
-        } else if (offset >= threshold || (flick && offset > 0)) {
-            step(-1)
+        if (Math.abs(offset) >= threshold || flicked) {
+            step(-direction)
         }
     }
 })

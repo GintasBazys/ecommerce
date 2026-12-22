@@ -79,7 +79,7 @@ describe("HomeHero", () => {
     it("moves on a quick flick that is shorter than the drag distance", async () => {
         const wrapper = trackWrapper(await mountSuspended(HomeHero, { props: { slides, sideBanners: [] } }))
         const viewport = wrapper.get(".ui-swipe-viewport")
-        const init = { pointerId: 1, pointerType: "mouse", button: 0, clientY: 100 }
+        const init = { pointerId: 1, pointerType: "mouse", button: 0, buttons: 1, clientY: 100 }
         let clock = 1000
         vi.spyOn(performance, "now").mockImplementation(() => clock)
 
