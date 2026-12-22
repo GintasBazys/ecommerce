@@ -99,7 +99,7 @@ describe("HomeHero", () => {
 
         await drag(wrapper, [300, 100], [150, 100])
 
-        const click = new MouseEvent("click", { bubbles: true, cancelable: true })
+        const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
         wrapper.get("a").element.dispatchEvent(click)
 
         expect(click.defaultPrevented).toBe(true)

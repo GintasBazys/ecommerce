@@ -7,6 +7,13 @@ function pointer(clientX: number, timeStamp: number, clientY = 100, pointerType 
     return { pointerId: 1, pointerType, button: 0, buttons, clientX, clientY, timeStamp } as PointerEvent
 }
 
+// Whether a click right now would be kept from the link under it. `detail` is 0 for a click from the keyboard.
+function clickIsCancelled(swipe: ReturnType<typeof useHorizontalSwipe>, detail = 1): boolean {
+    const click = { detail, preventDefault: vi.fn(), stopPropagation: vi.fn() }
+    swipe.swipeHandlers.onClickCapture(click as unknown as MouseEvent)
+    return click.preventDefault.mock.calls.length > 0
+}
+
 describe("resistPastEdges", () => {
     it("follows the pointer up to an edge and damps the pull past it", () => {
         expect(resistPastEdges(-60, 100, 200)).toBe(-60)
@@ -30,10 +37,10 @@ describe("useHorizontalSwipe", () => {
         vi.unstubAllGlobals()
     })
 
-    function setup() {
+    function setup(enabled = true) {
         const onRelease = vi.fn<(offset: number, velocity: number) => void>()
         const scope = effectScope()
-        const swipe = scope.run(() => useHorizontalSwipe(ref(null), { enabled: () => true, onRelease }))!
+        const swipe = scope.run(() => useHorizontalSwipe(ref(null), { enabled: () => enabled, onRelease }))!
         return { swipe, onRelease, scope }
     }
 
@@ -117,6 +124,33 @@ describe("useHorizontalSwipe", () => {
         expect(onRelease).not.toHaveBeenCalled()
     })
 
+    it("cancels the click of a swipe that has nothing to move, without moving the track", () => {
+        const { swipe, onRelease } = setup(false)
+
+        swipe.swipeHandlers.onPointerdown(pointer(300, 0, 100, "mouse"))
+        swipe.swipeHandlers.onPointermove(pointer(200, 20, 100, "mouse"))
+        swipe.swipeHandlers.onPointerup(pointer(200, 40, 100, "mouse", 0))
+
+        expect(swipe.dragging.value).toBe(false)
+        expect(frames).toHaveLength(0)
+        expect(onRelease).not.toHaveBeenCalled()
+        expect(clickIsCancelled(swipe, 0)).toBe(false)
+        expect(clickIsCancelled(swipe)).toBe(true)
+        expect(clickIsCancelled(swipe)).toBe(false)
+    })
+
+    it("leaves a click that did not swipe alone", () => {
+        for (const enabled of [true, false]) {
+            const { swipe } = setup(enabled)
+
+            swipe.swipeHandlers.onPointerdown(pointer(300, 0, 100, "mouse"))
+            swipe.swipeHandlers.onPointermove(pointer(304, 20, 100, "mouse"))
+            swipe.swipeHandlers.onPointerup(pointer(304, 40, 100, "mouse", 0))
+
+            expect(clickIsCancelled(swipe)).toBe(false)
+        }
+    })
+
     it("keeps following the first finger when a second one touches and is cancelled", () => {
         const { swipe, onRelease } = setup()
         const second = { ...pointer(100, 30), pointerId: 2 } as PointerEvent
@@ -143,9 +177,7 @@ describe("useHorizontalSwipe", () => {
         expect(swipe.dragOffset.value).toBe(0)
 
         // No click follows a cancelled pointer, so the next click is not swallowed.
-        const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() } as unknown as MouseEvent
-        swipe.swipeHandlers.onClickCapture(click)
-        expect(click.preventDefault).not.toHaveBeenCalled()
+        expect(clickIsCancelled(swipe)).toBe(false)
     })
 
     it("does not release when the browser cancels a pointer that was not dragging", () => {

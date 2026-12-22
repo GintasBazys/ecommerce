@@ -18,7 +18,8 @@ export function resistPastEdges(offset: number, back: number, forward: number): 
 }
 
 interface UseHorizontalSwipeOptions {
-    // Whether a swipe can start, for example only when there is something to move to.
+    // Whether a swipe moves the track, for example only when there is something to move to. When it does not, a
+    // swipe still cancels its click.
     enabled: () => boolean
     // Called when a swipe ends, with how far the track was dragged (negative is to the left) and the
     // pointer's horizontal speed when it let go, in pixels per millisecond.
@@ -77,7 +78,7 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
 
     function onPointerDown(event: PointerEvent): void {
         // A second finger does not take over a drag.
-        if (dragging.value || !options.enabled() || (event.pointerType === "mouse" && event.button !== 0)) {
+        if (dragging.value || (event.pointerType === "mouse" && event.button !== 0)) {
             return
         }
 
@@ -96,7 +97,7 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
 
         // The button was released outside the element before a drag captured the pointer, so no pointerup came.
         if (event.pointerType === "mouse" && event.buttons === 0) {
-            onPointerCancel(event)
+            settle()
             return
         }
 
@@ -112,6 +113,13 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
             }
 
             if (Math.abs(deltaX) < SWIPE_START_DISTANCE) {
+                return
+            }
+
+            suppressClick = true
+
+            if (!options.enabled()) {
+                pointerId = null
                 return
             }
 
@@ -137,19 +145,22 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         if (dragging.value) {
             record(event.timeStamp, event.clientX)
             options.onRelease(offsetAt(event.clientX), releaseVelocity())
-            suppressClick = true
         }
 
         cancelSwipe()
     }
 
     // The browser can take the pointer away mid-drag (for example to start its own drag of a link or image,
-    // or for a system gesture). Settle where the track was left rather than jumping back to the start.
+    // or for a system gesture). No click follows.
     function onPointerCancel(event: PointerEvent): void {
-        if (event.pointerId !== pointerId) {
-            return
+        if (event.pointerId === pointerId) {
+            suppressClick = false
+            settle()
         }
+    }
 
+    // Ends a drag that got no pointerup where the track was left, rather than jumping back to the start.
+    function settle(): void {
         if (dragging.value) {
             options.onRelease(pendingOffset, 0)
         }
@@ -166,7 +177,8 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
     }
 
     function onClickCapture(event: MouseEvent): void {
-        if (suppressClick) {
+        // A click without a pointer (detail 0), such as Enter on a link, is never the end of a swipe.
+        if (suppressClick && event.detail > 0) {
             suppressClick = false
             event.preventDefault()
             event.stopPropagation()
