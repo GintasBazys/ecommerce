@@ -14,8 +14,7 @@ const img = useImage()
 const carouselId = useId()
 // The track holds a copy of the last slide before the first and of the first after the last,
 // so wrapping around animates one step instead of sweeping back across every slide.
-// Matches the track's duration-[400ms].
-const SLIDE_TRANSITION_MS = 400
+const track = useTemplateRef<HTMLElement>("track")
 const trackPosition = ref<number>(1)
 const jumping = ref<boolean>(false)
 let settleTimer: ReturnType<typeof setTimeout> | null = null
@@ -67,7 +66,13 @@ function moveTo(position: number): void {
         clearTimeout(settleTimer)
     }
 
-    settleTimer = setTimeout(settleOnRealSlide, SLIDE_TRANSITION_MS + 50)
+    settleTimer = setTimeout(settleOnRealSlide, trackTransitionMs() + 50)
+}
+
+// How long the track's transition (ui-swipe-track) takes.
+function trackTransitionMs(): number {
+    const seconds = track.value ? parseFloat(getComputedStyle(track.value).transitionDuration) : 0
+    return (seconds || 0) * 1000
 }
 
 // After the animation reaches a copy, swap to the real slide it shows without animating.
@@ -106,7 +111,7 @@ const FLICK_MIN_DISTANCE = 20
 const FLICK_MIN_SPEED = 0.4
 
 const viewport = useTemplateRef<HTMLElement>("viewport")
-const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
     enabled: () => loops.value,
     onRelease(offset, velocity) {
         const width = viewport.value?.clientWidth ?? 0
@@ -137,18 +142,14 @@ const trackStyle = computed(() => ({
         >
             <div
                 ref="viewport"
-                class="touch-pan-y overflow-hidden select-none [&_:is(a,img)]:[-webkit-user-drag:none]"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel"
-                @click.capture="onClickCapture"
-                @dragstart.prevent
+                class="ui-swipe-viewport"
+                v-bind="swipeHandlers"
             >
                 <div
                     :id="carouselId"
-                    class="flex items-start will-change-transform"
-                    :class="dragging || jumping ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
+                    ref="track"
+                    class="ui-swipe-track flex items-start"
+                    :class="{ 'transition-none': dragging || jumping }"
                     :style="trackStyle"
                     aria-live="polite"
                 >

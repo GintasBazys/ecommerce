@@ -29,7 +29,7 @@ const mobileViewport = useTemplateRef<HTMLElement>("mobileViewport")
 const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
 const hasMany = computed<boolean>(() => productImages.length > 1)
 
-const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(mobileViewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(mobileViewport, {
     enabled: () => hasMany.value,
     onRelease(offset) {
         // Same feel as the product card rows: a short flick is enough to move one image.
@@ -68,17 +68,12 @@ function step(direction: 1 | -1): void {
         <div class="relative -mx-4 sm:mx-0 lg:hidden">
             <div
                 ref="mobileViewport"
-                class="touch-pan-y overflow-hidden select-none sm:rounded-2xl [&_:is(a,img)]:[-webkit-user-drag:none]"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel"
-                @click.capture="onClickCapture"
-                @dragstart.prevent
+                class="ui-swipe-viewport sm:rounded-2xl"
+                v-bind="swipeHandlers"
             >
                 <div
-                    class="flex will-change-transform"
-                    :class="dragging ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
+                    class="ui-swipe-track flex"
+                    :class="{ 'transition-none': dragging }"
                     :style="mobileTrackStyle"
                 >
                     <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">

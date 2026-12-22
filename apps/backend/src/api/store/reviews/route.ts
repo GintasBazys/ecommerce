@@ -27,7 +27,7 @@ export const PostStoreReviewSchema = z.object({
   last_name: z.string().trim().min(1).max(100),
 })
 
-export const GetStoreReviewsSchema = createFindParams().merge(
+export const GetStoreReviewsSchema = createFindParams({ limit: 20 }).merge(
   z.object({
     product_id: z.string().optional(),
   })
@@ -37,19 +37,14 @@ type PostStoreReviewReq = z.infer<typeof PostStoreReviewSchema>
 type GetStoreReviewsQuery = z.infer<typeof GetStoreReviewsSchema>
 
 export async function GET(
-  req: MedusaRequest<GetStoreReviewsQuery>,
+  req: MedusaRequest<unknown, GetStoreReviewsQuery>,
   res: MedusaResponse
 ) {
-  const { product_id } = req.validatedQuery as GetStoreReviewsQuery
+  const { product_id, limit, offset } = req.validatedQuery
 
   const reviewModuleService: ProductReviewModuleService = req.scope.resolve(
     PRODUCT_REVIEW_MODULE
   )
-
-  const parsedLimit = Number(req.queryConfig.pagination?.take ?? 20)
-  const parsedOffset = Number(req.queryConfig.pagination?.skip ?? 0)
-  const limit = Number.isFinite(parsedLimit) ? parsedLimit : 20
-  const offset = Number.isFinite(parsedOffset) ? parsedOffset : 0
 
   const filters: Record<string, unknown> = {
     status: "approved",

@@ -1,26 +1,17 @@
 import crypto from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import type { MedusaRequestHandler, MiddlewareRoute, MiddlewareVerb } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 
+import { findEmailpassIdentity } from "./emailpass-identity"
 import { requireStorefrontProxy } from "./storefront-proxy"
-
-export type EmailpassAction = "login" | "register" | "reset-password" | "update"
 
 // Whether an admin user logs in with this email, or was invited with it. Everyone counts while there is no
 // admin yet, so the first one can sign up.
 const isAdminEmail = async (container: MedusaContainer, email: string): Promise<boolean> => {
-  const authService = container.resolve(Modules.AUTH)
-  const [providerIdentity] = await authService.listProviderIdentities(
-    { entity_id: email, provider: "emailpass" },
-    { select: ["auth_identity_id"] }
-  )
-
-  if (providerIdentity?.auth_identity_id) {
-    const authIdentity = await authService.retrieveAuthIdentity(providerIdentity.auth_identity_id)
-    if (authIdentity.app_metadata?.user_id) {
-      return true
-    }
+  const identity = await findEmailpassIdentity(container, email)
+  if (identity?.app_metadata?.user_id) {
+    return true
   }
 
   const userService = container.resolve(Modules.USER)
@@ -33,48 +24,58 @@ const isAdminEmail = async (container: MedusaContainer, email: string): Promise<
   return !anyUser
 }
 
+// Lets a request through when the email in its body is an admin's; `refuse` answers any other. Medusa itself
+// refuses a missing or malformed email.
+const adminEmailsOnly =
+  (emailField: "email" | "identifier", refuse: MedusaRequestHandler): MedusaRequestHandler =>
+  async (req, res, next) => {
+    const email = (req.body as Record<string, unknown> | undefined)?.[emailField]
+
+    return typeof email !== "string" || (await isAdminEmail(req.scope, email)) ? next() : refuse(req, res, next)
+  }
+
+// Has Medusa refuse the login itself, in the same words and time as a wrong password, so the answer doesn't tell
+// which emails are admins'.
+const failLogin: MedusaRequestHandler = (req, _res, next) => {
+  req.body = { ...(req.body as object), password: crypto.randomUUID() }
+  next()
+}
+
+const refuseRegistration: MedusaRequestHandler = (_req, res) => {
+  res.status(401).json({ type: "unauthorized", message: "This email has no pending invite" })
+}
+
+// What Medusa answers for an email without an account.
+const ignoreReset: MedusaRequestHandler = (_req, res) => {
+  res.sendStatus(201)
+}
+
+const guardRoute = (path: string, methods: MiddlewareVerb[], guardAdmin: MedusaRequestHandler): MiddlewareRoute => {
+  const guard: MedusaRequestHandler = (req, res, next) => {
+    if (req.params.auth_provider !== "emailpass") {
+      return next()
+    }
+
+    return req.params.actor_type === "user" ? guardAdmin(req, res, next) : requireStorefrontProxy(req, res, next)
+  }
+
+  return { matcher: `/auth/:actor_type/:auth_provider${path}`, methods, middlewares: [guard] }
+}
+
 /**
- * Guards Medusa's email and password routes, /auth/:actor_type/:auth_provider and those below it. Medusa checks
- * the same passwords whatever the actor type, even one that doesn't exist, so customers' logins must be guarded
- * on all of them:
+ * Guards for Medusa's email and password routes. Medusa checks the same passwords whatever the actor type, even
+ * one that doesn't exist, so customers' logins must be guarded on all of them:
  * - `user` (the admin) is called from the browser, so it stays public, but only for admins' emails;
  * - any other actor type must come through the storefront, which runs Turnstile first.
  *
- * It reads the decoded route parameters: a matcher with the literal path misses /auth/customer/%65mailpass,
+ * They read the decoded route parameters: a matcher with the literal path misses /auth/customer/%65mailpass,
  * which still reaches Medusa's route.
  */
-export const guardEmailpass =
-  (action: EmailpassAction) => async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
-    const { actor_type, auth_provider } = req.params
-
-    if (auth_provider !== "emailpass") {
-      return next()
-    }
-
-    if (actor_type !== "user") {
-      return requireStorefrontProxy(req, res, next)
-    }
-
-    const body = (req.body ?? {}) as Record<string, unknown>
-    const email = action === "reset-password" ? body.identifier : body.email
-
-    // Changing a password needs the token from the reset email. Medusa refuses a missing or malformed email.
-    if (action === "update" || typeof email !== "string" || (await isAdminEmail(req.scope, email))) {
-      return next()
-    }
-
-    if (action === "login") {
-      // Medusa then refuses the login itself, in the same words and time as a wrong password, so the answer
-      // doesn't tell which emails are admins'.
-      req.body = { ...body, password: crypto.randomUUID() }
-      return next()
-    }
-
-    if (action === "reset-password") {
-      // What Medusa answers for an email without an account.
-      res.sendStatus(201)
-      return
-    }
-
-    res.status(401).json({ type: "unauthorized", message: "This email has no pending invite" })
-  }
+export const emailpassGuardRoutes: MiddlewareRoute[] = [
+  // Medusa logs in on GET as well as POST.
+  guardRoute("", ["GET", "POST"], adminEmailsOnly("email", failLogin)),
+  guardRoute("/register", ["POST"], adminEmailsOnly("email", refuseRegistration)),
+  guardRoute("/reset-password", ["POST"], adminEmailsOnly("identifier", ignoreReset)),
+  // Changing a password needs the token from the reset email, so any admin request may go on to that check.
+  guardRoute("/update", ["POST"], (_req, _res, next) => next()),
+]

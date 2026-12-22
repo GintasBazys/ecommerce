@@ -59,7 +59,7 @@ const baseOffset = computed<number>(() => Math.min(itemOffsets.value[startIndex.
 const canScrollBack = computed<boolean>(() => baseOffset.value > 1)
 const canScrollForward = computed<boolean>(() => baseOffset.value < maxOffset.value - 1)
 
-const { dragOffset, dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useHorizontalSwipe(viewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
     enabled: () => maxOffset.value > 0,
     onRelease(offset, velocity) {
         const stride = itemStride.value || 1
@@ -149,19 +149,14 @@ onMounted(measure)
             <!-- The padding lets cards run to the screen edge on small screens; overflow is clipped at the padding edge. -->
             <div
                 ref="viewport"
-                class="-mx-4 touch-pan-y overflow-hidden px-4 pb-2 select-none sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [&_:is(a,img)]:[-webkit-user-drag:none]"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerCancel"
-                @click.capture="onClickCapture"
-                @dragstart.prevent
+                class="ui-swipe-viewport -mx-4 px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+                v-bind="swipeHandlers"
             >
                 <ul
                     :id="trackId"
                     ref="track"
-                    class="relative flex gap-3 will-change-transform"
-                    :class="dragging ? '' : 'transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'"
+                    class="ui-swipe-track relative flex gap-3"
+                    :class="{ 'transition-none': dragging }"
                     :style="trackStyle"
                     :aria-labelledby="headingId"
                     @focusin="onFocusIn"

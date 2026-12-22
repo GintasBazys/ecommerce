@@ -4,7 +4,7 @@ import { z } from "@medusajs/framework/zod"
 import { PRODUCT_REVIEW_MODULE } from "../../../modules/product-review"
 import ProductReviewModuleService from "../../../modules/product-review/service"
 
-export const GetAdminReviewsSchema = createFindParams()
+export const GetAdminReviewsSchema = createFindParams({ limit: 20 })
 
 type GetAdminReviewsQuery = z.infer<typeof GetAdminReviewsSchema>
 
@@ -16,7 +16,7 @@ export const GET = async (
     PRODUCT_REVIEW_MODULE
   )
 
-  const { limit = 20, offset = 0 } = req.validatedQuery
+  const { limit, offset } = req.validatedQuery
 
   const [reviews, count] = await reviewModuleService.listAndCountReviews(
     {},

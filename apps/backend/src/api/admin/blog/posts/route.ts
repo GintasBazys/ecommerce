@@ -6,7 +6,7 @@ import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogPostWorkflow } from "../../../../workflows/create-blog-post";
 import { BlogAuthorNameSchema, BlogPostImageSchema, BlogPublishedAtSchema } from "../validators";
 
-export const GetAdminBlogPostsSchema = createFindParams().merge(
+export const GetAdminBlogPostsSchema = createFindParams({ limit: 15 }).merge(
   z.object({
     q: z.string().optional(),
     status: z.enum(["draft", "published", "archived"]).optional(),
@@ -34,7 +34,7 @@ type PostAdminCreateBlogPostBody = z.infer<typeof PostAdminCreateBlogPostSchema>
 
 export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0, q, status, category_id } = req.validatedQuery;
+  const { limit, offset, q, status, category_id } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 

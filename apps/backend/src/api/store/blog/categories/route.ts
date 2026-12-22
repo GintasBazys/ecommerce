@@ -6,15 +6,14 @@ import { countPostsByCategory } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
-export const GetStoreBlogCategoriesSchema = createFindParams();
+export const GetStoreBlogCategoriesSchema = createFindParams({ limit: 100 });
 
 type GetStoreBlogCategoriesQuery = z.infer<typeof GetStoreBlogCategoriesSchema>;
 
 // Active categories in admin order, each with its published post count, in the request's locale where translated.
-export async function GET(req: MedusaRequest<GetStoreBlogCategoriesQuery>, res: MedusaResponse) {
+export async function GET(req: MedusaRequest<unknown, GetStoreBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const query = req.validatedQuery ?? {};
-  const { limit = 15, offset = 0 } = query;
+  const { limit, offset } = req.validatedQuery;
 
   const [[categories, count], publishedPosts] = await Promise.all([
     blogService.listAndCountBlogCategories(

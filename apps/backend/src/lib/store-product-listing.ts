@@ -126,6 +126,13 @@ export function visibleProductFilters(req: StoreRequest) {
   }
 }
 
+// The ids of every product a store listing may show, for a listing that picks them itself (bestsellers).
+export async function visibleProductIds(req: StoreRequest, query: Query): Promise<string[]> {
+  const { data } = await query.graph({ entity: "product", fields: ["id"], filters: visibleProductFilters(req) })
+
+  return (data as { id: string }[]).map((product) => product.id)
+}
+
 /**
  * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
  * request's language, priced with `context` (tax-inclusive

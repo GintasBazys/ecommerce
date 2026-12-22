@@ -6,7 +6,7 @@ import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
 import { createAnnouncementMessageWorkflow } from "../../../../workflows/create-announcement-message";
 
-export const GetAdminAnnouncementMessagesSchema = createFindParams().merge(
+export const GetAdminAnnouncementMessagesSchema = createFindParams({ limit: 50 }).merge(
   z.object({
     q: z.string().optional(),
     is_active: z.preprocess(
@@ -42,7 +42,7 @@ type PostAdminCreateAnnouncementMessageBody = z.infer<typeof PostAdminCreateAnno
 
 export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminAnnouncementMessagesQuery>, res: MedusaResponse) {
   const announcementBarModuleService: AnnouncementBarModuleService = req.scope.resolve(ANNOUNCEMENT_BAR_MODULE);
-  const { limit = 50, offset = 0, q, is_active } = req.validatedQuery;
+  const { limit, offset, q, is_active } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { isMedusaId } from "../../../../server/utils/request"
+import { isMedusaId, requireMedusaId } from "../../../../server/utils/request"
+import { createH3Error } from "../../../utils/server-route"
 
 describe("isMedusaId", () => {
     it("accepts an id with the model's prefix", () => {
@@ -21,5 +22,20 @@ describe("isMedusaId", () => {
         ["nothing", undefined, "cali"]
     ])("refuses %s", (_case, value, prefix) => {
         expect(isMedusaId(value, prefix)).toBe(false)
+    })
+})
+
+describe("requireMedusaId", () => {
+    beforeEach(() => {
+        vi.stubGlobal("createError", createH3Error)
+    })
+
+    it("returns a valid id", () => {
+        expect(requireMedusaId("prod_01KABC", "prod")).toBe("prod_01KABC")
+    })
+
+    it("refuses anything else with the route's message, or generic copy", () => {
+        expect(() => requireMedusaId("..", "cali", "api.cart.itemNotFound")).toThrow("api.cart.itemNotFound")
+        expect(() => requireMedusaId(["prod_1"], "prod")).toThrow("api.generic")
     })
 })

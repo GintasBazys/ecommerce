@@ -6,7 +6,7 @@ import { toStoreBlogPostSummary } from "../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
-export const GetStoreBlogPostsSchema = createFindParams().merge(
+export const GetStoreBlogPostsSchema = createFindParams({ limit: 15 }).merge(
   z.object({
     q: z.string().optional(),
     category_id: z.string().optional(),
@@ -19,10 +19,9 @@ type GetStoreBlogPostsQuery = z.infer<typeof GetStoreBlogPostsSchema>;
 
 // Published posts, newest first, without the article body, in the request's locale where translated.
 // The `q` search matches the original (English) title only.
-export async function GET(req: MedusaRequest<GetStoreBlogPostsQuery>, res: MedusaResponse) {
+export async function GET(req: MedusaRequest<unknown, GetStoreBlogPostsQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const query = req.validatedQuery ?? {};
-  const { limit = 15, offset = 0, q, category_id, exclude_id } = query;
+  const { limit, offset, q, category_id, exclude_id } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {
     status: "published",

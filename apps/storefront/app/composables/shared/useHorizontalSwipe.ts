@@ -21,7 +21,8 @@ interface PointerSample {
 
 /**
  * Horizontal swipe with touch or mouse for a carousel track.
- * The element should use `touch-action: pan-y` so the browser keeps vertical scrolling; a touch
+ * Bind `swipeHandlers` to the element (`v-bind`) and give it the ui-swipe-viewport class: its
+ * `touch-action: pan-y` has the browser keep vertical scrolling. A touch
  * that starts mostly vertical is ignored. A mouse drag does not scroll the page, so it only has
  * to move sideways far enough. While dragging, `dragOffset` follows the pointer, at most once per
  * frame, and a click that ends a swipe is cancelled so it does not follow the link under it.
@@ -30,7 +31,6 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
     const dragOffset = ref<number>(0)
     const dragging = ref<boolean>(false)
     let pointerId: number | null = null
-    let pointerType = ""
     let startX = 0
     let startY = 0
     let suppressClick = false
@@ -70,7 +70,6 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         }
 
         pointerId = event.pointerId
-        pointerType = event.pointerType
         startX = event.clientX
         startY = event.clientY
         dragging.value = false
@@ -87,20 +86,15 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
         const deltaY = event.clientY - startY
 
         if (!dragging.value) {
-            if (pointerType === "mouse") {
-                // A hand on a mouse rarely moves in a straight line, and there is no page scroll to leave room for.
-                if (Math.abs(deltaX) < SWIPE_START_DISTANCE) {
-                    return
-                }
-            } else {
-                if (Math.abs(deltaX) < SWIPE_START_DISTANCE && Math.abs(deltaY) < SWIPE_START_DISTANCE) {
-                    return
-                }
+            // Leave a mostly vertical touch to the page's scrolling. A mouse has none to leave room for, and a hand
+            // on it rarely moves in a straight line.
+            if (event.pointerType !== "mouse" && Math.abs(deltaY) >= SWIPE_START_DISTANCE && Math.abs(deltaY) > Math.abs(deltaX)) {
+                pointerId = null
+                return
+            }
 
-                if (Math.abs(deltaY) > Math.abs(deltaX)) {
-                    pointerId = null
-                    return
-                }
+            if (Math.abs(deltaX) < SWIPE_START_DISTANCE) {
+                return
             }
 
             dragging.value = true
@@ -162,10 +156,14 @@ export function useHorizontalSwipe(target: Ref<HTMLElement | null>, options: Use
     return {
         dragOffset,
         dragging,
-        onPointerDown,
-        onPointerMove,
-        onPointerUp,
-        onPointerCancel,
-        onClickCapture
+        swipeHandlers: {
+            onPointerdown: onPointerDown,
+            onPointermove: onPointerMove,
+            onPointerup: onPointerUp,
+            onPointercancel: onPointerCancel,
+            onClickCapture,
+            // Links and images would otherwise start the browser's own drag.
+            onDragstart: (event: DragEvent) => event.preventDefault()
+        }
     }
 }

@@ -1,18 +1,14 @@
 import { genericError, serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { isMedusaId } from "#server/utils/request"
+import { requireMedusaId } from "#server/utils/request"
 
 type MedusaWishlistMutationResponse = {
     wishlist_item?: unknown
 }
 
 export default defineEventHandler(async (event) => {
-    const wishlistItemId = getRouterParam(event, "id")
-
     // Wishlist items (src/modules/wishlist) have no id prefix.
-    if (!isMedusaId(wishlistItemId)) {
-        throw genericError(400)
-    }
+    const wishlistItemId = requireMedusaId(getRouterParam(event, "id"))
 
     if (event.method !== "DELETE") {
         throw genericError(405)

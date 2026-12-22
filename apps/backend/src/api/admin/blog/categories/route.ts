@@ -5,7 +5,7 @@ import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 import { createBlogCategoryWorkflow } from "../../../../workflows/create-blog-category";
 
-export const GetAdminBlogCategoriesSchema = createFindParams().merge(
+export const GetAdminBlogCategoriesSchema = createFindParams({ limit: 100 }).merge(
   z.object({
     q: z.string().optional(),
     is_active: z.preprocess(
@@ -38,7 +38,7 @@ type PostAdminCreateBlogCategoryBody = z.infer<typeof PostAdminCreateBlogCategor
 
 export async function GET(req: AuthenticatedMedusaRequest<unknown, GetAdminBlogCategoriesQuery>, res: MedusaResponse) {
   const blogService: BlogModuleService = req.scope.resolve(BLOG_MODULE);
-  const { limit = 15, offset = 0, q, is_active } = req.validatedQuery;
+  const { limit, offset, q, is_active } = req.validatedQuery;
 
   const filters: Record<string, unknown> = {};
 

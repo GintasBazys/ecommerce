@@ -28,6 +28,7 @@ import {
   GetStoreReviewsSchema,
   PostStoreReviewSchema,
 } from "./store/reviews/route"
+import { GetStoreProductReviewsSchema } from "./store/products/[id]/reviews/route"
 import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
@@ -39,7 +40,7 @@ import { PostAdminUpdateBlogCategorySchema } from "./admin/blog/categories/[id]/
 import { GetAdminReviewsSchema } from "./admin/reviews/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
-import { type EmailpassAction, guardEmailpass } from "../lib/emailpass-guard"
+import { emailpassGuardRoutes } from "../lib/emailpass-guard"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
 import { localizeStoreHandles } from "../lib/localized-handles"
 import { translateStoreReturnReasons } from "../lib/return-reason-translations"
@@ -68,19 +69,19 @@ const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
   next()
 }
 
-// Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts). Each one has
-// a storefront route in front of it that runs a check Medusa can't:
+// Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts), because Medusa answers
+// anyone without a check that the storefront route in front of them runs:
 // - order details and invoices: Medusa returns the whole order (email, addresses, items) to anyone
 //   holding its id, while the storefront only shows it to the shopper who placed it;
 // - order transfers: requesting one returns the whole order to any signed-in customer when a guest placed it.
-//   The storefront doesn't offer transfers;
+//   The storefront has no route for transfers, so nobody can use these;
 // - return requests: Medusa creates a return for anyone holding the order id, without checking that
 //   the items were delivered or are still in the return window. The storefront checks both, for the
 //   signed-in customer who placed the order. The same goes for listing and canceling an order's returns;
 // - restock requests: Turnstile, so bots can't sign arbitrary addresses up for back-in-stock emails.
 // Express matches these against the path as sent, so a literal segment only guards a route that has that same
 // literal segment. Where Medusa's route has a parameter there, use one here too and check its value, as
-// EMAILPASS_ROUTES does.
+// src/lib/emailpass-guard.ts does.
 const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/store/orders/:id", method: "GET" },
   { matcher: "/store/orders/:id/invoices", method: "GET" },
@@ -92,14 +93,6 @@ const STOREFRONT_ONLY_ROUTES: { matcher: string; method: MiddlewareVerb }[] = [
   { matcher: "/store/orders/:id/returns", method: "GET" },
   { matcher: "/store/orders/:id/returns/:return_id/cancel", method: "POST" },
   { matcher: "/store/restock-requests", method: "POST" },
-]
-
-// Email and password auth (src/lib/emailpass-guard.ts). Medusa logs in on GET as well as POST.
-const EMAILPASS_ROUTES: { matcher: string; methods: MiddlewareVerb[]; action: EmailpassAction }[] = [
-  { matcher: "/auth/:actor_type/:auth_provider", methods: ["GET", "POST"], action: "login" },
-  { matcher: "/auth/:actor_type/:auth_provider/register", methods: ["POST"], action: "register" },
-  { matcher: "/auth/:actor_type/:auth_provider/reset-password", methods: ["POST"], action: "reset-password" },
-  { matcher: "/auth/:actor_type/:auth_provider/update", methods: ["POST"], action: "update" },
 ]
 
 export default defineMiddlewares({
@@ -136,11 +129,7 @@ export default defineMiddlewares({
       methods: [method],
       middlewares: [requireStorefrontProxy],
     })),
-    ...EMAILPASS_ROUTES.map(({ matcher, methods, action }) => ({
-      matcher,
-      methods,
-      middlewares: [guardEmailpass(action)],
-    })),
+    ...emailpassGuardRoutes,
     // The social sign-in page calls this with the token from the provider callback, before a
     // customer exists, so registered and unregistered identities are both allowed.
     {
@@ -148,26 +137,27 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [authenticate("customer", ["bearer"], { allowUnregistered: true })],
     },
-    // Without these, the blog list routes ignore limit, offset and filters (req.validatedQuery is unset).
+    // Without these, the blog list routes ignore limit, offset and filters (req.validatedQuery is unset). A list's
+    // default page size is set in its schema, createFindParams({ limit }); a defaultLimit here never applies.
     {
       matcher: "/store/blog/posts",
       methods: ["GET"],
-      middlewares: [validateAndTransformQuery(GetStoreBlogPostsSchema, { isList: true, defaultLimit: 15 })],
+      middlewares: [validateAndTransformQuery(GetStoreBlogPostsSchema, { isList: true })],
     },
     {
       matcher: "/store/blog/categories",
       methods: ["GET"],
-      middlewares: [validateAndTransformQuery(GetStoreBlogCategoriesSchema, { isList: true, defaultLimit: 100 })],
+      middlewares: [validateAndTransformQuery(GetStoreBlogCategoriesSchema, { isList: true })],
     },
     {
       matcher: "/admin/blog/posts",
       methods: ["GET"],
-      middlewares: [validateAndTransformQuery(GetAdminBlogPostsSchema, { isList: true, defaultLimit: 15 })],
+      middlewares: [validateAndTransformQuery(GetAdminBlogPostsSchema, { isList: true })],
     },
     {
       matcher: "/admin/blog/categories",
       methods: ["GET"],
-      middlewares: [validateAndTransformQuery(GetAdminBlogCategoriesSchema, { isList: true, defaultLimit: 100 })],
+      middlewares: [validateAndTransformQuery(GetAdminBlogCategoriesSchema, { isList: true })],
     },
     {
       matcher: "/admin/blog/posts",
@@ -235,7 +225,6 @@ export default defineMiddlewares({
         validateAndTransformQuery(GetAdminAnnouncementMessagesSchema, {
           defaults: ["id", "message", "link_url", "is_active", "starts_at", "ends_at", "sort_order", "created_at", "updated_at"],
           isList: true,
-          defaultLimit: 50,
         }),
       ],
     },
@@ -272,7 +261,7 @@ export default defineMiddlewares({
     {
       matcher: "/admin/reviews",
       methods: ["GET"],
-      middlewares: [validateAndTransformQuery(GetAdminReviewsSchema, { isList: true, defaultLimit: 20 })],
+      middlewares: [validateAndTransformQuery(GetAdminReviewsSchema, { isList: true })],
     },
     {
       matcher: "/admin/reviews/status",
@@ -311,7 +300,6 @@ export default defineMiddlewares({
             "updated_at",
           ],
           isList: true,
-          defaultLimit: 20,
         }),
       ],
     },
@@ -319,7 +307,7 @@ export default defineMiddlewares({
       matcher: "/store/products/:id/reviews",
       methods: ["GET"],
       middlewares: [
-        validateAndTransformQuery(GetStoreReviewsSchema, {
+        validateAndTransformQuery(GetStoreProductReviewsSchema, {
           defaults: [
             "id",
             "title",
@@ -332,7 +320,6 @@ export default defineMiddlewares({
             "updated_at",
           ],
           isList: true,
-          defaultLimit: 10,
         }),
       ],
     },
