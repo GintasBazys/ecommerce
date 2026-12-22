@@ -1,5 +1,16 @@
 # @ecommerce/storefront
 
+## 1.6.2
+
+### Patch Changes
+
+- 99b5a6b: Storefront routes can no longer be steered to another Medusa route, order transfers and every form of the customer email and password routes only answer the storefront, the admin login only accepts admins' and invited people's emails, and store listings show only published products from the shop's sales channels. The unused `/store/products/price-sort` route is removed.
+- 99b5a6b: A signed-in customer can open an order or request a return only when the order was placed with their account; an account with the same email as a guest order no longer counts, because emails are not verified at registration. Guests are asked to contact the shop for returns.
+- 99b5a6b: Harden the product review routes: public reviews return only their public fields, the review list has a maximum page size, and the unused `GET /store/reviews` route is removed.
+- 99b5a6b: Restock requests can only reach Medusa through the storefront (Turnstile), admin blog and review routes validate their input in middleware, and storefront routes check record ids before putting them in a Medusa path.
+- 0fc2ce1: Cache public Medusa data on the storefront server for a minute, send product cards only what they show (the home page's data drops from about 167 KB to 57 KB), look up localized handles only for records that have one, ship a smaller Sentry script, make the report-only Trusted Types rule opt-in (`NUXT_CSP_TRUSTED_TYPES`), and link subcategory pages back to their parent category.
+- 99b5a6b: Product card rows, the home hero and the product gallery swipe more smoothly on phones: the track follows the finger once per frame without a jump at the start, moves on its own compositing layer, and a fast flick moves further than a slow drag of the same length. Mouse drags are more reliable too: a drag that starts slightly downward still moves the row, and a drag the browser cancels settles on the nearest card instead of snapping back. The notification's countdown edge no longer flickers on iOS. The mobile menu now opens from the top of the screen instead of below the header.
+
 ## 1.6.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @ecommerce/backend
 
+## 0.5.1
+
+### Patch Changes
+
+- 99b5a6b: The admin announcements page lists up to 50 messages instead of 20, and the blog and review lists use their intended default page sizes.
+- 99b5a6b: Storefront routes can no longer be steered to another Medusa route, order transfers and every form of the customer email and password routes only answer the storefront, the admin login only accepts admins' and invited people's emails, and store listings show only published products from the shop's sales channels. The unused `/store/products/price-sort` route is removed.
+- 99b5a6b: Harden the product review routes: public reviews return only their public fields, the review list has a maximum page size, and the unused `GET /store/reviews` route is removed.
+- 99b5a6b: Restock requests can only reach Medusa through the storefront (Turnstile), admin blog and review routes validate their input in middleware, and storefront routes check record ids before putting them in a Medusa path.
+- 0fc2ce1: Cache public Medusa data on the storefront server for a minute, send product cards only what they show (the home page's data drops from about 167 KB to 57 KB), look up localized handles only for records that have one, ship a smaller Sentry script, make the report-only Trusted Types rule opt-in (`NUXT_CSP_TRUSTED_TYPES`), and link subcategory pages back to their parent category.
+
 ## 0.5.0
 
 ### Minor Changes
