@@ -10,7 +10,7 @@ export const createNewCart = async (cartStore: { $patch: (arg0: { cart: CartResp
         const { cart } = await $api<{ cart: CartResponse }>("/api/cart/cart", {
             method: "POST",
             credentials: "include",
-            query: { region_id: regionStore.regionStoreId, force_new: "1" }
+            query: { region_id: regionStore.regionStoreId }
         })
         cartStore.$patch({ cart })
 

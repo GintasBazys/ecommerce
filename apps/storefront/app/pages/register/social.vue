@@ -271,7 +271,8 @@ async function validateAndAuthenticate(): Promise<void> {
         return
     }
 
-    if (!toText(route.query.state)) {
+    const state = toText(route.query.state)
+    if (!state) {
         failAuth(t("auth.social.stateMissing"))
         return
     }
@@ -298,7 +299,8 @@ async function validateAndAuthenticate(): Promise<void> {
         const sessionPayload = await $api<{ success: boolean; customer: CustomerDTO | null }>("/api/social/session", {
             method: "POST",
             credentials: "include",
-            body: { token }
+            // The server only accepts the state of a sign-in this browser started.
+            body: { token, state }
         })
 
         const customer = sessionPayload.customer

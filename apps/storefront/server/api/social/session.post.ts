@@ -11,9 +11,11 @@ import {
     mergeCookieHeader,
     toUpstreamError
 } from "#server/utils/medusa-proxy"
+import { consumeSocialState } from "#server/utils/social-state"
 
 type SessionBody = {
     token?: string
+    state?: string
 }
 
 type CustomerResponse = {
@@ -23,7 +25,7 @@ type CustomerResponse = {
 export default defineEventHandler(async (event) => {
     const body = await readBody<SessionBody>(event)
 
-    if (!body?.token) {
+    if (!body?.token || !consumeSocialState(event, body.state)) {
         throw customerError(400, "api.social.sessionExpired")
     }
 

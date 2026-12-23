@@ -118,8 +118,9 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
       return { success: false, error: "Missing OAuth code" }
     }
 
-    // getState also deletes the entry, so a callback URL works once. Without a saved state the sign-in
-    // was not started here, or it expired: refuse it, so another site cannot complete one for the shopper.
+    // getState also deletes the entry, so a callback URL works once. A saved state only proves that this shop
+    // started the sign-in, not that this browser did: the storefront checks that when it starts the session
+    // (apps/storefront/server/utils/social-state.ts).
     const saved = state ? await authIdentityProviderService.getState(state) : null
     const callbackUrl = saved?.callbackUrl
     if (typeof callbackUrl !== "string" || !callbackUrl) {
@@ -158,25 +159,23 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
       return { success: false, error: `Facebook profile error: ${msg}` }
     }
 
-    const entityId = profile.email || profile.id
-
-    if (!entityId) {
-      return {
-        success: false,
-        error: "Could not derive an identifier from Facebook profile",
-      }
+    // Facebook leaves the email out when the person declines to share it or has none confirmed. The email is this
+    // login's id, and a customer account needs one (src/workflows/hooks/validate-customer-account.ts).
+    const { email } = profile
+    if (!email) {
+      return { success: false, error: "Facebook did not share an email address" }
     }
 
     let authIdentity
     try {
       authIdentity = await authIdentityProviderService.retrieve({
-        entity_id: entityId,
+        entity_id: email,
       })
     } catch {
       authIdentity = await authIdentityProviderService.create({
-        entity_id: entityId,
+        entity_id: email,
         user_metadata: {
-          email: profile.email,
+          email,
           name: profile.name,
           picture: profile.picture?.data?.url,
           facebook_id: profile.id,

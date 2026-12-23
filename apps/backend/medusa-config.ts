@@ -59,7 +59,8 @@ module.exports = defineConfig({
                 // directory is persistent storage: the Hetzner Storage Box mount.
                 providers: [
                     {
-                        resolve: "@medusajs/medusa/file-local",
+                        // Medusa's local provider, with unguessable names for private files.
+                        resolve: "./src/modules/file-local",
                         id: "local",
                         options: {
                             backend_url: `${backendBaseUrl}/static`,

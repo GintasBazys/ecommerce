@@ -9,7 +9,7 @@ Monorepo for the Medusa Commerce shop: a Nuxt 4 storefront and the Medusa v2 bac
 
 ## Requirements
 
-- Node.js 26 and pnpm 12.25.1 (`.nvmrc`, `mise.toml`, root `package.json`)
+- Node.js 26 and pnpm 12.29.0 (`.nvmrc`, `mise.toml`, root `package.json`)
 - Docker with Compose (the backend runs in containers)
 
 ## Getting started

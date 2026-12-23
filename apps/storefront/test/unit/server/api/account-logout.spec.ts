@@ -24,7 +24,7 @@ const setCookie = vi.fn()
 const deleteCookie = vi.fn()
 
 async function logout() {
-    const handler = (await import("../../../../server/api/account/logout")).default
+    const handler = (await import("../../../../server/api/account/logout.post")).default
     return handler({} as never)
 }
 
