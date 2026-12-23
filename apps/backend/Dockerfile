@@ -10,8 +10,8 @@
 # The development compose file builds the `build` stage and live-mounts the source instead.
 FROM node:26-alpine AS base
 WORKDIR /repo
-# Node 25+ images no longer ship corepack; install the pinned pnpm directly.
-RUN npm install -g pnpm@12.25.1
+# Node 25+ images no longer ship corepack; install pnpm directly, in the version pinned in package.json.
+RUN npm install -g pnpm@12.29.0
 
 FROM base AS build
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
