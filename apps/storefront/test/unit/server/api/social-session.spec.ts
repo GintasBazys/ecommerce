@@ -1,4 +1,4 @@
-import { createApp, createError, createRouter, defineEventHandler, deleteCookie, getCookie, getHeader, getRequestURL, readBody, setCookie, toWebHandler } from "h3"
+import { appendHeader, createApp, createError, createRouter, defineEventHandler, deleteCookie, getCookie, getHeader, getRequestURL, readBody, setCookie, toWebHandler } from "h3"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({ fetchMedusaJson: vi.fn(), fetchMedusaResponse: vi.fn() }))
@@ -6,13 +6,7 @@ const { fetchMedusaJson, fetchMedusaResponse } = vi.hoisted(() => ({ fetchMedusa
 vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     fetchMedusaJson,
-    fetchMedusaResponse,
-    assertMedusaResponse: async (response: Response) => response,
-    forwardSetCookies: vi.fn(),
-    getIncomingCookie: () => "",
-    getSetCookieHeaders: () => [],
-    mergeCookieHeader: () => "",
-    toUpstreamError: (error: unknown) => error
+    fetchMedusaResponse
 }))
 
 const ORIGIN = "https://shop.test"
@@ -28,11 +22,12 @@ async function createShop() {
     vi.stubGlobal("setCookie", setCookie)
     vi.stubGlobal("deleteCookie", deleteCookie)
     vi.stubGlobal("getHeader", getHeader)
+    vi.stubGlobal("appendHeader", appendHeader)
     vi.stubGlobal("getRequestURL", getRequestURL)
 
     const router = createRouter()
-        .post("/api/social/google", (await import("../../../../server/api/social/google")).default)
-        .post("/api/social/facebook", (await import("../../../../server/api/social/facebook")).default)
+        .post("/api/social/google", (await import("../../../../server/api/social/google.post")).default)
+        .post("/api/social/facebook", (await import("../../../../server/api/social/facebook.post")).default)
         .post("/api/social/session", (await import("../../../../server/api/social/session.post")).default)
     const handle = toWebHandler(createApp().use(router))
 
@@ -46,21 +41,21 @@ async function createShop() {
         )
 }
 
-const providerResponse = (location: string | null) => new Response(JSON.stringify({ location }), { headers: { "content-type": JSON_TYPE } })
-
 describe("social sign-in session", () => {
     let post: Awaited<ReturnType<typeof createShop>>
 
     beforeEach(async () => {
         vi.clearAllMocks()
         post = await createShop()
-        fetchMedusaResponse.mockResolvedValue(new Response("{}"))
+        fetchMedusaResponse.mockResolvedValue(new Response("{}", { headers: { "set-cookie": "connect.sid=session_1; Path=/; HttpOnly" } }))
         fetchMedusaJson.mockResolvedValue({ customer: { id: "cus_1" } })
     })
 
     it.each(["google", "facebook"])("signs in the browser that started with %s, once", async (provider) => {
-        fetchMedusaResponse.mockResolvedValueOnce(providerResponse(`https://${provider}.test/oauth?client_id=c&state=state_1`))
+        fetchMedusaJson.mockResolvedValueOnce({ location: `https://${provider}.test/oauth?client_id=c&state=state_1` })
         const started = await post(`/api/social/${provider}`)
+        expect(fetchMedusaJson).toHaveBeenCalledWith(expect.anything(), `/auth/customer/${provider}`, { method: "POST" })
+
         const setCookieHeader = started.headers.get("set-cookie") ?? ""
 
         expect(setCookieHeader).toMatch(/^social_auth_state=state_1;/)
@@ -75,7 +70,10 @@ describe("social sign-in session", () => {
 
         expect(session.status).toBe(200)
         expect(await session.json()).toEqual({ success: true, customer: { id: "cus_1" } })
-        expect(session.headers.get("set-cookie")).toMatch(/^social_auth_state=;.*Max-Age=0/)
+        expect(session.headers.getSetCookie()).toEqual([
+            expect.stringMatching(/^social_auth_state=;.*Max-Age=0/),
+            "connect.sid=session_1; Path=/; HttpOnly"
+        ])
     })
 
     it.each([
@@ -94,12 +92,13 @@ describe("social sign-in session", () => {
         expect(response.headers.get("set-cookie")).toBeNull()
     })
 
-    it("sets no cookie when Medusa returns no provider URL", async () => {
-        fetchMedusaResponse.mockResolvedValueOnce(providerResponse(null))
+    it.each([[{}], [{ location: "https://google.test/oauth" }]])("fails without a cookie when Medusa answers %j, which has no state", async (payload) => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        fetchMedusaJson.mockResolvedValueOnce(payload)
 
         const response = await post("/api/social/google")
 
-        expect(response.status).toBe(200)
+        expect(response.status).toBe(502)
         expect(response.headers.get("set-cookie")).toBeNull()
     })
 })

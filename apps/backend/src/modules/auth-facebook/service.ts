@@ -159,25 +159,23 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
       return { success: false, error: `Facebook profile error: ${msg}` }
     }
 
-    // Facebook leaves the email out when the person declines to share it or has none confirmed. Refuse the
-    // sign-in then: Medusa lets an identity without an email create a customer with any email, including
-    // someone else's.
-    const entityId = profile.email
-
-    if (!entityId) {
+    // Facebook leaves the email out when the person declines to share it or has none confirmed. The email is this
+    // login's id, and a customer account needs one (src/workflows/hooks/validate-customer-account.ts).
+    const { email } = profile
+    if (!email) {
       return { success: false, error: "Facebook did not share an email address" }
     }
 
     let authIdentity
     try {
       authIdentity = await authIdentityProviderService.retrieve({
-        entity_id: entityId,
+        entity_id: email,
       })
     } catch {
       authIdentity = await authIdentityProviderService.create({
-        entity_id: entityId,
+        entity_id: email,
         user_metadata: {
-          email: profile.email,
+          email,
           name: profile.name,
           picture: profile.picture?.data?.url,
           facebook_id: profile.id,

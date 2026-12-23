@@ -1,9 +1,9 @@
 import type { CustomerDTO } from "@medusajs/types"
+import type { SocialProvider } from "~/types/auth"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { type ApiErrorCode, getApiErrorCode } from "~~/shared/api-errors"
 
-type SocialProvider = "google" | "facebook"
 export const SOCIAL_AUTH_REDIRECT_KEY = "social-auth:redirect-path"
 export const SOCIAL_AUTH_PROVIDER_KEY = "social-auth:provider"
 
@@ -143,16 +143,12 @@ export function useCustomerAuth() {
             sessionStorage.setItem(SOCIAL_AUTH_REDIRECT_KEY, normalizedCallbackPath)
             sessionStorage.setItem(SOCIAL_AUTH_PROVIDER_KEY, provider)
 
-            const res = await $api<{ success: boolean; location: string | null }>(`/api/social/${provider}`, {
+            const { location } = await $api<{ location: string }>(`/api/social/${provider}`, {
                 method: "POST",
                 credentials: "include"
             })
 
-            if (res.location) {
-                window.location.href = res.location
-            } else {
-                error.value = t("auth.socialStartFailed")
-            }
+            window.location.href = location
         } catch (e) {
             error.value = apiErrorMessage(e, t("auth.socialStartFailed"))
         }

@@ -80,7 +80,7 @@ Notes:
 
 ### File storage
 
-Uploads use Medusa's local file provider: files are written to `static/` and served at `<MEDUSA_BACKEND_URL>/static`. In production that directory must be persistent storage: on Hetzner it is the Storage Box mount (`deploy/hetzner/`).
+Uploads use Medusa's local file provider through `src/modules/file-local`, which gives private files (admin exports) unguessable names. Files are written to `static/` and served at `<MEDUSA_BACKEND_URL>/static`. In production that directory must be persistent storage: on Hetzner it is the Storage Box mount (`deploy/hetzner/`).
 
 ### Hetzner checklist
 

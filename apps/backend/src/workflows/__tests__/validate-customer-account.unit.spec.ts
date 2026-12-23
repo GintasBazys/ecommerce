@@ -34,8 +34,11 @@ function createAccount(providerIdentity: Record<string, unknown>) {
 }
 
 describe("customer account creation", () => {
-  it("refuses a login without an email", async () => {
-    const { customerService, run } = createAccount({ provider: "facebook", entity_id: "10987", user_metadata: { name: "Eve" } })
+  it.each([
+    ["without an email", { provider: "facebook", entity_id: "10987", user_metadata: { name: "Eve" } }],
+    ["with another email", { provider: "google", entity_id: "10987", user_metadata: { email: "eve@example.com" } }],
+  ])("refuses a login %s", async (_, providerIdentity) => {
+    const { customerService, run } = createAccount(providerIdentity)
 
     // Medusa rethrows a step's error as a plain object, which toThrow does not recognise.
     await expect(run()).rejects.toMatchObject({
@@ -47,7 +50,7 @@ describe("customer account creation", () => {
 
   it.each([
     ["email/password", { provider: "emailpass", entity_id: "ada@example.com" }],
-    ["Google", { provider: "google", entity_id: "10987", user_metadata: { email: "ada@example.com" } }],
+    ["Google", { provider: "google", entity_id: "10987", user_metadata: { email: "Ada@Example.com" } }],
   ])("creates the customer for %s with the same email", async (_, providerIdentity) => {
     const { customerService, run } = createAccount(providerIdentity)
 

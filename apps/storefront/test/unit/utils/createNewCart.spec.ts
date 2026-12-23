@@ -25,7 +25,7 @@ describe('createNewCart', () => {
         expect(patch).toHaveBeenLastCalledWith({ cart })
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/cart/cart',
-            expect.objectContaining({ method: 'POST', query: { region_id: 'reg_eu/primary', force_new: '1' } })
+            expect.objectContaining({ method: 'POST', query: { region_id: 'reg_eu/primary' } })
         )
     })
 

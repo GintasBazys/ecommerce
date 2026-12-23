@@ -7,8 +7,9 @@ export default defineEventHandler(async (event) => {
 
     const regionId = getRequiredRegionId(query.region_id)
 
-    const forceNew = query.force_new === "1"
-    const cartId = forceNew ? null : getSessionCartId(event)
+    // POST starts a new cart, as after an order. GET loads the current one and creates one only when there is none, so a
+    // link on another site cannot empty a shopper's cart.
+    const cartId = event.method === "POST" ? null : getSessionCartId(event)
     const countryCode = getCookie(event, "country_code") || null
 
     const cookieOptions = getCartCookieOptions(event)
