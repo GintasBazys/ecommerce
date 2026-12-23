@@ -3,4 +3,4 @@
 "@ecommerce/storefront": patch
 ---
 
-Social sign-in only completes in the browser that started it, and customer accounts need a login with a matching email, so Facebook profiles that share no email are refused. Admin exports get unguessable file names and are no longer cached by browsers or CDNs.
+Social sign-in only completes in the browser that started it, and customer accounts need a login with a matching email, so Facebook profiles that share no email are refused. The storefront API refuses changes sent from other sites, including sign-in, and signs out only on POST. Admin exports get unguessable file names and are no longer cached by browsers or CDNs.

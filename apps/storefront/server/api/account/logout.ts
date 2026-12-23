@@ -3,6 +3,7 @@ import type { H3Event } from "h3"
 
 import { SESSION_COOKIE } from "#server/utils/auth-token"
 import { createCartWithItems, getCartCookieOptions, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
+import { genericError } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 
 // The signed-in cart carries the customer's email, addresses and account link. After logout the browser gets a
@@ -27,6 +28,11 @@ async function replaceCartForGuest(event: H3Event, signedInCart: StoreCartLike |
 }
 
 export default defineEventHandler(async (event) => {
+    // Not on GET, which a link on another site could send with the shopper's cookies.
+    if (event.method !== "POST") {
+        throw genericError(405)
+    }
+
     const cartId = getSessionCartId(event)
     // Read before the session ends, while the customer can still see their cart.
     const signedInCart = cartId ? await retrieveExpandedCart(event, cartId).catch(() => null) : null
