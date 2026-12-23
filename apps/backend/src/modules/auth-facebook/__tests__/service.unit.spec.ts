@@ -64,4 +64,19 @@ describe("Facebook auth provider", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain(`redirect_uri=${encodeURIComponent("https://shop.example.com/register/social")}`)
     expect(second.success).toBe(false)
   })
+
+  it("refuses a profile without an email, even when an identity exists for its Facebook id", async () => {
+    const { provider, identities, service } = setup()
+    const started = await provider.authenticate({ body: { callback_url: "https://shop.example.com/register/social" } } as never, service)
+    const state = new URL(started.location!).searchParams.get("state")!
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: "token" }) })
+      .mockResolvedValueOnce({ json: async () => ({ id: "fb_1", name: "Ada" }) })
+
+    const result = await provider.validateCallback({ query: { code: "abc", state } } as never, service)
+
+    expect(result).toEqual({ success: false, error: "Facebook did not share an email address" })
+    expect(identities.retrieve).not.toHaveBeenCalled()
+    expect(identities.create).not.toHaveBeenCalled()
+  })
 })

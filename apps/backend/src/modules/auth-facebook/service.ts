@@ -118,8 +118,9 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
       return { success: false, error: "Missing OAuth code" }
     }
 
-    // getState also deletes the entry, so a callback URL works once. Without a saved state the sign-in
-    // was not started here, or it expired: refuse it, so another site cannot complete one for the shopper.
+    // getState also deletes the entry, so a callback URL works once. A saved state only proves that this shop
+    // started the sign-in, not that this browser did: the storefront checks that when it starts the session
+    // (apps/storefront/server/utils/social-state.ts).
     const saved = state ? await authIdentityProviderService.getState(state) : null
     const callbackUrl = saved?.callbackUrl
     if (typeof callbackUrl !== "string" || !callbackUrl) {
@@ -158,13 +159,13 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
       return { success: false, error: `Facebook profile error: ${msg}` }
     }
 
-    const entityId = profile.email || profile.id
+    // Facebook leaves the email out when the person declines to share it or has none confirmed. Refuse the
+    // sign-in then: Medusa lets an identity without an email create a customer with any email, including
+    // someone else's.
+    const entityId = profile.email
 
     if (!entityId) {
-      return {
-        success: false,
-        error: "Could not derive an identifier from Facebook profile",
-      }
+      return { success: false, error: "Facebook did not share an email address" }
     }
 
     let authIdentity

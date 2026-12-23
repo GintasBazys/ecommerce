@@ -1,5 +1,6 @@
 import { serverFailure } from "#server/utils/errors"
 import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { rememberSocialState } from "#server/utils/social-state"
 
 export default defineEventHandler(async (event) => {
     try {
@@ -16,6 +17,8 @@ export default defineEventHandler(async (event) => {
         if (payload === null) {
             throw serverFailure(502, "Medusa returned an unreadable Facebook sign-in response")
         }
+
+        rememberSocialState(event, payload.location)
 
         return payload
     } catch (error: unknown) {
