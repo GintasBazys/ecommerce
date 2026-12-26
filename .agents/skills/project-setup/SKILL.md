@@ -25,4 +25,4 @@ Some integrations need external services and credentials. Report missing prerequ
 
 - Both Dockerfiles build from the repository root context (`docker build -f apps/<app>/Dockerfile .`), install with `pnpm install --frozen-lockfile --filter <package>...`, and use `apps/<app>/Dockerfile.dockerignore` as an allow-list. Consult them before changing deployment assumptions.
 - Backend: `apps/backend/docker-compose.yml` (dev: Postgres with a `postgres_data` volume on `127.0.0.1:5432`, Redis, and Medusa live-mounting the app) and `docker-compose.prod.yml` (Postgres, Redis, Medusa, `.env.production`). Production on Hetzner uses `deploy/hetzner/` (see its README); the backend Dockerfile's default `runner` target is the slim production image, and the dev compose file builds its `build` stage.
-- Storefront: `apps/storefront/docker-compose.prod.yml` builds with a Stripe public-key build argument and serves `.output/server/index.mjs` on port 3000.
+- Storefront: `apps/storefront/docker-compose.prod.yml` builds the image, takes its settings from `.env.production` at runtime and serves `.output/server/index.mjs` on port 3000.

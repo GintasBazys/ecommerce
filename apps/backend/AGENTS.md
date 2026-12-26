@@ -33,5 +33,5 @@ The backend is developed and deployed in Docker. Build context is the repository
 ## Validation
 
 - `pnpm --filter @ecommerce/backend run lint`, `run type-check`, and `run test:unit` run locally without Docker.
-- `test:integration:http` and `test:integration:modules` need a database; run them only when asked or when the change requires it, and report if no database is available.
+- `test:integration:http` and `test:integration:modules` need Postgres and Redis (`pnpm dev:backend`); CI runs them. Locally run them when asked or when the change requires it, and report if no database is available. Settings come from the committed `.env.test` (dummy values only).
 - For Dockerfile or dependency changes also run `docker compose build` here.

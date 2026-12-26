@@ -1,7 +1,12 @@
 name: CI
 
-# Lint, type-check and unit tests for both apps. Runs on pull requests and before every deploy
-# (deploy.yml calls it).
+# Static checks and unit tests, the backend's integration tests, and the production builds with the E2E tests
+# against them. Runs on pull requests and before every deploy (deploy.yml calls it).
+#
+# Optional repository settings, for the two E2E tests that need Stripe (skipped without the secret, as on pull
+# requests from forks). Use keys of one Stripe account in test mode:
+#   Secret:   E2E_STRIPE_SECRET_KEY (sk_test_ or rk_test_)
+#   Variable: E2E_STRIPE_PUBLIC_KEY (pk_test_)
 on:
   pull_request:
   workflow_call:
@@ -10,6 +15,9 @@ on:
         description: Commit to check out (defaults to the triggering commit)
         required: false
         type: string
+    secrets:
+      E2E_STRIPE_SECRET_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -23,21 +31,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
         uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Set up pnpm
+      - &pnpm
+        name: Set up pnpm
         uses: pnpm/action-setup@v6
 
-      - name: Set up Node.js
+      - &node
+        name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Lint
@@ -48,3 +60,115 @@ jobs:
 
       - name: Test
         run: pnpm run test
+
+      - name: Find unused code
+        run: pnpm knip
+
+  integration:
+    name: Backend integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Ports, user and password are the ones in apps/backend/.env.test.
+    services: &services
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: medusa
+          POSTGRES_PASSWORD: medusa
+          POSTGRES_DB: medusa-test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U medusa" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+
+      - name: Module integration tests
+        run: pnpm --filter @ecommerce/backend run test:integration:modules
+
+      - name: HTTP integration tests
+        run: pnpm --filter @ecommerce/backend run test:integration:http
+
+  e2e:
+    name: Build and E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: *services
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Install Chromium
+        run: pnpm --filter @ecommerce/storefront exec playwright install --with-deps chromium
+
+      # The committed test settings: no real keys, and the database of the service above.
+      - name: Load backend test settings
+        run: grep -E '^[A-Z_]+=' apps/backend/.env.test >> "$GITHUB_ENV"
+
+      # As on the server: the compiled scripts, one after another.
+      - name: Migrate and seed the database
+        working-directory: apps/backend/.medusa/server
+        run: |
+          medusa=../../node_modules/.bin/medusa
+          $medusa db:migrate
+          for script in catalog home-content blog returns gift-cards; do
+            $medusa exec "./src/scripts/seed-$script.js"
+          done
+
+      # NODE_ENV is not "production": over plain HTTP, Medusa's production cookies would not be sent back.
+      - name: Start Medusa
+        working-directory: apps/backend/.medusa/server
+        env:
+          NODE_ENV: development
+          STRIPE_API_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY || 'sk_test_unused' }}
+        run: nohup ../../node_modules/.bin/medusa start > "$RUNNER_TEMP/medusa.log" 2>&1 &
+
+      # Migrating a new database creates the publishable key. The Turnstile keys are Cloudflare's public,
+      # always-passing test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+      - name: Start the storefront
+        working-directory: apps/storefront
+        env:
+          NITRO_HOST: 127.0.0.1
+          NITRO_PORT: 3000
+          NUXT_MEDUSA_URL: http://localhost:9000
+          NUXT_PUBLIC_MEDUSA_URL: http://localhost:9000
+          NUXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          NUXT_ORDER_ACCESS_SECRET: e2e-order-access-secret-of-at-least-32-characters
+          NUXT_PUBLIC_STRIPE_PUBLIC_KEY: ${{ vars.E2E_STRIPE_PUBLIC_KEY || 'pk_test_unused' }}
+          NUXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          NUXT_TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+        run: |
+          NUXT_PUBLIC_PUBLISHABLE_KEY=$(psql "$DATABASE_URL" -Atc "select token from api_key where type = 'publishable' limit 1")
+          export NUXT_PUBLIC_PUBLISHABLE_KEY NUXT_STOREFRONT_PROXY_SECRET="$STOREFRONT_PROXY_SECRET"
+          nohup node .output/server/index.mjs > "$RUNNER_TEMP/storefront.log" 2>&1 &
+
+      - name: Wait until both are ready
+        run: curl -sSf --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:3000/api/health
+
+      - name: E2E tests
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
+        run: pnpm test:e2e
+
+      - name: Upload the report and server logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            apps/storefront/.e2e-report/
+            ${{ runner.temp }}/medusa.log
+            ${{ runner.temp }}/storefront.log
+          include-hidden-files: true
+          retention-days: 7

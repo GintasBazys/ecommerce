@@ -1,3 +1,5 @@
+import { SENTRY_DATA_COLLECTION } from "~~/shared/sentry"
+
 // Browser error tracking, loaded once the page is ready. A `sentry.client.config.ts` would make
 // @sentry/nuxt put the SDK (about a third of the entry script) in front of hydration, so the client
 // is set up here instead; server-side tracking still comes from `sentry.server.config.ts`.
@@ -45,15 +47,7 @@ export default defineNuxtPlugin((nuxtApp) => {
             tracesSampleRate: 0.1,
             // Sentry 11 always enables logs; drop them so the browser sends errors and traces only.
             beforeSendLog: () => null,
-            // Sentry 11 collects user info, cookies, headers and bodies by default; keep personal data
-            // out, as sendDefaultPii: false did before.
-            dataCollection: {
-                userInfo: false,
-                cookies: false,
-                httpHeaders: false,
-                httpBodies: [],
-                stackFrameVariables: false
-            },
+            dataCollection: SENTRY_DATA_COLLECTION,
             integrations: [browserTracingIntegration({ router, routeLabel: "path" })]
         })
         captureError = (error) => {

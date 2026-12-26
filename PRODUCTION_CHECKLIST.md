@@ -34,7 +34,7 @@ Run from the repository root with Node 26 and the root-pinned pnpm. Capture each
 - [ ] BUILD-04 — `pnpm run test` passes for storefront and backend. Record counts and skipped tests.
 - [ ] BUILD-05 — `pnpm run build` completes for both Nuxt and Medusa, including backend scripts.
 - [ ] BUILD-06 — Both release images build and start in staging. Record digests; confirm storefront, backend, PostgreSQL and Redis are healthy.
-- [ ] BUILD-07 — Required for each release, although everyday changes run them on request only: use disposable PostgreSQL for `pnpm --filter @ecommerce/backend test:integration:http` and `pnpm --filter @ecommerce/backend test:integration:modules`. Both suites execute and pass.
+- [ ] BUILD-07 — Run by CI on every pull request and before each deploy (confirm the run is green for the release commit); to run them by hand, use disposable PostgreSQL for `pnpm --filter @ecommerce/backend test:integration:http` and `pnpm --filter @ecommerce/backend test:integration:modules`. Both suites execute and pass.
 - [ ] REL-01 — Rehearse migrations against representative staging data. Existing orders, balances and catalog entries remain readable and correct.
 - [ ] REL-02 — Rehearse rollback in staging. Record the previous image versions, schema compatibility, recovery steps and who can stop checkout.
 - [ ] REL-03 — After a fresh deploy, the product search index is `ready` and search returns the current catalog without waiting for the hourly reindex. The scheduled jobs `reindex-product-search` (hourly) and `process-restock-requests` (every 5 minutes) run under `WORKER_MODE=shared`: confirm a run of each in the logs.
@@ -94,11 +94,11 @@ Compare storefront totals with Medusa orders and Stripe test records. A success 
 ### Reliability and recovery
 
 - [ ] OPS-01 — Owner specifies maximum acceptable data loss and downtime. Verify recent off-server database backups, upload snapshots, retention and failure alerts against those targets. Dumps are encrypted (`BACKUP_AGE_RECIPIENT` set, private key stored apart from the Storage Box), or the owner approves plain dumps. The owner decides whether a copy outside Hetzner is needed.
-- [ ] OPS-02 — Operator provides evidence of an isolated restore drill for database and uploads. Verify sample orders, balances and product images. Record backup age and elapsed recovery time against OPS-01.
+- [ ] OPS-02 — Operator provides evidence of an isolated restore drill for database and uploads. Verify sample orders, balances and product images. Record backup age and elapsed recovery time against OPS-01. `deploy/hetzner/restore-drill.sh` restores a dump on your own machine (README, Restore drill).
 - [ ] OPS-03 — Test alerts reach the designated responder for downtime, application errors, resource exhaustion, failed backups and payment reconciliation failures.
 - [ ] OPS-04 — Agree on peak traffic, latency and error limits before staging load tests. Record measured latency, errors, memory and restarts on comparable hardware; results meet those limits.
 - [ ] OPS-05 — Name the launch responder, monitoring window, stop conditions and rollback owner. Include a procedure for reconciling orders received during an incident.
-- [ ] OPS-06 — Error monitoring covers both apps. The storefront reports to Sentry with source maps uploaded for this release. The backend has no Sentry integration: either add backend error reporting or have the owner accept log-based alerting for backend errors, and verify that path in OPS-03. Production Google Analytics property and Sentry projects are separate from staging and development.
+- [ ] OPS-06 — Error monitoring covers both apps. The storefront reports to Sentry with source maps uploaded for this release. The backend reports to its own project once `SENTRY_DSN` is set in `backend.env`. Source maps need the `SENTRY_AUTH_TOKEN` secret and the `SENTRY_ORG` and `SENTRY_PROJECT` variables. Trigger one test error per app and check that it arrives without customer data. Production Google Analytics property and Sentry projects are separate from staging and development.
 - [ ] OPS-07 — Disk usage on the server has an alert threshold. Old images are pruned after deploys (`deploy.sh` does this), container logs stay capped, and local dumps plus database growth fit the 40 GB disk with headroom.
 - [ ] OPS-08 — On staging, mobile Lighthouse or field data for the homepage, a product page, a category page and checkout meet agreed Core Web Vitals targets (for example LCP under 2.5 s, INP under 200 ms, CLS under 0.1). Record the results.
 
@@ -112,10 +112,10 @@ These are operator checks, not pre-launch gates. Escalate failures to the respon
 
 ## Follow-up work (non-blocking)
 
-- [ ] NEXT-01 — Add any missing production build and critical checkout regression checks to CI.
+- [ ] NEXT-01 — CI builds both apps and runs the E2E tests. Add the Stripe test keys (`E2E_STRIPE_SECRET_KEY`, `E2E_STRIPE_PUBLIC_KEY`) so that the two payment tests run instead of being skipped.
 - [ ] NEXT-02 — If CSP is report-only, assign an owner and review date. Verify Stripe, Turnstile, Cloudflare, consented Google Analytics and Sentry before enforcement. Track Trusted Types separately: it is off unless `NUXT_CSP_TRUSTED_TYPES=true`, which adds a report-only audit; turn it on for a review window only.
 - [ ] NEXT-03 — Revisit backup frequency, point-in-time recovery and single-server capacity as order volume grows.
-- [ ] NEXT-04 — If OPS-06 was accepted without it, add backend error reporting (Sentry or equivalent) to Medusa.
+- [x] NEXT-04 — Backend error reporting: Sentry, started by `apps/backend/instrumentation.ts`.
 
 ## Evidence log
 

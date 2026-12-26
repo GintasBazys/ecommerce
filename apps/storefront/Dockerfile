@@ -17,8 +17,12 @@ FROM deps AS build
 ARG IMAGE_DOMAINS
 ENV IMAGE_DOMAINS=$IMAGE_DOMAINS
 COPY apps/storefront apps/storefront
+# Source maps go to Sentry during the build when all three are given. The token is a build secret, so it is
+# in no image layer: docker build --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN ...
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 WORKDIR /repo/apps/storefront
-RUN pnpm build
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN pnpm build
 
 FROM node:26-alpine AS runner
 WORKDIR /app

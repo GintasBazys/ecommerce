@@ -13,7 +13,8 @@ description: Covers secrets and env files, untrusted input, runtime configuratio
 ## Env files and secrets
 
 - Real env files (`apps/*/.env`, `.env.production`, `.env.local`, `apps/storefront/.env.sentry-build-plugin`) are ignored by the root `.gitignore` at any depth and denied to Claude in `.claude/settings.json`. Never read, print, or commit them. Add new variables to the app's `.env.example` with placeholder values.
-- Docker builds use the repository root as context. Each `apps/<app>/Dockerfile.dockerignore` is an allow-list that keeps env files, `node_modules`, and the other app out of the build context. Images receive configuration only at runtime through Compose `env_file` or the hosting provider. Never `COPY` an env file or pass a secret as a build argument; the Stripe *public* key is the only build argument.
+- Docker builds use the repository root as context. Each `apps/<app>/Dockerfile.dockerignore` is an allow-list that keeps env files, `node_modules`, and the other app out of the build context. Images receive configuration only at runtime through Compose `env_file` or the hosting provider. Never `COPY` an env file or pass a secret as a build argument: the build arguments (`IMAGE_DOMAINS`, `SENTRY_ORG`, `SENTRY_PROJECT`) are not secret, and the Sentry upload token is a BuildKit secret mount.
+- Both apps can report errors to Sentry. Neither may send personal data: collection settings are in `apps/storefront/shared/sentry.ts` and `apps/backend/src/lib/error-reporting.ts`, which also removes SQL values and email addresses from backend error texts. Extend those, with a test, when an error can carry customer data in a new form.
 - Keep `.gitignore` aligned with generated outputs and local-only artifacts.
 
 ## Storefront boundaries (`apps/storefront/`)
