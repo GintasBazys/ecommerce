@@ -53,9 +53,10 @@ After every change, including documentation and agent instructions, run the foll
 pnpm run lint
 pnpm run type-check
 pnpm run test
+pnpm knip
 ```
 
-`pnpm run test` runs the storefront Vitest projects once and the backend unit tests. Backend integration tests need a database: CI runs them, locally they are run on request only.
+`pnpm run test` runs the storefront Vitest projects once and the backend unit tests. Backend integration tests need a database: CI runs them, locally they are run on request only. `pnpm knip` finds unused files, exports and dependencies; CI fails on any finding, so remove it or, when it is kept on purpose, add an ignore entry to `knip.jsonc` with a comment saying why.
 
 Also run `pnpm run build` for build configuration, dependency, or deployment changes, and build the affected image for Docker changes (`docker compose -f apps/backend/docker-compose.yml build`, `docker compose -f apps/storefront/docker-compose.prod.yml build`). For user-facing changes, verify relevant responsive and accessible behavior where feasible: with the dev servers running, `pnpm check:pages` opens the affected pages in a headless browser, reports console and request errors, and saves screenshots to look at (see `project-testing`). Report its result rather than an unverified "manual check". For changes to the catalog, search, cart, checkout or sign-in flows, also run `pnpm test:e2e` (same servers; see `project-testing`).
 
