@@ -21,9 +21,10 @@ description: Explains this repository's storefront Vitest projects, backend Jest
 
 ## Backend (Jest, `apps/backend/`)
 
-- `jest.config.js` selects suites by `TEST_TYPE`: `test:unit` runs `src/**/__tests__/**/*.unit.spec.[jt]s` without a database; `test:integration:modules` runs `src/modules/*/__tests__/` and `test:integration:http` runs `integration-tests/http/`, both with `@medusajs/test-utils` and a real Postgres.
+- `jest.config.js` selects suites by `TEST_TYPE`: `test:unit` runs `src/**/__tests__/**/*.unit.spec.[jt]s` without a database; `test:integration:modules` runs `src/modules/*/__tests__/` and `test:integration:http` runs `integration-tests/http/`, both with `@medusajs/test-utils`. There are no module integration tests yet (`*.unit.spec` files in those folders belong to `test:unit`), so that suite passes empty. The HTTP suite starts the whole server on a new database that it creates and drops itself, so it needs the Postgres and Redis of `pnpm dev:backend` (or any on the ports in `.env.test`). Keep HTTP tests in `integration-tests/http/server.spec.ts`: a second file cannot start another server in the same Jest process.
+- All suites read `apps/backend/.env.test`, committed on purpose: dummy settings that win over `.env`, so tests never use real keys. Add new required variables there, never a secret.
 - Focused run: `pnpm --filter @ecommerce/backend exec jest <path>` with `TEST_TYPE=unit` and `NODE_OPTIONS=--experimental-vm-modules` set as in the `test:unit` script.
-- Put workflow-step and helper logic in unit tests (`src/workflows/__tests__/`, `src/lib/__tests__/`). Use integration tests for module services and store/admin routes. Run integration suites only when a database is available, and say so when it is not.
+- Put workflow-step and helper logic in unit tests (`src/workflows/__tests__/`, `src/lib/__tests__/`). Use integration tests for module services and store/admin routes. CI runs both integration suites; locally run them when the change touches routes or middlewares and a database is available, and say so when it is not.
 
 ## Local page check (Playwright, `apps/storefront/scripts/page-check.ts`)
 
@@ -39,7 +40,7 @@ A quick look at real pages for agents and developers, not an e2e suite: it is no
 
 ## E2E tests (Playwright Test, `apps/storefront/e2e/`)
 
-Tests of the critical shop flows against the running dev servers: catalog navigation and search, the cart drawer and cart page (also on a phone viewport), guest checkout up to a ready Stripe payment form, account access, and the Lithuanian (`/lt`) paths and language switcher. Like the page check, they are not part of `pnpm run test` or CI, and `playwright.config.ts` refuses non-local hosts.
+Tests of the critical shop flows against the running dev servers: catalog navigation and search, the cart drawer and cart page (also on a phone viewport), guest checkout up to a ready Stripe payment form, account access, and the Lithuanian (`/lt`) paths and language switcher. They are not part of `pnpm run test`, and `playwright.config.ts` refuses non-local hosts. CI (`.github/workflows/ci.yml`) runs all of them on every pull request and before every deploy, against the production builds and a freshly seeded database; a failed run uploads the report, traces and server logs as the `e2e-report` artifact. There the two Stripe tests need the `E2E_STRIPE_SECRET_KEY` secret and `E2E_STRIPE_PUBLIC_KEY` variable, and the signed-in test is always skipped. The repository is public, so keep keys out of Playwright's `request` calls: traces record their headers.
 
 - Needs `pnpm dev`, `pnpm dev:backend`, a seeded catalog and Chromium (see the page check). Run `pnpm test:e2e` from the root, or one file: `pnpm test:e2e e2e/cart.spec.ts --project desktop`. Failures keep a trace and screenshot in `apps/storefront/.e2e-results/`; the HTML report is in `.e2e-report/` (both git-ignored); open a trace with `pnpm --filter @ecommerce/storefront exec playwright show-trace <trace.zip>`.
 - Shared helpers are in `e2e/fixtures.ts`: every test starts with the cookie banner declined, `findPhysicalProduct` picks a product from the all-products listing (or `E2E_PRODUCT_PATH`), and `addToCart` clicks as soon as the page is interactive, which also covers a first click before the cart has loaded.

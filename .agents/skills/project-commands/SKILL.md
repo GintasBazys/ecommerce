@@ -40,7 +40,7 @@ Run commands from the repository root using the versions pinned in the root `pac
 | Lint | `lint` (`medusa lint`) |
 | Type-check | `type-check` (`tsc` with `tsconfig.type-check.json` and `src/admin/tsconfig.json`) |
 | Unit tests | `test:unit` |
-| Integration tests (need a database) | `test:integration:http`, `test:integration:modules` |
+| Integration tests (need Postgres and Redis; CI runs them) | `test:integration:http`, `test:integration:modules` |
 | Build | `build` (`medusa build`) |
 | Docker dev / prod | `docker:up`, `docker:down`, `docker:prod:up`, `docker:prod:down` |
 | Email template preview (http://localhost:3001) | `dev:email` |

@@ -1,6 +1,6 @@
 import { addToCart, expect, findPhysicalProduct, gotoPage, test } from "./fixtures"
 
-import type { APIRequestContext, Page, Response } from "@playwright/test"
+import type { Page, Response } from "@playwright/test"
 
 // Stripe's test payment method for a Visa card that succeeds: https://docs.stripe.com/testing
 const TEST_PAYMENT_METHOD = "pm_card_visa"
@@ -76,6 +76,9 @@ test.describe("checkout", () => {
     })
 
     test("a guest reaches a ready payment form after the address and shipping method", async ({ page }) => {
+        // In CI the backend's Stripe key is this same secret, which forks and new repositories do not have.
+        test.skip(Boolean(process.env.CI) && !process.env.E2E_STRIPE_SECRET_KEY, "The backend has no Stripe test key.")
+
         await startGuestCheckout(page, "e2e-guest@example.test")
         await fillAddress(page)
         await expect(page.getByRole("region", { name: "Step 2: Delivery address (completed)" })).toContainText(`${ADDRESS.city}, ${ADDRESS.country.code}`)
@@ -99,7 +102,7 @@ test.describe("checkout", () => {
     // headless browser at "Pay now", so the test does not confirm the payment in that form: it confirms the
     // storefront's PaymentIntent through Stripe's test API, as Stripe.js would, then completes the cart through the
     // storefront's own endpoint with the browser's session, and opens the confirmation page.
-    test("a guest can place an order", async ({ page, request }) => {
+    test("a guest can place an order", async ({ page }) => {
         const stripeKey = process.env.E2E_STRIPE_SECRET_KEY
         test.skip(!stripeKey, "E2E_STRIPE_SECRET_KEY (the backend's sk_test_ key) is not set in apps/storefront/.env.")
 
@@ -117,8 +120,7 @@ test.describe("checkout", () => {
         const clientSecret = await readClientSecret(await paymentIntent)
         await expect(payment.getByRole("button", { name: "Pay now" })).toBeEnabled()
 
-        // A request context of its own: the browser's cookies have no business going to Stripe.
-        await confirmTestPayment(request, stripeKey, clientSecret)
+        await confirmTestPayment(stripeKey, clientSecret)
 
         // page.request shares the browser's cookies, so the storefront sees the shopper's own cart session.
         const cartId = (await page.context().cookies()).find((cookie) => cookie.name === "cart_id")?.value
@@ -151,15 +153,18 @@ async function readClientSecret(response: Response) {
 }
 
 // Confirms the PaymentIntent with Stripe's test Visa, the step Stripe.js does when the shopper clicks "Pay now".
-async function confirmTestPayment(request: APIRequestContext, stripeKey: string, clientSecret: string) {
+// Plain fetch, not Playwright's request: a failed test's trace records those with their headers, the key included,
+// and CI uploads it.
+async function confirmTestPayment(stripeKey: string, clientSecret: string) {
     const paymentIntentId = clientSecret.slice(0, clientSecret.indexOf("_secret_"))
-    const response = await request.post(`${STRIPE_API}/payment_intents/${paymentIntentId}/confirm`, {
+    const response = await fetch(`${STRIPE_API}/payment_intents/${paymentIntentId}/confirm`, {
+        method: "POST",
         headers: { Authorization: `Bearer ${stripeKey}` },
         // Only redirect-based methods need a return URL; the test card never redirects, so any URL will do.
-        form: { payment_method: TEST_PAYMENT_METHOD, return_url: "http://127.0.0.1/e2e" }
+        body: new URLSearchParams({ payment_method: TEST_PAYMENT_METHOD, return_url: "http://127.0.0.1/e2e" })
     })
     const body = (await response.json()) as { status?: string; error?: { message?: string } }
 
-    expect(response.ok(), body.error?.message).toBe(true)
+    expect(response.ok, body.error?.message).toBe(true)
     expect(["succeeded", "requires_capture"]).toContain(body.status)
 }

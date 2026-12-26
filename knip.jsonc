@@ -62,7 +62,9 @@
                 // Medusa's CLI resolves these from the app: MikroORM's CLI for migrations, ts-node to load
                 // TypeScript in `medusa exec` and `db:*`.
                 "@mikro-orm/cli",
-                "ts-node"
+                "ts-node",
+                // storefront-only-routes.unit.spec.ts looks up the copy that Medusa itself uses.
+                "express"
             ]
         }
     }

@@ -14,7 +14,7 @@ export default async function returnRequestedHandler({
   try {
     await assignReturnLocationWorkflow(container).run({ input: { return_id: data.return_id } })
   } catch (error) {
-    logger.error(`Could not set the stock location of return ${data.return_id}: ${(error as Error).message}`)
+    logger.error(`Could not set the stock location of return ${data.return_id}`, error as Error)
   }
 
   await sendReturnNotificationWorkflow(container).run({

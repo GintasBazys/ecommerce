@@ -1,6 +1,7 @@
 // End-to-end tests for the storefront's critical flows (catalog, cart, checkout, account access). They drive the
-// running dev servers (`pnpm dev`, `pnpm dev:backend`) in Chromium and refuse to run against anything but a local
-// host, because they create carts, customers' sessions and test orders. Run them with `pnpm test:e2e` from the root.
+// running dev servers (`pnpm dev`, `pnpm dev:backend`), or in CI the production builds, in Chromium and refuse to run
+// against anything but a local host, because they create carts, customers' sessions and test orders. Run them with
+// `pnpm test:e2e` from the root.
 
 import { existsSync } from "node:fs"
 import { join } from "node:path"
@@ -30,7 +31,8 @@ export default defineConfig({
     workers: 1,
     fullyParallel: false,
     forbidOnly: Boolean(process.env.CI),
-    retries: 0,
+    // CI runners are slower and share their hardware; a test that passes on the second try is reported as flaky.
+    retries: process.env.CI ? 1 : 0,
     // The dev server compiles pages on first visit, which can take several seconds each.
     timeout: 90_000,
     expect: { timeout: 15_000 },

@@ -25,7 +25,7 @@ export type SearchSuggestion = {
 }
 
 // The Medusa store API fields a suggestion needs.
-export const SEARCH_SUGGESTION_FIELDS = "id,title,handle,thumbnail,subtitle,images.url,collection.title,type.value"
+const SEARCH_SUGGESTION_FIELDS = "id,title,handle,thumbnail,subtitle,images.url,collection.title,type.value"
 
 export function toSearchSuggestion(product: SearchSuggestionSource): SearchSuggestion {
     return {

@@ -18,8 +18,9 @@ backups: backup.sh ──rsync/SSH──► Storage Box main account (database d
 | `Caddyfile` | HTTPS certificates, routing, security headers, uploads |
 | `.env.example` | Domains, image tag, Postgres credentials, Storage Box uploads and backups (copy to `.env`) |
 | `backend.env.example`, `storefront.env.example` | App settings (copy to `backend.env`, `storefront.env`) |
-| `deploy.sh` | Pull a release, migrate, start, wait for health, roll back on failure |
+| `deploy.sh` | Pull a release, migrate, start, wait for health and readiness, roll back on failure |
 | `backup.sh` | Nightly database dump to the Storage Box |
+| `restore-drill.sh` | Proves that a dump can be restored, on your own machine |
 
 Images are built by GitHub Actions (`.github/workflows/deploy.yml`), never on the server: the admin dashboard build needs more memory than the server should spare.
 
@@ -91,7 +92,8 @@ chmod 600 .env backend.env storefront.env
 - `STOREFRONT_PROXY_SECRET` (backend) and `NUXT_STOREFRONT_PROXY_SECRET` (storefront) must be the same value.
 - `NUXT_ORDER_ACCESS_SECRET` is required; the storefront does not start without it.
 - `NUXT_PUBLIC_PUBLISHABLE_KEY` comes from the Medusa admin (Settings > Publishable API keys) after the first start.
-- A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
+- `SENTRY_DSN` in `backend.env` and `NUXT_PUBLIC_SENTRY_DSN` in `storefront.env` turn on error reporting; use one Sentry project per app. Neither app sends cookies, headers, request bodies, query strings or user details, and the backend also removes SQL values and email addresses from error messages (`apps/backend/src/lib/error-reporting.ts`, `apps/storefront/shared/sentry.ts`). A new kind of error can still name a customer in its text, so also keep **Data Scrubbing** on in the Sentry projects.
+- A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, `SENTRY_ENVIRONMENT=staging` in `backend.env` and `NUXT_PUBLIC_SENTRY_ENVIRONMENT=staging` in `storefront.env`, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
 
 ## 5. GitHub repository settings
 
@@ -101,9 +103,15 @@ chmod 600 .env backend.env storefront.env
   - `HETZNER_SSH_USER`: `deploy`.
   - `HETZNER_SSH_KEY`: the private half of a new key pair (`ssh-keygen -t ed25519 -f hetzner-deploy -N ""`).
   - `HETZNER_KNOWN_HOSTS`: the output of `ssh-keyscan <server>`.
+  - `SENTRY_AUTH_TOKEN` (optional): a Sentry organization token, to upload the storefront's source maps so browser errors show real file names and lines. It is passed to the image build as a build secret and ends up in no image layer.
+  - `E2E_STRIPE_SECRET_KEY` (optional): a Stripe **test mode** secret key, for the two E2E tests that prepare and place an order. They are skipped without it.
 - **Variables**:
   - `HETZNER_DEPLOY_PATH`: `/opt/ecommerce` (the default).
   - `IMAGE_DOMAINS`: the API domain, so the storefront may optimize uploaded images.
+  - `SENTRY_ORG` and `SENTRY_PROJECT`: the slugs of the storefront's Sentry project (with `SENTRY_AUTH_TOKEN`).
+  - `E2E_STRIPE_PUBLIC_KEY`: the publishable key of the same Stripe test account (with `E2E_STRIPE_SECRET_KEY`).
+
+Make these repository-level secrets and variables: the build and test jobs do not run in the `production` environment. Every deploy first runs the CI workflow, including the E2E tests, so a failing test stops it.
 
 The workflow logs in to GitHub Container Registry on the server with its own short-lived token, so the images can stay private.
 
@@ -113,7 +121,7 @@ Run the **Deploy** workflow (Actions > Deploy > Run workflow), or merge the Vers
 
 1. Pull the images.
 2. Run `medusa db:migrate`.
-3. Start everything and wait for the health checks.
+3. Start everything and wait for the health checks, then for the storefront to reach Medusa (`/api/health`). If either fails, start the previous tag again.
 4. Reload Caddy and record the tag in `.env`.
 
 Then create the first admin user:
@@ -124,7 +132,18 @@ docker compose run --rm medusa node_modules/.bin/medusa user -e you@example.com 
 
 The admin dashboard is at `https://<API domain>/app`.
 
-To move data from an existing database, restore its dump before the first deploy's migrations, as in [Restore](#restore).
+To move data from an existing database, restore its dump before the first deploy's migrations, as in [Restore](#restore). A dump made by a newer Postgres does not restore here: the server runs Postgres 16 and the development stack 17.
+
+### Health checks
+
+| Check | Proves | Used by |
+| --- | --- | --- |
+| Storefront `/robots.txt` | The Nuxt server answers. It never asks Medusa, because restarting the storefront does not fix Medusa | Container health check |
+| Medusa `/health` | Medusa started: it answers only once the database, Redis and every module have loaded. It does not notice a database lost later | Container health check |
+| Postgres `pg_isready`, Redis `ping` | Each one answers | Container health checks |
+| Storefront `/api/health` | The storefront reaches Medusa: 200, or 503 when it does not | `deploy.sh`, and your uptime monitor |
+
+Point an external uptime monitor at `https://<shop domain>/api/health`, and at a category page to notice a lost database.
 
 ## 7. Backups
 
@@ -139,7 +158,23 @@ crontab -e   # add: 15 3 * * * /opt/ecommerce/backup.sh >> /var/log/ecommerce-ba
 
 Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. Uploaded files are already on the box; its snapshots protect them against deletion.
 
+### Restore drill
+
+A backup counts only once it has been restored. Do this before launch and every few months, on your own machine (it needs Docker and `age`): the private key then never touches the server.
+
+```bash
+rsync -a -e "ssh -p 23" u123456@u123456.your-storagebox.de:ecommerce/db/ ./drill/
+deploy/hetzner/restore-drill.sh drill/db-<stamp>.dump.age backup-key.txt
+rm -r ./drill
+```
+
+The script restores the dump into a throwaway in-memory Postgres 16 container without network access, then prints the number of products, customers, orders and translations and the newest order. Compare them with the admin, and record the date, the age of the dump and the time it took in the evidence log of `PRODUCTION_CHECKLIST.md`. It stops with an error for a wrong key or an incomplete dump.
+
+Uploads: open a file or two from the newest Storage Box snapshot as well.
+
 ### Restore
+
+Check the dump with the [restore drill](#restore-drill) first: the steps below delete the current database. If it still answers, run `./backup.sh` before you start.
 
 ```bash
 # Database (stop the apps first so nothing writes during the restore):
@@ -147,25 +182,63 @@ docker compose stop medusa storefront
 # Encrypted dumps: decrypt first, with the private key copied to the server only for the restore.
 age -d -i backup-key.txt backups/db/db-<stamp>.dump.age > backups/db/db-<stamp>.dump && shred -u backup-key.txt
 docker compose cp backups/db/db-<stamp>.dump postgres:/tmp/restore.dump
-docker compose exec postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" /tmp/restore.dump'
+# Into a new, empty database. `pg_restore --clean` over the old one fails halfway, and leaves old rows behind, once a
+# newer release has added tables that refer to existing ones.
+docker compose exec postgres sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec postgres sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" /tmp/restore.dump'
+docker compose exec postgres rm /tmp/restore.dump
+# Migrations of releases newer than the dump:
+docker compose run --rm medusa node_modules/.bin/medusa db:migrate
 docker compose up -d
 rm -f backups/db/db-<stamp>.dump   # when it was decrypted above: do not leave a plain copy behind
 ```
 
 Uploads: restore files from a Storage Box snapshot (Hetzner Console > Storage Box > Snapshots, or copy from the read-only `.zfs/snapshot/` directory over SFTP).
 
-## Sample data
+## Setup scripts
 
-The seed scripts are safe to re-run: they only create what is missing and never change data edited in the admin. Run them one at a time (each starts a second Medusa process):
+Safe in production and safe to re-run: these scripts only fill in what is missing, and keep everything edited in the admin. They are not all useful there, though: some add sample content. Run them one at a time (each starts a second Medusa process), like this:
 
 ```bash
-docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-catalog.js       # region, taxes, warehouse, shipping, categories, products, sale
-docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-home-content.js  # homepage banners and SEO text
-docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-blog.js          # blog categories and posts
-docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-returns.js       # return reasons and the free return shipping option
+docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/seed-returns.js
 ```
 
+| Script | Adds | In a real shop |
+| --- | --- | --- |
+| `seed-catalog.js` | The languages en-US and lt-LT, a Europe region with taxes, warehouse and shipping, **sample categories, products and a sale**, and Lithuanian text and handles for them | First set up of a new shop; delete the sample products afterwards. On a shop with its own catalog, skip it: it adds the samples next to your products |
+| `seed-returns.js` | Return reasons and a free return shipping option, with Lithuanian text; also a missing stock location on open returns | Yes, after shipping is set up |
+| `seed-gift-cards.js` | Email delivery and 0% tax for gift cards, with Lithuanian text; sets both on every gift card product | Yes, and again after adding gift card products |
+| `seed-home-content.js` | **Sample** homepage banners and SEO text, in both languages | Only to start from |
+| `seed-blog.js` | **Sample** blog categories and posts, in both languages | Only to start from |
+| `translate-existing-catalog.js` | Lithuanian text and handles for a fixed list of older demo products, the gift card and "Free shipping"; skips what does not exist | Only if the shop has those products |
+
+`seed-dev-users.js` creates test logins and refuses to run in production. Take a backup (`./backup.sh`) before running a script on a shop with orders.
+
 The publishable API key used by the storefront must be linked to the default sales channel (Settings > Publishable API Keys), or products do not show.
+
+### Check the Lithuanian shop
+
+`/lt` needs three things in the database: lt-LT among the store's languages, the translations, and the Lithuanian handles. Without the first, translations cannot be edited in the admin; without a translation or handle, the page falls back to English text or the English handle.
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+select locale_code as store_language from store_locale where deleted_at is null;
+select reference, count(*) from translation where locale_code = 'lt-LT' and deleted_at is null group by 1 order by 1;
+-- Published products and active categories still without a Lithuanian name or handle:
+select p.kind, p.handle, t.id is null as no_translation, h.id is null as no_handle
+from (
+  select 'product' as kind, id, handle from product where deleted_at is null and status = 'published'
+  union all
+  select 'product_category', id, handle from product_category where deleted_at is null and is_active
+) p
+left join translation t on t.reference_id = p.id and t.locale_code = 'lt-LT' and t.deleted_at is null
+left join localized_handle h on h.entity_id = p.id and h.locale_code = 'lt-LT' and h.deleted_at is null
+where t.id is null or h.id is null
+order by 1, 2;
+SQL
+```
+
+The last query should return no rows. Fix what it lists in the admin: **Settings > Store > Locales** for the languages, **Settings > Translations** for text, and **Localized handles** on the product's or category's page.
 
 ## Cloudflare
 

@@ -77,6 +77,7 @@ Notes:
 - Set `CACHE_REDIS_URL` and optionally `EVENTS_REDIS_URL` to your Redis instance.
 - Run with `WORKER_MODE=shared` so the server and worker run in one process.
 - Health check path is `/health`.
+- Set `SENTRY_DSN` to report errors to Sentry, without customer data (`src/lib/error-reporting.ts`). Leave it empty to turn that off.
 
 ### File storage
 

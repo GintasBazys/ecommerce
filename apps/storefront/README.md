@@ -138,7 +138,8 @@ Notes:
 
 - The container serves the Nuxt production output on port `3000`.
 - `docker-compose.prod.yml` expects an `apps/storefront/.env.production` file. It is git-ignored and supplied only at runtime.
-- All runtime configuration (Medusa, Stripe, Google Analytics, Turnstile, site settings) comes from the environment file. The only build argument is `IMAGE_DOMAINS`. Never pass secrets as build arguments.
+- All runtime configuration (Medusa, Stripe, Google Analytics, Turnstile, site settings) comes from the environment file. The build arguments are `IMAGE_DOMAINS` and, to upload source maps to Sentry, `SENTRY_ORG` and `SENTRY_PROJECT` with the token as a build secret (see the `Dockerfile`). Never pass secrets as build arguments.
+- `GET /api/health` answers 200 when the storefront reaches Medusa and 503 when it does not, for uptime monitors and deploys.
 
 ## TODO
 

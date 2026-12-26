@@ -140,8 +140,11 @@ export default defineNuxtConfig({
         public: {
             // Google Analytics 4 measurement ID (NUXT_PUBLIC_GOOGLE_ANALYTICS_ID, G-XXXXXXXXXX); empty turns GA off.
             googleAnalyticsId: "",
+            // NUXT_PUBLIC_SENTRY_*, for the browser and the server (sentry.server.config.ts).
             sentry: {
-                dsn: ""
+                dsn: "",
+                environment: "",
+                release: ""
             },
             medusaUrl: "",
             publishableKey: "",

@@ -98,7 +98,7 @@ describe('medusa proxy utilities', () => {
         [{ code: 'ENOTFOUND' }, 'network'],
         [{ cause: { code: 'ECONNRESET' } }, 'network'],
         [{ code: 'ETIMEDOUT' }, 'timeout'],
-        [{ name: 'AbortError' }, 'timeout'],
+        [{ name: 'TimeoutError' }, 'timeout'],
     ])('maps dependency failures to temporary unavailability', (sourceError, failureCategory) => {
         const error = toUpstreamError(sourceError, 'Fallback')
 

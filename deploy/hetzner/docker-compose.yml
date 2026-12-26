@@ -56,6 +56,7 @@ services:
     environment:
       # Server-side calls go straight to Medusa over the internal network.
       NUXT_MEDUSA_URL: http://medusa:9000
+      NUXT_PUBLIC_SENTRY_RELEASE: ${IMAGE_TAG}
       NODE_OPTIONS: --max-old-space-size=320
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/robots.txt"]
@@ -82,6 +83,7 @@ services:
       DATABASE_SSL: "false"
       CACHE_REDIS_URL: redis://redis:6379
       EVENTS_REDIS_URL: redis://redis:6379
+      SENTRY_RELEASE: ${IMAGE_TAG}
       NODE_OPTIONS: --max-old-space-size=1024
     volumes:
       - medusa_static:/app/static
