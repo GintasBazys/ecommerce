@@ -1,5 +1,12 @@
 # @ecommerce/storefront
 
+## 1.6.3
+
+### Patch Changes
+
+- 8daf22b: The backend can report errors to Sentry (`SENTRY_DSN`), without customer data. Storefront error reports no longer include page queries, which held the shopper's email address on the password reset page. `/api/health` tells whether the storefront reaches Medusa, and a deploy that fails this check is rolled back.
+- 3b61952: Social sign-in only completes in the browser that started it, and customer accounts need a login with a matching email, so Facebook profiles that share no email are refused. The storefront API refuses changes sent from other sites, including sign-in, and links can no longer sign a shopper out or empty their cart. Admin exports get unguessable file names and are no longer cached by browsers or CDNs.
+
 ## 1.6.2
 
 ### Patch Changes

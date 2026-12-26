@@ -1,6 +1,6 @@
 {
     "name": "@ecommerce/storefront",
-    "version": "1.6.2",
+    "version": "1.6.3",
     "private": true,
     "engines": {
         "node": ">=26.0.0 <27"
