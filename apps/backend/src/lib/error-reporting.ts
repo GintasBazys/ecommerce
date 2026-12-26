@@ -1,5 +1,6 @@
 import type { ErrorEvent, ExhaustiveDataCollection, NodeOptions } from "@sentry/node"
 import type { Logger } from "@medusajs/framework/types"
+import { isErrorLike } from "@medusajs/framework/utils"
 
 // Error reporting to Sentry, started by instrumentation.ts when SENTRY_DSN is set.
 
@@ -32,8 +33,8 @@ export const scrubEvent = (event: ErrorEvent): ErrorEvent => {
       exception.value = scrubMessage(exception.value)
     }
   }
-  // Only our own log line is kept. For an error that is not an Error instance (Medusa's workflows pass on plain
-  // copies) Sentry adds the whole object here, with the SQL and the values in several of its fields.
+  // Only our own log line is kept. For a thrown object that is not an Error (an unhandled rejection can be one of
+  // Medusa's, see asError) Sentry adds the whole object here, with the SQL and the values in several of its fields.
   const log = event.extra?.log
   event.extra = typeof log === "string" ? { log: scrubMessage(log) } : undefined
   return event
@@ -65,6 +66,15 @@ export const sentryOptions = (dsn: string): NodeOptions => ({
   beforeSend: scrubEvent,
 })
 
+/** A failed workflow throws a plain copy of the step's error. Sentry reads the stack of real errors only. */
+const asError = (value: unknown) => {
+  if (value instanceof Error || !isErrorLike(value)) {
+    return value
+  }
+  const { message, name, stack } = value as Error
+  return Object.assign(new Error(message), { name, stack })
+}
+
 /**
  * Reports what Medusa logs as an error. Failed requests (5xx), scheduled jobs and our own caught errors all end in
  * `logger.error`; a failed subscriber is logged with `logger.warn(error)`, so warnings count when they are errors.
@@ -78,9 +88,9 @@ export const reportLoggedErrors = (logger: Logger, sentry: SentryClient) => {
     logError(messageOrError, error)
 
     if (typeof messageOrError !== "string") {
-      sentry.captureException(messageOrError)
+      sentry.captureException(asError(messageOrError))
     } else if (error) {
-      sentry.captureException(error, { extra: { log: messageOrError } })
+      sentry.captureException(asError(error), { extra: { log: messageOrError } })
     } else {
       sentry.captureMessage(messageOrError, "error")
     }
@@ -89,8 +99,8 @@ export const reportLoggedErrors = (logger: Logger, sentry: SentryClient) => {
   logger.warn = (message: string | Error) => {
     logWarning(message as string)
 
-    if (message instanceof Error) {
-      sentry.captureException(message)
+    if (isErrorLike(message)) {
+      sentry.captureException(asError(message))
     }
   }
 }

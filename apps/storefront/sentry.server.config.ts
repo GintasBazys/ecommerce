@@ -11,6 +11,8 @@ Sentry.init({
     tracesSampleRate: 0.1,
 
     dataCollection: SENTRY_DATA_COLLECTION,
+    // Breadcrumbs repeat log lines, and those can quote Medusa's own messages with a customer's details.
+    maxBreadcrumbs: 0,
 
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false

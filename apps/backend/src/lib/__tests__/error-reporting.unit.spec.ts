@@ -1,5 +1,6 @@
 import type { ErrorEvent } from "@sentry/node"
 import type { Logger } from "@medusajs/framework/types"
+import { serializeError } from "@medusajs/framework/utils"
 
 import { reportLoggedErrors, scrubEvent, scrubMessage } from "../error-reporting"
 
@@ -82,5 +83,22 @@ describe("reportLoggedErrors", () => {
     expect(sentry.captureException).toHaveBeenCalledTimes(1)
     expect(sentry.captureException).toHaveBeenCalledWith(error)
     expect(sentry.captureMessage).not.toHaveBeenCalled()
+  })
+
+  it("reports the plain copy of an error that a failed workflow throws as an error with the original stack", () => {
+    const { logger, sentry } = setUp()
+    const original = new TypeError("step failed")
+    const copy = serializeError(original) as Error
+    expect(copy).not.toBeInstanceOf(Error)
+
+    logger.warn(copy as unknown as string)
+    logger.error(copy)
+    logger.error("Could not send the email", copy)
+
+    expect(sentry.captureException).toHaveBeenCalledTimes(3)
+    for (const [reported] of sentry.captureException.mock.calls) {
+      expect(reported).toBeInstanceOf(Error)
+      expect(reported).toMatchObject({ name: "TypeError", message: "step failed", stack: original.stack })
+    }
   })
 })
