@@ -1,7 +1,7 @@
 
 import en from "../i18n/locales/en.json" with { type: "json" }
 import lt from "../i18n/locales/lt.json" with { type: "json" }
-import { expect, gotoPage, test } from "./fixtures"
+import { expect, gotoPage, openFirstCategory, test } from "./fixtures"
 
 import type { APIRequestContext } from "@playwright/test"
 
@@ -37,8 +37,7 @@ test.describe("Lithuanian storefront", () => {
         await gotoPage(page, "/lt")
         await expect(page.locator("html")).toHaveAttribute("lang", "lt-LT")
 
-        await page.getByRole("region", { name: "Prekės pagal kategoriją" }).locator('a[href^="/lt/kategorija/"]').first().click()
-        await expect(page).toHaveURL(/\/lt\/kategorija\//)
+        await openFirstCategory(page, "Prekės pagal kategoriją", "/lt/kategorija/")
 
         await page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 }).first().click()
         await expect(page).toHaveURL(/\/lt\/preke\//)

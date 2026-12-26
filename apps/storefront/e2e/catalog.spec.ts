@@ -1,10 +1,9 @@
-import { expect, findPhysicalProduct, gotoPage, test } from "./fixtures"
+import { expect, findPhysicalProduct, gotoPage, openFirstCategory, test } from "./fixtures"
 
 test.describe("catalog", () => {
     test("a shopper can go from the home page to a category and a product", async ({ page }) => {
         await gotoPage(page, "/")
-        await page.getByRole("region", { name: "Shop by category" }).locator('a[href^="/category/"]').first().click()
-        await expect(page).toHaveURL(/\/category\//)
+        await openFirstCategory(page, "Shop by category", "/category/")
 
         const productHeading = page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 }).first()
         const productTitle = (await productHeading.innerText()).trim()

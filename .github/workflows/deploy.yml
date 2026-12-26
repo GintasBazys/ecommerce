@@ -76,9 +76,10 @@ jobs:
           push: true
           build-args: |
             IMAGE_DOMAINS=${{ vars.IMAGE_DOMAINS }}
-            ${{ matrix.app == 'storefront' && format('SENTRY_ORG={0}', vars.SENTRY_ORG) || '' }}
-            ${{ matrix.app == 'storefront' && format('SENTRY_PROJECT={0}', vars.SENTRY_PROJECT) || '' }}
-          # Uploads the storefront's source maps to Sentry; without the token the build skips that.
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          # Uploads the storefront's source maps to Sentry; without the token the build skips that. Only the
+          # storefront build gets the token.
           secrets: |
             ${{ matrix.app == 'storefront' && secrets.SENTRY_AUTH_TOKEN && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           tags: |

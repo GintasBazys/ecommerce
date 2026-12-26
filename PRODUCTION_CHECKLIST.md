@@ -34,7 +34,7 @@ Run from the repository root with Node 26 and the root-pinned pnpm. Capture each
 - [ ] BUILD-04 — `pnpm run test` passes for storefront and backend. Record counts and skipped tests.
 - [ ] BUILD-05 — `pnpm run build` completes for both Nuxt and Medusa, including backend scripts.
 - [ ] BUILD-06 — Both release images build and start in staging. Record digests; confirm storefront, backend, PostgreSQL and Redis are healthy.
-- [ ] BUILD-07 — Run by CI on every pull request and before each deploy (confirm the run is green for the release commit); to run them by hand, use disposable PostgreSQL for `pnpm --filter @ecommerce/backend test:integration:http` and `pnpm --filter @ecommerce/backend test:integration:modules`. Both suites execute and pass.
+- [ ] BUILD-07 — Run by CI on every pull request and before each deploy (confirm the run is green for the release commit); to run them by hand, use disposable PostgreSQL for `pnpm --filter @ecommerce/backend test:integration:http` and `pnpm --filter @ecommerce/backend test:integration:modules`. The HTTP suite passes; the module suite is empty until a module gets an integration test.
 - [ ] REL-01 — Rehearse migrations against representative staging data. Existing orders, balances and catalog entries remain readable and correct.
 - [ ] REL-02 — Rehearse rollback in staging. Record the previous image versions, schema compatibility, recovery steps and who can stop checkout.
 - [ ] REL-03 — After a fresh deploy, the product search index is `ready` and search returns the current catalog without waiting for the hourly reindex. The scheduled jobs `reindex-product-search` (hourly) and `process-restock-requests` (every 5 minutes) run under `WORKER_MODE=shared`: confirm a run of each in the logs.
@@ -123,4 +123,4 @@ Append results; the latest entry for the matching candidate and environment appl
 
 | ID | UTC date | Candidate / environment | Result | Command or evidence | Owner / next action |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| OPS-02 | 2026-12-23 | Development, dump of a seeded shop | Partial | `restore-drill.sh` restored it and refused a cut-off dump and a wrong key; Medusa started on a database restored with the README commands | Owner: repeat with a production dump and the uploads |

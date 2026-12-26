@@ -1,8 +1,7 @@
-import type { ErrorEvent, NodeOptions } from "@sentry/node"
+import type { ErrorEvent, ExhaustiveDataCollection, NodeOptions } from "@sentry/node"
 import type { Logger } from "@medusajs/framework/types"
 
-// Error reporting to Sentry, started by instrumentation.ts when SENTRY_DSN is set. The storefront has the same
-// privacy settings in shared/sentry.ts.
+// Error reporting to Sentry, started by instrumentation.ts when SENTRY_DSN is set.
 
 type SentryClient = Pick<typeof import("@sentry/node"), "captureException" | "captureMessage">
 
@@ -42,17 +41,23 @@ export const scrubEvent = (event: ErrorEvent): ErrorEvent => {
 
 export const sentryOptions = (dsn: string): NodeOptions => ({
   dsn,
-  // Sentry 11 collects all of these by default. Requests and queries carry sessions, emails and addresses.
+  // Sentry collects all of these by default, and requests and queries carry sessions, emails and addresses. The type
+  // makes the type-check fail when an SDK update adds a category, so that each one is decided here.
   dataCollection: {
     userInfo: false,
     cookies: false,
-    httpHeaders: false,
+    httpHeaders: { request: false, response: false },
     httpBodies: [],
     urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
     databaseQueryData: false,
     queues: false,
     stackFrameVariables: false,
-  },
+    // Lines of our own source code around each stack frame: Sentry's default.
+    frameContextLines: 5,
+  } satisfies ExhaustiveDataCollection,
   // Breadcrumbs repeat log lines and outgoing URLs, which would need the same scrubbing.
   maxBreadcrumbs: 0,
   // Errors only: no log lines and, with no sample rate, no traces.

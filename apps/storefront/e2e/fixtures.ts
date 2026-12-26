@@ -32,6 +32,15 @@ export async function gotoPage(page: Page, path: string) {
     await waitForHydration(page)
 }
 
+// Opens the first category from the home page and waits until its page has replaced the home page. The URL changes
+// before that, while the home page still shows product cards of its own.
+export async function openFirstCategory(page: Page, sectionName: string, categoryPath: string) {
+    const section = page.getByRole("region", { name: sectionName })
+    await section.locator(`a[href^="${categoryPath}"]`).first().click()
+    await expect(section).toBeHidden()
+    expect(new URL(page.url()).pathname).toContain(categoryPath)
+}
+
 // Finds a physical product on the all-products listing, so the tests do not depend on fixed catalog handles.
 // E2E_PRODUCT_PATH (for example /product/linen-pants) picks one instead.
 export async function findPhysicalProduct(page: Page): Promise<ShopProduct> {

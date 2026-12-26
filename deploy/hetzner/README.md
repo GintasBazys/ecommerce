@@ -93,7 +93,7 @@ chmod 600 .env backend.env storefront.env
 - `NUXT_ORDER_ACCESS_SECRET` is required; the storefront does not start without it.
 - `NUXT_PUBLIC_PUBLISHABLE_KEY` comes from the Medusa admin (Settings > Publishable API keys) after the first start.
 - `SENTRY_DSN` in `backend.env` and `NUXT_PUBLIC_SENTRY_DSN` in `storefront.env` turn on error reporting; use one Sentry project per app. Neither app sends cookies, headers, request bodies, query strings or user details, and the backend also removes SQL values and email addresses from error messages (`apps/backend/src/lib/error-reporting.ts`, `apps/storefront/shared/sentry.ts`). A new kind of error can still name a customer in its text, so also keep **Data Scrubbing** on in the Sentry projects.
-- A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, `SENTRY_ENVIRONMENT=staging` in both env files, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
+- A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, `SENTRY_ENVIRONMENT=staging` in `backend.env` and `NUXT_PUBLIC_SENTRY_ENVIRONMENT=staging` in `storefront.env`, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
 
 ## 5. GitHub repository settings
 
@@ -168,11 +168,9 @@ deploy/hetzner/restore-drill.sh drill/db-<stamp>.dump.age backup-key.txt
 rm -r ./drill
 ```
 
-The script restores the dump into a throwaway in-memory Postgres 16 container without network access, then prints the number of products, customers, orders and translations and the newest order. Compare them with the admin, and note the date, the age of the dump and the time it took. It stops with an error for a wrong key or an incomplete dump.
+The script restores the dump into a throwaway in-memory Postgres 16 container without network access, then prints the number of products, customers, orders and translations and the newest order. Compare them with the admin, and record the date, the age of the dump and the time it took in the evidence log of `PRODUCTION_CHECKLIST.md`. It stops with an error for a wrong key or an incomplete dump.
 
 Uploads: open a file or two from the newest Storage Box snapshot as well.
-
-Last rehearsed on 2026-12-23 with a dump of a seeded shop, not yet with a production dump: the script restored it, a cut-off dump and a wrong key were both refused, and Medusa started on a database restored with the commands below.
 
 ### Restore
 

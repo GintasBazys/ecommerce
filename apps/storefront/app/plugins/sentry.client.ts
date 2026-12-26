@@ -15,7 +15,7 @@ function isIgnoredNuxtError(error: unknown): boolean {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
-    const dsn = useRuntimeConfig().public.sentry.dsn
+    const { dsn, environment, release } = useRuntimeConfig().public.sentry
     if (!dsn) {
         return
     }
@@ -44,6 +44,9 @@ export default defineNuxtPlugin((nuxtApp) => {
         const { browserTracingIntegration, captureException, init } = await import("@sentry/nuxt")
         init({
             dsn,
+            // Empty means Sentry's own default: "production", and no release.
+            environment: environment || undefined,
+            release: release || undefined,
             tracesSampleRate: 0.1,
             // Sentry 11 always enables logs; drop them so the browser sends errors and traces only.
             beforeSendLog: () => null,

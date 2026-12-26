@@ -12,8 +12,10 @@ type ErrorPayload = {
     type?: string
 }
 
-type MedusaRequestOptions = Omit<RequestInit, "headers"> & {
+type MedusaRequestOptions = Omit<RequestInit, "headers" | "signal"> & {
     headers?: HeadersInit
+    // Gives up on Medusa after this long, reported as a 503.
+    timeoutMs?: number
     includePublishableKey?: boolean
     cookie?: string
 }
@@ -211,7 +213,7 @@ export function toUpstreamError(error: unknown, logMessage: string) {
     const typedError = error as ErrorWithCode
     const code = typedError.cause?.code || typedError.code
 
-    const isTimeout = typedError.name === "AbortError" || (code !== undefined && TIMEOUT_ERROR_CODES.has(code))
+    const isTimeout = typedError.name === "TimeoutError" || (code !== undefined && TIMEOUT_ERROR_CODES.has(code))
     if (isTimeout || (code !== undefined && NETWORK_ERROR_CODES.has(code))) {
         const dependencyError = createError({ statusCode: 503, statusMessage: API_ERROR_MESSAGES.unavailable })
         const dependencyFailure: DependencyFailure = isTimeout ? "timeout" : "network"
@@ -281,7 +283,8 @@ export async function fetchMedusaResponse(event: H3Event, path: string, options:
     try {
         return await fetch(getMedusaUrl(event, path), {
             ...options,
-            headers: createMedusaHeaders(event, options)
+            headers: createMedusaHeaders(event, options),
+            signal: options.timeoutMs === undefined ? undefined : AbortSignal.timeout(options.timeoutMs)
         })
     } catch (error: unknown) {
         throw toUpstreamError(error, `Failed to reach Medusa at ${path}`)

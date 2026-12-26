@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 function createError(input: { statusCode: number; statusMessage: string }) {
     return Object.assign(new Error(input.statusMessage), input)
@@ -27,10 +27,6 @@ describe('GET /api/regions', () => {
         vi.stubGlobal('getQuery', () => ({}))
 
         handler = (await import('../../../../server/api/regions')).default as RegionsHandler
-    })
-
-    afterEach(() => {
-        vi.useRealTimers()
     })
 
     function event() {
@@ -108,20 +104,14 @@ describe('GET /api/regions', () => {
         expect(log).toHaveBeenCalledWith('Regional dependency request failed', expect.objectContaining({ failureCategory: 'configuration', mappedStatus: 500 }))
     })
 
-    it('aborts after three seconds and returns temporary unavailability', async () => {
-        vi.useFakeTimers()
-        vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
-            init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('timed out'), { name: 'AbortError' })))
-        })))
+    it('returns temporary unavailability when Medusa does not answer in time', async () => {
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('timed out', 'TimeoutError')))
+        vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => init.signal?.throwIfAborted()))
 
-        const request = handler(event())
-        const rejection = expect(request).rejects.toMatchObject({
+        await expect(handler(event())).rejects.toMatchObject({
             statusCode: 503,
             statusMessage: 'api.generic',
         })
-        await vi.advanceTimersByTimeAsync(3000)
-
-        await rejection
         expect(log).toHaveBeenCalledTimes(1)
         expect(log.mock.calls[0]?.[1]).toMatchObject({ failureCategory: 'timeout', mappedStatus: 503 })
         expect(setHeader).toHaveBeenCalledWith(expect.anything(), 'Cache-Control', 'no-store')

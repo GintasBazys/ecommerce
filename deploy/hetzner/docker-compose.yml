@@ -56,7 +56,7 @@ services:
     environment:
       # Server-side calls go straight to Medusa over the internal network.
       NUXT_MEDUSA_URL: http://medusa:9000
-      SENTRY_RELEASE: ${IMAGE_TAG}
+      NUXT_PUBLIC_SENTRY_RELEASE: ${IMAGE_TAG}
       NODE_OPTIONS: --max-old-space-size=320
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/robots.txt"]

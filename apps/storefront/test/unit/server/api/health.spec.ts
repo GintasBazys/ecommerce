@@ -50,14 +50,9 @@ describe('GET /api/health', () => {
     })
 
     it('is not ready when Medusa does not answer in time', async () => {
-        vi.useFakeTimers()
-        vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
-            init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
-        })))
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('timed out', 'TimeoutError')))
+        vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => init.signal?.throwIfAborted()))
 
-        const result = expect(handler(event())).rejects.toMatchObject({ statusCode: 503 })
-        await vi.advanceTimersByTimeAsync(3000)
-        await result
-        vi.useRealTimers()
+        await expect(handler(event())).rejects.toMatchObject({ statusCode: 503 })
     })
 })

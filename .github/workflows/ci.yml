@@ -115,7 +115,7 @@ jobs:
       - name: Load backend test settings
         run: grep -E '^[A-Z_]+=' apps/backend/.env.test >> "$GITHUB_ENV"
 
-      # As on the server: the compiled scripts, one after another.
+      # As on the server: the compiled scripts, one after another. The same list as `seed` in apps/backend/package.json.
       - name: Migrate and seed the database
         working-directory: apps/backend/.medusa/server
         run: |
