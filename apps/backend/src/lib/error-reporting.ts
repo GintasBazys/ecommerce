@@ -9,7 +9,8 @@ type SentryClient = Pick<typeof import("@sentry/node"), "captureException" | "ca
 const EMAIL = /[^\s"'<>(),;:=]+@[^\s"'<>(),;:=]+\.[^\s"'<>(),;:=]+/g
 // MikroORM puts the whole statement, with its values, in front of the database's own message:
 // "insert into "order_address" (...) values ('Jonas', 'Gedimino pr. 1') - duplicate key value ...".
-const SQL_STATEMENT = /\b(?:insert into|update|delete from|select|with)\s[\s\S]*\s-\s/i
+// "update" and "with" are ordinary words too, so those need the "set" or "as" that SQL requires after them.
+const SQL_STATEMENT = /\b(?:insert into|delete from|select|update\s[\s\S]*?\sset|with\s[\s\S]*?\sas)\s[\s\S]*\s-\s/i
 // Postgres repeats the values in its detail: "Failing row contains (cus_1, Jonas, ...)" and "Key (phone)=(+370...)".
 const FAILING_ROW = /(Failing row contains )\([\s\S]*\)/i
 const KEY_VALUES = /(Key \([^)]*\)=)\([\s\S]*?\)(?= (?:already exists|is not present|is still referenced|conflicts)|$)/gi
@@ -67,12 +68,12 @@ export const sentryOptions = (dsn: string): NodeOptions => ({
 })
 
 /** A failed workflow throws a plain copy of the step's error. Sentry reads the stack of real errors only. */
-const asError = (value: unknown) => {
+const asError = (value: unknown): unknown => {
   if (value instanceof Error || !isErrorLike(value)) {
     return value
   }
-  const { message, name, stack } = value as Error
-  return Object.assign(new Error(message), { name, stack })
+  const { message, name, stack, cause } = value as Error & { cause?: unknown }
+  return Object.assign(new Error(message), { name, stack, cause: asError(cause) })
 }
 
 /**

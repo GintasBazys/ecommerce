@@ -97,7 +97,7 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
       const providerId = await provider.sendRestock(row.email, payload, `restock/${row.id}`)
       await restock.markCompleted(row.id, token, providerId)
     } catch (error) {
-      logger.error(`Restock request ${row.id} failed; retry scheduled: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`Restock request ${row.id} failed; retry scheduled`, error as Error)
       await restock.scheduleRetry(row.id, token)
     }
   }

@@ -20,7 +20,12 @@ describe("scrubMessage", () => {
       `insert into "customer" ("first_name") values ('Jonas') - new row violates check constraint "x"\n - detail: Failing row contains (cus_1, Jonas, Jonaitis (Jr), +37060000000).`,
       "[query] - detail: Failing row contains ([values]).",
     ],
-    ["Could not update order_01ABC", "Could not update order_01ABC"],
+    [
+      `update "public"."customer" as "c0" set "phone" = '+37060000000' where "c0"."id" = 'cus_1' - deadlock detected`,
+      "[query] - deadlock detected",
+    ],
+    [`with "found" as (select * from "customer" where "phone" = '+37060000000') select 1 - syntax error`, "[query] - syntax error"],
+    ["Could not update order_01ABC with its totals - timeout", "Could not update order_01ABC with its totals - timeout"],
   ])("cleans %j", (message, expected) => {
     expect(scrubMessage(message)).toBe(expected)
   })
@@ -87,7 +92,7 @@ describe("reportLoggedErrors", () => {
 
   it("reports the plain copy of an error that a failed workflow throws as an error with the original stack", () => {
     const { logger, sentry } = setUp()
-    const original = new TypeError("step failed")
+    const original = Object.assign(new TypeError("step failed"), { cause: serializeError(new Error("connection refused")) })
     const copy = serializeError(original) as Error
     expect(copy).not.toBeInstanceOf(Error)
 
@@ -99,6 +104,8 @@ describe("reportLoggedErrors", () => {
     for (const [reported] of sentry.captureException.mock.calls) {
       expect(reported).toBeInstanceOf(Error)
       expect(reported).toMatchObject({ name: "TypeError", message: "step failed", stack: original.stack })
+      expect(reported.cause).toBeInstanceOf(Error)
+      expect(reported.cause).toMatchObject({ message: "connection refused" })
     }
   })
 })

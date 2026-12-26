@@ -115,15 +115,13 @@ jobs:
       - name: Load backend test settings
         run: grep -E '^[A-Z_]+=' apps/backend/.env.test >> "$GITHUB_ENV"
 
-      # As on the server: the compiled scripts, one after another. The same list as `seed` in apps/backend/package.json.
+      # The compiled scripts, as on the server.
       - name: Migrate and seed the database
         working-directory: apps/backend/.medusa/server
         run: |
           medusa=../../node_modules/.bin/medusa
           $medusa db:migrate
-          for script in catalog home-content blog returns gift-cards; do
-            $medusa exec "./src/scripts/seed-$script.js"
-          done
+          $medusa exec ./src/scripts/seed.js
 
       # NODE_ENV is not "production": over plain HTTP, Medusa's production cookies would not be sent back.
       - name: Start Medusa

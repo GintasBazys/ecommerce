@@ -1,4 +1,4 @@
-import { SENTRY_DATA_COLLECTION } from "~~/shared/sentry"
+import { sentryOptions } from "~~/shared/sentry"
 
 // Browser error tracking, loaded once the page is ready. A `sentry.client.config.ts` would make
 // @sentry/nuxt put the SDK (about a third of the entry script) in front of hydration, so the client
@@ -15,8 +15,8 @@ function isIgnoredNuxtError(error: unknown): boolean {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
-    const { dsn, environment, release } = useRuntimeConfig().public.sentry
-    if (!dsn) {
+    const settings = useRuntimeConfig().public.sentry
+    if (!settings.dsn) {
         return
     }
 
@@ -43,14 +43,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         // feedback widget too (about 80 KB gzipped), which this shop does not turn on.
         const { browserTracingIntegration, captureException, init } = await import("@sentry/nuxt")
         init({
-            dsn,
-            // Empty means Sentry's own default: "production", and no release.
-            environment: environment || undefined,
-            release: release || undefined,
-            tracesSampleRate: 0.1,
-            // Sentry 11 always enables logs; drop them so the browser sends errors and traces only.
-            beforeSendLog: () => null,
-            dataCollection: SENTRY_DATA_COLLECTION,
+            ...sentryOptions(settings),
             integrations: [browserTracingIntegration({ router, routeLabel: "path" })]
         })
         captureError = (error) => {
