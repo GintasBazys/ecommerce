@@ -10,10 +10,11 @@ import { useCheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { useGuestCheckoutEmailCookie } from "~/composables/checkout/useOrderCompletion"
 
-const { confirmPayment, createElements, navigateTo, retrievePaymentIntent, push } = vi.hoisted(() => ({
+const { confirmPayment, createElements, navigateTo, reloadNuxtApp, retrievePaymentIntent, push } = vi.hoisted(() => ({
     confirmPayment: vi.fn(),
     createElements: vi.fn(),
     navigateTo: vi.fn(),
+    reloadNuxtApp: vi.fn(),
     retrievePaymentIntent: vi.fn(),
     push: vi.fn()
 }))
@@ -23,6 +24,7 @@ vi.mock("@stripe/stripe-js/pure", () => ({
 }))
 mockNuxtImport("useRouter", (original) => () => ({ ...original(), push }))
 mockNuxtImport("navigateTo", () => navigateTo)
+mockNuxtImport("reloadNuxtApp", () => reloadNuxtApp)
 mockNuxtImport("createNewCart", () => vi.fn())
 
 const shippingOptionsEndpoint = vi.fn()
@@ -308,15 +310,44 @@ describe("useCheckoutPayment", () => {
         expect(errorMessage.value).toBeNull()
     })
 
+    it.each([[true, 1], [false, 0]])("starts again when the browser brings back the page as it was left (%s)", async (persisted, reloads) => {
+        await openCheckout()
+
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }))
+
+        expect(reloadNuxtApp).toHaveBeenCalledTimes(reloads)
+    })
+
+    it("opens the order paid by credit on a second try when the first response was lost", async () => {
+        const { errorMessage, loadCart, payment } = await openCheckout({
+            cartOverrides: { total: 0, credit_line_total: 25, shipping_methods: [{ shipping_option_id: "so_a" }] }
+        })
+        completeEndpoint.mockImplementationOnce(() => {
+            throw createError({ statusCode: 502, statusMessage: "api.generic" })
+        })
+
+        await payment.handleSubmit()
+        expect(errorMessage.value).toBeTruthy()
+        // It would replace the cookie of the cart that is an order by now.
+        expect(loadCart).not.toHaveBeenCalled()
+
+        await payment.handleSubmit()
+        expect(completeEndpoint).toHaveBeenLastCalledWith({ cartId: "cart_1" })
+        expect(push).toHaveBeenCalledWith(expect.stringContaining("order_1"))
+    })
+
     it("does not place an order as paid by credit when another tab raised the total", async () => {
         const { changeCartElsewhere, errorMessage, payment } = await openCheckout({
             cartOverrides: { total: 0, credit_line_total: 25, shipping_methods: [{ shipping_option_id: "so_a" }] }
         })
         changeCartElsewhere(15)
+        completeEndpoint.mockImplementationOnce(() => {
+            throw createError({ statusCode: 400, statusMessage: "api.generic" })
+        })
 
         await payment.handleSubmit()
 
-        expect(completeEndpoint).not.toHaveBeenCalled()
+        expect(push).not.toHaveBeenCalled()
         expect(errorMessage.value).toBe("Your cart or payment has changed. Check the total, then pay again.")
         await showsFormFor(payment, "secret_15")
     })

@@ -4,7 +4,6 @@ import { loadStripe } from "@stripe/stripe-js/pure"
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
-import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { retrievePaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
 
 // Where Stripe sends shoppers back after a payment method that opens another site, such as a bank's (the return_url in
@@ -34,12 +33,10 @@ const config = useRuntimeConfig()
 const cartStore = useCartStore()
 const cartIdCookie = useCookie<string | null>("cart_id")
 const { placeOrder, openConfirmation } = useOrderCompletion()
-const { apiErrorMessage } = useApiErrorMessage()
 
 const state = shallowRef<ReturnState>("confirming")
-const errorMessage = shallowRef<string | null>(null)
 const title = computed<string>(() => t(`checkout.return.${state.value}.title`))
-const text = computed<string>(() => errorMessage.value ?? t(`checkout.return.${state.value}.text`))
+const text = computed<string>(() => t(`checkout.return.${state.value}.text`))
 
 function queryValue(key: string): string {
     const value = route.query[key]
@@ -55,7 +52,6 @@ async function confirm(): Promise<void> {
     }
 
     state.value = "confirming"
-    errorMessage.value = null
 
     try {
         const outcome = await retrievePaymentOutcome(await loadStripe(config.public.stripePublicKey), clientSecret)
@@ -91,7 +87,6 @@ async function finishOrder(): Promise<void> {
     } catch (error: unknown) {
         console.error("Could not place the paid order:", error)
         state.value = "unconfirmed"
-        errorMessage.value = apiErrorMessage(error, t("checkout.return.unconfirmed.text"))
         return
     }
 

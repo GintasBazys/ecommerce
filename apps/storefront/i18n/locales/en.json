@@ -554,7 +554,7 @@
             },
             "unconfirmed": {
                 "title": "We couldn't confirm your order yet",
-                "text": "If you completed the payment, don't pay again. Try once more in a moment, or check your email for the order confirmation."
+                "text": "If you completed the payment, don't pay again. Try once more in a moment, or check your email for the order confirmation. If we can't place the order, we refund your payment."
             }
         }
     },

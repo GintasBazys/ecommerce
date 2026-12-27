@@ -1,4 +1,4 @@
-import { useTimeoutFn } from "@vueuse/core"
+import { useEventListener, useTimeoutFn } from "@vueuse/core"
 
 import type { CustomerDTO } from "@medusajs/types"
 import type { ComputedRef, Ref, ShallowRef } from "vue"
@@ -11,7 +11,7 @@ import { useStripePaymentForm } from "~/composables/checkout/useStripePaymentFor
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
 import { getPaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, getApiErrorStatus } from "~~/shared/api-errors"
 
 const REFRESH_DELAY_MS = 350
 
@@ -64,6 +64,13 @@ export function useCheckoutPayment(options: {
         if (isRunning.value && !has) {
             options.storeCredit.reset()
             options.delivery.reset()
+        }
+    })
+
+    // The Back button on a bank's page can bring checkout back as it was left: locked, waiting for that payment.
+    useEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            reloadNuxtApp({ force: true })
         }
     })
 
@@ -219,16 +226,32 @@ export function useCheckoutPayment(options: {
         }
     }
 
-    // Gift cards or store credit cover the order, so there is no card to confirm. That may have changed in another tab.
+    // Gift cards or store credit cover the order, so there is no card to confirm. Medusa refuses when that is no longer so,
+    // for example after a change in another tab. Only then is the cart loaded again: after a lost response the order can
+    // exist, and loading its cart would replace the cookie that a second try needs to open it.
     async function placeOrderPaidByCredit(): Promise<void> {
-        await options.cartStore.loadCart()
+        let orderId: string
 
-        if (isPaymentRequired.value) {
+        try {
+            orderId = await placeOrder(options.checkoutCart.value?.id)
+        } catch (error: unknown) {
+            const status = getApiErrorStatus(error)
+
+            if (status === null || status >= 500) {
+                throw error
+            }
+
+            await options.cartStore.loadCart()
+
+            if (!isPaymentRequired.value) {
+                throw error
+            }
+
             options.errorMessage.value = t("checkout.payment.changed")
             return
         }
 
-        await openOrder(await placeOrder(options.checkoutCart.value?.id))
+        await openOrder(orderId)
     }
 
     // Charges the card and places the order. A failed payment shows Stripe's message.

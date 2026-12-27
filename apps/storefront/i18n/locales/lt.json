@@ -554,7 +554,7 @@
             },
             "unconfirmed": {
                 "title": "Užsakymo dar nepavyko patvirtinti",
-                "text": "Jei apmokėjote, nemokėkite dar kartą. Po akimirkos pabandykite iš naujo arba patikrinkite, ar gavote užsakymo patvirtinimą el. paštu."
+                "text": "Jei apmokėjote, nemokėkite dar kartą. Po akimirkos pabandykite iš naujo arba patikrinkite, ar gavote užsakymo patvirtinimą el. paštu. Jei užsakymo pateikti nepavyks, grąžinsime pinigus."
             }
         }
     },

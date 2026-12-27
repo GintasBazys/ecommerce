@@ -80,9 +80,9 @@ describe("payment return page", () => {
         expect(useCartStore().loadCart).toHaveBeenCalledTimes(1)
     })
 
-    it("explains why a paid order could not be placed, and tries again", async () => {
+    it("asks not to pay again when a paid order could not be placed, and tries again", async () => {
         completeEndpoint.mockImplementationOnce(() => {
-            throw createError({ statusCode: 502, statusMessage: "api.generic" })
+            throw createError({ statusCode: 503, statusMessage: "api.unavailable" })
         })
         const wrapper = await openPage({ status: "succeeded" })
 

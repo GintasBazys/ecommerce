@@ -105,6 +105,8 @@ Stripe tells Medusa about every payment, so an order is placed even when the sho
 3. Events: `payment_intent.succeeded`, `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed` and `payment_intent.partially_funded`.
 4. Put the endpoint's signing secret (`whsec_...`) in `backend.env` as `STRIPE_WEBHOOK_SECRET`.
 
+After a change of Stripe account, or from test to live keys, carts with a payment from the old account can no longer be changed or paid for: Medusa cannot cancel a payment its key does not know. Change keys while no cart is open, or delete the open carts afterwards.
+
 Locally, this prints a secret for `apps/backend/.env`; without one, only webhooks do not work:
 
 ```bash

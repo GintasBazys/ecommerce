@@ -21,10 +21,13 @@ export const test = base.extend<{ consent: undefined }>({
 
 export { expect }
 
-// Waits until Vue has mounted. Pages are server-rendered, so before that a click or Enter does nothing or submits
-// a form natively.
+// Waits until Nuxt has finished hydrating. Pages are server-rendered, so before that a click or Enter does nothing or
+// submits a form natively. The Vue app itself exists earlier, while the page's own components are still on their way.
 async function waitForHydration(page: Page) {
-    await page.waitForFunction(() => Boolean((document.querySelector("#__nuxt") as { __vue_app__?: unknown } | null)?.__vue_app__))
+    await page.waitForFunction(() => {
+        const root = document.querySelector("#__nuxt") as { __vue_app__?: { config: { globalProperties: { $nuxt?: { isHydrating?: boolean } } } } } | null
+        return root?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false
+    })
 }
 
 export async function gotoPage(page: Page, path: string) {
