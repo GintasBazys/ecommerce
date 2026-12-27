@@ -83,7 +83,7 @@ async function handleLogin(event: Event): Promise<void> {
             return
         }
 
-        const customer = await auth.login(loginEmail.value, loginPassword.value, { loadCart: true, turnstileToken })
+        const customer = await auth.login(loginEmail.value, loginPassword.value, turnstileToken)
 
         if (!customer) {
             loginChallenge.value?.reset()

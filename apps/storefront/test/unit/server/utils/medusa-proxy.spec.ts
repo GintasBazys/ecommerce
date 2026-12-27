@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
 import {
     assertMedusaResponse,
     createMedusaHeaders,
@@ -72,12 +71,15 @@ describe('medusa proxy utilities', () => {
         await expect(assertMedusaResponse(response)).rejects.toMatchObject({ statusMessage: 'api.generic' })
     })
 
-    it('lets the cart routes recognise a stuck payment session from Medusa\'s hidden text', async () => {
-        const response = new Response(JSON.stringify({ message: 'Could not delete all payment sessions' }), { status: 400 })
+    // Such a cart must never be swapped for a new one: the shopper would pay for the same items twice.
+    it.each([
+        [400, "PaymentIntent pi_1 succeeded and wasn't refunded, so its payment session can't be deleted", 400, 'api.refusal.cartAlreadyPaid'],
+        [500, 'Could not delete all payment sessions', 409, 'api.refusal.paymentInProgress'],
+        [500, 'An unknown error occurred.', 502, 'api.generic']
+    ])('explains why a cart with a payment cannot be changed (%i %s)', async (status, message, statusCode, statusMessage) => {
+        const response = new Response(JSON.stringify({ message }), { status })
 
-        const error = await assertMedusaResponse(response).catch((caught: unknown) => caught)
-
-        expect(isPoisonedPaymentSessionError(error)).toBe(true)
+        await expect(assertMedusaResponse(response)).rejects.toMatchObject({ statusCode, statusMessage })
     })
 
     it('logs an unexpected failure and sends generic copy', () => {

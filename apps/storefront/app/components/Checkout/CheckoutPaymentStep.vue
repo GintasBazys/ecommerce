@@ -24,7 +24,7 @@ const props = defineProps<{
     storeCreditLabel: string | null
     isPaymentInitializing: boolean
     isLoading: boolean
-    isRedirectingToOrder: boolean
+    isRedirecting: boolean
     getShippingOptionLabel: (_option: ShippingOption) => string
 }>()
 
@@ -36,6 +36,8 @@ const emit = defineEmits<{
 }>()
 
 const isOpen = computed<boolean>(() => props.addressCompleted && props.currentStep === "payment")
+// Changing the choices would cancel the payment being taken.
+const areChoicesLocked = computed<boolean>(() => props.isLoading || props.isRedirecting)
 const needsShippingSelection = computed<boolean>(() => isOpen.value && props.shippingOptions.length > 0 && !selectedShippingOptionId.value)
 const isPlaceOrderDisabled = computed<boolean>(
     () =>
@@ -44,11 +46,10 @@ const isPlaceOrderDisabled = computed<boolean>(
         props.isEmailDeliveryMissing ||
         props.isShippingLoading ||
         props.isPaymentInitializing ||
-        props.isLoading ||
-        props.isRedirectingToOrder
+        areChoicesLocked.value
 )
 const placeOrderLabel = computed<string>(() => {
-    if (props.isRedirectingToOrder) {
+    if (props.isRedirecting) {
         return t("checkout.payment.finishing")
     }
 
@@ -73,7 +74,7 @@ const paymentDisabledReason = computed<string | null>(() => {
     }
 
     // While the order is being placed the button says so; refreshing the cart then is part of placing it.
-    if (props.isLoading || props.isRedirectingToOrder || !props.isPaymentInitializing) {
+    if (areChoicesLocked.value || !props.isPaymentInitializing) {
         return null
     }
 
@@ -106,6 +107,7 @@ const paymentDisabledReason = computed<string | null>(() => {
                             type="radio"
                             name="checkout-shipping-option"
                             :value="option.id"
+                            :disabled="areChoicesLocked"
                             class="h-4 w-4 shrink-0 accent-slate-950"
                         />
                         <span class="min-w-0 flex-1 font-semibold text-ink-primary">{{ getShippingOptionLabel(option) }}</span>
@@ -135,7 +137,7 @@ const paymentDisabledReason = computed<string | null>(() => {
                         v-model="useStoreCredit"
                         type="checkbox"
                         class="size-4 accent-accent-500"
-                        :disabled="isPaymentInitializing || isLoading || isRedirectingToOrder"
+                        :disabled="isPaymentInitializing || areChoicesLocked"
                     />
                     <span>
                         <span class="font-semibold text-ink-primary">{{ $t("checkout.payment.useStoreCredit") }}</span>{{ " " }}<span

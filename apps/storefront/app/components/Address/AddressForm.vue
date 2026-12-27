@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import type { CustomerAddressDTO } from "@medusajs/types"
-import type { AddressErrors, CountryOption, EditableAddressField, RequiredAddressField } from "~/types/checkout"
+import type { AddressErrors, CountryOption, EditableAddressField } from "~/types/checkout"
 
 import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.vue"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { clearValidationErrors, createAddressErrors, validateAddressFields } from "~/utils/checkoutValidation"
+import { isRequiredAddressField } from "~~/shared/validation"
 
-const { t } = useI18n()
+const { translateMessage } = useApiErrorMessage()
 
 const model = defineModel<boolean>()
 const regionStore = useRegionStore()
@@ -25,27 +28,7 @@ const emit = defineEmits<{
     (_: "save", __: CustomerAddressDTO): void
 }>()
 
-const requiredFields: RequiredAddressField[] = [
-    "first_name",
-    "last_name",
-    "address_1",
-    "city",
-    "province",
-    "postal_code",
-    "country_code",
-    "phone"
-]
-
-const errors = reactive<AddressErrors>({
-    first_name: "",
-    last_name: "",
-    address_1: "",
-    city: "",
-    province: "",
-    postal_code: "",
-    country_code: "",
-    phone: ""
-})
+const errors = reactive<AddressErrors>(createAddressErrors())
 
 const local = reactive<CustomerAddressDTO>({
     id: props.address.id || "",
@@ -92,7 +75,7 @@ watch(
     () => props.address,
     (newValue) => {
         assignLocalAddress(newValue)
-        clearErrors()
+        clearValidationErrors(errors)
     }
 )
 
@@ -102,7 +85,7 @@ watch(model, (isOpen) => {
     }
 
     assignLocalAddress(props.address)
-    clearErrors()
+    clearValidationErrors(errors)
 })
 
 const countries = computed<CountryOption[]>(() =>
@@ -114,7 +97,7 @@ const countries = computed<CountryOption[]>(() =>
 function updateField({ field, value }: { field: EditableAddressField; value: string }): void {
     local[field] = value
 
-    if (field !== "address_2" && errors[field]) {
+    if (isRequiredAddressField(field)) {
         errors[field] = ""
     }
 }
@@ -143,30 +126,6 @@ function close(): void {
     model.value = false
 }
 
-function clearErrors(): void {
-    for (const field of requiredFields) {
-        errors[field] = ""
-    }
-}
-
-function getFieldValue(field: RequiredAddressField): string {
-    return String(local[field] ?? "").trim()
-}
-
-function validate(): boolean {
-    clearErrors()
-
-    for (const field of requiredFields) {
-        errors[field] = getFieldValue(field) ? "" : t("validation.required")
-    }
-
-    if (getFieldValue("phone") && !/^[+]?\d[\d\s-]{6,}$/.test(getFieldValue("phone"))) {
-        errors.phone = t("api.address.phone")
-    }
-
-    return !Object.values(errors).some(Boolean)
-}
-
 function getTrimmedAddress(): CustomerAddressDTO {
     return {
         ...local,
@@ -185,7 +144,7 @@ function getTrimmedAddress(): CustomerAddressDTO {
 }
 
 function save(): void {
-    if (!validate()) {
+    if (!validateAddressFields(local, errors, translateMessage)) {
         return
     }
 

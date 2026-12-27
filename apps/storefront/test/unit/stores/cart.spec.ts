@@ -140,10 +140,9 @@ describe('useCartStore', () => {
 
     it('adds new line items', async () => {
         const updatedCart = cart({ id: 'cart_updated' })
-        $fetchMock.mockResolvedValueOnce({ success: true, cart: updatedCart })
+        $fetchMock.mockResolvedValueOnce({ cart: updatedCart })
         const store = await createCartStore()
         store.cart.value = cart({ id: 'cart_123', items: [] })
-        store.recoveryMessage.value = 'Cart was recovered'
 
         await store.addLineItem(variant(), 2)
 
@@ -160,18 +159,16 @@ describe('useCartStore', () => {
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
-        expect(store.recoveryMessage.value).toBeNull()
     })
 
     it('sets a line item quantity without checking stock', async () => {
         const updatedCart = cart({ id: 'cart_updated' })
-        $fetchMock.mockResolvedValueOnce({ success: true, cart: updatedCart })
+        $fetchMock.mockResolvedValueOnce({ cart: updatedCart })
         const store = await createCartStore()
         store.cart.value = cart({
             id: 'cart_123',
             items: [lineItem('item_123', 'variant_123', 3)] as MedusaCart['items'],
         })
-        store.recoveryMessage.value = 'Cart was recovered'
 
         await store.setLineItemQuantity('item_123', 5)
 
@@ -184,7 +181,6 @@ describe('useCartStore', () => {
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
-        expect(store.recoveryMessage.value).toBeNull()
     })
 
     it('rejects line item quantity changes when the cart is not ready', async () => {
@@ -195,7 +191,7 @@ describe('useCartStore', () => {
     })
 
     it('adds quantity to existing line items during add-to-cart flows', async () => {
-        $fetchMock.mockResolvedValueOnce({ success: true, cart: cart() })
+        $fetchMock.mockResolvedValueOnce({ cart: cart() })
         const store = await createCartStore()
         store.cart.value = cart({
             id: 'cart_123',
@@ -216,7 +212,7 @@ describe('useCartStore', () => {
     })
 
     it('ignores temporary line items when deciding whether to add or update', async () => {
-        $fetchMock.mockResolvedValueOnce({ success: true, cart: cart() })
+        $fetchMock.mockResolvedValueOnce({ cart: cart() })
         const store = await createCartStore()
         store.cart.value = cart({
             id: 'cart_123',
@@ -236,10 +232,33 @@ describe('useCartStore', () => {
         await expect(store.addLineItem(variant())).rejects.toThrow('Selected quantity is unavailable')
     })
 
+    it('reloads the cart after a failed add, which the server may have applied, so a second try does not add it twice', async () => {
+        $fetchMock.mockRejectedValueOnce(new Error('timeout'))
+        loadCartMock.mockResolvedValueOnce({ cart: cart({ items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] }) })
+        const store = await createCartStore()
+        store.cart.value = cart()
+
+        await expect(store.addLineItem(variant())).rejects.toThrow('timeout')
+
+        expect(store.itemCount.value).toBe(1)
+    })
+
+    it('loads the cart when the server made the change but could not read the cart back', async () => {
+        const serverCart = cart({ items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] })
+        $fetchMock.mockResolvedValueOnce({ cart: null })
+        loadCartMock.mockResolvedValueOnce({ cart: serverCart })
+        const store = await createCartStore()
+        store.cart.value = cart()
+
+        await store.addLineItem(variant())
+
+        expect(store.cart.value).toEqual(serverCart)
+    })
+
     it('drops a queued line item update whose signal was aborted before its turn', async () => {
         let releaseFirst!: () => void
         $fetchMock.mockImplementationOnce(() => new Promise((resolve) => {
-            releaseFirst = () => resolve({ success: true, cart: cart() })
+            releaseFirst = () => resolve({ cart: cart() })
         }))
         const store = await createCartStore()
         store.cart.value = cart()
@@ -272,16 +291,11 @@ describe('useCartStore', () => {
         expect(store.cart.value).toEqual(serverCart)
     })
 
-    it('removes line items and stores recovery messages', async () => {
-        const recoveredCart = cart({ id: 'cart_recovered' })
-        $fetchMock.mockResolvedValueOnce({
-            success: true,
-            recovered: true,
-            recoveryMessage: 'Some unavailable items were removed.',
-            cart: recoveredCart,
-        })
+    it('removes a line item and shows the cart that is left', async () => {
+        const changedCart = cart({ id: 'cart_123' })
+        $fetchMock.mockResolvedValueOnce({ cart: changedCart })
         const store = await createCartStore()
-        store.cart.value = cart({ id: 'cart_123' })
+        store.cart.value = cart({ id: 'cart_123', items: [lineItem('item_123', 'variant_1', 1)] })
 
         await store.removeLineItem('item_123')
 
@@ -289,28 +303,7 @@ describe('useCartStore', () => {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
         })
-        expect(store.cart.value).toEqual(recoveredCart)
-        expect(store.recoveryMessage.value).toBe('Some unavailable items were removed.')
-    })
-
-    it('uses parent cart from remove responses and clears stale recovery messages', async () => {
-        const parentCart = cart({ id: 'cart_parent' })
-        $fetchMock.mockResolvedValueOnce({
-            success: true,
-            recovered: false,
-            cart: {
-                ...cart({ id: 'cart_child' }),
-                parent: parentCart,
-            },
-        })
-        const store = await createCartStore()
-        store.cart.value = cart({ id: 'cart_123' })
-        store.recoveryMessage.value = 'Previous recovery message'
-
-        await store.removeLineItem('item_123')
-
-        expect(store.cart.value).toEqual(parentCart)
-        expect(store.recoveryMessage.value).toBeNull()
+        expect(store.cart.value).toEqual(changedCart)
     })
 
     it('does not call delete endpoint when cart has no id', async () => {
@@ -351,7 +344,7 @@ describe('useCartStore', () => {
                     resolveFirstRequest = resolve
                 })
         )
-        $fetchMock.mockResolvedValueOnce({ success: true, cart: cart({ id: 'cart_second' }) })
+        $fetchMock.mockResolvedValueOnce({ cart: cart({ id: 'cart_second' }) })
 
         const store = await createCartStore()
         store.cart.value = cart({ id: 'cart_123' })
@@ -362,7 +355,7 @@ describe('useCartStore', () => {
         await vi.waitFor(() => expect(store.isUpdatingCart.value).toBe(true))
         expect($fetchMock).toHaveBeenCalledTimes(1)
 
-        resolveFirstRequest({ success: true, cart: cart({ id: 'cart_first' }) })
+        resolveFirstRequest({ cart: cart({ id: 'cart_first' }) })
         await firstMutation
         await vi.waitFor(() => expect($fetchMock).toHaveBeenCalledTimes(2))
 

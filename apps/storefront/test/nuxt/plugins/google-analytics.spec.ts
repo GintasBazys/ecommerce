@@ -128,6 +128,22 @@ describe('Google Analytics plugin', () => {
         ])
     })
 
+    it('does not start on an address with a payment secret, but does before the next page is set up', async () => {
+        await useRouter().push('/payment-return?cart=cart_1&payment_intent_client_secret=pi_1_secret_1')
+        useCookieConsent().accept()
+        await runPlugin()
+
+        expect(window.gtag).toBeUndefined()
+        expect(gtagScript()).toBeNull()
+
+        await useRouter().push('/order-completed?orderId=order_1')
+
+        expect(window.gtag).toBeDefined()
+        expect(await renderedGtagScript()).toBeTruthy()
+        await useNuxtApp().callHook('page:finish')
+        expect(pageViews()).toEqual([])
+    })
+
     it('starts on Accept, and declining later opts out first, then denies consent and deletes its cookies', async () => {
         await runPlugin()
         await answerBanner('accept')

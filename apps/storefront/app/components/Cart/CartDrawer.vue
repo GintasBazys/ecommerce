@@ -8,8 +8,7 @@ import { allProductsPath } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
 
 const cartStore = useCartStore()
-const { openCartDrawer, recoveryMessage } = storeToRefs(cartStore)
-const { clearRecoveryMessage } = cartStore
+const { openCartDrawer } = storeToRefs(cartStore)
 const lines = useCartLineEditing()
 const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
 
@@ -56,9 +55,6 @@ function closeDrawer(): void {
 
             <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
                 <div class="mb-4 grid gap-3 empty:hidden">
-                    <AlertMessage v-if="recoveryMessage" tone="warning" dismissible :dismiss-label="$t('cart.dismissMessage')" @dismiss="clearRecoveryMessage">
-                        {{ recoveryMessage }}
-                    </AlertMessage>
                     <AlertMessage v-if="actionError" dismissible @dismiss="lines.clearActionError">{{ actionError }}</AlertMessage>
                 </div>
 

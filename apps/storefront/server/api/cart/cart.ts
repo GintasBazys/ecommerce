@@ -1,6 +1,25 @@
-import { CART_FIELDS, createCartWithItems, getCartCookieOptions, getSessionCartId, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
-import { fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
+import type { StoreCartLike } from "#server/utils/cart"
+import type { H3Event } from "h3"
+
+import { createCartWithItems, getCartContext, getCartCookieOptions, getSessionCartId, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
+import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
+import { getApiErrorStatus } from "~~/shared/api-errors"
+
+// The cart, or null when it is gone or has become an order: the shopper then needs a new one. Any other failure is
+// thrown, so a brief Medusa error never costs the shopper their cart.
+async function findOpenCart(event: H3Event, cartId: string): Promise<StoreCartLike | null> {
+    try {
+        const cart = await retrieveExpandedCart(event, cartId)
+        return cart.completed_at ? null : cart
+    } catch (error: unknown) {
+        if (getApiErrorStatus(error) === 404) {
+            return null
+        }
+
+        throw error
+    }
+}
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
@@ -10,31 +29,19 @@ export default defineEventHandler(async (event) => {
     // POST starts a new cart, as after an order. GET loads the current one and creates one only when there is none, so a
     // link on another site cannot empty a shopper's cart.
     const cartId = event.method === "POST" ? null : getSessionCartId(event)
-    const countryCode = getCookie(event, "country_code") || null
-
-    const cookieOptions = getCartCookieOptions(event)
+    const context = getCartContext(event, regionId)
 
     try {
-        if (!cartId) {
-            const cart = await createCartWithItems(event, regionId, countryCode, [])
-            setCookie(event, "cart_id", cart.id, cookieOptions)
+        const currentCart = cartId ? await findOpenCart(event, cartId) : null
 
-            return { cart, regionId }
+        if (currentCart) {
+            return { cart: await syncCartContext(event, currentCart, context), regionId }
         }
 
-        const existingCartResponse = await fetchMedusaResponse(event, `/store/carts/${cartId}?fields=${encodeURIComponent(CART_FIELDS)}`, {
-            method: "GET"
-        })
+        const cart = await createCartWithItems(event, regionId, context.countryCode, [])
+        setCookie(event, "cart_id", cart.id, getCartCookieOptions(event))
 
-        if (!existingCartResponse.ok) {
-            setCookie(event, "cart_id", "", { ...cookieOptions, maxAge: 0 })
-            const cart = await createCartWithItems(event, regionId, countryCode, [])
-            setCookie(event, "cart_id", cart.id, cookieOptions)
-            return { cart, regionId }
-        }
-
-        const cart = await retrieveExpandedCart(event, cartId)
-        return { cart: await syncCartContext(event, cart, countryCode), regionId }
+        return { cart, regionId }
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to load cart")
     }

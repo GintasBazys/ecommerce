@@ -4,6 +4,7 @@ import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginError
 import type { TurnstileChallengeInstance } from "~/types/forms"
 
 import { REGISTER_FAILED_MESSAGE } from "~/composables/auth/useCustomerAuth"
+import { useGuestCheckoutEmailCookie } from "~/composables/checkout/useOrderCompletion"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { checkoutEmailRules, checkoutNewPasswordRules, checkoutPasswordRules, checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
 import { API_ERROR_CODES } from "~~/shared/api-errors"
@@ -31,7 +32,7 @@ export function useCheckoutIdentity(options: {
     const authTab = shallowRef<"login" | "register" | "guest">("guest")
     const isEditingIdentity = shallowRef<boolean>(false)
     const hasExplicitGuestIdentity = shallowRef<boolean>(false)
-    const guestCheckoutEmailCookie = useCookie<string | null>("checkout_guest_email", { sameSite: "lax", path: "/" })
+    const guestCheckoutEmailCookie = useGuestCheckoutEmailCookie()
 
     const loginEmail = shallowRef<string>("")
     const loginPassword = shallowRef<string>("")
@@ -85,17 +86,11 @@ export function useCheckoutIdentity(options: {
         guestCheckoutEmailCookie.value = null
     }
 
-    async function attachCustomerToCheckoutCart(): Promise<void> {
-        if (!options.cart.value?.id) {
-            return
-        }
-
-        await $api("/api/account/assign-customer", {
-            method: "POST",
-            credentials: "include",
-            body: { cartId: options.cart.value.id }
-        })
-        await options.cartStore.loadCart()
+    async function continueAsCustomer(): Promise<void> {
+        hasExplicitGuestIdentity.value = false
+        guestCheckoutEmailCookie.value = null
+        await options.loadSavedAddresses()
+        await options.goToAddressStep()
     }
 
     async function handleCheckoutLogin(): Promise<void> {
@@ -114,7 +109,7 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            const loggedInCustomer = await options.auth.login(loginEmail.value, loginPassword.value, { loadCart: false, turnstileToken })
+            const loggedInCustomer = await options.auth.login(loginEmail.value, loginPassword.value, turnstileToken)
 
             if (!loggedInCustomer) {
                 challenge?.reset()
@@ -122,11 +117,7 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            hasExplicitGuestIdentity.value = false
-            guestCheckoutEmailCookie.value = null
-            await attachCustomerToCheckoutCart()
-            await options.loadSavedAddresses()
-            await options.goToAddressStep()
+            await continueAsCustomer()
         } finally {
             options.isSubmitting.value = false
         }
@@ -167,16 +158,13 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            const registeredCustomer = await options.auth.register(
-                {
-                    email: regEmail.value,
-                    password: regPassword.value,
-                    first_name: regFirstName.value,
-                    last_name: regLastName.value,
-                    turnstileToken
-                },
-                { loadCart: false }
-            )
+            const registeredCustomer = await options.auth.register({
+                email: regEmail.value,
+                password: regPassword.value,
+                first_name: regFirstName.value,
+                last_name: regLastName.value,
+                turnstileToken
+            })
 
             if (!registeredCustomer) {
                 challenge?.reset()
@@ -190,11 +178,7 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            hasExplicitGuestIdentity.value = false
-            guestCheckoutEmailCookie.value = null
-            await attachCustomerToCheckoutCart()
-            await options.loadSavedAddresses()
-            await options.goToAddressStep()
+            await continueAsCustomer()
         } finally {
             options.isSubmitting.value = false
         }
@@ -239,8 +223,6 @@ export function useCheckoutIdentity(options: {
     return {
         authTab,
         isEditingIdentity,
-        hasExplicitGuestIdentity,
-        guestCheckoutEmailCookie,
         loginEmail,
         loginPassword,
         regFirstName,

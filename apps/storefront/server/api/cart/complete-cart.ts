@@ -1,8 +1,9 @@
-import { assertCartOwnership } from "#server/utils/cart"
+import { assertCartHasEmail, assertCartOwnership } from "#server/utils/cart"
 import { serverFailure } from "#server/utils/errors"
 import {
     assertMedusaResponse,
     createMedusaError,
+    fetchMedusaJson,
     fetchMedusaResponse,
     forwardSetCookies,
     getSetCookieHeaders,
@@ -22,6 +23,9 @@ type CompleteCartResult = {
 export default defineEventHandler(async (event) => {
     const { cartId } = await readBody(event)
     const trustedCartId = assertCartOwnership(event, cartId)
+
+    const { cart } = await fetchMedusaJson<{ cart?: { email?: string | null } }>(event, `/store/carts/${trustedCartId}?fields=id,email`)
+    assertCartHasEmail(cart)
 
     const medusaRes = await fetchMedusaResponse(event, `/store/carts/${trustedCartId}/complete`, { method: "POST" })
 

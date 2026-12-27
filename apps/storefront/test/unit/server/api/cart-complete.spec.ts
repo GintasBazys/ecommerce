@@ -2,18 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { stubRouteGlobals } from "../../../utils/server-route"
 
-const { fetchMedusaResponse, grantOrderAccess } = vi.hoisted(() => ({
+const { fetchMedusaResponse, fetchMedusaJson, grantOrderAccess } = vi.hoisted(() => ({
     fetchMedusaResponse: vi.fn(),
+    fetchMedusaJson: vi.fn(),
     grantOrderAccess: vi.fn()
 }))
 
 vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../../../../server/utils/medusa-proxy")>()),
     fetchMedusaResponse,
+    fetchMedusaJson,
     forwardSetCookies: vi.fn(),
     getSetCookieHeaders: () => []
 }))
-vi.mock("../../../../server/utils/cart", () => ({ assertCartOwnership: (_event: unknown, id: string) => id }))
 vi.mock("../../../../server/utils/order-access", () => ({ grantOrderAccess }))
 
 describe("complete cart route", () => {
@@ -21,9 +22,11 @@ describe("complete cart route", () => {
 
     beforeEach(() => {
         fetchMedusaResponse.mockReset()
+        fetchMedusaJson.mockReset().mockResolvedValue({ cart: { id: "cart_1", email: "shopper@example.test" } })
         grantOrderAccess.mockReset()
         deleteCookie.mockReset()
         stubRouteGlobals({ cartId: "cart_1" })
+        vi.stubGlobal("parseCookies", () => ({ cart_id: "cart_1" }))
         vi.stubGlobal("deleteCookie", deleteCookie)
         vi.stubGlobal("getHeader", () => undefined)
         vi.spyOn(console, "error").mockImplementation(() => {})
@@ -68,7 +71,25 @@ describe("complete cart route", () => {
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
         await expect(handler({} as never)).resolves.toMatchObject({ order: { id: "order_1" } })
+        expect(fetchMedusaResponse).toHaveBeenCalledWith({}, "/store/carts/cart_1/complete", { method: "POST" })
         expect(deleteCookie).toHaveBeenCalledWith({}, "cart_id", { path: "/" })
         expect(grantOrderAccess).toHaveBeenCalledWith({}, "order_1")
+    })
+
+    it("refuses a cart that is not the browser's own", async () => {
+        vi.stubGlobal("parseCookies", () => ({ cart_id: "cart_other" }))
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 403, statusMessage: "api.cart.notFound" })
+        expect(fetchMedusaJson).not.toHaveBeenCalled()
+        expect(fetchMedusaResponse).not.toHaveBeenCalled()
+    })
+
+    it("places no order for a cart without an email", async () => {
+        fetchMedusaJson.mockResolvedValue({ cart: { id: "cart_1", email: null } })
+        const handler = (await import("../../../../server/api/cart/complete-cart")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "api.checkout.emailRequired" })
+        expect(fetchMedusaResponse).not.toHaveBeenCalled()
     })
 })

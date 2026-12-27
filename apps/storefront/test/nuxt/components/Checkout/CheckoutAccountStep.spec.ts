@@ -1,5 +1,5 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import CheckoutAccountStep from "~/components/Checkout/CheckoutAccountStep.vue"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
@@ -87,5 +87,18 @@ describe("CheckoutAccountStep", () => {
         expect(wrapper.text()).toContain("Signed in")
         expect(wrapper.text()).toContain("member@example.com")
         expect(wrapper.findAll("button").some((button) => button.text().startsWith("Edit"))).toBe(false)
+    })
+
+    it("submits the open form and moves focus to the field that needs attention", async () => {
+        const wrapper = trackWrapper(
+            await mountSuspended(CheckoutAccountStep, { props: baseProps({ authTab: "guest", guestErrors: { email: "Email is required." } }) })
+        )
+        document.body.append(wrapper.element)
+
+        await wrapper.get("form").trigger("submit")
+
+        expect(wrapper.emitted("submit-guest")).toHaveLength(1)
+        expect(wrapper.emitted("submit-login")).toBeUndefined()
+        await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.find('[aria-invalid="true"]').element))
     })
 })

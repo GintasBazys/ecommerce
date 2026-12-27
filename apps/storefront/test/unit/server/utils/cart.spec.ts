@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertCartOwnership, createCartWithItems, getSessionCartId, isPoisonedPaymentSessionError, syncCartContext } from '../../../../server/utils/cart'
+import { assertCartOwnership, createCartWithItems, getSessionCartId, readChangedCart, syncCartContext } from '../../../../server/utils/cart'
 
 const { fetchMedusaResponse, fetchMedusaJson, getRequestLocale } = vi.hoisted(() => ({
     fetchMedusaResponse: vi.fn(),
@@ -8,8 +8,7 @@ const { fetchMedusaResponse, fetchMedusaJson, getRequestLocale } = vi.hoisted(()
     getRequestLocale: vi.fn()
 }))
 
-vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
-    getUpstreamMessage: (await importOriginal<typeof import('../../../../server/utils/medusa-proxy')>()).getUpstreamMessage,
+vi.mock('../../../../server/utils/medusa-proxy', () => ({
     fetchMedusaResponse,
     fetchMedusaJson,
     getRequestLocale,
@@ -19,6 +18,14 @@ vi.mock('../../../../server/utils/medusa-proxy', async (importOriginal) => ({
 
 function createError(input: { statusCode: number; statusMessage: string; data?: unknown }) {
     return Object.assign(new Error(input.statusMessage), input)
+}
+
+const noContext = { countryCode: null, regionId: null }
+
+// The body of the cart update syncCartContext sent, or null when it sent none.
+function sentUpdate() {
+    const call = fetchMedusaJson.mock.calls.find(([, , options]) => options?.method === 'POST')
+    return call ? JSON.parse(call[2].body) : null
 }
 
 describe('server cart utilities', () => {
@@ -57,17 +64,6 @@ describe('server cart utilities', () => {
         vi.stubGlobal('parseCookies', () => ({ cart_id: 'cart_123' }))
 
         expect(() => assertCartOwnership({} as never, 'cart_other')).toThrow("api.cart.notFound")
-    })
-
-    it('detects poisoned payment session messages without exposing them publicly', () => {
-        expect(
-            isPoisonedPaymentSessionError({
-                statusMessage: 'Could not update this cart.',
-                upstreamMessage: 'The payment session cannot be cleared',
-            })
-        ).toBe(true)
-        // statusMessage is the storefront's own copy, never Medusa's text.
-        expect(isPoisonedPaymentSessionError({ statusMessage: 'payment session' })).toBe(false)
     })
 
     it('creates a cart with all valid items and the country in one request', async () => {
@@ -109,14 +105,56 @@ describe('server cart utilities', () => {
         getRequestLocale.mockReturnValue('lt-LT')
         fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_1', locale: 'lt-LT' } })
 
-        await syncCartContext({} as never, { id: 'cart_1', locale: 'en-US' }, null)
+        await syncCartContext({} as never, { id: 'cart_1', locale: 'en-US' }, noContext)
 
         expect(fetchMedusaJson).toHaveBeenNthCalledWith(1, {}, '/store/carts/cart_1', { method: 'POST', body: JSON.stringify({ locale: 'lt-LT' }) })
 
         fetchMedusaJson.mockClear()
         const cart = { id: 'cart_1', locale: 'lt-LT' }
 
-        expect(await syncCartContext({} as never, cart, null)).toBe(cart)
+        expect(await syncCartContext({} as never, cart, noContext)).toBe(cart)
         expect(fetchMedusaJson).not.toHaveBeenCalled()
+    })
+
+    it('follows the shopper\'s country until an address is entered, and then keeps the address as it is', async () => {
+        fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_1' } })
+        const context = { countryCode: 'lt', regionId: 'reg_1' }
+
+        await syncCartContext({} as never, { id: 'cart_1', region_id: 'reg_1', shipping_address: { country_code: 'de' } }, context)
+        expect(sentUpdate()).toEqual({ shipping_address: { country_code: 'lt' } })
+
+        fetchMedusaJson.mockClear()
+        const cart = { id: 'cart_1', region_id: 'reg_1', shipping_address: { address_1: 'Unter den Linden 1', country_code: 'de' } }
+
+        expect(await syncCartContext({} as never, cart, context)).toBe(cart)
+        expect(fetchMedusaJson).not.toHaveBeenCalled()
+    })
+
+    it('moves the cart to the shopper\'s region and country in one request', async () => {
+        fetchMedusaJson.mockResolvedValue({ cart: { id: 'cart_1' } })
+
+        await syncCartContext(
+            {} as never,
+            { id: 'cart_1', region_id: 'reg_eu', shipping_address: { address_1: 'Unter den Linden 1', country_code: 'de' } },
+            { countryCode: 'us', regionId: 'reg_us' }
+        )
+
+        expect(sentUpdate()).toEqual({ region_id: 'reg_us', shipping_address: { country_code: 'us' } })
+    })
+
+    it('returns the cart as it was when Medusa refuses the update', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        fetchMedusaJson.mockRejectedValue(new Error('refused'))
+        const cart = { id: 'cart_1', region_id: 'reg_1' }
+
+        await expect(syncCartContext({} as never, cart, { countryCode: 'lt', regionId: 'reg_1' })).resolves.toBe(cart)
+    })
+
+    it('answers null instead of failing when a changed cart cannot be read back', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        vi.stubGlobal('getCookie', () => undefined)
+        fetchMedusaJson.mockRejectedValue(new Error('timeout'))
+
+        await expect(readChangedCart({} as never, 'cart_1')).resolves.toBeNull()
     })
 })

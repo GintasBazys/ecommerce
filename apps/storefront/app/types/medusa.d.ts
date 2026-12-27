@@ -28,7 +28,6 @@ declare module "@medusajs/types" {
     }
 
     interface CartDTO {
-        parent: CartDTO
         promotions: StoreCartPromotion[]
     }
     interface CartLineItemDTO {

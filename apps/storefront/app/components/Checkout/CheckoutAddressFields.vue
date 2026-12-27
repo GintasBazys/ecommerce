@@ -55,7 +55,7 @@ const rows: AddressInput[][] = [
     [
         { field: "postal_code", id: "postal-code", label: t("address.postalCode"), autocomplete: "postal-code" },
         { field: "city", id: "city", label: t("address.city"), autocomplete: "address-level2" },
-        { field: "province", id: "province", label: t("address.province"), autocomplete: "address-level1" }
+        { field: "province", id: "province", label: t("address.province"), autocomplete: "address-level1", optional: true }
     ],
     [
         { field: "country_code", id: "country", label: t("header.country"), autocomplete: "country" },

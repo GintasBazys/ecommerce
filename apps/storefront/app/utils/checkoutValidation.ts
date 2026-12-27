@@ -1,4 +1,7 @@
-import { getPasswordError, isValidEmail } from "~~/shared/validation"
+import type { AddressErrors } from "~/types/checkout"
+import type { RequiredAddressField } from "~~/shared/validation"
+
+import { getPasswordError, isValidEmail, isValidPhone, REQUIRED_ADDRESS_FIELDS, toTrimmedString } from "~~/shared/validation"
 
 // Each rule returns true, or the message key of what is wrong (runValidationRules shows it translated).
 export const checkoutEmailRules = [
@@ -13,8 +16,8 @@ export const checkoutPasswordRules = [(value: string) => !!value || "api.passwor
 export const checkoutNewPasswordRules = [(value: string) => getPasswordError(value) || true]
 
 export const checkoutAddressRules = {
-    required: (value: unknown): boolean | string => (value !== null && value !== undefined && value !== "") || "validation.required",
-    phone: (value: string): boolean | string => /^[+]?[\d\s-]{7,}$/.test(value) || "api.address.phone"
+    required: (value: unknown): boolean | string => Boolean(toTrimmedString(value)) || "validation.required",
+    phone: (value: string): boolean | string => isValidPhone(value.trim()) || "api.address.phone"
 }
 
 export function clearValidationErrors<T extends Record<string, string>>(errors: T): void {
@@ -36,4 +39,24 @@ export function runValidationRules(value: unknown, rules: Array<(_value: string)
     }
 
     return ""
+}
+
+export function createAddressErrors(): AddressErrors {
+    return { first_name: "", last_name: "", address_1: "", city: "", postal_code: "", country_code: "", phone: "" }
+}
+
+// The address has everything an order needs, as the server checks it.
+export function hasCompleteAddress(address: Partial<Record<RequiredAddressField, unknown>> | null | undefined): boolean {
+    return REQUIRED_ADDRESS_FIELDS.every((field) => toTrimmedString(address?.[field]))
+}
+
+// Fills `errors` for the address forms at checkout and in the address book. True when there are none.
+export function validateAddressFields(address: Partial<Record<RequiredAddressField, unknown>>, errors: AddressErrors, translate: (key: string) => string): boolean {
+    for (const field of REQUIRED_ADDRESS_FIELDS) {
+        errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translate)
+    }
+
+    errors.phone ||= runValidationRules(address.phone, [checkoutAddressRules.phone], translate)
+
+    return !Object.values(errors).some(Boolean)
 }

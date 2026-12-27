@@ -1,4 +1,4 @@
-import { assertCartOwnership } from "#server/utils/cart"
+import { assertCartOwnership, readChangedCart } from "#server/utils/cart"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
 export default defineEventHandler(async (event) => {
@@ -6,9 +6,11 @@ export default defineEventHandler(async (event) => {
 
     const trustedCartId = assertCartOwnership(event, body?.cartId)
 
-    return fetchMedusaJson(
+    await fetchMedusaJson(
         event,
         `/store/carts/${trustedCartId}/customer`,
         { method: "POST" }
     )
+
+    return { cart: await readChangedCart(event, trustedCartId) }
 })

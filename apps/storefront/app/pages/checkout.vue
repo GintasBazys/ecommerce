@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Address } from "@/types/interfaces"
 import type { CartDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CheckoutAccountStepInstance, CheckoutCart, CheckoutStep } from "~/types/checkout"
@@ -15,12 +14,14 @@ import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
+import { useCheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { lineItemsParams } from "~/utils/analytics"
+import { hasCompleteAddress } from "~/utils/checkoutValidation"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 
 const { $api } = useNuxtApp()
@@ -63,20 +64,7 @@ const hasAuthenticatedIdentity = computed<boolean>(() => isAuthenticated.value)
 const isRegionLoading = computed<boolean>(() => regionStatus.value === "idle" || regionStatus.value === "loading")
 const isRegionReady = computed<boolean>(() => regionStatus.value === "ready")
 const isRegionError = computed<boolean>(() => regionStatus.value === "error")
-const addressCompleted = computed<boolean>(() => {
-    const currentCart = checkoutCart.value
-
-    return Boolean(
-        currentCart?.billing_address?.address_1 &&
-        currentCart.billing_address?.city &&
-        currentCart.billing_address?.postal_code &&
-        currentCart.billing_address?.country_code &&
-        currentCart?.shipping_address?.address_1 &&
-        currentCart.shipping_address?.city &&
-        currentCart.shipping_address?.postal_code &&
-        currentCart.shipping_address?.country_code
-    )
-})
+const addressCompleted = computed<boolean>(() => hasCompleteAddress(checkoutCart.value?.billing_address) && hasCompleteAddress(checkoutCart.value?.shipping_address))
 const cartFingerprint = computed<string>(() => {
     const currentCart = checkoutCart.value
 
@@ -102,19 +90,21 @@ const identity = useCheckoutIdentity({
     isSubmitting
 })
 const storeCredit = useCheckoutStoreCredit({ cartStore, checkoutCart, currencyCode, isAuthenticated })
+const delivery = useCheckoutDelivery({ cartStore, checkoutCart, addressCompleted, currencyCode, errorMessage })
 const payment = useCheckoutPayment({
     cartStore,
-    cart,
+    customer,
     checkoutCart,
     currentStep,
     addressCompleted,
     cartFingerprint,
-    currencyCode,
     errorMessage,
-    guestCheckoutEmailCookie: identity.guestCheckoutEmailCookie,
-    hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity,
+    delivery,
     storeCredit
 })
+
+// The cart must not change while it is being saved, paid for or made an order.
+const isLocked = computed<boolean>(() => isSubmitting.value || payment.isLoading.value || payment.isRedirecting.value)
 
 function deriveInitialStep(): CheckoutStep {
     if (!identity.identityCompleted.value) {
@@ -135,12 +125,16 @@ async function goToAddressStep(): Promise<void> {
 }
 
 function editAddress(): void {
-    if (!payment.isRedirectingToOrder.value) {
+    if (!isLocked.value) {
         currentStep.value = "address"
     }
 }
 
 function returnToAccountOptions(): void {
+    if (isLocked.value) {
+        return
+    }
+
     currentStep.value = "account"
     identity.returnToAccountOptions()
 }
@@ -150,14 +144,9 @@ async function submitAddresses(): Promise<void> {
         return
     }
 
-    const billingAddress = addresses.billingAddress
-    const shippingAddress = addresses.shippingAddress
-    const payload: { cartId: string; billing_address: Address; shipping_address: Address } = {
-        cartId: checkoutCart.value.id,
-        billing_address: { ...billingAddress, country_code: billingAddress.country_code.toLowerCase() },
-        shipping_address: addresses.useSeparateShipping.value
-            ? { ...shippingAddress, country_code: shippingAddress.country_code.toLowerCase() }
-            : { ...billingAddress, country_code: billingAddress.country_code.toLowerCase() }
+    const payload = {
+        billing_address: addresses.billingAddress,
+        shipping_address: addresses.useSeparateShipping.value ? addresses.shippingAddress : addresses.billingAddress
     }
 
     isSubmitting.value = true
@@ -166,6 +155,7 @@ async function submitAddresses(): Promise<void> {
     try {
         const updatedCart = await $api<{ cart: CartDTO }>("/api/cart/update", { method: "POST", body: payload })
         cart.value = updatedCart.cart
+        addresses.syncAddressesFromCart(checkoutCart.value)
         currentStep.value = "payment"
     } catch (error) {
         console.error("Failed to update cart addresses:", error)
@@ -199,16 +189,11 @@ onMounted(async () => {
         addresses.syncAddressesFromCart(checkoutCart.value)
         await addresses.loadSavedAddresses()
         currentStep.value = deriveInitialStep()
-        await payment.initializeStripe()
+        await payment.start()
 
         isBooting.value = false
-        payment.isCheckoutReady.value = true
         if (checkoutCart.value) {
             track("begin_checkout", lineItemsParams(checkoutCart.value.currency_code || DEFAULT_CURENCY, checkoutCart.value.items, checkoutCart.value.total))
-        }
-
-        if (currentStep.value === "payment" && addressCompleted.value) {
-            await payment.preparePaymentStep()
         }
     } catch (error) {
         console.error("Checkout boot failed:", error)
@@ -217,53 +202,20 @@ onMounted(async () => {
     }
 })
 
-onBeforeRouteLeave(() => payment.cleanup())
-onUnmounted(() => payment.cleanup())
+onBeforeRouteLeave(() => payment.stop())
+onUnmounted(() => payment.stop())
 
 watch(
     () => checkoutCart.value,
     (currentCart) => {
-        addresses.syncAddressesFromCart(currentCart)
-
+        // Later cart changes (a promo code, a new quantity) must not undo what the shopper is typing in the form.
         if (isBooting.value) {
+            addresses.syncAddressesFromCart(currentCart)
             currentStep.value = deriveInitialStep()
         }
     },
     { immediate: true }
 )
-
-watch(
-    () => [checkoutCart.value?.id, addressCompleted.value] as const,
-    async ([cartId, hasAddress]) => {
-        if (!payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
-            return
-        }
-
-        if (!cartId || !hasAddress) {
-            payment.clearPaymentState()
-            payment.resetShippingOptions()
-            return
-        }
-
-        await payment.loadShippingOptions()
-
-        if (currentStep.value === "payment") {
-            payment.scheduleRefresh()
-        }
-    }
-)
-
-watch(payment.selectedShippingOptionId, payment.scheduleRefresh)
-watch(cartFingerprint, payment.scheduleRefresh)
-watch(storeCredit.useStoreCredit, payment.scheduleRefresh)
-watch(currentStep, async (step) => {
-    if (step !== "payment" || !addressCompleted.value || !payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
-        return
-    }
-
-    await nextTick()
-    await payment.preparePaymentStep()
-})
 </script>
 
 <template>
@@ -305,7 +257,7 @@ watch(currentStep, async (step) => {
 
             <div v-else class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div class="grid min-w-0 gap-4">
-                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isSubmitting" collapsible class="lg:hidden" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isLocked" collapsible class="lg:hidden" />
 
                     <AlertMessage v-if="errorMessage">{{ errorMessage }}</AlertMessage>
 
@@ -360,27 +312,27 @@ watch(currentStep, async (step) => {
                     />
 
                     <CheckoutPaymentStep
-                        v-model:selected-shipping-option-id="payment.selectedShippingOptionId.value"
+                        v-model:selected-shipping-option-id="delivery.selectedOptionId.value"
                         v-model:use-store-credit="storeCredit.useStoreCredit.value"
                         :current-step="currentStep"
                         :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
-                        :is-shipping-loading="payment.isShippingLoading.value"
-                        :shipping-options="payment.shippingOptions.value"
-                        :email-delivery-label="payment.emailDeliveryLabel.value"
-                        :is-email-delivery-missing="payment.isEmailDeliveryMissing.value"
-                        :client-secret-value="payment.clientSecretValue.value"
+                        :is-shipping-loading="delivery.isLoading.value"
+                        :shipping-options="delivery.choosableOptions.value"
+                        :email-delivery-label="delivery.emailDeliveryLabel.value"
+                        :is-email-delivery-missing="delivery.isEmailDeliveryMissing.value"
+                        :client-secret-value="payment.clientSecret.value"
                         :is-payment-required="payment.isPaymentRequired.value"
                         :store-credit-label="storeCredit.balanceLabel.value"
                         :is-payment-initializing="payment.isPaymentInitializing.value"
                         :is-loading="payment.isLoading.value"
-                        :is-redirecting-to-order="payment.isRedirectingToOrder.value"
-                        :get-shipping-option-label="payment.getShippingOptionLabel"
+                        :is-redirecting="payment.isRedirecting.value"
+                        :get-shipping-option-label="delivery.getOptionLabel"
                         @submit="payment.handleSubmit"
                     />
                 </div>
 
                 <aside class="hidden lg:block">
-                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isSubmitting" />
+                    <CheckoutOrderSummary v-if="checkoutCart" :cart="checkoutCart" :disabled="isLocked" />
                 </aside>
             </div>
         </div>

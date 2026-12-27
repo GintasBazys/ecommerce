@@ -4,6 +4,7 @@ import type { PromotionSummary } from "~/types/checkout"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { formatPrice } from "~/utils/formatPrice"
+import { pageLanguage } from "~/utils/pageLanguage"
 
 const { $api } = useNuxtApp()
 
@@ -42,7 +43,11 @@ function onToggle(event: Event): void {
 }
 
 function promotionValue(promo: PromotionSummary): string {
-    return formatPrice(Number(promo.application_method?.value ?? 0), props.currencyCode)
+    const value = Number(promo.application_method?.value ?? 0)
+
+    return promo.application_method?.type === "percentage"
+        ? new Intl.NumberFormat(pageLanguage(), { style: "percent", maximumFractionDigits: 2 }).format(value / 100)
+        : formatPrice(value, props.currencyCode)
 }
 
 async function apply(): Promise<void> {

@@ -36,6 +36,21 @@ export function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
+// Digits, spaces and dashes with an optional leading +, for customer and delivery addresses.
+export function isValidPhone(value: string): boolean {
+    return /^[+]?\d[\d\s-]{6,}$/.test(value)
+}
+
+// What a customer or delivery address needs, in the form and on the server. Not the province: many of the countries
+// sold to have none in their addresses.
+export const REQUIRED_ADDRESS_FIELDS = ["first_name", "last_name", "address_1", "city", "postal_code", "country_code", "phone"] as const
+
+export type RequiredAddressField = (typeof REQUIRED_ADDRESS_FIELDS)[number]
+
+export function isRequiredAddressField(field: string): field is RequiredAddressField {
+    return (REQUIRED_ADDRESS_FIELDS as readonly string[]).includes(field)
+}
+
 // Passwords are compared exactly as typed, so they are never trimmed.
 export function toPassword(value: unknown): string {
     return typeof value === "string" ? value : ""

@@ -13,6 +13,12 @@ cd "$(dirname "$0")"
 tag="${1:?usage: deploy.sh <image-tag>}"
 previous_tag="$(sed -n 's/^IMAGE_TAG=//p' .env)"
 
+# Without it Medusa refuses Stripe's webhooks: a payment whose browser never came back would have no order.
+if ! grep -Eq '^STRIPE_WEBHOOK_SECRET=.+' backend.env; then
+    echo "STRIPE_WEBHOOK_SECRET is not set in backend.env; see \"Stripe webhook\" in deploy/hetzner/README.md" >&2
+    exit 1
+fi
+
 if [ -n "${GHCR_USER:-}" ]; then
     docker login ghcr.io -u "$GHCR_USER" --password-stdin
     trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT

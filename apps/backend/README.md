@@ -68,6 +68,8 @@ STORE_CORS=https://your-storefront-domain
 ADMIN_CORS=https://your-admin-domain
 AUTH_CORS=https://your-storefront-domain,https://your-admin-domain
 MEDUSA_BACKEND_URL=https://your-backend-url
+STRIPE_API_KEY=sk_...
+STRIPE_WEBHOOK_SECRET=whsec_... # of the Stripe webhook endpoint /hooks/payment/stripe_stripe
 ```
 
 Notes:

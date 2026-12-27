@@ -2,12 +2,12 @@ import type { Address } from "@/types/interfaces"
 import type { CustomerAddressDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
 import type { AddressErrors, CheckoutCart, EditableAddressField } from "~/types/checkout"
+import type { RequiredAddressField } from "~~/shared/validation"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
-import { checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
+import { clearValidationErrors, createAddressErrors, validateAddressFields } from "~/utils/checkoutValidation"
 
-const addressFields = ["first_name", "last_name", "address_1", "city", "province", "postal_code", "country_code", "phone"] as const
-type CheckoutAddressSource = Partial<Record<(typeof addressFields)[number] | "address_2" | "company", string | null>>
+type CheckoutAddressSource = Partial<Record<RequiredAddressField | "address_2" | "province" | "company", string | null>>
 
 function createAddress(): Address {
     return {
@@ -21,19 +21,6 @@ function createAddress(): Address {
         country_code: "",
         phone: "",
         company: ""
-    }
-}
-
-function createAddressErrors(): AddressErrors {
-    return {
-        first_name: "",
-        last_name: "",
-        address_1: "",
-        city: "",
-        province: "",
-        postal_code: "",
-        country_code: "",
-        phone: ""
     }
 }
 
@@ -52,21 +39,9 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
     const selectedBillingSavedAddressId = shallowRef<string>("")
     const selectedShippingSavedAddressId = shallowRef<string>("")
 
-    function validateAddressFields(address: Address, errors: AddressErrors): boolean {
-        clearValidationErrors(errors)
-
-        for (const field of addressFields) {
-            errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translateMessage)
-        }
-
-        errors.phone = runValidationRules(address.phone, [checkoutAddressRules.required, checkoutAddressRules.phone], translateMessage)
-
-        return !Object.values(errors).some(Boolean)
-    }
-
     function validateAddressForm(): boolean {
-        const billingValid = validateAddressFields(billingAddress, billingErrors)
-        const shippingValid = useSeparateShipping.value ? validateAddressFields(shippingAddress, shippingErrors) : true
+        const billingValid = validateAddressFields(billingAddress, billingErrors, translateMessage)
+        const shippingValid = useSeparateShipping.value ? validateAddressFields(shippingAddress, shippingErrors, translateMessage) : true
 
         if (!useSeparateShipping.value) {
             clearValidationErrors(shippingErrors)

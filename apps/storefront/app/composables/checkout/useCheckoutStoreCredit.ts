@@ -18,6 +18,7 @@ export function useCheckoutStoreCredit(options: {
     const balance = shallowRef<number>(0)
     const useStoreCredit = shallowRef<boolean>(false)
     const appliedStoreCredit = computed<number>(() => getStoreCreditTotal(options.checkoutCart.value))
+    const isCreditWanted = computed<boolean>(() => useStoreCredit.value && balance.value > 0)
     // The balance offered at the payment step, when there is some.
     const balanceLabel = computed<string | null>(() => (balance.value > 0 ? formatPrice(balance.value, options.currencyCode.value) : null))
     let loadedCurrency = ""
@@ -51,6 +52,21 @@ export function useCheckoutStoreCredit(options: {
         }
     }
 
+    // What the credit on the cart was worked out from. Applying credit lowers the total and raises the credit total by
+    // the same amount, so their sum stays put while the cart itself does not change.
+    function getSyncBasis(currentCart: CheckoutCart): string {
+        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
+        return `${currentCart.id}|${isCreditWanted.value}|${totalBeforeCredit}`
+    }
+
+    // Shows the cart and the choice as they really are after a failed change, and waits for the customer's next one rather
+    // than trying again by itself.
+    async function recoverFromFailedSync(): Promise<void> {
+        await options.cartStore.loadCart()
+        useStoreCredit.value = appliedStoreCredit.value > 0
+        lastSyncBasis = options.checkoutCart.value ? getSyncBasis(options.checkoutCart.value) : ""
+    }
+
     // Puts store credit on the cart or takes it off, to match the customer's choice. The amount is set from
     // the cart total, so it is worked out again whenever the total before credit changes (items, shipping).
     async function sync(): Promise<void> {
@@ -60,27 +76,28 @@ export function useCheckoutStoreCredit(options: {
             return
         }
 
-        const wanted = useStoreCredit.value && balance.value > 0
-
-        if (!wanted && appliedStoreCredit.value <= 0) {
+        if (!isCreditWanted.value && appliedStoreCredit.value <= 0) {
             lastSyncBasis = ""
             return
         }
 
-        // Applying credit lowers the total and raises the credit total by the same amount, so their sum
-        // stays put while the cart itself does not change.
-        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
-        const basis = `${currentCart.id}|${wanted}|${totalBeforeCredit}`
+        const basis = getSyncBasis(currentCart)
 
         if (basis === lastSyncBasis) {
             return
         }
 
-        await $api("/api/cart/store-credit", {
-            method: "POST",
-            credentials: "include",
-            body: { cartId: currentCart.id, use: wanted }
-        })
+        try {
+            await $api("/api/cart/store-credit", {
+                method: "POST",
+                credentials: "include",
+                body: { cartId: currentCart.id, use: isCreditWanted.value }
+            })
+        } catch (error: unknown) {
+            await recoverFromFailedSync()
+            throw error
+        }
+
         await options.cartStore.loadCart()
         lastSyncBasis = basis
     }

@@ -163,6 +163,9 @@ module.exports = defineConfig({
                         id: "stripe",
                         options: {
                             apiKey: process.env.STRIPE_API_KEY,
+                            // Checks that calls to /hooks/payment/stripe_stripe come from Stripe. They place the order when a
+                            // shopper paid but their browser never came back to do it. deploy.sh requires this in production.
+                            webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || undefined,
                             capture: true,
                         },
                     },

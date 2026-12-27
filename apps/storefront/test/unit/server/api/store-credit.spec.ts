@@ -16,27 +16,15 @@ beforeEach(() => {
 })
 
 describe("cart store credit route", () => {
-    const path = "/store/carts/cart_1/store-credits"
-
-    it("takes the old store credit off, then applies it again from the current total", async () => {
-        vi.stubGlobal("readBody", async () => ({ cartId: "cart_1", use: true }))
+    it.each([true, false])("sets the customer's choice on their own cart (%s)", async (use) => {
+        vi.stubGlobal("readBody", async () => ({ cartId: "cart_1", use }))
         const handler = (await import("../../../../server/api/cart/store-credit")).default
 
         await expect(handler({} as never)).resolves.toEqual({ success: true })
         expect(assertCartOwnership).toHaveBeenCalledWith({}, "cart_1")
         expect(fetchMedusaJson.mock.calls).toEqual([
-            [{}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }],
-            [{}, path, { method: "POST", body: JSON.stringify({}) }]
+            [{}, "/store/carts/cart_1/use-store-credit", { method: "POST", body: JSON.stringify({ use }) }]
         ])
-    })
-
-    it("only takes store credit off when the customer turns it off", async () => {
-        vi.stubGlobal("readBody", async () => ({ cartId: "cart_1", use: false }))
-        const handler = (await import("../../../../server/api/cart/store-credit")).default
-
-        await handler({} as never)
-        expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) })
     })
 
     it("rejects a missing cart or choice without calling Medusa", async () => {

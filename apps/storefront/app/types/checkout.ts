@@ -1,19 +1,9 @@
 import type { CartDTO, CartLineItemDTO, CustomerDTO } from "@medusajs/types"
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { RequiredAddressField } from "~~/shared/validation"
 
 export type CheckoutStep = "account" | "address" | "payment"
-export type EditableAddressField =
-    | "first_name"
-    | "last_name"
-    | "address_1"
-    | "address_2"
-    | "city"
-    | "province"
-    | "postal_code"
-    | "country_code"
-    | "phone"
-
-export type RequiredAddressField = Exclude<EditableAddressField, "address_2">
+export type EditableAddressField = RequiredAddressField | "address_2" | "province"
 
 export type CountryOption = {
     iso_2: string
@@ -43,6 +33,7 @@ export type PromotionSummary = {
     code?: string | null
     application_method?: {
         value?: number | string | null
+        type?: string | null
     } | null
 }
 
@@ -64,20 +55,12 @@ export type GuestErrors = {
 
 export type AuthTab = "login" | "register" | "guest"
 
-export type AddressErrors = {
-    first_name: string
-    last_name: string
-    address_1: string
-    city: string
-    province: string
-    postal_code: string
-    country_code: string
-    phone: string
-}
+export type AddressErrors = Record<RequiredAddressField, string>
 
 export type CreatePaymentIntentPayload = {
-    clientSecret?: string
-    client_secret?: string
+    clientSecret: string
+    // The cart total the payment is for.
+    total: number
 }
 
 // What /api/cart/complete-cart returns: it fails with an error unless Medusa created the order.

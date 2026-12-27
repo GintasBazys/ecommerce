@@ -42,11 +42,12 @@ export default defineNuxtPlugin({
     const regionStore = useRegionStore()
     const wishlistStore = useWishlistStore()
     const customerStore = useCustomerStore()
+    const isCartLoadSkipped = useRoute().meta.skipCartLoad === true
 
     if (!import.meta.server) {
         if (import.meta.client && hasReadyRegionalContext(regionStore)) {
             window.setTimeout(() => {
-                if (!cartStore.cart) {
+                if (!cartStore.cart && !isCartLoadSkipped) {
                     void cartStore.loadCart()
                 }
 
@@ -121,7 +122,7 @@ export default defineNuxtPlugin({
 
         const cartState = useState<CartDTO | null | undefined>(cartKey, () => null)
         const cartPromise = (async () => {
-            if (!cartIdCookie.value || cartState.value !== null) {
+            if (!cartIdCookie.value || cartState.value !== null || isCartLoadSkipped) {
                 return
             }
 
@@ -150,8 +151,8 @@ export default defineNuxtPlugin({
             cartStore.cart = cartState.value
         }
 
-        if (customerStore.isAuthenticated && !cartStore.cart?.customer_id) {
-            await assignCustomerToCart(cartStore)
+        if (customerState.value) {
+            await cartStore.tryAssignCustomer(customerState.value.id)
         }
 
         if (cartStore.cart?.id) {

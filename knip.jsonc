@@ -48,7 +48,6 @@
             ],
             "ignoreDependencies": [
                 // Named as strings in medusa-config.ts (plugins and module providers).
-                "@medusajs/loyalty-plugin",
                 "@medusajs/caching-redis",
                 "@medusajs/translation",
                 // The admin build and the plugins Medusa loads itself (draft orders, cloud) resolve these from

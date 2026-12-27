@@ -8,6 +8,7 @@ import CheckoutSavedAddressOptions from "~/components/Checkout/CheckoutSavedAddr
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 
 // Step 2: billing and (optionally separate) shipping address, with saved addresses for signed-in customers.
 // Checkout renders the steps only once the region is ready, so the countries are always available here.
@@ -56,6 +57,12 @@ const deliverySummary = computed<string>(() => {
 
     return [name, address.address_1, city, address.country_code?.toUpperCase()].filter(Boolean).join(", ")
 })
+
+// The page checks the form as it handles the event, so what it found is marked when this looks for it.
+function submit(event: Event): void {
+    emit("submit")
+    void focusFirstInvalidField(event.currentTarget)
+}
 </script>
 
 <template>
@@ -71,7 +78,7 @@ const deliverySummary = computed<string>(() => {
             <div class="h-12 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"></div>
         </div>
 
-        <form v-else class="grid gap-6" novalidate @submit.prevent="emit('submit')">
+        <form v-else class="grid gap-6" novalidate @submit.prevent="submit">
             <fieldset v-if="savedAddressesError || savedAddresses.length" class="grid gap-3">
                 <legend class="mb-3 text-base font-bold text-ink-primary">{{ $t("checkout.address.saved") }}</legend>
 

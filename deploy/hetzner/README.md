@@ -92,8 +92,26 @@ chmod 600 .env backend.env storefront.env
 - `STOREFRONT_PROXY_SECRET` (backend) and `NUXT_STOREFRONT_PROXY_SECRET` (storefront) must be the same value.
 - `NUXT_ORDER_ACCESS_SECRET` is required; the storefront does not start without it.
 - `NUXT_PUBLIC_PUBLISHABLE_KEY` comes from the Medusa admin (Settings > Publishable API keys) after the first start.
+- `STRIPE_WEBHOOK_SECRET` is required; `deploy.sh` stops without it. See [Stripe webhook](#stripe-webhook).
 - `SENTRY_DSN` in `backend.env` and `NUXT_PUBLIC_SENTRY_DSN` in `storefront.env` turn on error reporting; use one Sentry project per app. Neither app sends cookies, headers, request bodies, query strings or user details, and the backend also removes SQL values and email addresses from error messages (`apps/backend/src/lib/error-reporting.ts`, `apps/storefront/shared/sentry.ts`). A new kind of error can still name a customer in its text, so also keep **Data Scrubbing** on in the Sentry projects.
 - A staging server uses this same stack with its own domains, database and Storage Box sub-account, Stripe test keys, `SENTRY_ENVIRONMENT=staging` in `backend.env` and `NUXT_PUBLIC_SENTRY_ENVIRONMENT=staging` in `storefront.env`, and `NUXT_SITE_INDEXABLE=false` in `storefront.env` so search engines do not index it. Leave `NUXT_SITE_INDEXABLE` unset in production.
+
+### Stripe webhook
+
+Stripe tells Medusa about every payment, so an order is placed even when the shopper's browser closes or loses its connection right after paying.
+
+1. Stripe Dashboard (in the same mode, live or test, as `STRIPE_API_KEY`): Developers > Webhooks > add an endpoint.
+2. URL: `https://<API domain>/hooks/payment/stripe_stripe`.
+3. Events: `payment_intent.succeeded`, `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed` and `payment_intent.partially_funded`.
+4. Put the endpoint's signing secret (`whsec_...`) in `backend.env` as `STRIPE_WEBHOOK_SECRET`.
+
+After a change of Stripe account, or from test to live keys, carts with a payment from the old account can no longer be changed or paid for: Medusa cannot cancel a payment its key does not know. Change keys while no cart is open, or delete the open carts afterwards.
+
+Locally, this prints a secret for `apps/backend/.env`; without one, only webhooks do not work:
+
+```bash
+stripe listen --events payment_intent.succeeded,payment_intent.amount_capturable_updated,payment_intent.payment_failed,payment_intent.partially_funded --forward-to localhost:9000/hooks/payment/stripe_stripe
+```
 
 ## 5. GitHub repository settings
 
@@ -104,7 +122,7 @@ chmod 600 .env backend.env storefront.env
   - `HETZNER_SSH_KEY`: the private half of a new key pair (`ssh-keygen -t ed25519 -f hetzner-deploy -N ""`).
   - `HETZNER_KNOWN_HOSTS`: the output of `ssh-keyscan <server>`.
   - `SENTRY_AUTH_TOKEN` (optional): a Sentry organization token, to upload the storefront's source maps so browser errors show real file names and lines. It is passed to the image build as a build secret and ends up in no image layer.
-  - `E2E_STRIPE_SECRET_KEY` (optional): a Stripe **test mode** secret key, for the two E2E tests that prepare and place an order. They are skipped without it.
+  - `E2E_STRIPE_SECRET_KEY` (optional): a Stripe **test mode** secret key, for the E2E tests that prepare a payment or place an order. They are skipped without it.
 - **Variables**:
   - `HETZNER_DEPLOY_PATH`: `/opt/ecommerce` (the default).
   - `IMAGE_DOMAINS`: the API domain, so the storefront may optimize uploaded images.

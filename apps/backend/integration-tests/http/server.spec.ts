@@ -1,5 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
+import { createCartCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
+import { createStoreCreditAccountsWorkflow, creditAccountsWorkflow, debitAccountsWorkflow } from "@medusajs/loyalty-plugin/workflows"
 
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
 
@@ -50,6 +52,80 @@ medusaIntegrationTestRunner({
         })
         expect([url, passed.status]).not.toEqual([url, 403])
       }
+    })
+
+    it("puts a customer's store credit on their own cart, sets it again for a new total and takes it off", async () => {
+      const container = getContainer()
+      const key = await container
+        .resolve(Modules.API_KEY)
+        .createApiKeys({ title: "Test", type: "publishable", created_by: "test" })
+      const [owner, stranger] = await container.resolve(Modules.CUSTOMER).createCustomers([
+        { email: "owner@example.test", has_account: true },
+        { email: "stranger@example.test", has_account: true },
+      ])
+      const cartModule = container.resolve(Modules.CART)
+      const cart = await cartModule.createCarts({
+        currency_code: "eur",
+        customer_id: owner.id,
+        email: owner.email,
+        items: [{ title: "Shirt", quantity: 1, unit_price: 30 }],
+      })
+      await createCartCreditLinesWorkflow(container).run({
+        input: [{ cart_id: cart.id, amount: 3, reference: "goodwill", reference_id: "manual_1", metadata: null }],
+      })
+
+      const setCredit = (use: unknown, customerId?: string) =>
+        send("POST", `/store/carts/${cart.id}/use-store-credit`, { use }, {
+          "x-publishable-api-key": key.token,
+          ...(customerId
+            ? {
+                Authorization: `Bearer ${generateJwtToken(
+                  { actor_id: customerId, actor_type: "customer", auth_identity_id: "authid_1", app_metadata: {} },
+                  { secret: process.env.JWT_SECRET ?? "", expiresIn: "1h" }
+                )}`,
+              }
+            : {}),
+        })
+      const credit = async () => {
+        const { data } = await container
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({ entity: "cart", fields: ["credit_lines.reference", "credit_lines.amount"], filters: { id: cart.id } })
+        return Object.fromEntries(
+          (data[0]?.credit_lines ?? []).flatMap((line: { reference?: string | null; amount: unknown } | null) =>
+            line ? [[line.reference, Number(line.amount)]] : []
+          )
+        )
+      }
+
+      expect((await setCredit(true)).status).toBe(401)
+      expect((await setCredit(true, stranger.id)).status).toBe(400)
+      expect((await setCredit("yes", owner.id)).status).toBe(400)
+      expect(await credit()).toEqual({ goodwill: 3 })
+
+      const { result: accounts } = await createStoreCreditAccountsWorkflow(container).run({
+        input: [{ customer_id: owner.id, currency_code: "eur" }],
+      })
+      const accountId = accounts[0]?.id ?? ""
+      await creditAccountsWorkflow(container).run({ input: [{ account_id: accountId, amount: 40, reference: "test", reference_id: "test_1" }] })
+
+      const used = await setCredit(true, owner.id)
+      expect([used.status, used.data]).toEqual([200, { id: cart.id }])
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 27 })
+
+      // Worked out from the total without the old credit, up to the balance.
+      await cartModule.addLineItems(cart.id, [{ title: "Hat", quantity: 1, unit_price: 20 }])
+      expect((await setCredit(true, owner.id)).status).toBe(200)
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 40 })
+
+      // With the balance spent, new credit is refused and the old one stays; taking it off still works.
+      await debitAccountsWorkflow(container).run({ input: [{ account_id: accountId, amount: 40, reference: "test", reference_id: "test_2" }] })
+      expect((await setCredit(true, owner.id)).status).toBe(400)
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 40 })
+      expect((await setCredit(false, owner.id)).status).toBe(200)
+      expect(await credit()).toEqual({ goodwill: 3 })
+
+      await cartModule.updateCarts(cart.id, { completed_at: new Date() })
+      expect((await setCredit(false, owner.id)).status).toBe(400)
     })
   },
 })

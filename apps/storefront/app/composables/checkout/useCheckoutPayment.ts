@@ -1,400 +1,222 @@
-import { loadStripe } from "@stripe/stripe-js/pure"
+import { useEventListener, useTimeoutFn } from "@vueuse/core"
 
-import type { ShippingOption } from "@/types/interfaces"
-import type { CartDTO } from "@medusajs/types"
-import type { Stripe, StripeElements, StripeLinkAuthenticationElement, StripePaymentElement } from "@stripe/stripe-js"
+import type { CustomerDTO } from "@medusajs/types"
 import type { ComputedRef, Ref, ShallowRef } from "vue"
+import type { CheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import type { CheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
-import type { CheckoutCart, CheckoutStep, CompleteCartPayload, CreatePaymentIntentPayload } from "~/types/checkout"
-import type { CartDelivery } from "~~/shared/shipping"
+import type { CheckoutCart, CheckoutStep, CreatePaymentIntentPayload } from "~/types/checkout"
 
-import { formatPrice } from "@/utils/formatPrice"
-import { CustomerFacingError, useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
+import { useStripePaymentForm } from "~/composables/checkout/useStripePaymentForm"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
-import { planCartDelivery } from "~~/shared/shipping"
+import { getPaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
+import { API_ERROR_MESSAGES, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
-type CartStore = ReturnType<typeof useCartStore>
-type ShippingOptionsPayload = ShippingOption[] | { shipping_options?: ShippingOption[] }
+const REFRESH_DELAY_MS = 350
 
+// The payment step of checkout. While it is open it keeps the customer's choices on the cart and shows Stripe's form for
+// the total they lead to; then it takes the payment and places the order.
 export function useCheckoutPayment(options: {
-    cartStore: CartStore
-    cart: Ref<CartDTO | null | undefined>
+    cartStore: Pick<ReturnType<typeof useCartStore>, "assignCustomer" | "loadCart">
+    customer: Ref<Pick<CustomerDTO, "id"> | null>
     checkoutCart: ComputedRef<CheckoutCart | null>
     currentStep: ShallowRef<CheckoutStep>
     addressCompleted: ComputedRef<boolean>
     cartFingerprint: ComputedRef<string>
-    currencyCode: ComputedRef<string>
     errorMessage: ShallowRef<string | null>
-    guestCheckoutEmailCookie: Ref<string | null>
-    hasExplicitGuestIdentity: ShallowRef<boolean>
-    storeCredit: Pick<CheckoutStoreCredit, "load" | "sync" | "reset">
+    delivery: Pick<CheckoutDelivery, "isReady" | "optionIds" | "selectedOptionId" | "load" | "sync" | "reset">
+    storeCredit: Pick<CheckoutStoreCredit, "useStoreCredit" | "load" | "sync" | "reset">
 }) {
     const { $api } = useNuxtApp()
-    const config = useRuntimeConfig()
-    const router = useRouter()
+    const { placeOrder, openConfirmation } = useOrderCompletion()
     const localePath = useLocalePath()
-    const { t, locale } = useNuxtApp().$i18n
+    const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
+    const form = useStripePaymentForm()
     const isLoading = shallowRef<boolean>(false)
-    const isRedirectingToOrder = shallowRef<boolean>(false)
-    const isShippingLoading = shallowRef<boolean>(true)
-    const isPaymentInitializing = shallowRef<boolean>(false)
-    const isCheckoutActive = shallowRef<boolean>(true)
-    const isCheckoutReady = shallowRef<boolean>(false)
-    const clientSecretValue = shallowRef<string | null>(null)
-    // Every option for the cart's address, email delivery for gift cards included (shared/shipping.ts).
-    const loadedShippingOptions = shallowRef<ShippingOption[]>([])
-    const selectedShippingOptionId = shallowRef<string | null>(null)
-    const delivery = computed<CartDelivery<ShippingOption>>(() =>
-        planCartDelivery(options.checkoutCart.value?.items, loadedShippingOptions.value, selectedShippingOptionId.value)
-    )
-    const shippingOptions = computed<ShippingOption[]>(() => delivery.value.choosableOptions)
-    const emailDeliveryLabel = computed<string | null>(() =>
-        delivery.value.emailDeliveryOption ? getShippingOptionLabel(delivery.value.emailDeliveryOption) : null
-    )
-    const isEmailDeliveryMissing = computed<boolean>(() => delivery.value.isEmailDeliveryMissing)
+    // The shopper is on their way to another page: their order, or the one that follows a payment still in progress.
+    const isRedirecting = shallowRef<boolean>(false)
+    // Between start() and stop(), as the page loads what checkout needs first.
+    const isRunning = shallowRef<boolean>(false)
+    const hasAddress = computed<boolean>(() => Boolean(options.checkoutCart.value?.id && options.addressCompleted.value))
+    const isOpen = computed<boolean>(() => isRunning.value && hasAddress.value && options.currentStep.value === "payment")
     // Gift cards and store credit that pay for the whole order (shipping included) leave nothing to pay by
     // card: the cart is completed without a Stripe payment.
     const isPaymentRequired = computed<boolean>(() => !isCartPaidByCredit(options.checkoutCart.value))
-    const lastPaymentSignature = shallowRef<string>("")
-    const lastAppliedShippingContext = shallowRef<string>("")
+    const refreshRequest = shallowRef<Promise<void> | null>(null)
+    const refreshTimer = useTimeoutFn(refreshAndReport, REFRESH_DELAY_MS, { immediate: false })
+    // The shopper's latest choices are not on the cart yet: paying now could charge for the ones before.
+    const isPaymentInitializing = computed<boolean>(() => refreshTimer.isPending.value || refreshRequest.value !== null)
 
-    let stripe: Stripe | null = null
-    let elements: StripeElements | null = null
-    let paymentElement: StripePaymentElement | null = null
-    let linkAuthElement: StripeLinkAuthenticationElement | null = null
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null
-    let shippingOptionsRequest: Promise<void> | null = null
-    let shippingOptionsRequestCartId = ""
-    let shippingMethodRequest: Promise<void> | null = null
-    let shippingMethodRequestContext = ""
-    let paymentIntentRequest: Promise<void> | null = null
-    let paymentIntentRequestSignature = ""
-    let refreshCheckoutRequest: Promise<void> | null = null
+    // The cart and choices the payment was last prepared for.
+    let preparedSignature = ""
+    let isRefreshNeededAgain = false
 
-    function getShippingOptionLabel(option: ShippingOption): string {
-        const amount = option.calculated_price
-            ? option.calculated_price.calculated_amount
-            : option.prices.length
-              ? option.prices[0]!.amount
-              : null
-
-        return `${option.name} - ${amount != null ? formatPrice(amount, options.currencyCode.value) : t("checkout.payment.free")}`
-    }
-
-    async function initializeStripe(): Promise<void> {
-        stripe = await loadStripe(config.public.stripePublicKey)
-
-        if (!stripe) {
-            console.error("Stripe failed to initialize: Stripe.js not loaded")
-            throw new CustomerFacingError(t("checkout.payment.stripeUnavailable"))
+    watch(isOpen, (open) => (open ? openStep() : closeStep()))
+    watch([options.delivery.selectedOptionId, options.storeCredit.useStoreCredit, options.cartFingerprint], () => {
+        if (isOpen.value) {
+            refreshTimer.start()
         }
-    }
-
-    function getPaymentSignature(): string {
-        return `${options.cartFingerprint.value}|${delivery.value.optionIds.join(",")}`
-    }
-
-    // The option the customer picked before, of the ones they can pick (not email delivery).
-    function getPersistedShippingOptionId(currentCart: CheckoutCart | null): string | null {
-        const choosableIds = new Set(shippingOptions.value.map((option) => option.id))
-        return currentCart?.shipping_methods?.find((method) => method.shipping_option_id && choosableIds.has(method.shipping_option_id))?.shipping_option_id ?? null
-    }
-
-    function resetShippingOptions(): void {
-        loadedShippingOptions.value = []
-        selectedShippingOptionId.value = null
-    }
-
-    // Takes down the Stripe elements, also for an order gift cards or store credit pay for. They are
-    // mounted again if a payment is needed later.
-    function releasePaymentElements(): void {
-        clientSecretValue.value = null
-        paymentElement?.destroy()
-        linkAuthElement?.destroy()
-        paymentElement = null
-        linkAuthElement = null
-        elements = null
-    }
-
-    function clearPaymentState(): void {
-        lastPaymentSignature.value = ""
-        lastAppliedShippingContext.value = ""
-        options.storeCredit.reset()
-        shippingOptionsRequest = null
-        shippingOptionsRequestCartId = ""
-        shippingMethodRequest = null
-        shippingMethodRequestContext = ""
-        paymentIntentRequest = null
-        paymentIntentRequestSignature = ""
-        refreshCheckoutRequest = null
-
-        if (debounceTimer) {
-            clearTimeout(debounceTimer)
+    })
+    // A cart that is gone or lost its address: its delivery options and what was put on it no longer hold.
+    watch(hasAddress, (has) => {
+        if (isRunning.value && !has) {
+            options.storeCredit.reset()
+            options.delivery.reset()
         }
+    })
 
-        releasePaymentElements()
-    }
-
-    function cleanup(): void {
-        isCheckoutActive.value = false
-        clearPaymentState()
-    }
-
-    async function loadShippingOptions(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !options.addressCompleted.value) {
-            return
+    // The Back button on a bank's page can bring checkout back as it was left: locked, waiting for that payment.
+    useEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            reloadNuxtApp({ force: true })
         }
+    })
 
-        const cartId = options.checkoutCart.value.id
-
-        if (shippingOptionsRequest && shippingOptionsRequestCartId === cartId) {
-            await shippingOptionsRequest
-            return
-        }
-
-        isShippingLoading.value = true
-        shippingOptionsRequestCartId = cartId
-        shippingOptionsRequest = fetchShippingOptions(cartId)
-        await shippingOptionsRequest
+    async function start(): Promise<void> {
+        await form.load()
+        isRunning.value = true
     }
 
-    async function fetchShippingOptions(cartId: string): Promise<void> {
+    // For leaving the page. The customer's choices stay, as they are still shown while the next page loads.
+    function stop(): void {
+        isRunning.value = false
+        closeStep()
+    }
+
+    // Loads what the step offers (the delivery options for the address, the store credit balance), then puts the
+    // customer's choices on the cart and prepares the payment.
+    async function openStep(): Promise<void> {
+        await Promise.all([options.delivery.load(), options.storeCredit.load()])
+        await refreshAndReport()
+    }
+
+    // Closing the step removes the containers of Stripe's form, so it is shown anew when the step reopens.
+    function closeStep(): void {
+        refreshTimer.stop()
+        preparedSignature = ""
+        form.release()
+    }
+
+    // Shows the payment form for the cart as it is now. False when there is none to show: the payment step closed meanwhile,
+    // or the cart is paid already (a lost response, a closed browser) and the shopper is sent on to its order.
+    async function preparePayment(): Promise<boolean> {
         try {
-            const data = await $api<ShippingOptionsPayload>("/api/orders/shipping-options", {
+            const { clientSecret, total } = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
                 method: "POST",
                 credentials: "include",
-                body: { cart_id: cartId }
+                body: { cartId: options.checkoutCart.value?.id }
             })
 
-            const nextOptions = Array.isArray(data) ? data : (data.shipping_options ?? [])
-
-            if (options.checkoutCart.value?.id !== cartId) {
-                return
+            if (await followStartedPayment(clientSecret)) {
+                return false
             }
 
-            loadedShippingOptions.value = nextOptions
-            const choosableOptions = shippingOptions.value
-            const persistedShippingOptionId = getPersistedShippingOptionId(options.checkoutCart.value)
-            const nextSelectedShippingOptionId = choosableOptions.some((option) => option.id === selectedShippingOptionId.value)
-                ? selectedShippingOptionId.value
-                : persistedShippingOptionId
-
-            selectedShippingOptionId.value = choosableOptions.some((option) => option.id === nextSelectedShippingOptionId)
-                ? nextSelectedShippingOptionId
-                : null
-        } catch (error) {
-            console.error("Failed to load shipping options:", error)
-            options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.deliveryFailed"))
-        } finally {
-            if (shippingOptionsRequestCartId === cartId) {
-                shippingOptionsRequest = null
-                shippingOptionsRequestCartId = ""
-                isShippingLoading.value = false
-            }
-        }
-    }
-
-    async function updateShippingOption(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !delivery.value.isReady) {
-            return
-        }
-
-        const cartId = options.checkoutCart.value.id
-        const optionIds = delivery.value.optionIds
-        const context = `${cartId}|${optionIds.join(",")}`
-        if (context === lastAppliedShippingContext.value) {
-            return
-        }
-
-        if (shippingMethodRequest && shippingMethodRequestContext === context) {
-            await shippingMethodRequest
-            return
-        }
-
-        shippingMethodRequestContext = context
-        shippingMethodRequest = (async () => {
-            // A new method replaces the cart's method on the same shipping profile only, so the picked
-            // option and email delivery sit side by side. Options already on the cart are not sent again.
-            const appliedIds = new Set((options.checkoutCart.value?.shipping_methods ?? []).map((method) => method.shipping_option_id))
-
-            for (const optionId of optionIds.filter((id) => !appliedIds.has(id))) {
-                await $api("/api/orders/shipping-methods", {
-                    method: "POST",
-                    credentials: "include",
-                    body: { cart_id: cartId, option_id: optionId }
-                })
-            }
-
-            lastAppliedShippingContext.value = context
-            await options.cartStore.loadCart()
-        })()
-
-        try {
-            await shippingMethodRequest
-        } finally {
-            if (shippingMethodRequestContext === context) {
-                shippingMethodRequest = null
-                shippingMethodRequestContext = ""
-            }
-        }
-    }
-
-    async function ensureElements(secret: string): Promise<void> {
-        if (!isCheckoutActive.value || !stripe) {
-            return
-        }
-
-        await nextTick()
-
-        if (!document.getElementById("link-authentication-element") || !document.getElementById("payment-element")) {
-            return
-        }
-
-        if (!elements) {
-            mountElements(secret)
-            return
-        }
-
-        if (clientSecretValue.value === secret) {
-            await elements.fetchUpdates().catch(() => {})
-            return
-        }
-
-        paymentElement?.destroy()
-        linkAuthElement?.destroy()
-        mountElements(secret)
-    }
-
-    function mountElements(secret: string): void {
-        if (!stripe) {
-            return
-        }
-
-        // Stripe shows its payment form and card errors in the page's language.
-        elements = stripe.elements({ clientSecret: secret, locale: locale.value })
-        linkAuthElement = elements.create("linkAuthentication")
-        paymentElement = elements.create("payment")
-        linkAuthElement.mount("#link-authentication-element")
-        paymentElement.mount("#payment-element")
-    }
-
-    async function createOrUpdatePaymentIntent(): Promise<void> {
-        if (!isCheckoutActive.value || !options.checkoutCart.value?.id || !delivery.value.isReady) {
-            return
-        }
-
-        const signature = getPaymentSignature()
-        if (paymentIntentRequest && paymentIntentRequestSignature === signature) {
-            await paymentIntentRequest
-            return
-        }
-
-        paymentIntentRequestSignature = signature
-        paymentIntentRequest = fetchPaymentIntent()
-
-        try {
-            await paymentIntentRequest
-        } finally {
-            if (paymentIntentRequestSignature === signature) {
-                paymentIntentRequest = null
-                paymentIntentRequestSignature = ""
-            }
-        }
-    }
-
-    async function fetchPaymentIntent(): Promise<void> {
-        isPaymentInitializing.value = true
-
-        try {
-            const payload = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
-                method: "POST",
-                credentials: "include",
-                body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }
-            })
-
-            const secret = payload.clientSecret ?? payload.client_secret
-
-            if (!secret) {
-                console.error("Payment intent response missing clientSecret:", payload)
-                throw new CustomerFacingError(t("checkout.payment.initFailed"))
-            }
-
-            clientSecretValue.value = secret
-            await ensureElements(secret)
+            await requireShownTotal(total)
+            return isOpen.value && (await form.show(clientSecret))
         } catch (error) {
             console.error("Failed to create payment intent:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.optionsFailed"))
             throw error
-        } finally {
-            isPaymentInitializing.value = false
         }
     }
 
-    // Loads what the payment step offers (the address's shipping options once, the store credit balance),
-    // then puts the customer's choices on the cart and prepares the payment.
-    async function preparePaymentStep(): Promise<void> {
-        await Promise.all([loadedShippingOptions.value.length ? undefined : loadShippingOptions(), options.storeCredit.load()])
-        await nextTick()
-        await refreshCheckout()
+    // Shoppers must see what they pay. The cart on the page can be behind Medusa's: another tab changed it, or reloading
+    // it after a change failed.
+    async function requireShownTotal(total: number): Promise<void> {
+        if (options.checkoutCart.value?.total !== total) {
+            await options.cartStore.loadCart()
+        }
+
+        if (options.checkoutCart.value?.total !== total) {
+            throw new Error("The page does not show the cart's current total")
+        }
     }
 
+    // Puts the customer's choices on the cart and prepares the payment for the new total. A choice made while this runs
+    // is picked up by another round, so when it resolves the cart has the latest ones.
     async function refreshCheckout(): Promise<void> {
-        if (!isCheckoutActive.value || options.currentStep.value !== "payment" || !options.addressCompleted.value) {
+        refreshTimer.stop()
+
+        if (!isOpen.value) {
             return
         }
 
-        if (refreshCheckoutRequest) {
-            await refreshCheckoutRequest
-            return
+        if (refreshRequest.value) {
+            isRefreshNeededAgain = true
+        } else {
+            refreshRequest.value = applyLatestChoices()
         }
 
-        isPaymentInitializing.value = true
-        refreshCheckoutRequest = (async () => {
-            try {
-                await updateShippingOption()
-
-                if (delivery.value.isReady && isCheckoutActive.value) {
-                    // A failure here leaves the cart as it was; payment goes on and the next change retries.
-                    await options.storeCredit.sync().catch((error: unknown) => {
-                        console.error("Failed to update store credit:", error)
-                        options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.storeCreditFailed"))
-                    })
-                }
-
-                const signature = getPaymentSignature()
-
-                if (!isPaymentRequired.value) {
-                    releasePaymentElements()
-                    lastPaymentSignature.value = signature
-                } else if (signature !== lastPaymentSignature.value) {
-                    await createOrUpdatePaymentIntent()
-                    lastPaymentSignature.value = signature
-                }
-            } finally {
-                isPaymentInitializing.value = false
-                refreshCheckoutRequest = null
-            }
-        })()
-
-        await refreshCheckoutRequest
+        await refreshRequest.value
     }
 
-    function scheduleRefresh(): void {
-        if (!isCheckoutActive.value || options.currentStep.value !== "payment" || !options.addressCompleted.value) {
+    async function applyLatestChoices(): Promise<void> {
+        try {
+            do {
+                isRefreshNeededAgain = false
+                await applyChoices()
+            } while (isRefreshNeededAgain && isOpen.value)
+        } finally {
+            refreshRequest.value = null
+        }
+    }
+
+    async function applyChoices(): Promise<void> {
+        try {
+            // Signing in links the cart to the customer, but goes on when that fails. An order needs it linked.
+            if (options.customer.value) {
+                await options.cartStore.assignCustomer(options.customer.value.id)
+            }
+
+            await options.delivery.sync()
+        } catch (error: unknown) {
+            // Medusa does not change a cart with a payment made or in progress. Preparing it sends the shopper on to that one.
+            if (!isStartedPaymentRefusal(error) || (await preparePayment())) {
+                throw error
+            }
+
             return
         }
 
-        if (debounceTimer) {
-            clearTimeout(debounceTimer)
+        if (!options.delivery.isReady.value) {
+            return
         }
 
-        debounceTimer = setTimeout(refreshCheckout, 350)
+        // A failure here leaves the order without the credit; payment goes on with what the cart shows.
+        await options.storeCredit.sync().catch((error: unknown) => {
+            console.error("Failed to update store credit:", error)
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.storeCreditFailed"))
+        })
+
+        const signature = `${options.cartFingerprint.value}|${options.delivery.optionIds.value.join(",")}`
+
+        if (!isPaymentRequired.value) {
+            form.release()
+            preparedSignature = signature
+        } else if (signature !== preparedSignature && (await preparePayment())) {
+            preparedSignature = signature
+        }
+    }
+
+    function isStartedPaymentRefusal(error: unknown): boolean {
+        const key = getApiErrorMessage(error)?.key
+        return key === API_ERROR_MESSAGES.cartAlreadyPaid || key === API_ERROR_MESSAGES.paymentInProgress
+    }
+
+    // A failed payment preparation already shows its own message; other failures get the general one.
+    async function refreshAndReport(): Promise<void> {
+        try {
+            await refreshCheckout()
+        } catch (error: unknown) {
+            console.error("Failed to refresh checkout:", error)
+            options.errorMessage.value ??= apiErrorMessage(error, t("checkout.payment.optionsFailed"))
+        }
     }
 
     async function handleSubmit(): Promise<void> {
-        if (isPaymentRequired.value && (!stripe || !elements || !clientSecretValue.value)) {
+        if (isLoading.value) {
             return
         }
 
@@ -402,11 +224,14 @@ export function useCheckoutPayment(options: {
         options.errorMessage.value = null
 
         try {
-            const isPaid = isPaymentRequired.value ? await confirmCardPayment() : await confirmPaidByCredit()
+            // A choice made just before the click must be on the cart before anything is charged.
+            await refreshCheckout()
 
-            if (isPaid) {
-                await completeCart()
+            if (isRedirecting.value || !options.delivery.isReady.value) {
+                return
             }
+
+            await (isPaymentRequired.value ? payByCard() : placeOrderPaidByCredit())
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.placeFailed"))
@@ -415,78 +240,128 @@ export function useCheckoutPayment(options: {
         }
     }
 
-    // False, with Stripe's message shown, when the card payment fails.
-    async function confirmCardPayment(): Promise<boolean> {
-        if (!stripe || !elements) {
-            return false
+    // Gift cards or store credit cover the order, so there is no card to confirm. Medusa refuses when that is no longer so,
+    // for example after a change in another tab. Only then is the cart loaded again: after a lost response the order can
+    // exist, and loading its cart would replace the cookie that a second try needs to open it.
+    async function placeOrderPaidByCredit(): Promise<void> {
+        let orderId: string
+
+        try {
+            orderId = await placeOrder(options.checkoutCart.value?.id)
+        } catch (error: unknown) {
+            const status = getApiErrorStatus(error)
+
+            if (status === null || status >= 500) {
+                throw error
+            }
+
+            await options.cartStore.loadCart()
+
+            if (!isPaymentRequired.value) {
+                throw error
+            }
+
+            options.errorMessage.value = t("checkout.payment.changed")
+            return
         }
 
-        let result = await stripe.confirmPayment({ elements, redirect: "if_required" })
+        await openOrder(orderId)
+    }
+
+    // Charges the card and places the order. A failed payment shows Stripe's message.
+    async function payByCard(): Promise<void> {
+        const clientSecret = form.clientSecret.value
+        const result = await form.confirm(getReturnUrl().href)
+
+        if (!clientSecret || !result) {
+            return
+        }
 
         if (result.error?.code === "payment_intent_unexpected_state") {
-            await createOrUpdatePaymentIntent()
-
-            if (elements && clientSecretValue.value) {
-                result = await stripe.confirmPayment({ elements, redirect: "if_required" })
-            }
+            await recoverFromChangedPayment(clientSecret)
+            return
         }
 
         if (result.error) {
             options.errorMessage.value = result.error.message ?? t(API_ERROR_MESSAGES.paymentDeclined)
+            return
+        }
+
+        if (getPaymentOutcome(result.paymentIntent.status) !== "paid") {
+            await followPayment(clientSecret)
+            return
+        }
+
+        let orderId: string
+
+        try {
+            orderId = await placeOrder(options.checkoutCart.value?.id)
+        } catch (error: unknown) {
+            // The money is taken, so the shopper must not be asked to pay again: the return page says so and tries again.
+            console.error("Could not place the paid order:", error)
+            await followPayment(clientSecret)
+            return
+        }
+
+        await openOrder(orderId)
+    }
+
+    async function openOrder(orderId: string): Promise<void> {
+        isRedirecting.value = true
+        await openConfirmation(orderId)
+    }
+
+    // The payment on the page is no longer the cart's, for example after a change in another tab, and the total can be
+    // another one: shows the cart as it is and leaves paying to the shopper.
+    async function recoverFromChangedPayment(clientSecret: string): Promise<void> {
+        if (await followStartedPayment(clientSecret)) {
+            return
+        }
+
+        await options.cartStore.loadCart()
+        preparedSignature = ""
+        await refreshCheckout()
+
+        if (!isRedirecting.value) {
+            options.errorMessage.value = t("checkout.payment.changed")
+        }
+    }
+
+    // True when the payment is made already, or the bank is at it, and the shopper is on their way to the return page.
+    async function followStartedPayment(clientSecret: string): Promise<boolean> {
+        const outcome = await form.retrieveOutcome(clientSecret)
+
+        // The shopper may have left checkout while Stripe answered.
+        if ((outcome !== "paid" && outcome !== "processing") || !isOpen.value) {
             return false
         }
 
+        await followPayment(clientSecret)
         return true
     }
 
-    // Gift cards or store credit pay for the order. The shipping methods must be on the cart first, since they
-    // are part of the total the credit covers; Medusa checks the total again when it completes the cart.
-    async function confirmPaidByCredit(): Promise<boolean> {
-        await refreshCheckout()
-        return delivery.value.isReady && !isPaymentRequired.value
+    // Opens the return page, which places the order of a paid cart or says what happens next, as when the shopper comes back
+    // from their bank's site. A full page load, as Stripe's would be, keeps the secret in the address out of analytics.
+    async function followPayment(clientSecret: string): Promise<void> {
+        const url = getReturnUrl()
+        url.searchParams.set(STRIPE_SECRET_QUERY_KEY, clientSecret)
+        isRedirecting.value = true
+        await navigateTo(url.href, { external: true })
     }
 
-    async function completeCart(): Promise<void> {
-        const payload = await $api<CompleteCartPayload>("/api/cart/complete-cart", {
-            method: "POST",
-            credentials: "include",
-            body: { cartId: options.checkoutCart.value?.id, shippingOptionId: selectedShippingOptionId.value }
-        })
-
-        isRedirectingToOrder.value = true
-        options.guestCheckoutEmailCookie.value = null
-        options.hasExplicitGuestIdentity.value = false
-        await router.push(
-            localePath({
-                path: "/order-completed",
-                // Only the order ID: completing the cart gave this browser access to the order.
-                query: { orderId: payload.order.id }
-            })
-        )
-        await createNewCart(options.cartStore)
+    // The cart is named because the shopper can have another one by the time they are back (pages/payment-return.vue).
+    function getReturnUrl(): URL {
+        return new URL(localePath({ path: "/payment-return", query: { cart: options.checkoutCart.value?.id } }), window.location.origin)
     }
 
     return {
         isLoading,
-        isRedirectingToOrder,
-        isShippingLoading,
+        isRedirecting,
         isPaymentInitializing,
-        isCheckoutActive,
-        isCheckoutReady,
-        clientSecretValue,
+        clientSecret: form.clientSecret,
         isPaymentRequired,
-        shippingOptions,
-        emailDeliveryLabel,
-        isEmailDeliveryMissing,
-        selectedShippingOptionId,
-        resetShippingOptions,
-        getShippingOptionLabel,
-        initializeStripe,
-        clearPaymentState,
-        cleanup,
-        loadShippingOptions,
-        preparePaymentStep,
-        scheduleRefresh,
+        start,
+        stop,
         handleSubmit
     }
 }

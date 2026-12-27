@@ -23,7 +23,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
         storeCreditLabel: null,
         isPaymentInitializing: false,
         isLoading: false,
-        isRedirectingToOrder: false,
+        isRedirecting: false,
         getShippingOptionLabel: (option: ShippingOption) => option.name,
         ...overrides
     }
@@ -135,5 +135,14 @@ describe("CheckoutPaymentStep", () => {
         )
         expect(placing.text()).not.toContain("Updating your order total.")
         expect(placing.findAll("button").some((button) => button.text() === "Placing order...")).toBe(true)
+    })
+
+    it.each([{ isLoading: true }, { isRedirecting: true }])("locks the choices while the payment is being taken (%o)", async (state) => {
+        const props = baseProps({ selectedShippingOptionId: "so_1", storeCreditLabel: "€5.00", ...state })
+        const wrapper = trackWrapper(await mountSuspended(CheckoutPaymentStep, { props }))
+
+        for (const input of wrapper.findAll("input")) {
+            expect(input.attributes("disabled")).toBeDefined()
+        }
     })
 })

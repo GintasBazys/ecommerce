@@ -1,12 +1,10 @@
-import { assertCartOwnership } from "#server/utils/cart"
+import { assertCartHasEmail, assertCartOwnership } from "#server/utils/cart"
 import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
 
 type StripeSessionData = {
     client_secret?: string
-    publishable_key?: string
-    stripe_account?: string
 }
 
 type PaymentSession = {
@@ -16,6 +14,8 @@ type PaymentSession = {
 
 type PaymentCart = {
     id: string
+    email?: string | null
+    total: number
     payment_collection?: {
         id?: string
         payment_sessions?: PaymentSession[]
@@ -33,7 +33,6 @@ type PaymentCollectionPayload = {
 }
 
 export default defineEventHandler(async (event) => {
-    const config = useRuntimeConfig()
     const { cartId } = await readBody(event)
     const trustedCartId = assertCartOwnership(event, cartId)
 
@@ -52,6 +51,7 @@ export default defineEventHandler(async (event) => {
     }
 
     let cart = await fetchCart()
+    assertCartHasEmail(cart)
 
     let paymentCollectionId = cart.payment_collection?.id
 
@@ -101,6 +101,6 @@ export default defineEventHandler(async (event) => {
 
     return {
         clientSecret: stripeSession.data.client_secret,
-        publishableKey: config.public.stripePublicKey
+        total: cart.total
     }
 })

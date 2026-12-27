@@ -169,16 +169,4 @@ describe("cart page", () => {
         expect(wrapper.text()).toContain("Your cart is empty")
         expect(wrapper.get("a.ui-btn-accent").text()).toBe("Browse products")
     })
-
-    it("dismisses the recovery message with an icon button", async () => {
-        const store = useCartStore()
-        store.recoveryMessage = "Your previous cart could not be restored."
-        const { wrapper } = await mountCart({ id: "cart_1", items: [] } as Partial<CartDTO>)
-
-        const dismiss = wrapper.get('button[aria-label="Dismiss cart message"]')
-        expect(dismiss.find("svg").exists()).toBe(true)
-        expect(dismiss.text()).toBe("")
-        await dismiss.trigger("click")
-        expect(store.recoveryMessage).toBeNull()
-    })
 })

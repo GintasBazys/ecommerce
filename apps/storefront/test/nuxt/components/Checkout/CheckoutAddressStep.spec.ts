@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AddressErrors } from '~/types/checkout'
 import type { Address } from '~/types/interfaces'
@@ -23,7 +23,6 @@ const emptyErrors: AddressErrors = {
     last_name: '',
     address_1: '',
     city: '',
-    province: '',
     postal_code: '',
     country_code: '',
     phone: ''
@@ -97,5 +96,15 @@ describe('CheckoutAddressStep', () => {
             expect(wrapper.find('form').exists()).toBe(false)
             expect(wrapper.get('[role="status"]').text()).toContain('Loading your saved addresses')
         }
+    })
+
+    it('moves focus to the first field that needs attention after a failed submit', async () => {
+        const wrapper = await mountAddressStep({ billingErrors: { ...emptyErrors, city: 'This field is required', phone: 'This field is required' } })
+        document.body.append(wrapper.element)
+
+        await wrapper.get('form').trigger('submit')
+
+        expect(wrapper.emitted('submit')).toHaveLength(1)
+        await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.find('[aria-invalid="true"]').element))
     })
 })

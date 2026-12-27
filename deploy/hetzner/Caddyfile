@@ -35,7 +35,19 @@
 	}
 	log {
 		output stdout
-		format console
+		# Shoppers come back from paying on another site with a secret in the address (/payment-return). Browsers also
+		# send that address as the Referer of the page's own requests.
+		format filter {
+			wrap console
+			fields {
+				request>uri query {
+					replace payment_intent_client_secret REDACTED
+				}
+				request>headers>Referer query {
+					replace payment_intent_client_secret REDACTED
+				}
+			}
+		}
 	}
 }
 

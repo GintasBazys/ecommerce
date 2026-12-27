@@ -52,7 +52,8 @@
             "quantityMin": "Enter a quantity of at least 1."
         },
         "checkout": {
-            "chooseDelivery": "Choose a delivery option."
+            "chooseDelivery": "Choose a delivery option.",
+            "emailRequired": "Add your email address in the contact step to continue."
         },
         "search": {
             "empty": "Enter a search term."
@@ -94,6 +95,8 @@
         },
         "refusal": {
             "insufficientStock": "Sorry, we don't have enough of this item in stock. Try a smaller quantity.",
+            "paymentInProgress": "A payment for this cart is still in progress, so it can't be changed right now. Please try again in a few minutes.",
+            "cartAlreadyPaid": "This cart is already paid for, so it can't be changed. Your order confirmation will arrive by email. If it doesn't, go to checkout to finish the order.",
             "orderInProgress": "Your order is already being placed. Please wait a moment, then check your orders.",
             "promoInvalid": "This promo code isn't valid. Check the code and try again.",
             "giftCardExpired": "This gift card has expired.",
@@ -101,14 +104,6 @@
             "giftCardApplied": "This gift card is already applied to your cart.",
             "giftCardCurrency": "This gift card can't be used with your cart's currency.",
             "giftCardNotFound": "We couldn't find a gift card with that code. Check the code and try again."
-        },
-        "cartRecovery": {
-            "addedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart and added this item again.",
-            "addedPreserved": "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and kept this item update.",
-            "removedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart for you.",
-            "removedPreserved": "Your previous checkout payment session could not be cleared, so we moved your remaining items into a fresh cart.",
-            "updatedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart and reapplied your quantity change.",
-            "updatedPreserved": "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and reapplied your quantity change."
         }
     },
     "common": {
@@ -530,11 +525,37 @@
             "nothingToPay": "Your gift cards or store credit cover this order, so there is nothing to pay.",
             "free": "Free",
             "stripeUnavailable": "Payment system unavailable. Please refresh the page.",
-            "initFailed": "Payment initialization failed. Please try again.",
             "deliveryFailed": "Could not load delivery options. Please try again.",
+            "changed": "Your cart or payment has changed. Check the total, then pay again.",
             "optionsFailed": "We couldn't load payment options. Please refresh the page to try again.",
             "storeCreditFailed": "Could not apply your store credit. Please try again.",
             "placeFailed": "We couldn't place your order. Please try again."
+        },
+        "return": {
+            "metaTitle": "Payment",
+            "backToCheckout": "Back to checkout",
+            "checkAgain": "Check again",
+            "contact": "Contact us",
+            "confirming": {
+                "title": "Confirming your payment",
+                "text": "Please keep this page open. This usually takes a few seconds."
+            },
+            "failed": {
+                "title": "Payment not completed",
+                "text": "Your payment didn't go through, so no order was placed. Your cart is saved: try again or choose another payment method."
+            },
+            "processing": {
+                "title": "Your payment is being processed",
+                "text": "Your bank hasn't confirmed the payment yet. You don't need to pay again: we'll place your order and email you as soon as it's confirmed."
+            },
+            "received": {
+                "title": "We received your payment",
+                "text": "You don't need to pay again. We'll send your order confirmation to the email address you gave at checkout."
+            },
+            "unconfirmed": {
+                "title": "We couldn't confirm your order yet",
+                "text": "If you completed the payment, don't pay again. Try once more in a moment, or check your email for the order confirmation. If we can't place the order, we refund your payment."
+            }
         }
     },
     "pagination": {
@@ -880,7 +901,6 @@
         "optionUnavailable": "This product option is unavailable.",
         "optionOutOfStock": "This product option is currently out of stock.",
         "close": "Close cart",
-        "dismissMessage": "Dismiss cart message",
         "emptyTitle": "Your cart is empty",
         "emptyText": "Products you add to your cart will appear here.",
         "subtotal": "Subtotal",

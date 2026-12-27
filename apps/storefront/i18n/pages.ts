@@ -27,6 +27,7 @@ export const PAGES: Record<string, PageEntry> = {
     contact: { lt: "/kontaktai" },
     faq: { lt: "/duk" },
     "order-completed": { lt: "/uzsakymas-patvirtintas", robots: "private" },
+    "payment-return": { lt: "/mokejimo-patvirtinimas", robots: "private" },
     "order-status/index": { lt: "/uzsakymo-busena" },
     "order-status/[id]": { lt: "/uzsakymo-busena/[id]", robots: "noindex" },
     privacy: { lt: "/privatumo-politika" },

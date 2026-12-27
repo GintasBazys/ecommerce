@@ -28,6 +28,7 @@ import { PostStoreReviewSchema } from "./store/reviews/route"
 import { GetStoreProductReviewsSchema } from "./store/products/[id]/reviews/route"
 import { PostAuthUpdateSchema } from "./auth/[actor_type]/[auth_provider]/update/route"
 import { PostInvoiceConfigSchema } from "./admin/invoice-config/route"
+import { PostStoreCartUseStoreCreditSchema } from "./store/carts/[id]/use-store-credit/route"
 import { PostStoreWishlistSchema } from "./store/wishlists/route"
 import { PostRestockRequestSchema } from "./store/restock-requests/validators"
 import { GetAdminBlogPostsSchema, PostAdminCreateBlogPostSchema } from "./admin/blog/posts/route"
@@ -304,6 +305,14 @@ export default defineMiddlewares({
       matcher: "/store/wishlists/:id",
       methods: ["DELETE"],
       middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      matcher: "/store/carts/:id/use-store-credit",
+      methods: ["POST"],
+      middlewares: [
+        authenticate("customer", ["session", "bearer"]),
+        validateAndTransformBody(PostStoreCartUseStoreCreditSchema),
+      ],
     },
   ],
 })

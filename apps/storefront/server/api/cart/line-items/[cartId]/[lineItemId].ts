@@ -1,6 +1,6 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartContext, CART_ITEM_NOT_FOUND_MESSAGE } from "#server/utils/cart"
+import { assertCartOwnership } from "#server/utils/cart"
+import { CART_ITEM_NOT_FOUND_MESSAGE, changeCartItems } from "#server/utils/cart-items"
 import { customerError } from "#server/utils/errors"
-import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 import { requireMedusaId } from "#server/utils/request"
 
 type UpdateLineItemBody = {
@@ -10,59 +10,16 @@ type UpdateLineItemBody = {
 export default defineEventHandler(async (event) => {
     const cartId = getRouterParam(event, "cartId")
     const lineItemId = requireMedusaId(getRouterParam(event, "lineItemId"), "cali", CART_ITEM_NOT_FOUND_MESSAGE)
-    const body = await readBody<UpdateLineItemBody>(event)
-    const { quantity } = body
+    const { quantity } = await readBody<UpdateLineItemBody>(event)
 
     if (typeof quantity !== "number" || quantity <= 0) {
         throw customerError(400, "api.cart.quantityMin")
     }
 
-    const trustedCartId = assertCartOwnership(event, cartId)
-
-    const countryCode = getCookie(event, "country_code") || null
-
-    try {
-        await fetchMedusaJson(
-            event,
-            `/store/carts/${trustedCartId}/line-items/${lineItemId}`,
-            {
-                method: "POST",
-                body: JSON.stringify({ quantity })
-            }
-        )
-
-        const updatedCart = await retrieveExpandedCart(event, trustedCartId)
-
-        return {
-            success: true,
-            cart: await syncCartContext(event, updatedCart, countryCode)
-        }
-    } catch (error: unknown) {
-        if (isPoisonedPaymentSessionError(error)) {
-            const currentCart = await retrieveExpandedCart(event, trustedCartId)
-            const currentItems = currentCart.items ?? []
-            const existingItem = currentItems.find((item) => item.id === lineItemId)
-
-            if (!existingItem?.variant_id) {
-                throw customerError(404, CART_ITEM_NOT_FOUND_MESSAGE)
-            }
-
-            const nextItems = currentItems.map((item) => item.id === lineItemId ? { ...item, quantity } : item)
-
-            const recoveredCart = await recoverPoisonedCart({
-                event,
-                currentCart,
-                nextItems,
-                countryCode,
-                emptyMessage: "api.cartRecovery.updatedEmpty",
-                preservedMessage: "api.cartRecovery.updatedPreserved"
-            })
-
-            if (recoveredCart) {
-                return recoveredCart
-            }
-        }
-
-        throw toUpstreamError(error, "Unable to update line item")
-    }
+    return changeCartItems(event, assertCartOwnership(event, cartId), {
+        path: `/${lineItemId}`,
+        method: "POST",
+        body: { quantity },
+        failureLog: "Unable to update line item"
+    })
 })

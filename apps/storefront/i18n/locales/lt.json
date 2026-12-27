@@ -52,7 +52,8 @@
             "quantityMin": "Įveskite kiekį, ne mažesnį nei 1."
         },
         "checkout": {
-            "chooseDelivery": "Pasirinkite pristatymo būdą."
+            "chooseDelivery": "Pasirinkite pristatymo būdą.",
+            "emailRequired": "Norėdami tęsti, kontaktų žingsnyje nurodykite el. pašto adresą."
         },
         "search": {
             "empty": "Įveskite paieškos žodį."
@@ -94,6 +95,8 @@
         },
         "refusal": {
             "insufficientStock": "Atsiprašome, šios prekės sandėlyje nepakanka. Pabandykite mažesnį kiekį.",
+            "paymentInProgress": "Šio krepšelio mokėjimas dar vykdomas, todėl dabar jo pakeisti negalima. Bandykite dar kartą po kelių minučių.",
+            "cartAlreadyPaid": "Šis krepšelis jau apmokėtas, todėl jo keisti nebegalima. Užsakymo patvirtinimą gausite el. paštu. Jei jo negausite, užbaikite užsakymą atsiskaitymo puslapyje.",
             "orderInProgress": "Jūsų užsakymas jau pateikiamas. Palaukite akimirką, tada patikrinkite savo užsakymus.",
             "promoInvalid": "Šis nuolaidos kodas negalioja. Patikrinkite kodą ir bandykite dar kartą.",
             "giftCardExpired": "Šios dovanų kortelės galiojimas baigėsi.",
@@ -101,14 +104,6 @@
             "giftCardApplied": "Ši dovanų kortelė jau pritaikyta jūsų krepšeliui.",
             "giftCardCurrency": "Šios dovanų kortelės negalima naudoti su jūsų krepšelio valiuta.",
             "giftCardNotFound": "Dovanų kortelės su tokiu kodu neradome. Patikrinkite kodą ir bandykite dar kartą."
-        },
-        "cartRecovery": {
-            "addedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme naują krepšelį ir vėl įdėjome šią prekę.",
-            "addedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl perkėlėme jūsų prekes į naują krepšelį ir išsaugojome šį pakeitimą.",
-            "removedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme jums naują krepšelį.",
-            "removedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl likusias prekes perkėlėme į naują krepšelį.",
-            "updatedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme naują krepšelį ir vėl pritaikėme kiekio pakeitimą.",
-            "updatedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl perkėlėme jūsų prekes į naują krepšelį ir vėl pritaikėme kiekio pakeitimą."
         }
     },
     "common": {
@@ -530,11 +525,37 @@
             "nothingToPay": "Jūsų dovanų kortelės arba parduotuvės kreditas padengia šį užsakymą, todėl mokėti nereikia.",
             "free": "Nemokamai",
             "stripeUnavailable": "Mokėjimų sistema nepasiekiama. Atnaujinkite puslapį.",
-            "initFailed": "Nepavyko paruošti mokėjimo. Bandykite dar kartą.",
             "deliveryFailed": "Nepavyko įkelti pristatymo būdų. Bandykite dar kartą.",
+            "changed": "Jūsų krepšelis arba mokėjimas pasikeitė. Patikrinkite sumą ir mokėkite dar kartą.",
             "optionsFailed": "Nepavyko įkelti mokėjimo būdų. Atnaujinkite puslapį ir bandykite dar kartą.",
             "storeCreditFailed": "Nepavyko pritaikyti parduotuvės kredito. Bandykite dar kartą.",
             "placeFailed": "Nepavyko pateikti užsakymo. Bandykite dar kartą."
+        },
+        "return": {
+            "metaTitle": "Mokėjimas",
+            "backToCheckout": "Grįžti į atsiskaitymą",
+            "checkAgain": "Tikrinti dar kartą",
+            "contact": "Susisiekti su mumis",
+            "confirming": {
+                "title": "Tvirtinamas mokėjimas",
+                "text": "Neuždarykite šio puslapio. Paprastai tai trunka kelias sekundes."
+            },
+            "failed": {
+                "title": "Mokėjimas neužbaigtas",
+                "text": "Mokėjimas nepavyko, todėl užsakymas nepateiktas. Jūsų krepšelis išsaugotas: bandykite dar kartą arba pasirinkite kitą mokėjimo būdą."
+            },
+            "processing": {
+                "title": "Mokėjimas apdorojamas",
+                "text": "Jūsų bankas dar nepatvirtino mokėjimo. Dar kartą mokėti nereikia: kai tik jis bus patvirtintas, pateiksime užsakymą ir pranešime el. paštu."
+            },
+            "received": {
+                "title": "Mokėjimą gavome",
+                "text": "Dar kartą mokėti nereikia. Užsakymo patvirtinimą išsiųsime el. pašto adresu, kurį nurodėte atsiskaitydami."
+            },
+            "unconfirmed": {
+                "title": "Užsakymo dar nepavyko patvirtinti",
+                "text": "Jei apmokėjote, nemokėkite dar kartą. Po akimirkos pabandykite iš naujo arba patikrinkite, ar gavote užsakymo patvirtinimą el. paštu. Jei užsakymo pateikti nepavyks, grąžinsime pinigus."
+            }
         }
     },
     "pagination": {
@@ -880,7 +901,6 @@
         "optionUnavailable": "Šis prekės variantas neprieinamas.",
         "optionOutOfStock": "Šio prekės varianto šiuo metu nėra sandėlyje.",
         "close": "Uždaryti krepšelį",
-        "dismissMessage": "Uždaryti krepšelio pranešimą",
         "emptyTitle": "Jūsų krepšelis tuščias",
         "emptyText": "Čia matysite į krepšelį įdėtas prekes.",
         "subtotal": "Tarpinė suma",
