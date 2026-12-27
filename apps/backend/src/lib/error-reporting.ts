@@ -68,12 +68,15 @@ export const sentryOptions = (dsn: string): NodeOptions => ({
 })
 
 /** A failed workflow throws a plain copy of the step's error. Sentry and the logger read real errors only. */
-export const asError = (value: unknown): unknown => {
-  if (value instanceof Error || !isErrorLike(value)) {
+export const asError = (value: unknown): Error => {
+  if (value instanceof Error) {
     return value
   }
+  if (!isErrorLike(value)) {
+    return new Error(String(value))
+  }
   const { message, name, stack, cause } = value as Error & { cause?: unknown }
-  return Object.assign(new Error(message), { name, stack, cause: asError(cause) })
+  return Object.assign(new Error(message), { name, stack, cause: cause && asError(cause) })
 }
 
 /**

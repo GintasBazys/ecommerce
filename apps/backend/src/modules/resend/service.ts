@@ -69,12 +69,7 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
     // still makes its retries safe.
     const idempotencyKey = (notification as { idempotency_key?: string | null }).idempotency_key || randomUUID()
 
-    try {
-      return { id: await sendEmailWithRetries(this.resendClient, { ...this.emailOptions(notification.to, content), attachments }, idempotencyKey, this.logger) }
-    } catch (error) {
-      this.logger.error(`Failed to send the ${notification.template} email: ${error instanceof Error ? error.message : String(error)}`)
-      throw error
-    }
+    return { id: await sendEmailWithRetries(this.resendClient, { ...this.emailOptions(notification.to, content), attachments }, idempotencyKey, this.logger) }
   }
 
   // One attempt: the restock job has its own retries. Throws a ResendError when the email isn't accepted, which says

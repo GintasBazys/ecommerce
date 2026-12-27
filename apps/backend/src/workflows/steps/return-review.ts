@@ -93,7 +93,7 @@ export const emailReturnDecisionStep = createStep(
     } catch (error) {
       container
         .resolve(ContainerRegistrationKeys.LOGGER)
-        .error(`Could not send the ${input.template} email for return ${input.return_id}`, asError(error) as Error)
+        .error(`Could not send the ${input.template} email for return ${input.return_id}`, asError(error))
       return new StepResponse(false)
     }
   }

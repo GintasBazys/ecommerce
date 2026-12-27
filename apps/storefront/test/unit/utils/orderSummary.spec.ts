@@ -49,7 +49,13 @@ describe("getOrderLinePrices", () => {
     it("shows the line before tax and discounts, matching its unit price", () => {
         expect(getOrderLinePrices({ quantity: 2, unit_price: 20, subtotal: 40 })).toEqual({ unit: 20, total: 40 })
         // Prices entered with tax included: the unit price is brought to the same basis.
-        expect(getOrderLinePrices({ quantity: 2, unit_price: 12.1, subtotal: 20 })).toEqual({ unit: 10, total: 20 })
+        const { unit, total } = getOrderLinePrices({ quantity: 2, unit_price: 12.1, subtotal: 20, is_tax_inclusive: true, tax_lines: [{ rate: 21 }] })
+        expect([unit, total]).toEqual([expect.closeTo(10), 20])
         expect(getOrderLinePrices({ quantity: 3, unit_price: 5 })).toEqual({ unit: 5, total: 15 })
+    })
+
+    it("keeps the unit price when units were returned, which Medusa takes out of the subtotal", () => {
+        expect(getOrderLinePrices({ quantity: 2, unit_price: 25, subtotal: 25 })).toEqual({ unit: 25, total: 25 })
+        expect(getOrderLinePrices({ quantity: 2, unit_price: 25, subtotal: 0 })).toEqual({ unit: 25, total: 0 })
     })
 })

@@ -124,7 +124,7 @@ describe("email templates", () => {
     expect(text).toContain("We've refunded €133.99")
     expect(text).toMatch(/Total\s+€133\.99\s+Refunded\s+−€133\.99/)
 
-    const unpaid = { ...preview.previewOrderCanceled, totals: { ...preview.previewOrderCanceled.totals, refunded: 0 } }
+    const unpaid = { ...preview.previewOrderCanceled, refunded_total: 0 }
     const { text: unpaidText } = await renderEmail(Templates.ORDER_CANCELED, unpaid)
     expect(unpaidText).toContain("No money was taken")
     expect(unpaidText).not.toContain("Refunded")
@@ -163,7 +163,7 @@ describe("email templates", () => {
 })
 
 describe("Resend provider", () => {
-  const logger = { error: jest.fn(), warn: jest.fn() }
+  const logger = { warn: jest.fn() }
   const reset = { to: "ada@example.com", channel: "email", template: Templates.PASSWORD_RESET, data: preview.previewPasswordReset }
   const refusal = (statusCode: number | null, name: string) => ({ data: null, error: { statusCode, name, message: "Refused" } })
   const provider = (options: Record<string, unknown> = {}) =>
@@ -210,7 +210,6 @@ describe("Resend provider", () => {
 
     await expect(provider().send(reset as never)).rejects.toThrow(name)
     expect(mockSend).toHaveBeenCalledTimes(1)
-    expect(logger.error).toHaveBeenCalled()
   })
 
   it("fails when Resend answers without an email id", async () => {

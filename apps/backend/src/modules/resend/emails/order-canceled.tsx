@@ -8,7 +8,7 @@ import { previewOrderCanceled } from "../preview-data"
 // uncaptured ones. It sends no refund event, so this is also the customer's refund email.
 export const subject = ({ order, locale }: OrderCanceledEmailProps) => emailText(locale).orderCanceled.subject(String(orderNumber(order)))
 
-export default function OrderCanceledEmail({ order, customer_name, items, totals, date, locale }: OrderCanceledEmailProps) {
+export default function OrderCanceledEmail({ order, customer_name, items, totals, refunded_total, date, locale }: OrderCanceledEmailProps) {
   const t = emailText(locale).orderCanceled
 
   return (
@@ -22,9 +22,9 @@ export default function OrderCanceledEmail({ order, customer_name, items, totals
       date={{ label: t.date, iso: date }}
     >
       <Panel title={t.paymentTitle} tinted>
-        <Paragraph>{totals.refunded ? t.refunded(formatPrice(totals.refunded, order.currency_code, locale)) : t.payment}</Paragraph>
+        <Paragraph>{refunded_total > 0 ? t.refunded(formatPrice(refunded_total, order.currency_code, locale)) : t.payment}</Paragraph>
       </Panel>
-      <PricedItems title={t.items} items={items} totals={totals} currencyCode={order.currency_code} />
+      <PricedItems title={t.items} items={items} totals={totals} currencyCode={order.currency_code} refunded={refunded_total} />
       <PrimaryButton href={getEmailLinks(locale).shop}>{t.continueShopping}</PrimaryButton>
     </EmailLayout>
   )

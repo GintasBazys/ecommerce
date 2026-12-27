@@ -67,7 +67,8 @@ export const previewOrderCanceled: OrderCanceledEmailProps = {
   order,
   customer_name: "Alex",
   items: pricedItems,
-  totals: { ...previewOrderPlaced.totals, refunded: 133.99 },
+  totals: previewOrderPlaced.totals,
+  refunded_total: 133.99,
   date: "2026-12-02T08:30:00.000Z",
 }
 

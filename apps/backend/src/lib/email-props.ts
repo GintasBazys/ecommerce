@@ -35,8 +35,6 @@ export type EmailTotals = {
   gift_cards: number
   store_credit: number
   total: number
-  // Paid back since, shown below the total (cancelled).
-  refunded?: number
 }
 
 export type OrderPlacedEmailProps = LocalizedEmailProps & {
@@ -69,6 +67,8 @@ export type OrderCanceledEmailProps = LocalizedEmailProps & {
   customer_name: string
   items: PricedEmailItem[]
   totals: EmailTotals
+  // Paid back when it was cancelled or before.
+  refunded_total: number
   date: string | null
 }
 

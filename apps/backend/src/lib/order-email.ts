@@ -24,7 +24,7 @@ import {
   refundedTotal,
   toEmailOrder,
 } from "./email-query"
-import { CREDIT_LINE_FIELDS, type CreditLineQueryResult, creditTotals, refundCredits } from "./credit-lines"
+import { CREDIT_LINE_FIELDS, type CreditLineQueryResult, creditTotals } from "./credit-lines"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 import { isHttpUrl } from "./http-url"
 
@@ -102,6 +102,7 @@ export const ORDER_EMAIL_FIELDS = [
 
 // The cancellation email also shows what was refunded: Medusa's cancel refunds the payment without a refund event.
 export const ORDER_CANCELED_EMAIL_FIELDS = [...ORDER_EMAIL_FIELDS, ...REFUNDED_FIELDS]
+export type OrderCanceledEmailQueryResult = OrderEmailQueryResult & RefundedQueryResult
 
 // The fulfillment fields the fulfilled, shipped and delivered workflows query, with its order.
 export const FULFILLMENT_EMAIL_FIELDS = [
@@ -149,15 +150,19 @@ const toSummary = (order: OrderEmailQueryResult): EmailOrderSummary => ({
   created_at: toIso(order.created_at),
 })
 
-const toTotals = (order: OrderEmailQueryResult): EmailTotals => ({
-  subtotal: toNumber(order.item_subtotal),
-  shipping: toNumber(order.shipping_subtotal),
-  discount: toNumber(order.discount_subtotal),
-  tax: toNumber(order.tax_total),
-  ...creditTotals(order.credit_lines),
-  // As placed: refunds are not part of it.
-  total: toNumber(order.total) + refundCredits(order.credit_lines),
-})
+const toTotals = (order: OrderEmailQueryResult): EmailTotals => {
+  const credits = creditTotals(order.credit_lines)
+  return {
+    subtotal: toNumber(order.item_subtotal),
+    shipping: toNumber(order.shipping_subtotal),
+    discount: toNumber(order.discount_subtotal),
+    tax: toNumber(order.tax_total),
+    gift_cards: credits.gift_cards,
+    store_credit: credits.store_credit,
+    // Without the credit lines that refunds add.
+    total: toNumber(order.total) + credits.refunds,
+  }
+}
 
 const toEmailItem = (item: OrderItemQueryResult, quantity = toNumber(item.quantity)): EmailItem => ({
   id: item.id,
@@ -253,7 +258,7 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, templ
   }
 }
 
-export function buildOrderCanceledEmail(order: OrderEmailQueryResult & RefundedQueryResult): EmailMessage<typeof Templates.ORDER_CANCELED> | null {
+export function buildOrderCanceledEmail(order: OrderCanceledEmailQueryResult): EmailMessage<typeof Templates.ORDER_CANCELED> | null {
   const to = recipient(order)
   if (!to || order.no_notification) {
     return null
@@ -268,7 +273,8 @@ export function buildOrderCanceledEmail(order: OrderEmailQueryResult & RefundedQ
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
-      totals: { ...toTotals(order), refunded: refundedTotal(order) },
+      totals: toTotals(order),
+      refunded_total: refundedTotal(order),
       date: toIso(order.canceled_at),
     },
   }

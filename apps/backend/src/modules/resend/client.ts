@@ -1,6 +1,12 @@
 import type { Logger } from "@medusajs/framework/types"
 import type { CreateEmailOptions, ErrorResponse, Resend } from "resend"
 
+/**
+ * How long an email can be tried again with the same key. Resend forgets keys after 24 hours; after that, an email it
+ * accepted without us hearing would go out twice.
+ */
+export const IDEMPOTENCY_SAFE_WINDOW_MS = 23 * 60 * 60 * 1000
+
 // Waits between attempts. Longer outages are left to the retry job (src/jobs/retry-failed-emails.ts), since a
 // subscriber that waits here holds up the events behind it.
 const RETRY_DELAYS_MS = [1000, 2000, 4000]

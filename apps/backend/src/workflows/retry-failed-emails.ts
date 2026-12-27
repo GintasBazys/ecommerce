@@ -4,11 +4,10 @@ import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@med
 import { Templates } from "../lib/email"
 import { asError } from "../lib/error-reporting"
 import { PASSWORD_RESET_TOKEN_TTL_SECONDS } from "../lib/password-reset"
+import { IDEMPOTENCY_SAFE_WINDOW_MS } from "../modules/resend/client"
 import { sendOrderConfirmationWorkflow } from "./send-order-confirmation"
 
 const MINUTE_MS = 60 * 1000
-// Resend forgets idempotency keys after 24 hours. Later, an email it accepted without us hearing would go out twice.
-const RETRY_WINDOW_MS = 23 * 60 * MINUTE_MS
 // The first retry comes after 5 minutes and each later one after twice as long, until the window ends.
 const FIRST_RETRY_MS = 5 * MINUTE_MS
 // Sending takes seconds. One still pending after this belongs to a server that was stopped halfway.
@@ -50,7 +49,7 @@ export async function retryFailedEmails(container: MedusaContainer): Promise<{ r
       channel: "email",
       status: [NotificationStatus.FAILURE, NotificationStatus.PENDING],
       idempotency_key: { $ne: null },
-      created_at: { $gte: new Date(Date.now() - RETRY_WINDOW_MS) },
+      created_at: { $gte: new Date(Date.now() - IDEMPOTENCY_SAFE_WINDOW_MS) },
     } as never,
     pagination: { order: { created_at: "ASC" } },
   })
@@ -74,7 +73,7 @@ export async function retryFailedEmails(container: MedusaContainer): Promise<{ r
       }
     } catch (error) {
       failed++
-      logger.error(`Email ${id} (${template}) could not be sent again`, asError(error) as Error)
+      logger.error(`Email ${id} (${template}) could not be sent again`, asError(error))
     }
   }
   return { retried: due.length, failed }

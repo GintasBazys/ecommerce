@@ -1,6 +1,6 @@
 import type { BigNumberValue, OrderDTO, OrderLineItemDTO } from "@medusajs/types"
 
-import { type CreditRow, getCreditRows, getRefundCreditTotal } from "~/utils/cartCredits"
+import { type CreditRow, getCreditRows, getCreditTotals } from "~/utils/cartCredits"
 
 type Amount = BigNumberValue | null | undefined
 type OrderAmounts = Pick<Partial<OrderDTO>, "credit_lines"> & {
@@ -20,8 +20,9 @@ export type OrderSummaryRow = {
 const toAmount = (value: Amount): number => Number(value ?? 0) || 0
 
 // A placed order's totals, as rows that add up to its total: everything before tax, then the tax. Medusa's
-// "subtotal" also has shipping in it, and its "shipping_total" and "discount_total" include tax. Refunds are left out
-// of the total, so it stays what the order was placed for; pages list them on a row of their own below it.
+// "subtotal" also has shipping in it, and its "shipping_total" and "discount_total" include tax. Medusa takes returned
+// items out of all of these, and records any refund beyond them as a credit line; those are left out here, since pages
+// list refunds on a row of their own below the total.
 export function getOrderSummary(order: OrderAmounts): { rows: OrderSummaryRow[]; total: number } {
     const discount = toAmount(order.discount_subtotal)
 
@@ -33,14 +34,19 @@ export function getOrderSummary(order: OrderAmounts): { rows: OrderSummaryRow[];
             { labelKey: "orders.tax", amount: toAmount(order.tax_total) },
             ...getCreditRows(order).map(({ labelKey, amount }) => ({ labelKey, amount: -amount }))
         ],
-        total: toAmount(order.total) + getRefundCreditTotal(order)
+        total: toAmount(order.total) + getCreditTotals(order).refunds
     }
 }
 
-// An order line's unit price and line total before tax and discounts, which add up to the summary's subtotal.
-export function getOrderLinePrices(item: Pick<Partial<OrderLineItemDTO>, "quantity" | "subtotal" | "unit_price">): { unit: number; total: number } {
-    const quantity = toAmount(item.quantity)
-    const total = toAmount(item.subtotal ?? toAmount(item.unit_price) * quantity)
+type OrderLine = Pick<Partial<OrderLineItemDTO>, "quantity" | "subtotal" | "unit_price" | "is_tax_inclusive"> & {
+    tax_lines?: { rate: number }[] | null
+}
 
-    return { unit: quantity > 0 ? total / quantity : toAmount(item.unit_price), total }
+// An order line's unit price and line total before tax and discounts. The totals add up to the summary's subtotal, so
+// returned units are not in them; the unit price stays what each unit was sold for.
+export function getOrderLinePrices(item: OrderLine): { unit: number; total: number } {
+    const taxRate = item.is_tax_inclusive ? (item.tax_lines ?? []).reduce((sum, { rate }) => sum + rate, 0) : 0
+    const unit = toAmount(item.unit_price) / (1 + taxRate / 100)
+
+    return { unit, total: toAmount(item.subtotal ?? unit * toAmount(item.quantity)) }
 }

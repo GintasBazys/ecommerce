@@ -2,7 +2,7 @@ import type { ComputedRef, Ref } from "vue"
 import type { CheckoutCart } from "~/types/checkout"
 
 import { formatPrice } from "@/utils/formatPrice"
-import { getStoreCreditTotal } from "~/utils/cartCredits"
+import { getCreditTotals } from "~/utils/cartCredits"
 
 type CartStore = ReturnType<typeof useCartStore>
 
@@ -17,7 +17,7 @@ export function useCheckoutStoreCredit(options: {
     const { $api } = useNuxtApp()
     const balance = shallowRef<number>(0)
     const useStoreCredit = shallowRef<boolean>(false)
-    const appliedStoreCredit = computed<number>(() => getStoreCreditTotal(options.checkoutCart.value))
+    const appliedStoreCredit = computed<number>(() => getCreditTotals(options.checkoutCart.value).storeCredit)
     const isCreditWanted = computed<boolean>(() => useStoreCredit.value && balance.value > 0)
     // The balance offered at the payment step, when there is some.
     const balanceLabel = computed<string | null>(() => (balance.value > 0 ? formatPrice(balance.value, options.currencyCode.value) : null))

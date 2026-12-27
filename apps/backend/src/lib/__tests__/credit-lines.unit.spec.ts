@@ -2,20 +2,20 @@ import { orderTotalRows } from "../../modules/resend/email-layout"
 import { creditTotals } from "../credit-lines"
 
 describe("creditTotals", () => {
-  it("splits an order's credit lines into gift cards and store credit", () => {
+  it("splits an order's credit lines into gift cards, store credit and refunds", () => {
     expect(
       creditTotals([
         { reference: "gift-card", amount: 20 },
         { reference: "gift-card", amount: "5.5" },
         { reference: "store-credit", amount: 12 },
-        { reference: "something-else", amount: 99 },
+        { reference: "payment_collection", amount: 99 },
         null,
       ])
-    ).toEqual({ gift_cards: 25.5, store_credit: 12 })
+    ).toEqual({ gift_cards: 25.5, store_credit: 12, refunds: 99 })
   })
 
   it("is zero without credit lines", () => {
-    expect(creditTotals(null)).toEqual({ gift_cards: 0, store_credit: 0 })
+    expect(creditTotals(null)).toEqual({ gift_cards: 0, store_credit: 0, refunds: 0 })
   })
 })
 

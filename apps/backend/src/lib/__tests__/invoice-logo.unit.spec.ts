@@ -1,10 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { PostAdminReturnLabelSchema } from "../../api/admin/return-requests/validators"
 import { detectFileType } from "../file-type"
-import { readInvoiceLogo, uploadedFileKey } from "../invoice-logo"
+import { loadInvoiceLogo, uploadedFileKey } from "../invoice-logo"
 
-const PNG = Buffer.from("89504e470d0a1a0a0000", "hex")
-const JPEG = Buffer.from("ffd8ffe000104a464946", "hex")
+// 1x1 images that the PDF library can draw.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64")
+const JPEG = Buffer.from("ffd8ffe000104a46494600010100000100010000ffc0000b080001000101011100ffd9", "hex")
 const PDF = Buffer.from("%PDF-1.7\n")
 const WEBP = Buffer.from("RIFF\0\0\0\0WEBPVP8 ")
 
@@ -38,15 +39,15 @@ describe("invoice logo", () => {
     const getAsBuffer = jest.fn().mockResolvedValueOnce(PNG).mockResolvedValueOnce(JPEG)
     const container = containerWith(getAsBuffer)
 
-    await expect(readInvoiceLogo(container, "/static/a.png")).resolves.toBe(`data:image/png;base64,${PNG.toString("base64")}`)
-    await expect(readInvoiceLogo(container, "/static/b.png")).resolves.toBe(`data:image/jpeg;base64,${JPEG.toString("base64")}`)
+    await expect(loadInvoiceLogo(container, "/static/a.png")).resolves.toBe(`data:image/png;base64,${PNG.toString("base64")}`)
+    await expect(loadInvoiceLogo(container, "/static/b.png")).resolves.toBe(`data:image/jpeg;base64,${JPEG.toString("base64")}`)
     expect(getAsBuffer.mock.calls).toEqual([["a.png"], ["b.png"]])
   })
 
   it("explains why a logo can't be used, and never fetches other addresses", async () => {
     const fetchSpy = jest.spyOn(globalThis, "fetch")
     const getAsBuffer = jest.fn()
-    const read = (url = "/static/logo") => readInvoiceLogo(containerWith(getAsBuffer), url)
+    const read = (url = "/static/logo") => loadInvoiceLogo(containerWith(getAsBuffer), url)
 
     await expect(read("http://10.0.0.1/logo.png")).rejects.toThrow("uploaded to this shop")
     expect(getAsBuffer).not.toHaveBeenCalled()
@@ -54,6 +55,9 @@ describe("invoice logo", () => {
     await expect(read()).rejects.toThrow("PNG or JPEG")
     getAsBuffer.mockResolvedValueOnce(Buffer.concat([PNG, Buffer.alloc(1024 * 1024)]))
     await expect(read()).rejects.toThrow("smaller than 1 MB")
+    // It starts as a PNG and is damaged after that.
+    getAsBuffer.mockResolvedValueOnce(PNG.subarray(0, 12))
+    await expect(read()).rejects.toThrow("damaged")
     getAsBuffer.mockRejectedValueOnce(new Error("ENOENT"))
     await expect(read()).rejects.toThrow("could not be found")
     expect(fetchSpy).not.toHaveBeenCalled()

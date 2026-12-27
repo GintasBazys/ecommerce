@@ -1,6 +1,6 @@
 import type { MedusaRequestHandler } from "@medusajs/framework/http"
-import type { BigNumberValue, MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MathBN, MedusaError } from "@medusajs/framework/utils"
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { orderGiftCardFilters } from "./gift-card-email"
 import { type Nullable, present } from "./query-values"
 
@@ -11,32 +11,21 @@ import { type Nullable, present } from "./query-values"
 // The loyalty plugin marks every card "redeemed" as soon as it is made, so its status doesn't say whether it was used.
 // The store credit account behind the card does: spending it, or moving it to a customer's store credit, is a debit.
 
-type AccountQueryResult = {
-  id: string
-  transactions?: Nullable<Nullable<{ type?: Nullable<string>; amount?: Nullable<BigNumberValue> }>[]>
-}
-type GiftCardAccountQueryResult = { id: string; store_credit_account?: Nullable<AccountQueryResult> }
+type GiftCardAccountQueryResult = { id: string; store_credit_account?: Nullable<{ id: string; balance: number; debits: number }> }
 
-export type GiftCardAccount = { gift_card_id: string; account_id: string; balance: BigNumberValue; used: boolean }
+export type GiftCardAccount = { gift_card_id: string; account_id: string; balance: number; used: boolean }
 
 export async function orderGiftCardAccounts(container: MedusaContainer, orderId: string): Promise<GiftCardAccount[]> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "gift_card",
-    fields: ["id", "store_credit_account.id", "store_credit_account.transactions.type", "store_credit_account.transactions.amount"],
+    // The plugin works out the balance and debits from the account's transactions.
+    fields: ["id", "store_credit_account.id", "store_credit_account.balance", "store_credit_account.debits"],
     filters: orderGiftCardFilters(orderId),
   })
 
-  return present(data as unknown as GiftCardAccountQueryResult[]).flatMap(({ id, store_credit_account: account }) => {
-    if (!account) {
-      return []
-    }
-    const transactions = present(account.transactions)
-    const sum = (type: string) =>
-      transactions.reduce((total, transaction) => (transaction.type === type ? MathBN.add(total, transaction.amount ?? 0) : total), MathBN.convert(0))
-    const spent = sum("debit")
-
-    return [{ gift_card_id: id, account_id: account.id, balance: MathBN.sub(sum("credit"), spent), used: MathBN.gt(spent, 0) }]
-  })
+  return present(data as unknown as GiftCardAccountQueryResult[]).flatMap(({ id, store_credit_account: account }) =>
+    account ? [{ gift_card_id: id, account_id: account.id, balance: account.balance, used: account.debits > 0 }] : []
+  )
 }
 
 // In front of Medusa's POST /admin/orders/:id/cancel, whose workflow refunds the payment before its only hook.

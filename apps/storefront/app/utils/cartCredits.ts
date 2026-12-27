@@ -14,22 +14,22 @@ type WithCredits = {
     total?: BigNumberValue | null
 }
 
-function sumCreditLines(target: WithCredits | null | undefined, reference: string): number {
-    const total = (target?.credit_lines ?? []).reduce(
-        (sum, line) => (line?.reference === reference ? sum + Number(line.amount || 0) : sum),
-        0
-    )
-    return Math.max(0, total)
+// What the credit lines take off a cart's or order's total, by kind. Every line that isn't a gift card or store credit
+// is a refund: Medusa records those as credit lines too, marked with the refund's reason or "payment_collection".
+// Keep in step with the backend's src/lib/credit-lines.ts.
+export function getCreditTotals(target: WithCredits | null | undefined): { giftCards: number; storeCredit: number; refunds: number } {
+    const totals = { giftCards: 0, storeCredit: 0, refunds: 0 }
+    for (const line of target?.credit_lines ?? []) {
+        const kind =
+            line?.reference === GIFT_CARD_CREDIT_REFERENCE ? "giftCards" : line?.reference === STORE_CREDIT_REFERENCE ? "storeCredit" : "refunds"
+        totals[kind] += Number(line?.amount || 0)
+    }
+    return totals
 }
 
 // The codes of the gift cards applied to a cart.
 export function getGiftCardCodes(cart: WithCredits | null | undefined): string[] {
     return (cart?.gift_cards ?? []).flatMap((giftCard) => (giftCard?.code ? [giftCard.code] : []))
-}
-
-// What the customer's store credit takes off a cart's or order's total.
-export function getStoreCreditTotal(target: WithCredits | null | undefined): number {
-    return sumCreditLines(target, STORE_CREDIT_REFERENCE)
 }
 
 // labelKey is the row's message key in i18n/locales/*.json.
@@ -38,21 +38,12 @@ export type CreditRow = { labelKey: "cart.credits.giftCards" | "cart.credits.sto
 // What gift cards and store credit take off a cart's or order's total, as summary rows: only the ones
 // that paid something, gift cards first.
 export function getCreditRows(target: WithCredits | null | undefined): CreditRow[] {
+    const { giftCards, storeCredit } = getCreditTotals(target)
     const rows: CreditRow[] = [
-        { labelKey: "cart.credits.giftCards", amount: sumCreditLines(target, GIFT_CARD_CREDIT_REFERENCE) },
-        { labelKey: "cart.credits.storeCredit", amount: getStoreCreditTotal(target) }
+        { labelKey: "cart.credits.giftCards", amount: giftCards },
+        { labelKey: "cart.credits.storeCredit", amount: storeCredit }
     ]
     return rows.filter((row) => row.amount > 0)
-}
-
-// What refunds took off an order's total. Medusa also records most refunds as credit lines, marked with the refund's
-// reason or "payment_collection" (as src/lib/credit-lines.ts in the backend).
-export function getRefundCreditTotal(order: WithCredits | null | undefined): number {
-    return (order?.credit_lines ?? []).reduce(
-        (sum, line) =>
-            line?.reference === GIFT_CARD_CREDIT_REFERENCE || line?.reference === STORE_CREDIT_REFERENCE ? sum : sum + Number(line?.amount || 0),
-        0
-    )
 }
 
 // Gift cards or store credit pay for the whole cart, so it is completed without a card payment. Medusa

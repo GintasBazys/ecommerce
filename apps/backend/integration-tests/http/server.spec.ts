@@ -10,6 +10,8 @@ import {
 
 import { orderGiftCardAccounts } from "../../src/lib/canceled-order-gift-cards"
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
+import { INVOICE_MODULE } from "../../src/modules/invoice-generator"
+import type InvoiceGeneratorService from "../../src/modules/invoice-generator/service"
 import { generateInvoicePdfWorkflow } from "../../src/workflows/generate-invoice-pdf"
 import { retryFailedEmailsWorkflow } from "../../src/workflows/retry-failed-emails"
 
@@ -175,6 +177,43 @@ medusaIntegrationTestRunner({
       expect(JSON.stringify(data[0])).toContain("€66.54")
     })
 
+    it("invoices an order that began as a draft for what it had when it was placed", async () => {
+      const container = getContainer()
+      const orderModule = container.resolve(Modules.ORDER)
+      // As in the admin: the draft is made empty, and the items are added in an edit.
+      const draft = { currency_code: "eur", status: "draft", is_draft_order: true }
+      const { id } = await orderModule.createOrders(draft)
+      const addItem = async (title: string, unit_price: number) => {
+        const [item] = await orderModule.createOrderLineItems([{ title, quantity: 1, unit_price }] as never)
+        const change = await orderModule.createOrderChange({
+          order_id: id,
+          actions: [{ action: "ITEM_ADD", reference: "order_line_item", reference_id: item.id, details: { reference_id: item.id, quantity: 1, unit_price } }],
+        } as never)
+        await orderModule.confirmOrderChange({ id: change.id, confirmed_by: "test" })
+        return (await orderModule.retrieveOrder(id)).version
+      }
+      const order_version = await addItem("Lamp", 40)
+      expect(order_version).toBeGreaterThan(1)
+      await orderModule.updateOrders([{ id, status: "pending", is_draft_order: false }] as never)
+
+      // The confirmation email fails to make the PDF, the order is edited, and the invoice is downloaded after that.
+      await container.resolve<InvoiceGeneratorService>(INVOICE_MODULE).getOrderInvoice(id, order_version)
+      await addItem("Shade", 15)
+      await generateInvoicePdfWorkflow(container).run({ input: { order_id: id } })
+
+      const [invoice] = await container.resolve<InvoiceGeneratorService>(INVOICE_MODULE).listInvoices({ order_id: id })
+      const content = JSON.stringify(invoice.pdf_content)
+      expect(content).toContain("Lamp")
+      expect(content).toContain("€40.00")
+      expect(content).not.toContain("Shade")
+    })
+
+    it("doesn't use up an invoice number for an order that doesn't exist", async () => {
+      const container = getContainer()
+      await expect(generateInvoicePdfWorkflow(container).run({ input: { order_id: "order_missing" } })).rejects.toMatchObject({ type: "not_found" })
+      expect(await container.resolve<InvoiceGeneratorService>(INVOICE_MODULE).listInvoices({ order_id: "order_missing" })).toEqual([])
+    })
+
     // Signs in as the admin, for `send`.
     const adminHeaders = async () => {
       const { token } = await getContainer().resolve(Modules.API_KEY).createApiKeys({ title: "Test", type: "secret", created_by: "test" })
@@ -201,7 +240,7 @@ medusaIntegrationTestRunner({
         })
         return id
       }
-      const balances = async (id: string) => (await orderGiftCardAccounts(container, id)).map(({ balance }) => Number(balance))
+      const balances = async (id: string) => (await orderGiftCardAccounts(container, id)).map(({ balance }) => balance)
       const status = async (id: string) => (await container.resolve(Modules.ORDER).retrieveOrder(id)).status
 
       const unused = await orderWithCards("UNUSED")

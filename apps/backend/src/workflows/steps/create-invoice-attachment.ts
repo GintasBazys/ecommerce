@@ -8,9 +8,10 @@ import { generateInvoicePdfWorkflow } from "../generate-invoice-pdf"
 // workflow runs on its own here so that a later failure to send doesn't undo it.
 export const createInvoiceAttachmentStep = createStep(
   "create-invoice-attachment",
-  async ({ order_id }: { order_id: string }, { container }) => {
+  async (input: { order_id: string; order_version: number }, { container }) => {
+    const { order_id } = input
     try {
-      const { result } = await generateInvoicePdfWorkflow(container).run({ input: { order_id } })
+      const { result } = await generateInvoicePdfWorkflow(container).run({ input })
       const attachments: Attachment[] = [
         {
           filename: `invoice-${order_id}.pdf`,
@@ -23,7 +24,7 @@ export const createInvoiceAttachmentStep = createStep(
     } catch (error) {
       container
         .resolve(ContainerRegistrationKeys.LOGGER)
-        .error(`Could not make the invoice of order ${order_id} for its confirmation email`, asError(error) as Error)
+        .error(`Could not make the invoice of order ${order_id} for its confirmation email`, asError(error))
       return new StepResponse<Attachment[]>([])
     }
   }

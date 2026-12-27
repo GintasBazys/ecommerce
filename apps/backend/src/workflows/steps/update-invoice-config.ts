@@ -1,6 +1,5 @@
-import { MedusaError } from "@medusajs/framework/utils";
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
-import { readInvoiceLogo } from "../../lib/invoice-logo";
+import { loadInvoiceLogo } from "../../lib/invoice-logo";
 import { INVOICE_MODULE } from "../../modules/invoice-generator";
 import InvoiceGeneratorService from "../../modules/invoice-generator/service";
 
@@ -18,13 +17,8 @@ export type UpdateInvoiceConfigStepInput = {
 export const validateInvoiceLogoStep = createStep(
   "validate-invoice-logo",
   async ({ company_logo }: Pick<UpdateInvoiceConfigStepInput, "company_logo">, { container }) => {
-    if (!company_logo) {
-      return new StepResponse(undefined);
-    }
-
-    const service: InvoiceGeneratorService = container.resolve(INVOICE_MODULE);
-    if (!(await service.canPrintLogo(await readInvoiceLogo(container, company_logo)))) {
-      throw new MedusaError(MedusaError.Types.INVALID_DATA, "The logo image is damaged or in an unsupported format. Save it again as PNG or JPEG");
+    if (company_logo) {
+      await loadInvoiceLogo(container, company_logo);
     }
 
     return new StepResponse(undefined);
