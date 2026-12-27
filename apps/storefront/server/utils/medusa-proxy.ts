@@ -232,7 +232,9 @@ export function toUpstreamError(error: unknown, logMessage: string) {
 const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, ApiMessageKey]> = [
     [/required inventory/i, "api.refusal.insufficientStock"],
     [/already being completed/i, "api.refusal.orderInProgress"],
+    // A change of the cart's total cancels its payment at Stripe first. Stripe refuses that while a bank processes the payment.
     [/succeeded and wasn't refunded/i, "api.refusal.cartAlreadyPaid"],
+    [/could not delete all payment sessions/i, "api.refusal.paymentInProgress"],
     [/promotion code.*(invalid|not found)/i, "api.refusal.promoInvalid"],
     [/gift card.*has expired/i, "api.refusal.giftCardExpired"],
     [/gift card.*(has no balance|already redeemed)/i, "api.refusal.giftCardEmpty"],
@@ -255,14 +257,15 @@ function toCustomerMessage(payload: ErrorPayload, upstreamMessage: string): ApiM
 // upstreamMessage, for server-side checks only.
 export function createMedusaError(status: number, payload: ErrorPayload) {
     const upstreamMessage = payload.message || payload.error || payload.details || String(status)
-    const customerMessage = status < 500 ? toCustomerMessage(payload, upstreamMessage) : undefined
+    const customerMessage = toCustomerMessage(payload, upstreamMessage)
 
     if (!customerMessage) {
         console.error("Medusa request failed", { status, type: payload.type, upstreamMessage })
     }
 
     const error = customerMessage
-        ? customerError(status, customerMessage)
+        // Medusa reports some refusals as server errors, such as a payment it cannot cancel.
+        ? customerError(status >= 500 ? 409 : status, customerMessage)
         : genericError(status >= 500 ? 502 : status)
 
     Object.defineProperty(error, "upstreamMessage", {

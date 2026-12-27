@@ -60,7 +60,10 @@ async function openCheckout({ cartOverrides = {}, chosenOptionId = null }: { car
     const cart = shallowRef<CartDTO | null | undefined>(serverCart as unknown as CartDTO)
     const currentStep = shallowRef<CheckoutStep>("payment")
     const errorMessage = shallowRef<string | null>(null)
-    const cartStore = { loadCart: vi.fn(async () => { cart.value = serverCart as unknown as CartDTO }) } as unknown as ReturnType<typeof useCartStore>
+    const assignCustomer = vi.fn(async () => {})
+    const loadCart = vi.fn(async () => { cart.value = serverCart as unknown as CartDTO })
+    const cartStore = { assignCustomer, loadCart } as unknown as ReturnType<typeof useCartStore>
+    const customer = shallowRef<{ id: string } | null>(null)
     const checkoutCart = computed(() => (cart.value ?? null) as unknown as CheckoutCart | null)
     const addressCompleted = computed(() => Boolean(checkoutCart.value?.shipping_address?.city))
     const storeCredit = { useStoreCredit: shallowRef(false), load: vi.fn(async () => {}), sync: vi.fn(async () => {}), reset: vi.fn() }
@@ -74,13 +77,16 @@ async function openCheckout({ cartOverrides = {}, chosenOptionId = null }: { car
     const { delivery, payment } = scope.run(() => {
         const delivery = useCheckoutDelivery({ cartStore, checkoutCart, addressCompleted, currencyCode: computed(() => "eur"), errorMessage })
         const cartFingerprint = computed(() => `${cart.value?.id}|${cart.value?.total}`)
-        return { delivery, payment: useCheckoutPayment({ checkoutCart, currentStep, addressCompleted, cartFingerprint, errorMessage, delivery, storeCredit }) }
+        return { delivery, payment: useCheckoutPayment({ cartStore, customer, checkoutCart, currentStep, addressCompleted, cartFingerprint, errorMessage, delivery, storeCredit }) }
     })!
     delivery.selectedOptionId.value = chosenOptionId
     await payment.start()
     await vi.waitFor(() => expect(delivery.isLoading.value).toBe(false))
 
-    return { cart, currentStep, delivery, errorMessage, payment, storeCredit }
+    // Another tab changes the cart, so Medusa has another payment for it.
+    const changeCartElsewhere = (total: number) => { serverCart = { ...serverCart, total } }
+
+    return { assignCustomer, cart, changeCartElsewhere, currentStep, customer, delivery, errorMessage, payment, storeCredit }
 }
 
 // A shopper who picked option A and sees its payment form.
@@ -250,6 +256,41 @@ describe("useCheckoutPayment", () => {
 
         expect(confirmPayment).toHaveBeenCalledTimes(1)
         expect(navigateTo).toHaveBeenCalledWith(PAID_RETURN_URL, { external: true })
+    })
+
+    it("shows the new total and leaves paying to the shopper when the cart was changed in another tab", async () => {
+        const { cart, changeCartElsewhere, errorMessage, payment } = await openReadyToPay()
+        confirmPayment.mockResolvedValue({ error: { code: "payment_intent_unexpected_state" } })
+        retrievePaymentIntent.mockImplementation(async (secret: string) => ({ paymentIntent: { status: secret === "secret_25" ? "canceled" : "requires_payment_method" } }))
+        changeCartElsewhere(50)
+
+        await payment.handleSubmit()
+
+        expect(cart.value?.total).toBe(50)
+        expect(errorMessage.value).toBe("Your cart or payment has changed. Check the total, then pay again.")
+        expect(confirmPayment).toHaveBeenCalledTimes(1)
+        expect(completeEndpoint).not.toHaveBeenCalled()
+        await showsFormFor(payment, "secret_50")
+    })
+
+    it("takes no payment for a cart that could not be linked to its signed-in customer", async () => {
+        const { assignCustomer, currentStep, customer, errorMessage, payment } = await openReadyToPay()
+        expect(assignCustomer).not.toHaveBeenCalled()
+        customer.value = { id: "cus_1" }
+        assignCustomer.mockRejectedValueOnce(new Error("lock timeout"))
+
+        await payment.handleSubmit()
+        expect(errorMessage.value).toBeTruthy()
+        expect(confirmPayment).not.toHaveBeenCalled()
+
+        currentStep.value = "address"
+        await nextTick()
+        currentStep.value = "payment"
+        await showsFormFor(payment, "secret_25")
+        await payment.handleSubmit()
+
+        expect(assignCustomer).toHaveBeenLastCalledWith("cus_1")
+        expect(completeEndpoint).toHaveBeenCalledTimes(1)
     })
 
     it("shows Stripe's message and places no order when the card is declined", async () => {

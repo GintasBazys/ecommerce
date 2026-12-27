@@ -24,8 +24,7 @@ useHead({
 })
 
 const cartStore = useCartStore()
-const { recoveryMessage } = storeToRefs(cartStore)
-const { loadCart, clearRecoveryMessage } = cartStore
+const { loadCart } = cartStore
 const lines = useCartLineEditing()
 const { cart, items, currencyCode, itemCount, actionError, hasPendingChanges } = lines
 
@@ -82,9 +81,6 @@ onMounted(async () => {
             <PageHeader :title="pageTitle" />
 
             <div class="mb-5 grid gap-3 empty:hidden">
-                <AlertMessage v-if="recoveryMessage" tone="warning" dismissible :dismiss-label="$t('cart.dismissMessage')" @dismiss="clearRecoveryMessage">
-                    {{ recoveryMessage }}
-                </AlertMessage>
                 <AlertMessage v-if="actionError" dismissible @dismiss="lines.clearActionError">{{ actionError }}</AlertMessage>
             </div>
 

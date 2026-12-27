@@ -87,6 +87,8 @@ describe("payment return page", () => {
         const wrapper = await openPage({ status: "succeeded" })
 
         await vi.waitFor(() => expect(wrapper.text()).toContain("don't pay again"))
+        // Medusa may have refunded the payment, and trying again would never work then.
+        expect(wrapper.get('a[href="/checkout"]').text()).toBe("Back to checkout")
         await wrapper.get("button").trigger("click")
 
         await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/order-completed?orderId=order_1"))

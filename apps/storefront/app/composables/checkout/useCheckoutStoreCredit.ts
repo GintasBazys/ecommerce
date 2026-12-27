@@ -59,8 +59,8 @@ export function useCheckoutStoreCredit(options: {
         return `${currentCart.id}|${isCreditWanted.value}|${totalBeforeCredit}`
     }
 
-    // After a failed change some credit may be off the cart already: shows the cart and the choice as they really are,
-    // and waits for the customer's next change rather than trying again by itself.
+    // Shows the cart and the choice as they really are after a failed change, and waits for the customer's next one rather
+    // than trying again by itself.
     async function recoverFromFailedSync(): Promise<void> {
         await options.cartStore.loadCart()
         useStoreCredit.value = appliedStoreCredit.value > 0

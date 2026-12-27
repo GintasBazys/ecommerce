@@ -95,6 +95,7 @@
         },
         "refusal": {
             "insufficientStock": "Atsiprašome, šios prekės sandėlyje nepakanka. Pabandykite mažesnį kiekį.",
+            "paymentInProgress": "Šio krepšelio mokėjimas dar vykdomas, todėl dabar jo pakeisti negalima. Bandykite dar kartą po kelių minučių.",
             "cartAlreadyPaid": "Šis krepšelis jau apmokėtas, todėl jo keisti nebegalima. Užsakymo patvirtinimą gausite el. paštu. Jei jo negausite, užbaikite užsakymą atsiskaitymo puslapyje.",
             "orderInProgress": "Jūsų užsakymas jau pateikiamas. Palaukite akimirką, tada patikrinkite savo užsakymus.",
             "promoInvalid": "Šis nuolaidos kodas negalioja. Patikrinkite kodą ir bandykite dar kartą.",
@@ -479,8 +480,7 @@
             "emailHint": "Užsakymo patvirtinimą išsiųsime šiuo adresu.",
             "signInContinue": "Prisijungti ir tęsti",
             "registerContinue": "Sukurti paskyrą ir tęsti",
-            "guestFailed": "Nepavyko tęsti be registracijos. Bandykite dar kartą.",
-            "customerFailed": "Prisijungėte, bet nepavyko atnaujinti krepšelio. Bandykite dar kartą."
+            "guestFailed": "Nepavyko tęsti be registracijos. Bandykite dar kartą."
         },
         "address": {
             "title": "Pristatymo adresas",
@@ -526,6 +526,7 @@
             "free": "Nemokamai",
             "stripeUnavailable": "Mokėjimų sistema nepasiekiama. Atnaujinkite puslapį.",
             "deliveryFailed": "Nepavyko įkelti pristatymo būdų. Bandykite dar kartą.",
+            "changed": "Jūsų krepšelis arba mokėjimas pasikeitė. Patikrinkite sumą ir mokėkite dar kartą.",
             "optionsFailed": "Nepavyko įkelti mokėjimo būdų. Atnaujinkite puslapį ir bandykite dar kartą.",
             "storeCreditFailed": "Nepavyko pritaikyti parduotuvės kredito. Bandykite dar kartą.",
             "placeFailed": "Nepavyko pateikti užsakymo. Bandykite dar kartą."
@@ -900,7 +901,6 @@
         "optionUnavailable": "Šis prekės variantas neprieinamas.",
         "optionOutOfStock": "Šio prekės varianto šiuo metu nėra sandėlyje.",
         "close": "Uždaryti krepšelį",
-        "dismissMessage": "Uždaryti krepšelio pranešimą",
         "emptyTitle": "Jūsų krepšelis tuščias",
         "emptyText": "Čia matysite į krepšelį įdėtas prekes.",
         "subtotal": "Tarpinė suma",
@@ -940,7 +940,6 @@
         },
         "title": "Pirkinių krepšelis",
         "titleWithCount": "Pirkinių krepšelis ({n} prekė) | Pirkinių krepšelis ({n} prekės) | Pirkinių krepšelis ({n} prekių)",
-        "rebuilt": "Turėjome perkelti jūsų prekes į naują krepšelį. Atsiskaitydami iš naujo įveskite adresą ir kodus.",
         "savingYourCart": "Išsaugomas jūsų krepšelis...",
         "totalZero": "Krepšelio suma turi būti didesnė nei nulis.",
         "loading": "Įkeliamas jūsų krepšelis...",

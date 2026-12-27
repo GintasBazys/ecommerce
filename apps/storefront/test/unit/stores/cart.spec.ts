@@ -143,7 +143,6 @@ describe('useCartStore', () => {
         $fetchMock.mockResolvedValueOnce({ success: true, cart: updatedCart })
         const store = await createCartStore()
         store.cart.value = cart({ id: 'cart_123', items: [] })
-        store.recoveryMessage.value = 'Cart was recovered'
 
         await store.addLineItem(variant(), 2)
 
@@ -160,7 +159,6 @@ describe('useCartStore', () => {
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
-        expect(store.recoveryMessage.value).toBeNull()
     })
 
     it('sets a line item quantity without checking stock', async () => {
@@ -171,7 +169,6 @@ describe('useCartStore', () => {
             id: 'cart_123',
             items: [lineItem('item_123', 'variant_123', 3)] as MedusaCart['items'],
         })
-        store.recoveryMessage.value = 'Cart was recovered'
 
         await store.setLineItemQuantity('item_123', 5)
 
@@ -184,7 +181,6 @@ describe('useCartStore', () => {
             signal: undefined,
         })
         expect(store.cart.value).toEqual(updatedCart)
-        expect(store.recoveryMessage.value).toBeNull()
     })
 
     it('rejects line item quantity changes when the cart is not ready', async () => {
@@ -295,36 +291,19 @@ describe('useCartStore', () => {
         expect(store.cart.value).toEqual(serverCart)
     })
 
-    it('says so when a change moved the items to a new cart', async () => {
-        const rebuiltCart = cart({ id: 'cart_rebuilt' })
-        const store = await createCartStore()
-        store.cart.value = cart({ id: 'cart_123' })
-
-        for (const change of [() => store.removeLineItem('item_123'), () => store.addLineItem(variant())]) {
-            store.clearRecoveryMessage()
-            $fetchMock.mockResolvedValueOnce({ success: true, recovered: true, cart: rebuiltCart })
-            await change()
-
-            expect(store.cart.value).toEqual(rebuiltCart)
-            expect(store.recoveryMessage.value).toBe('We had to move your items to a new cart. Enter your address and any codes again at checkout.')
-        }
-        expect($fetchMock).toHaveBeenNthCalledWith(1, '/api/cart/line-items/delete/cart_123/item_123', {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-        })
-    })
-
-    it('shows the cart a removal returns and clears stale recovery messages', async () => {
+    it('removes a line item and shows the cart that is left', async () => {
         const changedCart = cart({ id: 'cart_123' })
         $fetchMock.mockResolvedValueOnce({ success: true, cart: changedCart })
         const store = await createCartStore()
         store.cart.value = cart({ id: 'cart_123', items: [lineItem('item_123', 'variant_1', 1)] })
-        store.recoveryMessage.value = 'Previous recovery message'
 
         await store.removeLineItem('item_123')
 
+        expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/delete/cart_123/item_123', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+        })
         expect(store.cart.value).toEqual(changedCart)
-        expect(store.recoveryMessage.value).toBeNull()
     })
 
     it('does not call delete endpoint when cart has no id', async () => {

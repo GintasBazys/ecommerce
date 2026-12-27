@@ -92,6 +92,8 @@ const identity = useCheckoutIdentity({
 const storeCredit = useCheckoutStoreCredit({ cartStore, checkoutCart, currencyCode, isAuthenticated })
 const delivery = useCheckoutDelivery({ cartStore, checkoutCart, addressCompleted, currencyCode, errorMessage })
 const payment = useCheckoutPayment({
+    cartStore,
+    customer,
     checkoutCart,
     currentStep,
     addressCompleted,
@@ -181,11 +183,6 @@ onMounted(async () => {
         if (!checkoutCart.value?.items?.length) {
             await router.push(localePath("/cart"))
             return
-        }
-
-        // Signing in links the cart, but goes on when that fails. An order needs it linked.
-        if (customer.value) {
-            await cartStore.assignCustomer(customer.value.id)
         }
 
         identity.syncGuestIdentityCookie()

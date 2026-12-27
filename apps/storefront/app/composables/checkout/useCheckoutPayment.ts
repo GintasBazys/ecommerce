@@ -1,6 +1,7 @@
 import { useTimeoutFn } from "@vueuse/core"
 
-import type { ComputedRef, ShallowRef } from "vue"
+import type { CustomerDTO } from "@medusajs/types"
+import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { CheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import type { CheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import type { CheckoutCart, CheckoutStep, CreatePaymentIntentPayload } from "~/types/checkout"
@@ -17,6 +18,8 @@ const REFRESH_DELAY_MS = 350
 // The payment step of checkout. While it is open it keeps the customer's choices on the cart and shows Stripe's form for
 // the total they lead to; then it takes the payment and places the order.
 export function useCheckoutPayment(options: {
+    cartStore: Pick<ReturnType<typeof useCartStore>, "assignCustomer" | "loadCart">
+    customer: Ref<Pick<CustomerDTO, "id"> | null>
     checkoutCart: ComputedRef<CheckoutCart | null>
     currentStep: ShallowRef<CheckoutStep>
     addressCompleted: ComputedRef<boolean>
@@ -99,18 +102,7 @@ export function useCheckoutPayment(options: {
                 body: { cartId: options.checkoutCart.value?.id }
             })
 
-            const outcome = await form.retrieveOutcome(clientSecret)
-
-            if (!isOpen.value) {
-                return false
-            }
-
-            if (outcome === "paid" || outcome === "processing") {
-                await followPayment(clientSecret)
-                return false
-            }
-
-            return await form.show(clientSecret)
+            return !(await followStartedPayment(clientSecret)) && isOpen.value && (await form.show(clientSecret))
         } catch (error) {
             console.error("Failed to create payment intent:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.optionsFailed"))
@@ -148,6 +140,11 @@ export function useCheckoutPayment(options: {
     }
 
     async function applyChoices(): Promise<void> {
+        // Signing in links the cart to the customer, but goes on when that fails. An order needs it linked.
+        if (options.customer.value) {
+            await options.cartStore.assignCustomer(options.customer.value.id)
+        }
+
         await options.delivery.sync()
 
         if (!options.delivery.isReady.value) {
@@ -212,15 +209,15 @@ export function useCheckoutPayment(options: {
 
     // True once the order can be placed. A failed payment shows Stripe's message.
     async function payByCard(): Promise<boolean> {
-        const returnUrl = getReturnUrl().href
-        let result = await form.confirm(returnUrl)
+        const clientSecret = form.clientSecret.value
+        const result = await form.confirm(getReturnUrl().href)
 
-        // The payment changed since the form was shown, for example in another tab.
-        if (result?.error?.code === "payment_intent_unexpected_state") {
-            result = (await preparePayment()) ? await form.confirm(returnUrl) : null
+        if (!clientSecret || !result) {
+            return false
         }
 
-        if (!result) {
+        if (result.error?.code === "payment_intent_unexpected_state") {
+            await recoverFromChangedPayment(clientSecret)
             return false
         }
 
@@ -233,8 +230,37 @@ export function useCheckoutPayment(options: {
             return true
         }
 
-        await followPayment(result.paymentIntent.client_secret ?? "")
+        await followPayment(clientSecret)
         return false
+    }
+
+    // The payment on the page is no longer the cart's, for example after a change in another tab, and the total can be
+    // another one: shows the cart as it is and leaves paying to the shopper.
+    async function recoverFromChangedPayment(clientSecret: string): Promise<void> {
+        if (await followStartedPayment(clientSecret)) {
+            return
+        }
+
+        await options.cartStore.loadCart()
+        preparedSignature = ""
+        await refreshCheckout()
+
+        if (!isRedirecting.value) {
+            options.errorMessage.value = t("checkout.payment.changed")
+        }
+    }
+
+    // True when the payment is made already, or the bank is at it, and the shopper is on their way to the return page.
+    async function followStartedPayment(clientSecret: string): Promise<boolean> {
+        const outcome = await form.retrieveOutcome(clientSecret)
+
+        // The shopper may have left checkout while Stripe answered.
+        if ((outcome !== "paid" && outcome !== "processing") || !isOpen.value) {
+            return false
+        }
+
+        await followPayment(clientSecret)
+        return true
     }
 
     // Opens the return page, which places the order of a paid cart or says what happens next, as when the shopper comes back

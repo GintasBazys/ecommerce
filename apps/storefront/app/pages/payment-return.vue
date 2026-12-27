@@ -117,6 +117,10 @@ onMounted(confirm)
             <BaseButton v-else-if="state !== 'received'" type="button" variant="primary" class="min-h-12 w-full" @click="confirm">
                 {{ state === "processing" ? $t("checkout.return.checkAgain") : $t("common.tryAgain") }}
             </BaseButton>
+            <!-- Medusa refunds a payment whose order it could not place, and checkout then asks for a new one. -->
+            <NuxtLinkLocale v-if="state === 'unconfirmed'" to="/checkout" class="ui-btn-secondary min-h-12 w-full">
+                {{ $t("checkout.return.backToCheckout") }}
+            </NuxtLinkLocale>
             <NuxtLinkLocale v-if="state !== 'failed'" to="/contact" class="ui-btn-secondary min-h-12 w-full">
                 {{ $t("checkout.return.contact") }}
             </NuxtLinkLocale>

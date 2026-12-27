@@ -9,7 +9,6 @@ export default defineEventHandler(async (event) => {
     return changeCartItems(event, assertCartOwnership(event, cartId), {
         path: `/${lineItemId}`,
         method: "DELETE",
-        applyTo: (items) => items.filter((item) => item.id !== lineItemId),
         failureLog: "Failed to remove item from cart"
     })
 })

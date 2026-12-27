@@ -18,13 +18,6 @@ export default defineEventHandler(async (event) => {
     return changeCartItems(event, assertCartOwnership(event, cartId), {
         method: "POST",
         body: { variant_id, quantity },
-        applyTo: (items) => {
-            const existingItem = items.find((item) => item.variant_id === variant_id)
-
-            return existingItem
-                ? items.map((item) => (item.id === existingItem.id ? { ...item, quantity: Number(item.quantity ?? 0) + quantity } : item))
-                : [...items, { id: `pending-${variant_id}`, variant_id, quantity }]
-        },
         failureLog: "Failed to update cart"
     })
 })

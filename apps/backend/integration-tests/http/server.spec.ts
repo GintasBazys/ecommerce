@@ -1,6 +1,7 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
 import { createCartCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
+import { createStoreCreditAccountsWorkflow, creditAccountsWorkflow, debitAccountsWorkflow } from "@medusajs/loyalty-plugin/workflows"
 
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
 
@@ -53,8 +54,7 @@ medusaIntegrationTestRunner({
       }
     })
 
-    // The loyalty plugin's own route refuses a customer without a balance, which this customer is.
-    it("takes store credit off a cart for its own customer only, and leaves other credit on it", async () => {
+    it("puts a customer's store credit on their own cart, sets it again for a new total and takes it off", async () => {
       const container = getContainer()
       const key = await container
         .resolve(Modules.API_KEY)
@@ -63,16 +63,19 @@ medusaIntegrationTestRunner({
         { email: "owner@example.test", has_account: true },
         { email: "stranger@example.test", has_account: true },
       ])
-      const cart = await container.resolve(Modules.CART).createCarts({ currency_code: "eur", customer_id: owner.id, email: owner.email })
+      const cartModule = container.resolve(Modules.CART)
+      const cart = await cartModule.createCarts({
+        currency_code: "eur",
+        customer_id: owner.id,
+        email: owner.email,
+        items: [{ title: "Shirt", quantity: 1, unit_price: 30 }],
+      })
       await createCartCreditLinesWorkflow(container).run({
-        input: [
-          { cart_id: cart.id, amount: 5, reference: "store-credit", reference_id: "sca_1", metadata: null },
-          { cart_id: cart.id, amount: 3, reference: "goodwill", reference_id: "manual_1", metadata: null },
-        ],
+        input: [{ cart_id: cart.id, amount: 3, reference: "goodwill", reference_id: "manual_1", metadata: null }],
       })
 
-      const removeAs = (customerId?: string) =>
-        send("DELETE", `/store/carts/${cart.id}/store-credits`, undefined, {
+      const setCredit = (use: unknown, customerId?: string) =>
+        send("POST", `/store/carts/${cart.id}/use-store-credit`, { use }, {
           "x-publishable-api-key": key.token,
           ...(customerId
             ? {
@@ -83,20 +86,43 @@ medusaIntegrationTestRunner({
               }
             : {}),
         })
-      const references = async () => {
+      const credit = async () => {
         const { data } = await container
           .resolve(ContainerRegistrationKeys.QUERY)
-          .graph({ entity: "cart", fields: ["credit_lines.reference"], filters: { id: cart.id } })
-        return (data[0]?.credit_lines ?? []).map((line: { reference?: string | null } | null) => line?.reference).sort()
+          .graph({ entity: "cart", fields: ["credit_lines.reference", "credit_lines.amount"], filters: { id: cart.id } })
+        return Object.fromEntries(
+          (data[0]?.credit_lines ?? []).flatMap((line: { reference?: string | null; amount: unknown } | null) =>
+            line ? [[line.reference, Number(line.amount)]] : []
+          )
+        )
       }
 
-      expect((await removeAs()).status).toBe(401)
-      expect((await removeAs(stranger.id)).status).toBe(400)
-      expect(await references()).toEqual(["goodwill", "store-credit"])
+      expect((await setCredit(true)).status).toBe(401)
+      expect((await setCredit(true, stranger.id)).status).toBe(400)
+      expect((await setCredit("yes", owner.id)).status).toBe(400)
+      expect(await credit()).toEqual({ goodwill: 3 })
 
-      const removed = await removeAs(owner.id)
-      expect([removed.status, removed.data]).toEqual([200, { id: cart.id }])
-      expect(await references()).toEqual(["goodwill"])
+      const { result: accounts } = await createStoreCreditAccountsWorkflow(container).run({
+        input: [{ customer_id: owner.id, currency_code: "eur" }],
+      })
+      const accountId = accounts[0]?.id ?? ""
+      await creditAccountsWorkflow(container).run({ input: [{ account_id: accountId, amount: 40, reference: "test", reference_id: "test_1" }] })
+
+      const used = await setCredit(true, owner.id)
+      expect([used.status, used.data]).toEqual([200, { id: cart.id }])
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 27 })
+
+      // Worked out from the total without the old credit, up to the balance.
+      await cartModule.addLineItems(cart.id, [{ title: "Hat", quantity: 1, unit_price: 20 }])
+      expect((await setCredit(true, owner.id)).status).toBe(200)
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 40 })
+
+      // With the balance spent, new credit is refused and the old one stays; taking it off still works.
+      await debitAccountsWorkflow(container).run({ input: [{ account_id: accountId, amount: 40, reference: "test", reference_id: "test_2" }] })
+      expect((await setCredit(true, owner.id)).status).toBe(400)
+      expect(await credit()).toEqual({ goodwill: 3, "store-credit": 40 })
+      expect((await setCredit(false, owner.id)).status).toBe(200)
+      expect(await credit()).toEqual({ goodwill: 3 })
     })
   },
 })

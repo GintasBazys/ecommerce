@@ -20,13 +20,6 @@ export default defineEventHandler(async (event) => {
         path: `/${lineItemId}`,
         method: "POST",
         body: { quantity },
-        applyTo: (items) => {
-            if (!items.find((item) => item.id === lineItemId)?.variant_id) {
-                throw customerError(404, CART_ITEM_NOT_FOUND_MESSAGE)
-            }
-
-            return items.map((item) => (item.id === lineItemId ? { ...item, quantity } : item))
-        },
         failureLog: "Unable to update line item"
     })
 })

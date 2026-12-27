@@ -86,19 +86,11 @@ export function useCheckoutIdentity(options: {
         guestCheckoutEmailCookie.value = null
     }
 
-    // The sign-in already links the cart but does not fail when it cannot; checkout needs it linked.
-    async function continueAsCustomer(customerId: string): Promise<void> {
+    async function continueAsCustomer(): Promise<void> {
         hasExplicitGuestIdentity.value = false
         guestCheckoutEmailCookie.value = null
-
-        try {
-            await options.cartStore.assignCustomer(customerId)
-            await options.loadSavedAddresses()
-            await options.goToAddressStep()
-        } catch (error: unknown) {
-            console.error("Checkout could not continue after signing in:", error)
-            options.errorMessage.value = apiErrorMessage(error, t("checkout.account.customerFailed"))
-        }
+        await options.loadSavedAddresses()
+        await options.goToAddressStep()
     }
 
     async function handleCheckoutLogin(): Promise<void> {
@@ -125,7 +117,7 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            await continueAsCustomer(loggedInCustomer.id)
+            await continueAsCustomer()
         } finally {
             options.isSubmitting.value = false
         }
@@ -186,7 +178,7 @@ export function useCheckoutIdentity(options: {
                 return
             }
 
-            await continueAsCustomer(registeredCustomer.id)
+            await continueAsCustomer()
         } finally {
             options.isSubmitting.value = false
         }

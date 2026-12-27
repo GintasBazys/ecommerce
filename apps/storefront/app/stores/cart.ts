@@ -6,8 +6,6 @@ import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
 interface CartResponseInterface {
     // Null when the change was made but the server could not read the cart back.
     cart: MedusaCart | null
-    // Medusa could not change the cart, so the server put the items in a new one (server/utils/cart-items.ts).
-    recovered?: boolean
 }
 
 export const useCartStore = defineStore("cart", () => {
@@ -18,7 +16,6 @@ export const useCartStore = defineStore("cart", () => {
     const regionStore = useRegionStore()
     const cart = ref<MedusaCart>()
     const openCartDrawer = ref<boolean>(false)
-    const recoveryMessage = ref<string | null>(null)
 
     const isUpdatingCart = ref<boolean>(false)
 
@@ -73,10 +70,6 @@ export const useCartStore = defineStore("cart", () => {
         }
     }
 
-    const clearRecoveryMessage = () => {
-        recoveryMessage.value = null
-    }
-
     const requireCart = (): { id: string, items: NonNullable<MedusaCart["items"]> } => {
         const currentCart = cart.value
         if (!currentCart?.items) {
@@ -87,8 +80,6 @@ export const useCartStore = defineStore("cart", () => {
     }
 
     const applyChangedCart = async (response: CartResponseInterface): Promise<void> => {
-        recoveryMessage.value = response.recovered ? t("cart.rebuilt") : null
-
         if (response.cart) {
             cart.value = response.cart
         } else {
@@ -209,8 +200,6 @@ export const useCartStore = defineStore("cart", () => {
         tryAssignCustomer,
         itemCount,
         cart,
-        recoveryMessage,
-        clearRecoveryMessage,
         loadCart,
         openCartDrawer,
         isUpdatingCart

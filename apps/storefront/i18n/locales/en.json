@@ -95,6 +95,7 @@
         },
         "refusal": {
             "insufficientStock": "Sorry, we don't have enough of this item in stock. Try a smaller quantity.",
+            "paymentInProgress": "A payment for this cart is still in progress, so it can't be changed right now. Please try again in a few minutes.",
             "cartAlreadyPaid": "This cart is already paid for, so it can't be changed. Your order confirmation will arrive by email. If it doesn't, go to checkout to finish the order.",
             "orderInProgress": "Your order is already being placed. Please wait a moment, then check your orders.",
             "promoInvalid": "This promo code isn't valid. Check the code and try again.",
@@ -479,8 +480,7 @@
             "emailHint": "We send the order confirmation to this address.",
             "signInContinue": "Sign in and continue",
             "registerContinue": "Create account and continue",
-            "guestFailed": "Could not continue as a guest. Please try again.",
-            "customerFailed": "You're signed in, but we couldn't update your cart. Please try again."
+            "guestFailed": "Could not continue as a guest. Please try again."
         },
         "address": {
             "title": "Delivery address",
@@ -526,6 +526,7 @@
             "free": "Free",
             "stripeUnavailable": "Payment system unavailable. Please refresh the page.",
             "deliveryFailed": "Could not load delivery options. Please try again.",
+            "changed": "Your cart or payment has changed. Check the total, then pay again.",
             "optionsFailed": "We couldn't load payment options. Please refresh the page to try again.",
             "storeCreditFailed": "Could not apply your store credit. Please try again.",
             "placeFailed": "We couldn't place your order. Please try again."
@@ -900,7 +901,6 @@
         "optionUnavailable": "This product option is unavailable.",
         "optionOutOfStock": "This product option is currently out of stock.",
         "close": "Close cart",
-        "dismissMessage": "Dismiss cart message",
         "emptyTitle": "Your cart is empty",
         "emptyText": "Products you add to your cart will appear here.",
         "subtotal": "Subtotal",
@@ -940,7 +940,6 @@
         },
         "title": "Shopping cart",
         "titleWithCount": "Shopping cart ({n} item) | Shopping cart ({n} items)",
-        "rebuilt": "We had to move your items to a new cart. Enter your address and any codes again at checkout.",
         "savingYourCart": "Saving your cart...",
         "totalZero": "Your cart total must be greater than zero.",
         "loading": "Loading your cart...",
