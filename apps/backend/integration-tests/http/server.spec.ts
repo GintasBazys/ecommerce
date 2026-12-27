@@ -1,7 +1,8 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
-import { createCartCreditLinesWorkflow, createOrderCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
+import { completeCartWorkflow, createCartCreditLinesWorkflow, createOrderCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
 import {
+  addGiftCardToCartWorkflow,
   createGiftCardsWorkflow,
   createStoreCreditAccountsWorkflow,
   creditAccountsWorkflow,
@@ -257,6 +258,57 @@ medusaIntegrationTestRunner({
       expect(refused.data.message).toContain("already been used")
       expect(await status(used)).toBe("pending")
       expect((await balances(used)).sort()).toEqual([20, 25])
+    })
+
+    it("gives gift card and store credit back once when an order paid with them is cancelled", async () => {
+      const container = getContainer()
+      const admin = await adminHeaders()
+      const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: "credit@example.test", has_account: true })
+      const { result: accounts } = await createStoreCreditAccountsWorkflow(container).run({ input: [{ customer_id: customer.id, currency_code: "eur" }] })
+      const accountId = accounts[0]?.id ?? ""
+      await creditAccountsWorkflow(container).run({ input: [{ account_id: accountId, amount: 40, reference: "test", reference_id: "test_1" }] })
+      const boughtOn = await placeOrder()
+      await createGiftCardsWorkflow(container).run({
+        input: [
+          { code: "PAYS", value: 25, currency_code: "eur", expires_at: null, reference: "order", reference_id: boughtOn.id, line_item_id: "item_1", metadata: null },
+        ] as never,
+      })
+      const cardAccount = async () => (await orderGiftCardAccounts(container, boughtOn.id))[0]
+      const balances = async () => {
+        const { data } = await container
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({ entity: "store_credit_account", fields: ["balance"], filters: { id: accountId } })
+        return { card: (await cardAccount()).balance, account: data[0].balance }
+      }
+
+      const cart = await container.resolve(Modules.CART).createCarts({
+        currency_code: "eur",
+        customer_id: customer.id,
+        email: customer.email,
+        items: [{ title: "Lesson", quantity: 1, unit_price: 50, requires_shipping: false }],
+      })
+      await addGiftCardToCartWorkflow(container).run({ input: { cart_id: cart.id, code: "PAYS" } })
+      await createCartCreditLinesWorkflow(container).run({
+        input: [{ cart_id: cart.id, amount: 25, reference: "store-credit", reference_id: accountId, metadata: null }],
+      })
+      const { result: order } = await completeCartWorkflow(container).run({ input: { id: cart.id } })
+      expect(await balances()).toEqual({ card: 0, account: 15 })
+
+      const cancel = (id: string) => send("POST", `/admin/orders/${id}/cancel`, {}, admin)
+      // The card was used, so the order it was bought on can't be cancelled now, but it can once this one was.
+      expect((await cancel(boughtOn.id)).status).toBe(400)
+      // Twice at the same moment, as from two open tabs.
+      const answers = await Promise.all([cancel(order.id), cancel(order.id)])
+      expect(answers.map(({ status }) => status)).toContain(200)
+      expect(await balances()).toEqual({ card: 25, account: 40 })
+      expect((await cancel(order.id)).status).toBe(400)
+      expect(await balances()).toEqual({ card: 25, account: 40 })
+
+      const [email] = await container.resolve(Modules.NOTIFICATION).listNotifications({ to: customer.email, template: "order-canceled" } as never)
+      expect(email?.data).toMatchObject({ refunded_total: 0, returned_credit: 50 })
+
+      expect((await cancel(boughtOn.id)).status).toBe(200)
+      expect(await balances()).toEqual({ card: 0, account: 40 })
     })
 
     it("stores a return label as a private file, after which the customer can't cancel the return", async () => {

@@ -232,7 +232,10 @@ export function buildFulfillmentEmail(fulfillment: FulfillmentQueryResult, templ
   }
 }
 
-export function buildOrderCanceledEmail(order: OrderCanceledEmailQueryResult): EmailMessage<typeof Templates.ORDER_CANCELED> | null {
+export function buildOrderCanceledEmail(
+  order: OrderCanceledEmailQueryResult,
+  returnedCredit: Nullable<Nullable<{ amount?: Nullable<BigNumberValue> }>[]> = []
+): EmailMessage<typeof Templates.ORDER_CANCELED> | null {
   const to = recipient(order)
   if (!to || order.no_notification) {
     return null
@@ -249,6 +252,7 @@ export function buildOrderCanceledEmail(order: OrderCanceledEmailQueryResult): E
       items: present(order.items).map(toPricedEmailItem),
       totals: orderTotals(order),
       refunded_total: paymentTotals(order).refunded,
+      returned_credit: present(returnedCredit).reduce((sum, { amount }) => sum + toNumber(amount), 0),
       date: toIso(order.canceled_at),
     },
   }

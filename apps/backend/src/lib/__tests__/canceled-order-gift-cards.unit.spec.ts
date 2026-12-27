@@ -1,17 +1,17 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { orderGiftCardAccounts, refuseCancelWithUsedGiftCards } from "../canceled-order-gift-cards"
 
-type Account = { balance: number; debits: number } | null
+type Account = { balance: number } | null
 
 function containerWith(...cards: Account[]) {
   const graph = jest.fn().mockResolvedValue({
-    data: cards.map((account, index) => ({ id: `gcard_${index}`, store_credit_account: account && { id: `sc_acc_${index}`, ...account } })),
+    data: cards.map((account, index) => ({ id: `gcard_${index}`, value: 50, store_credit_account: account && { id: `sc_acc_${index}`, ...account } })),
   })
   return { graph, container: { resolve: (key: string) => (key === ContainerRegistrationKeys.QUERY ? { graph } : undefined) } as never }
 }
 
-const unused = { balance: 50, debits: 0 }
-const used = { balance: 37.5, debits: 12.5 }
+const unused = { balance: 50 }
+const used = { balance: 37.5 }
 const cancel = async (container: never) => {
   const next = jest.fn()
   await refuseCancelWithUsedGiftCards({ params: { id: "order_1" }, scope: container } as never, {} as never, next)

@@ -69,6 +69,8 @@ export type OrderCanceledEmailProps = LocalizedEmailProps & {
   totals: EmailTotals
   // Paid back when it was cancelled or before.
   refunded_total: number
+  // Gift card and store credit put back by the cancel.
+  returned_credit: number
   date: string | null
 }
 

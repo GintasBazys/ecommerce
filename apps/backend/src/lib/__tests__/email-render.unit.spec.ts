@@ -128,6 +128,10 @@ describe("email templates", () => {
     const { text: unpaidText } = await renderEmail(Templates.ORDER_CANCELED, unpaid)
     expect(unpaidText).toContain("No money was taken")
     expect(unpaidText).not.toContain("Refunded")
+    expect(unpaidText).not.toContain("store credit")
+
+    const { text: creditText } = await renderEmail(Templates.ORDER_CANCELED, { ...unpaid, returned_credit: 50 })
+    expect(creditText).toContain("We've put €50.00 back on the gift card or store credit you used")
   })
 
   it("uses the storefront delivery and returns wording in the confirmation", async () => {

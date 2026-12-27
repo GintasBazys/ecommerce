@@ -157,8 +157,8 @@ describe("buildOrderCanceledEmail", () => {
     const email = buildOrderCanceledEmail({
       ...order({ total: 0, credit_lines: [{ reference: "gift-card", amount: 10 }, { reference: "payment_collection", amount: 123.99 }] }),
       payment_collections: [{ refunded_amount: 123.99 }],
-    })
-    expect(email?.data).toMatchObject({ totals: { gift_cards: 10, total: 123.99 }, refunded_total: 123.99 })
+    }, [{ amount: 6 }, { amount: 4 }])
+    expect(email?.data).toMatchObject({ totals: { gift_cards: 10, total: 123.99 }, refunded_total: 123.99, returned_credit: 10 })
     expect(email?.idempotency_key).toBe("order-canceled/order_1")
   })
 
