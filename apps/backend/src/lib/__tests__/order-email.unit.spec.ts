@@ -156,10 +156,15 @@ describe("buildOrderCanceledEmail", () => {
     // Medusa records the refund as a credit line, which brings the order's total to zero.
     const email = buildOrderCanceledEmail({
       ...order({ total: 0, credit_lines: [{ reference: "gift-card", amount: 10 }, { reference: "payment_collection", amount: 123.99 }] }),
-      payment_collections: [{ refunded_amount: 123.99 }],
+      payment_collections: [{ captured_amount: 123.99, refunded_amount: 123.99 }],
     }, [{ amount: 6 }, { amount: 4 }])
-    expect(email?.data).toMatchObject({ totals: { gift_cards: 10, total: 123.99 }, refunded_total: 123.99, returned_credit: 10 })
+    expect(email?.data).toMatchObject({ totals: { gift_cards: 10, total: 123.99 }, refunded_total: 123.99, refund_due: 0, returned_credit: 10 })
     expect(email?.idempotency_key).toBe("order-canceled/order_1")
+  })
+
+  it("shows what is still to be refunded when the payment provider refused the refund", () => {
+    const email = buildOrderCanceledEmail({ ...order(), payment_collections: [{ captured_amount: 123.99, refunded_amount: 0 }] })
+    expect(email?.data).toMatchObject({ refunded_total: 0, refund_due: 123.99 })
   })
 
   it("skips orders that opted out of notifications", () => {

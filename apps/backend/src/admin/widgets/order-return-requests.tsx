@@ -47,7 +47,7 @@ function ReturnRequestRow({ row, onChanged }: { row: ReturnRow; onChanged: () =>
       if (emailed) {
         toast.success(success)
       } else {
-        toast.warning("Saved, but the email to the customer could not be sent yet. It will be tried again automatically.")
+        toast.warning("Saved, but the email to the customer could not be sent. Most failed emails are sent again automatically. Check that this one arrives.")
       }
       onChanged()
     } catch (error) {

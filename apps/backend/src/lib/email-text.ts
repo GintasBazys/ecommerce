@@ -105,6 +105,7 @@ const en = {
     // Nothing had been charged yet, or nothing was due.
     payment: "No money was taken from your card or account for this order. If your bank shows a pending payment, it will disappear on its own.",
     refunded: (amount: string) => `We've refunded ${amount} to your original payment method. Your bank may take a few business days to show it.`,
+    refundDue: (amount: string) => `We still have to refund you ${amount}. We'll do that as soon as we can, and you don't need to do anything.`,
     returnedCredit: (amount: string) => `We've put ${amount} back on the gift card or store credit you used. You can spend it right away.`,
     items: "Cancelled items",
     continueShopping: "Continue shopping",
@@ -328,6 +329,7 @@ const lt: EmailText = {
     paymentTitle: "Jūsų mokėjimas",
     payment: "Už šį užsakymą pinigų iš jūsų kortelės ar sąskaitos nenuskaitėme. Jei banke matote laukiantį mokėjimą, jis netrukus dings savaime.",
     refunded: (amount) => `Grąžinome ${amount} tuo pačiu mokėjimo būdu. Bankas gali juos parodyti po kelių darbo dienų.`,
+    refundDue: (amount) => `Dar turime jums grąžinti ${amount}. Padarysime tai kuo greičiau, jums nieko daryti nereikia.`,
     returnedCredit: (amount) => `Grąžinome ${amount} į panaudotą dovanų kortelę ar parduotuvės kreditą. Galite juos iškart panaudoti.`,
     items: "Atšauktos prekės",
     continueShopping: "Tęsti apsipirkimą",

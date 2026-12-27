@@ -69,6 +69,8 @@ export type OrderCanceledEmailProps = LocalizedEmailProps & {
   totals: EmailTotals
   // Paid back when it was cancelled or before.
   refunded_total: number
+  // Paid but not refunded. Medusa cancels an order even when the payment provider refuses the refund.
+  refund_due: number
   // Gift card and store credit put back by the cancel.
   returned_credit: number
   date: string | null

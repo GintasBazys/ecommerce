@@ -40,6 +40,14 @@ describe("gift cards and store credit after an order is cancelled", () => {
     expect(orderGiftCardAccounts).toHaveBeenCalledWith(container, "order_1")
   })
 
+  it("reports bought cards that can't be read, without undoing the cancel", async () => {
+    jest.mocked(orderGiftCardAccounts).mockRejectedValue(new Error("Connection lost"))
+
+    await expect(run()).resolves.toBeDefined()
+
+    expect(logger.error).toHaveBeenCalledWith(expect.stringMatching(/order_1.*may still work/), expect.objectContaining({ message: "Connection lost" }))
+  })
+
   it("empties the bought cards one by one, and one that can't be is reported without undoing the cancel", async () => {
     jest.mocked(debitAccountsWorkflow).mockReturnValue({ run: debit } as never)
     jest.mocked(orderGiftCardAccounts).mockResolvedValue([

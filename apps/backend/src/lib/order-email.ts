@@ -241,6 +241,7 @@ export function buildOrderCanceledEmail(
     return null
   }
 
+  const { paid, refunded } = paymentTotals(order)
   return {
     to,
     template: Templates.ORDER_CANCELED,
@@ -251,7 +252,8 @@ export function buildOrderCanceledEmail(
       locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
       totals: orderTotals(order),
-      refunded_total: paymentTotals(order).refunded,
+      refunded_total: refunded,
+      refund_due: Math.max(0, paid - refunded),
       returned_credit: present(returnedCredit).reduce((sum, { amount }) => sum + toNumber(amount), 0),
       date: toIso(order.canceled_at),
     },
