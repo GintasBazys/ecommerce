@@ -26,14 +26,13 @@ describe("payment preparation route", () => {
         fetchMedusaJson.mockReset()
         stubRouteGlobals({ cartId: "cart_1" })
         vi.stubGlobal("parseCookies", () => ({ cart_id: "cart_1" }))
-        vi.stubGlobal("useRuntimeConfig", () => ({ public: { stripePublicKey: "pk_test_1" } }))
         vi.spyOn(console, "error").mockImplementation(() => {})
     })
 
     it("uses the cart's payment when it has one", async () => {
         fetchMedusaJson.mockResolvedValue(cart({ id: "pay_col_1", payment_sessions: [SESSION] }))
 
-        await expect(prepare()).resolves.toEqual({ clientSecret: "pi_1_secret_1", publishableKey: "pk_test_1", total: 25 })
+        await expect(prepare()).resolves.toEqual({ clientSecret: "pi_1_secret_1", total: 25 })
         expect(changes()).toEqual([])
     })
 

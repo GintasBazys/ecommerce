@@ -15,7 +15,6 @@ type CartItemsChange = {
 }
 
 type CartItemsResult = {
-    success: true
     // Null when the change was made but the cart could not be read back.
     cart: StoreCartLike | null
 }
@@ -28,7 +27,7 @@ export async function changeCartItems(event: H3Event, cartId: string, change: Ca
             ...(change.body ? { body: JSON.stringify(change.body) } : {})
         })
 
-        return { success: true, cart: await readChangedCart(event, cartId) }
+        return { cart: await readChangedCart(event, cartId) }
     } catch (error: unknown) {
         throw toUpstreamError(error, change.failureLog)
     }

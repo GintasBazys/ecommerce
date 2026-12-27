@@ -11,7 +11,7 @@ import { useStripePaymentForm } from "~/composables/checkout/useStripePaymentFor
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
 import { getPaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
-import { API_ERROR_MESSAGES, getApiErrorStatus } from "~~/shared/api-errors"
+import { API_ERROR_MESSAGES, getApiErrorMessage, getApiErrorStatus } from "~~/shared/api-errors"
 
 const REFRESH_DELAY_MS = 350
 
@@ -164,12 +164,21 @@ export function useCheckoutPayment(options: {
     }
 
     async function applyChoices(): Promise<void> {
-        // Signing in links the cart to the customer, but goes on when that fails. An order needs it linked.
-        if (options.customer.value) {
-            await options.cartStore.assignCustomer(options.customer.value.id)
-        }
+        try {
+            // Signing in links the cart to the customer, but goes on when that fails. An order needs it linked.
+            if (options.customer.value) {
+                await options.cartStore.assignCustomer(options.customer.value.id)
+            }
 
-        await options.delivery.sync()
+            await options.delivery.sync()
+        } catch (error: unknown) {
+            // Medusa does not change a cart with a payment made or in progress. Preparing it sends the shopper on to that one.
+            if (!isStartedPaymentRefusal(error) || (await preparePayment())) {
+                throw error
+            }
+
+            return
+        }
 
         if (!options.delivery.isReady.value) {
             return
@@ -189,6 +198,11 @@ export function useCheckoutPayment(options: {
         } else if (signature !== preparedSignature && (await preparePayment())) {
             preparedSignature = signature
         }
+    }
+
+    function isStartedPaymentRefusal(error: unknown): boolean {
+        const key = getApiErrorMessage(error)?.key
+        return key === API_ERROR_MESSAGES.cartAlreadyPaid || key === API_ERROR_MESSAGES.paymentInProgress
     }
 
     // A failed payment preparation already shows its own message; other failures get the general one.

@@ -233,8 +233,8 @@ const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, ApiMessageKey]> = [
     [/required inventory/i, "api.refusal.insufficientStock"],
     [/already being completed/i, "api.refusal.orderInProgress"],
     // A change of the cart's total cancels its payment at Stripe first. Stripe refuses that while a bank processes the payment.
-    [/succeeded and wasn't refunded/i, "api.refusal.cartAlreadyPaid"],
-    [/could not delete all payment sessions/i, "api.refusal.paymentInProgress"],
+    [/succeeded and wasn't refunded/i, API_ERROR_MESSAGES.cartAlreadyPaid],
+    [/could not delete all payment sessions/i, API_ERROR_MESSAGES.paymentInProgress],
     [/promotion code.*(invalid|not found)/i, "api.refusal.promoInvalid"],
     [/gift card.*has expired/i, "api.refusal.giftCardExpired"],
     [/gift card.*(has no balance|already redeemed)/i, "api.refusal.giftCardEmpty"],

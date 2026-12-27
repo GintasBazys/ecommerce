@@ -249,6 +249,21 @@ describe("useCheckoutPayment", () => {
         expect(payment.isRedirecting.value).toBe(true)
     })
 
+    it.each([["succeeded", true], ["requires_payment_method", false]])("follows the payment of a cart that Medusa refuses to change, if there is one (%s)", async (status, isFollowed) => {
+        const { delivery, errorMessage, payment } = await openReadyToPay()
+        retrievePaymentIntent.mockResolvedValue({ paymentIntent: { status } })
+        shippingMethodsEndpoint.mockImplementation(() => {
+            throw createError({ statusCode: 400, statusMessage: "api.refusal.cartAlreadyPaid", data: { customerMessage: "api.refusal.cartAlreadyPaid" } })
+        })
+
+        delivery.selectedOptionId.value = "so_b"
+        await payment.handleSubmit()
+
+        expect(navigateTo.mock.calls).toEqual(isFollowed ? [[PAID_RETURN_URL, { external: true }]] : [])
+        expect(Boolean(errorMessage.value)).toBe(!isFollowed)
+        expect(confirmPayment).not.toHaveBeenCalled()
+    })
+
     it("sends the shopper to their order, without charging again, when the payment was made meanwhile", async () => {
         const { payment } = await openReadyToPay()
         confirmPayment.mockResolvedValue({ error: { code: "payment_intent_unexpected_state" } })

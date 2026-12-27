@@ -29,9 +29,11 @@ export type ApiErrorData = {
 // `generic` is what a route sends when it has nothing for the shopper: it is never marked as customer copy,
 // so the browser shows its caller's own fallback instead.
 export const API_ERROR_MESSAGES = {
+    cartAlreadyPaid: "api.refusal.cartAlreadyPaid",
     generic: "api.generic",
     offline: "api.offline",
     paymentDeclined: "api.paymentDeclined",
+    paymentInProgress: "api.refusal.paymentInProgress",
     signInRequired: "api.signInRequired",
     unavailable: "api.unavailable"
 } as const

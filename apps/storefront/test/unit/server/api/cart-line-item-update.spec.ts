@@ -28,7 +28,7 @@ describe("cart line-item quantity update", () => {
     it("updates the existing line directly without deleting it", async () => {
         const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
         readChangedCart.mockResolvedValueOnce({ id: "cart_1", items: [] })
-        await expect(handler({} as never)).resolves.toEqual({ success: true, cart: { id: "cart_1", items: [] } })
+        await expect(handler({} as never)).resolves.toEqual({ cart: { id: "cart_1", items: [] } })
 
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
         expect(fetchMedusaJson).toHaveBeenCalledWith({}, "/store/carts/cart_1/line-items/cali_1", {
@@ -40,7 +40,7 @@ describe("cart line-item quantity update", () => {
         readChangedCart.mockResolvedValueOnce(null)
         const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
 
-        await expect(handler({} as never)).resolves.toEqual({ success: true, cart: null })
+        await expect(handler({} as never)).resolves.toEqual({ cart: null })
     })
 
     it("refuses a cart that is not the browser's own", async () => {
