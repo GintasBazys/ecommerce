@@ -1,7 +1,7 @@
 import { ContainerRegistrationKeys, Modules, MedusaError } from "@medusajs/framework/utils"
 import type { UpdateFulfillmentDTO } from "@medusajs/framework/types"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { asError } from "../../lib/error-reporting"
+import { attempt } from "../../lib/error-reporting"
 import { detectFileType } from "../../lib/file-type"
 import type { ReturnEmailTemplate } from "../../lib/return-email"
 import { readReturnMetadata, ReturnMetadata } from "../../lib/return-status"
@@ -102,15 +102,10 @@ export const cancelReturnFulfillmentsStep = createStep(
 export const emailReturnDecisionStep = createStep(
   "email-return-decision",
   async (input: { return_id: string; template: ReturnEmailTemplate }, { container }) => {
-    try {
-      await sendReturnNotificationWorkflow(container).run({ input })
-      return new StepResponse(true)
-    } catch (error) {
-      container
-        .resolve(ContainerRegistrationKeys.LOGGER)
-        .error(`Could not send the ${input.template} email for return ${input.return_id}`, asError(error))
-      return new StepResponse(false)
-    }
+    const sent = await attempt(container, `Could not send the ${input.template} email for return ${input.return_id}`, () =>
+      sendReturnNotificationWorkflow(container).run({ input })
+    )
+    return new StepResponse(Boolean(sent))
   }
 )
 

@@ -1,6 +1,6 @@
 import type { ErrorEvent, ExhaustiveDataCollection, NodeOptions } from "@sentry/node"
-import type { Logger } from "@medusajs/framework/types"
-import { isErrorLike } from "@medusajs/framework/utils"
+import type { Logger, MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, isErrorLike } from "@medusajs/framework/utils"
 
 // Error reporting to Sentry, started by instrumentation.ts when SENTRY_DSN is set.
 
@@ -77,6 +77,16 @@ export const asError = (value: unknown): Error => {
   }
   const { message, name, stack, cause } = value as Error & { cause?: unknown }
   return Object.assign(new Error(message), { name, stack, cause: cause && asError(cause) })
+}
+
+/** Runs `action`, whose failure must not stop its caller: it is logged as `failure`, and the result is undefined. */
+export async function attempt<T>(container: MedusaContainer, failure: string, action: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await action()
+  } catch (error) {
+    container.resolve(ContainerRegistrationKeys.LOGGER).error(failure, asError(error))
+    return undefined
+  }
 }
 
 /**

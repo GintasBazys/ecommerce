@@ -1,7 +1,10 @@
-import type { CartDTO as MedusaCart } from "@medusajs/types"
+import type { BigNumberValue, CartDTO } from "@medusajs/types"
 import type { VariantAvailability } from "~~/shared/variant-availability"
 
 import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
+
+// Medusa sends this total with every cart but leaves it out of its type.
+type MedusaCart = CartDTO & { item_discount_total?: BigNumberValue }
 
 interface CartResponseInterface {
     // Null when the change was made but the server could not read the cart back.

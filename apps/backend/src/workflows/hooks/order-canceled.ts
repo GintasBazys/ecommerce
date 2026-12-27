@@ -5,7 +5,7 @@ import { creditAccountsWorkflow, debitAccountsWorkflow } from "@medusajs/loyalty
 import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
 import { creditToReturn, ORDER_CANCELED_REFERENCE } from "../../lib/canceled-order-credit"
 import { orderGiftCardAccounts } from "../../lib/canceled-order-gift-cards"
-import { asError } from "../../lib/error-reporting"
+import { attempt } from "../../lib/error-reporting"
 
 // Settles gift cards and store credit after a cancel. Refunds already made can't be undone, so nothing here may fail the
 // cancel around it: what goes wrong is logged for staff to put right.
@@ -18,14 +18,6 @@ cancelOrderWorkflow.hooks.orderCanceled(async ({ order }, { container }) => {
   )
   return new StepResponse(undefined)
 })
-
-async function attempt(container: MedusaContainer, failure: string, action: () => Promise<unknown>) {
-  try {
-    await action()
-  } catch (error) {
-    container.resolve(ContainerRegistrationKeys.LOGGER).error(failure, asError(error))
-  }
-}
 
 // Gives back the credit the order was paid with. The lock and what creditToReturn finds make that once per order.
 async function returnCredit(container: MedusaContainer, orderId: string) {

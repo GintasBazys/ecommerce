@@ -1,7 +1,6 @@
 import type { Attachment, MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { asError } from "../../lib/error-reporting"
+import { attempt } from "../../lib/error-reporting"
 import { generateInvoicePdfWorkflow } from "../generate-invoice-pdf"
 
 /** The order's invoice as an email attachment. The PDF is the same every time, so an email can be sent again with it. */
@@ -20,13 +19,9 @@ export async function invoiceAttachment(container: MedusaContainer, input: { ord
 export const createInvoiceAttachmentStep = createStep(
   "create-invoice-attachment",
   async (input: { order_id: string; order_version: number }, { container }) => {
-    try {
-      return new StepResponse([await invoiceAttachment(container, input)])
-    } catch (error) {
-      container
-        .resolve(ContainerRegistrationKeys.LOGGER)
-        .error(`Could not make the invoice of order ${input.order_id} for its confirmation email`, asError(error))
-      return new StepResponse<Attachment[]>([])
-    }
+    const attachment = await attempt(container, `Could not make the invoice of order ${input.order_id} for its confirmation email`, () =>
+      invoiceAttachment(container, input)
+    )
+    return new StepResponse(attachment ? [attachment] : [])
   }
 )

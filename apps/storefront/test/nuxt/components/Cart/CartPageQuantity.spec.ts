@@ -58,6 +58,23 @@ describe("cart page", () => {
         expect(wrapper.text()).not.toContain("Update cart")
     })
 
+    it("lists rows that add up to the total when shipping, which is left out, is discounted too", async () => {
+        const { wrapper } = await mountCart({
+            id: "cart_1",
+            items: [{ id: "item_1", variant_id: "variant_1", product_title: "Coat", quantity: 1, unit_price: 2000 }],
+            original_item_total: 2000,
+            item_discount_total: 500,
+            // 500 off the items and 450 off shipping.
+            discount_total: 950,
+            original_shipping_total: 450,
+            shipping_total: 0,
+            total: 1500
+        } as unknown as Partial<CartDTO>)
+
+        const rows = Object.fromEntries(wrapper.findAll("#cart-summary-title ~ dl > div").map((row) => [row.get("dt").text(), row.get("dd").text()]))
+        expect(rows).toMatchObject({ Subtotal: "€2,000.00", Discount: "−€500.00", Total: "€1,500.00" })
+    })
+
     it("saves a quantity change automatically and blocks checkout until it is saved", async () => {
         const { store, wrapper } = await mountCart({
             id: "cart_1",

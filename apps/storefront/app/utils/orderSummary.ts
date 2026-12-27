@@ -1,8 +1,8 @@
 import type { BigNumberValue, OrderDTO, OrderLineItemDTO } from "@medusajs/types"
 
-import { type CreditRow, getCreditRows, getCreditTotals } from "~/utils/cartCredits"
+import { type CreditRow, getCreditRows, getCreditTotals, type WithCredits } from "~/utils/cartCredits"
 
-type OrderAmounts = Partial<Pick<OrderDTO, "credit_lines" | "original_item_total" | "original_shipping_total" | "discount_total" | "tax_total" | "total">>
+type OrderAmounts = WithCredits & Partial<Pick<OrderDTO, "original_item_total" | "original_shipping_total" | "discount_total" | "tax_total">>
 type OrderLine = Partial<Pick<OrderLineItemDTO, "quantity" | "unit_price" | "is_tax_inclusive" | "tax_lines" | "original_total">>
 
 // labelKey is the row's message key in i18n/locales/*.json. Amounts that lower the total are negative.
@@ -13,7 +13,7 @@ export type OrderSummaryRow = {
 
 const toAmount = (value: BigNumberValue | null | undefined): number => Number(value ?? 0) || 0
 
-// A placed order's totals with tax included, as checkout shows them: rows that add up to the total, and the tax in it.
+// The totals of an order, or of the cart at checkout, with tax included: rows that add up to the total, and the tax in it.
 // Shipping is before its discount, which Medusa counts in "discount_total". Medusa takes returned items out of all of
 // these, and records any refund beyond them as a credit line; those are left out here, since pages list refunds on a
 // row of their own below the total.

@@ -7,7 +7,7 @@ const STORE_CREDIT_REFERENCE = "store-credit"
 
 type CreditLine = { reference?: string | null; amount?: BigNumberValue | null } | null
 // A cart or order. Applied gift cards are only on carts, as CART_FIELDS (server/utils/cart.ts) requests them.
-type WithCredits = {
+export type WithCredits = {
     gift_cards?: ({ code?: string | null } | null)[] | null
     credit_lines?: CreditLine[] | null
     credit_line_total?: BigNumberValue | null
