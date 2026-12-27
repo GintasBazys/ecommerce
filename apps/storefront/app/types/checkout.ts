@@ -59,6 +59,8 @@ export type AddressErrors = Record<RequiredAddressField, string>
 
 export type CreatePaymentIntentPayload = {
     clientSecret: string
+    // The cart total the payment is for.
+    total: number
 }
 
 // What /api/cart/complete-cart returns: it fails with an error unless Medusa created the order.

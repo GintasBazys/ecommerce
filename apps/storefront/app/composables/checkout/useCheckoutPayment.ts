@@ -96,17 +96,34 @@ export function useCheckoutPayment(options: {
     // or the cart is paid already (a lost response, a closed browser) and the shopper is sent on to its order.
     async function preparePayment(): Promise<boolean> {
         try {
-            const { clientSecret } = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
+            const { clientSecret, total } = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
                 method: "POST",
                 credentials: "include",
                 body: { cartId: options.checkoutCart.value?.id }
             })
 
-            return !(await followStartedPayment(clientSecret)) && isOpen.value && (await form.show(clientSecret))
+            if (await followStartedPayment(clientSecret)) {
+                return false
+            }
+
+            await requireShownTotal(total)
+            return isOpen.value && (await form.show(clientSecret))
         } catch (error) {
             console.error("Failed to create payment intent:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.optionsFailed"))
             throw error
+        }
+    }
+
+    // Shoppers must see what they pay. The cart on the page can be behind Medusa's: another tab changed it, or reloading
+    // it after a change failed.
+    async function requireShownTotal(total: number): Promise<void> {
+        if (options.checkoutCart.value?.total !== total) {
+            await options.cartStore.loadCart()
+        }
+
+        if (options.checkoutCart.value?.total !== total) {
+            throw new Error("The page does not show the cart's current total")
         }
     }
 
@@ -189,16 +206,11 @@ export function useCheckoutPayment(options: {
             // A choice made just before the click must be on the cart before anything is charged.
             await refreshCheckout()
 
-            if (!options.delivery.isReady.value) {
+            if (isRedirecting.value || !options.delivery.isReady.value) {
                 return
             }
 
-            // With nothing to pay, gift cards or store credit cover the order and there is no card to confirm.
-            if (!isPaymentRequired.value || (await payByCard())) {
-                const orderId = await placeOrder(options.checkoutCart.value?.id)
-                isRedirecting.value = true
-                await openConfirmation(orderId)
-            }
+            await (isPaymentRequired.value ? payByCard() : placeOrderPaidByCredit())
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.placeFailed"))
@@ -207,31 +219,59 @@ export function useCheckoutPayment(options: {
         }
     }
 
-    // True once the order can be placed. A failed payment shows Stripe's message.
-    async function payByCard(): Promise<boolean> {
+    // Gift cards or store credit cover the order, so there is no card to confirm. That may have changed in another tab.
+    async function placeOrderPaidByCredit(): Promise<void> {
+        await options.cartStore.loadCart()
+
+        if (isPaymentRequired.value) {
+            options.errorMessage.value = t("checkout.payment.changed")
+            return
+        }
+
+        await openOrder(await placeOrder(options.checkoutCart.value?.id))
+    }
+
+    // Charges the card and places the order. A failed payment shows Stripe's message.
+    async function payByCard(): Promise<void> {
         const clientSecret = form.clientSecret.value
         const result = await form.confirm(getReturnUrl().href)
 
         if (!clientSecret || !result) {
-            return false
+            return
         }
 
         if (result.error?.code === "payment_intent_unexpected_state") {
             await recoverFromChangedPayment(clientSecret)
-            return false
+            return
         }
 
         if (result.error) {
             options.errorMessage.value = result.error.message ?? t(API_ERROR_MESSAGES.paymentDeclined)
-            return false
+            return
         }
 
-        if (getPaymentOutcome(result.paymentIntent.status) === "paid") {
-            return true
+        if (getPaymentOutcome(result.paymentIntent.status) !== "paid") {
+            await followPayment(clientSecret)
+            return
         }
 
-        await followPayment(clientSecret)
-        return false
+        let orderId: string
+
+        try {
+            orderId = await placeOrder(options.checkoutCart.value?.id)
+        } catch (error: unknown) {
+            // The money is taken, so the shopper must not be asked to pay again: the return page says so and tries again.
+            console.error("Could not place the paid order:", error)
+            await followPayment(clientSecret)
+            return
+        }
+
+        await openOrder(orderId)
+    }
+
+    async function openOrder(orderId: string): Promise<void> {
+        isRedirecting.value = true
+        await openConfirmation(orderId)
     }
 
     // The payment on the page is no longer the cart's, for example after a change in another tab, and the total can be

@@ -123,6 +123,9 @@ medusaIntegrationTestRunner({
       expect(await credit()).toEqual({ goodwill: 3, "store-credit": 40 })
       expect((await setCredit(false, owner.id)).status).toBe(200)
       expect(await credit()).toEqual({ goodwill: 3 })
+
+      await cartModule.updateCarts(cart.id, { completed_at: new Date() })
+      expect((await setCredit(false, owner.id)).status).toBe(400)
     })
   },
 })

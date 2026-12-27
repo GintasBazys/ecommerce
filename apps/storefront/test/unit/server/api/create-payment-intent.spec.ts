@@ -12,7 +12,7 @@ vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
 const SESSION = { provider_id: "pp_stripe_stripe", data: { client_secret: "pi_1_secret_1" } }
 
 function cart(collection?: Record<string, unknown>, email: string | null = "shopper@example.test") {
-    return { cart: { id: "cart_1", email, payment_collection: collection } }
+    return { cart: { id: "cart_1", email, total: 25, payment_collection: collection } }
 }
 
 async function prepare() {
@@ -33,7 +33,7 @@ describe("payment preparation route", () => {
     it("uses the cart's payment when it has one", async () => {
         fetchMedusaJson.mockResolvedValue(cart({ id: "pay_col_1", payment_sessions: [SESSION] }))
 
-        await expect(prepare()).resolves.toEqual({ clientSecret: "pi_1_secret_1", publishableKey: "pk_test_1" })
+        await expect(prepare()).resolves.toEqual({ clientSecret: "pi_1_secret_1", publishableKey: "pk_test_1", total: 25 })
         expect(changes()).toEqual([])
     })
 

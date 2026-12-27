@@ -17,6 +17,7 @@ type PaymentSession = {
 type PaymentCart = {
     id: string
     email?: string | null
+    total: number
     payment_collection?: {
         id?: string
         payment_sessions?: PaymentSession[]
@@ -103,6 +104,7 @@ export default defineEventHandler(async (event) => {
 
     return {
         clientSecret: stripeSession.data.client_secret,
-        publishableKey: config.public.stripePublicKey
+        publishableKey: config.public.stripePublicKey,
+        total: cart.total
     }
 })

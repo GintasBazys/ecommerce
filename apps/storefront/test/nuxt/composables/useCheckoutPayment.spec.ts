@@ -72,7 +72,7 @@ async function openCheckout({ cartOverrides = {}, chosenOptionId = null }: { car
         serverCart = { ...serverCart, total: option_id === "so_a" ? 25 : 30, shipping_methods: [{ shipping_option_id: option_id }] }
         return {}
     })
-    paymentIntentEndpoint.mockImplementation(() => ({ clientSecret: `secret_${serverCart.total}` }))
+    paymentIntentEndpoint.mockImplementation(() => ({ clientSecret: `secret_${serverCart.total}`, total: serverCart.total }))
 
     const { delivery, payment } = scope.run(() => {
         const delivery = useCheckoutDelivery({ cartStore, checkoutCart, addressCompleted, currencyCode: computed(() => "eur"), errorMessage })
@@ -86,7 +86,7 @@ async function openCheckout({ cartOverrides = {}, chosenOptionId = null }: { car
     // Another tab changes the cart, so Medusa has another payment for it.
     const changeCartElsewhere = (total: number) => { serverCart = { ...serverCart, total } }
 
-    return { assignCustomer, cart, changeCartElsewhere, currentStep, customer, delivery, errorMessage, payment, storeCredit }
+    return { assignCustomer, cart, loadCart, changeCartElsewhere, currentStep, customer, delivery, errorMessage, payment, storeCredit }
 }
 
 // A shopper who picked option A and sees its payment form.
@@ -189,7 +189,7 @@ describe("useCheckoutPayment", () => {
         const { delivery, payment } = await openCheckout()
         paymentIntentEndpoint.mockImplementation(() => {
             document.body.innerHTML = ""
-            return { clientSecret: "secret_25" }
+            return { clientSecret: "secret_25", total: 25 }
         })
 
         delivery.selectedOptionId.value = "so_a"
@@ -204,7 +204,7 @@ describe("useCheckoutPayment", () => {
         const { delivery, payment } = await openCheckout()
         paymentIntentEndpoint.mockImplementationOnce(() => {
             delivery.selectedOptionId.value = "so_b"
-            return { clientSecret: "secret_25" }
+            return { clientSecret: "secret_25", total: 25 }
         })
 
         delivery.selectedOptionId.value = "so_a"
@@ -271,6 +271,54 @@ describe("useCheckoutPayment", () => {
         expect(confirmPayment).toHaveBeenCalledTimes(1)
         expect(completeEndpoint).not.toHaveBeenCalled()
         await showsFormFor(payment, "secret_50")
+    })
+
+    it("shows no payment form beside another total than the one to pay", async () => {
+        const { delivery, errorMessage, loadCart, payment } = await openCheckout()
+        loadCart.mockResolvedValue(undefined)
+
+        delivery.selectedOptionId.value = "so_a"
+        await vi.waitFor(() => expect(errorMessage.value).toBeTruthy())
+        expect(createElements).not.toHaveBeenCalled()
+        expect(payment.clientSecret.value).toBeNull()
+
+        await payment.handleSubmit()
+        expect(confirmPayment).not.toHaveBeenCalled()
+    })
+
+    it("reloads a cart whose reload failed before it shows the payment form", async () => {
+        const { cart, delivery, loadCart, payment } = await openCheckout()
+        loadCart.mockResolvedValueOnce(undefined)
+
+        delivery.selectedOptionId.value = "so_a"
+        await showsFormFor(payment, "secret_25")
+
+        expect(cart.value?.total).toBe(25)
+    })
+
+    it("sends a shopper whose card was charged to the return page when the order could not be placed", async () => {
+        const { errorMessage, payment } = await openReadyToPay()
+        completeEndpoint.mockImplementationOnce(() => {
+            throw createError({ statusCode: 502, statusMessage: "api.generic" })
+        })
+
+        await payment.handleSubmit()
+
+        expect(navigateTo).toHaveBeenCalledWith(PAID_RETURN_URL, { external: true })
+        expect(errorMessage.value).toBeNull()
+    })
+
+    it("does not place an order as paid by credit when another tab raised the total", async () => {
+        const { changeCartElsewhere, errorMessage, payment } = await openCheckout({
+            cartOverrides: { total: 0, credit_line_total: 25, shipping_methods: [{ shipping_option_id: "so_a" }] }
+        })
+        changeCartElsewhere(15)
+
+        await payment.handleSubmit()
+
+        expect(completeEndpoint).not.toHaveBeenCalled()
+        expect(errorMessage.value).toBe("Your cart or payment has changed. Check the total, then pay again.")
+        await showsFormFor(payment, "secret_15")
     })
 
     it("takes no payment for a cart that could not be linked to its signed-in customer", async () => {
