@@ -6,6 +6,7 @@ import {
   useQueryGraphStep,
   validateCartStep,
 } from "@medusajs/medusa/core-flows"
+import type { CartDTO } from "@medusajs/framework/types"
 import { createWorkflow, transform, when, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { addStoreCreditsToCartWorkflow } from "@medusajs/loyalty-plugin/workflows"
 import { validateCartCustomerStep } from "./steps/validate-cart-customer"
@@ -29,18 +30,21 @@ export const setCartStoreCreditWorkflow = createWorkflow(
   function (input: SetCartStoreCreditWorkflowInput) {
     acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 10 })
 
-    const { data: cart } = useQueryGraphStep({
+    const { data } = useQueryGraphStep({
       entity: "cart",
       filters: { id: input.cart_id },
       fields: ["id", "customer_id", "completed_at", "credit_lines.id", "credit_lines.reference"],
       options: { throwIfKeyNotFound: true, isList: false },
     })
 
+    // The query's generated type, which only the build sees, lacks the totals that core-flows' cart type asks for.
+    const cart = transform({ data }, ({ data }) => data as unknown as CartDTO)
+
     validateCartCustomerStep({ cart, customer_id: input.customer_id })
     validateCartStep({ cart })
 
     const creditLineIds = transform({ cart }, ({ cart }) =>
-      (cart.credit_lines ?? []).flatMap((line: { id: string; reference?: string | null } | null) => (line?.reference === STORE_CREDIT_REFERENCE ? [line.id] : []))
+      (cart.credit_lines ?? []).flatMap((line) => (line?.reference === STORE_CREDIT_REFERENCE ? [line.id] : []))
     )
 
     deleteCartCreditLinesWorkflow.runAsStep({ input: { id: creditLineIds } })
