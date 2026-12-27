@@ -310,7 +310,7 @@ async function validateAndAuthenticate(): Promise<void> {
 
         customerStore.setCustomer(customer)
 
-        await tryAssignCustomerToCart(cartStore, customer.id)
+        await cartStore.tryAssignCustomer(customer.id)
 
         stage.value = "success"
         loadingMessage.value = t("auth.social.redirecting")

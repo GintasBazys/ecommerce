@@ -5,7 +5,7 @@ import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
-import { isPaid, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
+import { retrievePaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
 
 // Where Stripe sends shoppers back after a payment method that opens another site, such as a bank's (the return_url in
 // useCheckoutPayment). It asks Stripe how the payment went, and for a paid one places the order.
@@ -58,18 +58,15 @@ async function confirm(): Promise<void> {
     errorMessage.value = null
 
     try {
-        const stripe = await loadStripe(config.public.stripePublicKey)
-        const status = (await stripe?.retrievePaymentIntent(clientSecret))?.paymentIntent?.status
+        const outcome = await retrievePaymentOutcome(await loadStripe(config.public.stripePublicKey), clientSecret)
 
-        if (!status) {
-            state.value = "unconfirmed"
-        } else if (status === "processing") {
-            state.value = "processing"
-        } else if (isPaid(status)) {
+        if (outcome === "paid") {
             await finishOrder()
-        } else {
+        } else if (outcome === "unpaid") {
             state.value = "failed"
             await cartStore.loadCart()
+        } else {
+            state.value = outcome ?? "unconfirmed"
         }
     } catch (error: unknown) {
         console.error("Could not confirm the payment:", error)

@@ -295,25 +295,23 @@ describe('useCartStore', () => {
         expect(store.cart.value).toEqual(serverCart)
     })
 
-    it('removes line items and stores recovery messages', async () => {
-        const recoveredCart = cart({ id: 'cart_recovered' })
-        $fetchMock.mockResolvedValueOnce({
-            success: true,
-            recovered: true,
-            recoveryMessage: 'Some unavailable items were removed.',
-            cart: recoveredCart,
-        })
+    it('says so when a change moved the items to a new cart', async () => {
+        const rebuiltCart = cart({ id: 'cart_rebuilt' })
         const store = await createCartStore()
         store.cart.value = cart({ id: 'cart_123' })
 
-        await store.removeLineItem('item_123')
+        for (const change of [() => store.removeLineItem('item_123'), () => store.addLineItem(variant())]) {
+            store.clearRecoveryMessage()
+            $fetchMock.mockResolvedValueOnce({ success: true, recovered: true, cart: rebuiltCart })
+            await change()
 
-        expect($fetchMock).toHaveBeenCalledWith('/api/cart/line-items/delete/cart_123/item_123', {
+            expect(store.cart.value).toEqual(rebuiltCart)
+            expect(store.recoveryMessage.value).toBe('We had to move your items to a new cart. Enter your address and any codes again at checkout.')
+        }
+        expect($fetchMock).toHaveBeenNthCalledWith(1, '/api/cart/line-items/delete/cart_123/item_123', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
         })
-        expect(store.cart.value).toEqual(recoveredCart)
-        expect(store.recoveryMessage.value).toBe('Some unavailable items were removed.')
     })
 
     it('shows the cart a removal returns and clears stale recovery messages', async () => {

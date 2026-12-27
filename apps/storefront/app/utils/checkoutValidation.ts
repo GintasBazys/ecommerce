@@ -45,6 +45,11 @@ export function createAddressErrors(): AddressErrors {
     return { first_name: "", last_name: "", address_1: "", city: "", postal_code: "", country_code: "", phone: "" }
 }
 
+// The address has everything an order needs, as the server checks it.
+export function hasCompleteAddress(address: Partial<Record<RequiredAddressField, unknown>> | null | undefined): boolean {
+    return REQUIRED_ADDRESS_FIELDS.every((field) => toTrimmedString(address?.[field]))
+}
+
 // Fills `errors` for the address forms at checkout and in the address book. True when there are none.
 export function validateAddressFields(address: Partial<Record<RequiredAddressField, unknown>>, errors: AddressErrors, translate: (key: string) => string): boolean {
     for (const field of REQUIRED_ADDRESS_FIELDS) {

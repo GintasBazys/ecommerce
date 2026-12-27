@@ -8,7 +8,6 @@ import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { planCartDelivery } from "~~/shared/shipping"
 
 type CartStore = ReturnType<typeof useCartStore>
-type ShippingOptionsPayload = ShippingOption[] | { shipping_options?: ShippingOption[] }
 
 // The delivery options at checkout and the customer's choice of them.
 export function useCheckoutDelivery(options: {
@@ -65,12 +64,11 @@ export function useCheckoutDelivery(options: {
         let nextOptions: ShippingOption[] | null = null
 
         try {
-            const data = await $api<ShippingOptionsPayload>("/api/orders/shipping-options", {
+            nextOptions = await $api<ShippingOption[]>("/api/orders/shipping-options", {
                 method: "POST",
                 credentials: "include",
                 body: { cart_id: cartId }
             })
-            nextOptions = Array.isArray(data) ? data : (data.shipping_options ?? [])
         } catch (error) {
             console.error("Failed to load shipping options:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.deliveryFailed"))

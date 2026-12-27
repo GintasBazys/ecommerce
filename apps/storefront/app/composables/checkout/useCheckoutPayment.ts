@@ -1,43 +1,43 @@
-import { loadStripe } from "@stripe/stripe-js/pure"
 import { useTimeoutFn } from "@vueuse/core"
 
-import type { Stripe, StripeElements, StripeLinkAuthenticationElement, StripePaymentElement } from "@stripe/stripe-js"
 import type { ComputedRef, ShallowRef } from "vue"
 import type { CheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import type { CheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
 import type { CheckoutCart, CheckoutStep, CreatePaymentIntentPayload } from "~/types/checkout"
 
 import { useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
-import { CustomerFacingError, useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
+import { useStripePaymentForm } from "~/composables/checkout/useStripePaymentForm"
+import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isCartPaidByCredit } from "~/utils/cartCredits"
-import { isPaid } from "~/utils/stripePayment"
+import { getPaymentOutcome, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
 import { API_ERROR_MESSAGES } from "~~/shared/api-errors"
 
 const REFRESH_DELAY_MS = 350
 
-// The payment step of checkout: keeps the customer's choices on the cart, shows Stripe's form for the total they lead to,
-// and places the order.
+// The payment step of checkout. While it is open it keeps the customer's choices on the cart and shows Stripe's form for
+// the total they lead to; then it takes the payment and places the order.
 export function useCheckoutPayment(options: {
     checkoutCart: ComputedRef<CheckoutCart | null>
     currentStep: ShallowRef<CheckoutStep>
     addressCompleted: ComputedRef<boolean>
     cartFingerprint: ComputedRef<string>
     errorMessage: ShallowRef<string | null>
-    delivery: Pick<CheckoutDelivery, "isReady" | "optionIds" | "load" | "sync" | "reset">
-    storeCredit: Pick<CheckoutStoreCredit, "load" | "sync" | "reset">
+    delivery: Pick<CheckoutDelivery, "isReady" | "optionIds" | "selectedOptionId" | "load" | "sync" | "reset">
+    storeCredit: Pick<CheckoutStoreCredit, "useStoreCredit" | "load" | "sync" | "reset">
 }) {
     const { $api } = useNuxtApp()
-    const config = useRuntimeConfig()
     const { placeOrder, openConfirmation } = useOrderCompletion()
     const localePath = useLocalePath()
-    const { t, locale } = useNuxtApp().$i18n
+    const { t } = useNuxtApp().$i18n
     const { apiErrorMessage } = useApiErrorMessage()
+    const form = useStripePaymentForm()
     const isLoading = shallowRef<boolean>(false)
-    const isRedirectingToOrder = shallowRef<boolean>(false)
-    const isCheckoutActive = shallowRef<boolean>(true)
-    const isCheckoutReady = shallowRef<boolean>(false)
-    // The client secret of the payment form that is shown. Stripe cannot change it on existing elements.
-    const clientSecretValue = shallowRef<string | null>(null)
+    // The shopper is on their way to another page: their order, or the one that follows a payment still in progress.
+    const isRedirecting = shallowRef<boolean>(false)
+    // Between start() and stop(), as the page loads what checkout needs first.
+    const isRunning = shallowRef<boolean>(false)
+    const hasAddress = computed<boolean>(() => Boolean(options.checkoutCart.value?.id && options.addressCompleted.value))
+    const isOpen = computed<boolean>(() => isRunning.value && hasAddress.value && options.currentStep.value === "payment")
     // Gift cards and store credit that pay for the whole order (shipping included) leave nothing to pay by
     // card: the cart is completed without a Stripe payment.
     const isPaymentRequired = computed<boolean>(() => !isCartPaidByCredit(options.checkoutCart.value))
@@ -46,104 +46,71 @@ export function useCheckoutPayment(options: {
     // The shopper's latest choices are not on the cart yet: paying now could charge for the ones before.
     const isPaymentInitializing = computed<boolean>(() => refreshTimer.isPending.value || refreshRequest.value !== null)
 
-    let stripe: Stripe | null = null
-    let elements: StripeElements | null = null
-    let paymentElement: StripePaymentElement | null = null
-    let linkAuthElement: StripeLinkAuthenticationElement | null = null
     // The cart and choices the payment was last prepared for.
     let preparedSignature = ""
     let isRefreshNeededAgain = false
 
-    async function initializeStripe(): Promise<void> {
-        stripe = await loadStripe(config.public.stripePublicKey)
-
-        if (!stripe) {
-            console.error("Stripe failed to initialize: Stripe.js not loaded")
-            throw new CustomerFacingError(t("checkout.payment.stripeUnavailable"))
+    watch(isOpen, (open) => (open ? openStep() : closeStep()))
+    watch([options.delivery.selectedOptionId, options.storeCredit.useStoreCredit, options.cartFingerprint], () => {
+        if (isOpen.value) {
+            refreshTimer.start()
         }
+    })
+    // A cart that is gone or lost its address: its delivery options and what was put on it no longer hold.
+    watch(hasAddress, (has) => {
+        if (isRunning.value && !has) {
+            options.storeCredit.reset()
+            options.delivery.reset()
+        }
+    })
+
+    async function start(): Promise<void> {
+        await form.load()
+        isRunning.value = true
     }
 
-    function getPaymentSignature(): string {
-        return `${options.cartFingerprint.value}|${options.delivery.optionIds.value.join(",")}`
+    // For leaving the page. The customer's choices stay, as they are still shown while the next page loads.
+    function stop(): void {
+        isRunning.value = false
+        closeStep()
     }
 
-    // Takes down the Stripe elements, also for an order gift cards or store credit pay for. They are
-    // mounted again if a payment is needed later.
-    function releasePaymentElements(): void {
-        clientSecretValue.value = null
-        paymentElement?.destroy()
-        linkAuthElement?.destroy()
-        paymentElement = null
-        linkAuthElement = null
-        elements = null
+    // Loads what the step offers (the delivery options for the address, the store credit balance), then puts the
+    // customer's choices on the cart and prepares the payment.
+    async function openStep(): Promise<void> {
+        await Promise.all([options.delivery.load(), options.storeCredit.load()])
+        await refreshAndReport()
     }
 
-    // Closing the payment step removes the containers the elements are in, so they are mounted again when it reopens.
-    function leavePaymentStep(): void {
+    // Closing the step removes the containers of Stripe's form, so it is shown anew when the step reopens.
+    function closeStep(): void {
         refreshTimer.stop()
         preparedSignature = ""
-        releasePaymentElements()
+        form.release()
     }
 
-    // For a cart that is gone or lost its address: its delivery options and what was put on it no longer hold.
-    function reset(): void {
-        options.storeCredit.reset()
-        options.delivery.reset()
-        leavePaymentStep()
-    }
-
-    // For leaving the page. The choices stay, as they are still shown while the next page loads.
-    function cleanup(): void {
-        isCheckoutActive.value = false
-        leavePaymentStep()
-    }
-
-    // Shows the payment form for this client secret. False when the payment step is not open.
-    async function ensureElements(secret: string): Promise<boolean> {
-        await nextTick()
-
-        if (
-            !isCheckoutActive.value ||
-            !stripe ||
-            !document.getElementById("link-authentication-element") ||
-            !document.getElementById("payment-element")
-        ) {
-            return false
-        }
-
-        if (elements && clientSecretValue.value === secret) {
-            await elements.fetchUpdates().catch(() => {})
-            return true
-        }
-
-        releasePaymentElements()
-        // Stripe shows its payment form and card errors in the page's language.
-        elements = stripe.elements({ clientSecret: secret, locale: locale.value })
-        linkAuthElement = elements.create("linkAuthentication")
-        paymentElement = elements.create("payment")
-        linkAuthElement.mount("#link-authentication-element")
-        paymentElement.mount("#payment-element")
-        clientSecretValue.value = secret
-        return true
-    }
-
-    // Prepares the card payment for the cart as it is now. False when the payment step closed meanwhile.
+    // Shows the payment form for the cart as it is now. False when there is none to show: the payment step closed meanwhile,
+    // or the cart is paid already (a lost response, a closed browser) and the shopper is sent on to its order.
     async function preparePayment(): Promise<boolean> {
         try {
-            const payload = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
+            const { clientSecret } = await $api<CreatePaymentIntentPayload>("/api/orders/create-payment-intent", {
                 method: "POST",
                 credentials: "include",
                 body: { cartId: options.checkoutCart.value?.id }
             })
 
-            const secret = payload.clientSecret ?? payload.client_secret
+            const outcome = await form.retrieveOutcome(clientSecret)
 
-            if (!secret) {
-                console.error("Payment intent response missing clientSecret:", payload)
-                throw new CustomerFacingError(t("checkout.payment.initFailed"))
+            if (!isOpen.value) {
+                return false
             }
 
-            return await ensureElements(secret)
+            if (outcome === "paid" || outcome === "processing") {
+                await followPayment(clientSecret)
+                return false
+            }
+
+            return await form.show(clientSecret)
         } catch (error) {
             console.error("Failed to create payment intent:", error)
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.optionsFailed"))
@@ -151,28 +118,12 @@ export function useCheckoutPayment(options: {
         }
     }
 
-    // Loads what the payment step offers (the delivery options for the address, the store credit balance),
-    // then puts the customer's choices on the cart and prepares the payment.
-    async function preparePaymentStep(): Promise<void> {
-        if (!isCheckoutActive.value) {
-            return
-        }
-
-        await Promise.all([options.delivery.load(), options.storeCredit.load()])
-        await nextTick()
-        await refreshAndReport()
-    }
-
-    function canRefresh(): boolean {
-        return isCheckoutActive.value && options.currentStep.value === "payment" && options.addressCompleted.value
-    }
-
     // Puts the customer's choices on the cart and prepares the payment for the new total. A choice made while this runs
     // is picked up by another round, so when it resolves the cart has the latest ones.
     async function refreshCheckout(): Promise<void> {
         refreshTimer.stop()
 
-        if (!canRefresh()) {
+        if (!isOpen.value) {
             return
         }
 
@@ -190,7 +141,7 @@ export function useCheckoutPayment(options: {
             do {
                 isRefreshNeededAgain = false
                 await applyChoices()
-            } while (isRefreshNeededAgain && canRefresh())
+            } while (isRefreshNeededAgain && isOpen.value)
         } finally {
             refreshRequest.value = null
         }
@@ -209,10 +160,10 @@ export function useCheckoutPayment(options: {
             options.errorMessage.value = apiErrorMessage(error, t("checkout.payment.storeCreditFailed"))
         })
 
-        const signature = getPaymentSignature()
+        const signature = `${options.cartFingerprint.value}|${options.delivery.optionIds.value.join(",")}`
 
         if (!isPaymentRequired.value) {
-            releasePaymentElements()
+            form.release()
             preparedSignature = signature
         } else if (signature !== preparedSignature && (await preparePayment())) {
             preparedSignature = signature
@@ -226,12 +177,6 @@ export function useCheckoutPayment(options: {
         } catch (error: unknown) {
             console.error("Failed to refresh checkout:", error)
             options.errorMessage.value ??= apiErrorMessage(error, t("checkout.payment.optionsFailed"))
-        }
-    }
-
-    function scheduleRefresh(): void {
-        if (canRefresh()) {
-            refreshTimer.start()
         }
     }
 
@@ -252,8 +197,10 @@ export function useCheckoutPayment(options: {
             }
 
             // With nothing to pay, gift cards or store credit cover the order and there is no card to confirm.
-            if (!isPaymentRequired.value || (await confirmCardPayment())) {
-                await completeCart()
+            if (!isPaymentRequired.value || (await payByCard())) {
+                const orderId = await placeOrder(options.checkoutCart.value?.id)
+                isRedirecting.value = true
+                await openConfirmation(orderId)
             }
         } catch (error: unknown) {
             console.error("Checkout submission failed:", error)
@@ -263,29 +210,18 @@ export function useCheckoutPayment(options: {
         }
     }
 
-    // False, with Stripe's message shown, when the card payment fails.
-    async function confirmCardPayment(): Promise<boolean> {
-        // Closing the payment step while this runs clears it.
-        const secret = clientSecretValue.value
+    // True once the order can be placed. A failed payment shows Stripe's message.
+    async function payByCard(): Promise<boolean> {
+        const returnUrl = getReturnUrl().href
+        let result = await form.confirm(returnUrl)
 
-        if (!stripe || !elements || !secret) {
-            return false
+        // The payment changed since the form was shown, for example in another tab.
+        if (result?.error?.code === "payment_intent_unexpected_state") {
+            result = (await preparePayment()) ? await form.confirm(returnUrl) : null
         }
 
-        const confirmParams = { return_url: getReturnUrl() }
-        let result = await stripe.confirmPayment({ elements, confirmParams, redirect: "if_required" })
-
-        if (result.error?.code === "payment_intent_unexpected_state") {
-            // An earlier try can have paid without the order being placed (a lost response): place it now.
-            if (await isAlreadyPaid(secret)) {
-                return true
-            }
-
-            if (!(await preparePayment()) || !elements) {
-                return false
-            }
-
-            result = await stripe.confirmPayment({ elements, confirmParams, redirect: "if_required" })
+        if (!result) {
+            return false
         }
 
         if (result.error) {
@@ -293,40 +229,36 @@ export function useCheckoutPayment(options: {
             return false
         }
 
-        return true
+        if (getPaymentOutcome(result.paymentIntent.status) === "paid") {
+            return true
+        }
+
+        await followPayment(result.paymentIntent.client_secret ?? "")
+        return false
     }
 
-    // Payment methods that open another site, such as a bank's, send the shopper back here instead of resolving. The cart
-    // is named because the shopper can have another one by then (pages/payment-return.vue).
-    function getReturnUrl(): string {
-        return new URL(localePath({ path: "/payment-return", query: { cart: options.checkoutCart.value?.id } }), window.location.origin).href
+    // Opens the return page, which places the order of a paid cart or says what happens next, as when the shopper comes back
+    // from their bank's site. A full page load, as Stripe's would be, keeps the secret in the address out of analytics.
+    async function followPayment(clientSecret: string): Promise<void> {
+        const url = getReturnUrl()
+        url.searchParams.set(STRIPE_SECRET_QUERY_KEY, clientSecret)
+        isRedirecting.value = true
+        await navigateTo(url.href, { external: true })
     }
 
-    async function isAlreadyPaid(secret: string): Promise<boolean> {
-        return isPaid((await stripe?.retrievePaymentIntent(secret))?.paymentIntent?.status)
-    }
-
-    async function completeCart(): Promise<void> {
-        const orderId = await placeOrder(options.checkoutCart.value?.id)
-
-        isRedirectingToOrder.value = true
-        await openConfirmation(orderId)
+    // The cart is named because the shopper can have another one by the time they are back (pages/payment-return.vue).
+    function getReturnUrl(): URL {
+        return new URL(localePath({ path: "/payment-return", query: { cart: options.checkoutCart.value?.id } }), window.location.origin)
     }
 
     return {
         isLoading,
-        isRedirectingToOrder,
+        isRedirecting,
         isPaymentInitializing,
-        isCheckoutActive,
-        isCheckoutReady,
-        clientSecretValue,
+        clientSecret: form.clientSecret,
         isPaymentRequired,
-        initializeStripe,
-        reset,
-        leavePaymentStep,
-        cleanup,
-        preparePaymentStep,
-        scheduleRefresh,
+        start,
+        stop,
         handleSubmit
     }
 }

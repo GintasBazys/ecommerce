@@ -25,8 +25,6 @@ export default defineEventHandler(async (event) => {
                 ? items.map((item) => (item.id === existingItem.id ? { ...item, quantity: Number(item.quantity ?? 0) + quantity } : item))
                 : [...items, { id: `pending-${variant_id}`, variant_id, quantity }]
         },
-        emptyMessage: "api.cartRecovery.addedEmpty",
-        preservedMessage: "api.cartRecovery.addedPreserved",
         failureLog: "Failed to update cart"
     })
 })

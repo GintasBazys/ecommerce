@@ -58,8 +58,7 @@ export type AuthTab = "login" | "register" | "guest"
 export type AddressErrors = Record<RequiredAddressField, string>
 
 export type CreatePaymentIntentPayload = {
-    clientSecret?: string
-    client_secret?: string
+    clientSecret: string
 }
 
 // What /api/cart/complete-cart returns: it fails with an error unless Medusa created the order.

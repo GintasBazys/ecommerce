@@ -6,8 +6,8 @@ import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
 interface CartResponseInterface {
     // Null when the change was made but the server could not read the cart back.
     cart: MedusaCart | null
+    // Medusa could not change the cart, so the server put the items in a new one (server/utils/cart-items.ts).
     recovered?: boolean
-    recoveryMessage?: string
 }
 
 export const useCartStore = defineStore("cart", () => {
@@ -86,9 +86,11 @@ export const useCartStore = defineStore("cart", () => {
         return { id: currentCart.id, items: currentCart.items }
     }
 
-    const applyChangedCart = async (changedCart: MedusaCart | null): Promise<void> => {
-        if (changedCart) {
-            cart.value = changedCart
+    const applyChangedCart = async (response: CartResponseInterface): Promise<void> => {
+        recoveryMessage.value = response.recovered ? t("cart.rebuilt") : null
+
+        if (response.cart) {
+            cart.value = response.cart
         } else {
             await loadCart()
         }
@@ -104,8 +106,7 @@ export const useCartStore = defineStore("cart", () => {
             signal
         })
 
-        clearRecoveryMessage()
-        await applyChangedCart(response.cart)
+        await applyChangedCart(response)
     }
 
     // Adds `quantity` of the variant, on its existing line when there is one. An aborted `signal` drops the
@@ -170,10 +171,33 @@ export const useCartStore = defineStore("cart", () => {
             headers: { "Content-Type": "application/json" },
         })
 
-        // The server sends a message key (server/utils/cart.ts recoverPoisonedCart).
-        recoveryMessage.value = response.recovered && response.recoveryMessage ? t(response.recoveryMessage) : null
-        await applyChangedCart(response.cart)
+        await applyChangedCart(response)
     })
+
+    // Makes the cart the signed-in customer's: it takes their account, email and prices. A guest cart with an email already
+    // has a customer_id, of the guest customer Medusa keeps for that email, so it is compared rather than only checked.
+    const assignCustomer = async (customerId: string): Promise<void> => {
+        if (!cart.value?.id || cart.value.customer_id === customerId) {
+            return
+        }
+
+        const response = await $api<CartResponseInterface>("/api/account/assign-customer", {
+            method: "POST",
+            credentials: "include",
+            body: { cartId: cart.value.id }
+        })
+        await applyChangedCart(response)
+    }
+
+    // For sign-in and page loads, which must not fail because of the cart (an item no longer sold, a brief Medusa error).
+    // The guest cart stays as it is, and checkout links it before taking a payment.
+    const tryAssignCustomer = async (customerId: string): Promise<void> => {
+        try {
+            await assignCustomer(customerId)
+        } catch (error: unknown) {
+            console.error("Could not assign the customer to the cart", error)
+        }
+    }
 
     const itemCount = computed<number>(() => cart.value?.items?.reduce((total, item) => total + Number(item.quantity), 0) || 0)
 
@@ -181,6 +205,8 @@ export const useCartStore = defineStore("cart", () => {
         addLineItem,
         setLineItemQuantity,
         removeLineItem,
+        assignCustomer,
+        tryAssignCustomer,
         itemCount,
         cart,
         recoveryMessage,

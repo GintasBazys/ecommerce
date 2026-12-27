@@ -60,7 +60,7 @@ export function useCustomerAuth() {
             await cartStore.loadCart()
         }
 
-        await Promise.all([tryAssignCustomerToCart(cartStore, customer.id), wishlistStore.loadWishlist()])
+        await Promise.all([cartStore.tryAssignCustomer(customer.id), wishlistStore.loadWishlist()])
     }
 
     async function login(email: string, password: string, turnstileToken: string) {

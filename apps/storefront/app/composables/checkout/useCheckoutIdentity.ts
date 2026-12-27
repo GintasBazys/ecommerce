@@ -92,7 +92,7 @@ export function useCheckoutIdentity(options: {
         guestCheckoutEmailCookie.value = null
 
         try {
-            await assignCustomerToCart(options.cartStore, customerId)
+            await options.cartStore.assignCustomer(customerId)
             await options.loadSavedAddresses()
             await options.goToAddressStep()
         } catch (error: unknown) {

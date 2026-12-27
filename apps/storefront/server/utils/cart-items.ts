@@ -1,6 +1,5 @@
 import type { StoreCartLike } from "#server/utils/cart"
 import type { H3Event } from "h3"
-import type { ApiMessageKey } from "~~/shared/api-errors"
 
 import { createCartWithItems, getCartContext, getCartCookieOptions, readChangedCart, retrieveExpandedCart } from "#server/utils/cart"
 import { fetchMedusaJson, getUpstreamMessage, toUpstreamError } from "#server/utils/medusa-proxy"
@@ -16,9 +15,6 @@ type CartItemsChange = {
     body?: Record<string, unknown>
     // The same change made to the cart's items here, for a cart that has to be rebuilt.
     applyTo: (items: CartItem[]) => CartItem[]
-    // Message keys (i18n/locales/*.json) for a rebuilt cart that is empty, and for one that kept the items.
-    emptyMessage: ApiMessageKey
-    preservedMessage: ApiMessageKey
     failureLog: string
 }
 
@@ -26,13 +22,14 @@ type CartItemsResult = {
     success: true
     // Null when the change was made but the cart could not be read back.
     cart: StoreCartLike | null
+    // The cart is a new one: it has the items, but not the email, addresses or codes of the old one.
     recovered?: true
-    recoveryMessage?: ApiMessageKey
 }
 
-// Medusa refuses to change a cart whose payment session it cannot clear.
+// Medusa could not cancel the cart's payment at Stripe, so it will not change the total. An already paid cart gets another
+// refusal (medusa-proxy.ts) and must never match: a new cart in its place would be paid for a second time.
 export function isPoisonedPaymentSessionError(error: unknown): boolean {
-    return getUpstreamMessage(error)?.toLowerCase().includes("payment session") ?? false
+    return /could not delete all payment sessions/i.test(getUpstreamMessage(error) ?? "")
 }
 
 // Changes the items of the shopper's own cart. A cart Medusa refuses to change because of its payment session is
@@ -69,5 +66,5 @@ async function rebuildCart(event: H3Event, cartId: string, change: CartItemsChan
     const cart = await createCartWithItems(event, regionId, countryCode, items)
     setCookie(event, "cart_id", cart.id, getCartCookieOptions(event))
 
-    return { success: true, cart, recovered: true, recoveryMessage: items.length ? change.preservedMessage : change.emptyMessage }
+    return { success: true, cart, recovered: true }
 }

@@ -3,7 +3,6 @@ import { createError, readBody } from "h3"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
-import { assignCustomerToCart, tryAssignCustomerToCart } from "~/utils/assignCustomerToCart"
 
 type Cart = NonNullable<ReturnType<typeof useCartStore>["cart"]>
 
@@ -31,14 +30,14 @@ describe("linking the cart to a signed-in customer", () => {
     it.each([null, "cus_guest"])("links a guest cart (customer %s)", async (customerId) => {
         const cartStore = setCart(customerId)
 
-        await assignCustomerToCart(cartStore, CUSTOMER.id)
+        await cartStore.assignCustomer(CUSTOMER.id)
 
         expect(assignEndpoint).toHaveBeenCalledWith({ cartId: "cart_1" })
         expect(cartStore.cart?.customer_id).toBe(CUSTOMER.id)
     })
 
     it("sends nothing for a cart that is theirs already", async () => {
-        await assignCustomerToCart(setCart(CUSTOMER.id), CUSTOMER.id)
+        await setCart(CUSTOMER.id).assignCustomer(CUSTOMER.id)
 
         expect(assignEndpoint).not.toHaveBeenCalled()
     })
@@ -50,9 +49,9 @@ describe("linking the cart to a signed-in customer", () => {
         })
         const cartStore = setCart("cus_guest")
 
-        await expect(tryAssignCustomerToCart(cartStore, CUSTOMER.id)).resolves.toBeUndefined()
+        await expect(cartStore.tryAssignCustomer(CUSTOMER.id)).resolves.toBeUndefined()
         expect(cartStore.cart?.customer_id).toBe("cus_guest")
-        await expect(assignCustomerToCart(cartStore, CUSTOMER.id)).rejects.toMatchObject({ statusCode })
+        await expect(cartStore.assignCustomer(CUSTOMER.id)).rejects.toMatchObject({ statusCode })
     })
 
     it("links the cart when the shopper signs in or registers, on any page", async () => {

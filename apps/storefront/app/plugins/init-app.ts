@@ -152,7 +152,7 @@ export default defineNuxtPlugin({
         }
 
         if (customerState.value) {
-            await tryAssignCustomerToCart(cartStore, customerState.value.id)
+            await cartStore.tryAssignCustomer(customerState.value.id)
         }
 
         if (cartStore.cart?.id) {

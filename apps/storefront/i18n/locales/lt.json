@@ -95,6 +95,7 @@
         },
         "refusal": {
             "insufficientStock": "Atsiprašome, šios prekės sandėlyje nepakanka. Pabandykite mažesnį kiekį.",
+            "cartAlreadyPaid": "Šis krepšelis jau apmokėtas, todėl jo keisti nebegalima. Užsakymo patvirtinimą gausite el. paštu. Jei jo negausite, užbaikite užsakymą atsiskaitymo puslapyje.",
             "orderInProgress": "Jūsų užsakymas jau pateikiamas. Palaukite akimirką, tada patikrinkite savo užsakymus.",
             "promoInvalid": "Šis nuolaidos kodas negalioja. Patikrinkite kodą ir bandykite dar kartą.",
             "giftCardExpired": "Šios dovanų kortelės galiojimas baigėsi.",
@@ -102,14 +103,6 @@
             "giftCardApplied": "Ši dovanų kortelė jau pritaikyta jūsų krepšeliui.",
             "giftCardCurrency": "Šios dovanų kortelės negalima naudoti su jūsų krepšelio valiuta.",
             "giftCardNotFound": "Dovanų kortelės su tokiu kodu neradome. Patikrinkite kodą ir bandykite dar kartą."
-        },
-        "cartRecovery": {
-            "addedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme naują krepšelį ir vėl įdėjome šią prekę.",
-            "addedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl perkėlėme jūsų prekes į naują krepšelį ir išsaugojome šį pakeitimą.",
-            "removedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme jums naują krepšelį.",
-            "removedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl likusias prekes perkėlėme į naują krepšelį.",
-            "updatedEmpty": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl sukūrėme naują krepšelį ir vėl pritaikėme kiekio pakeitimą.",
-            "updatedPreserved": "Ankstesnės mokėjimo sesijos nepavyko išvalyti, todėl perkėlėme jūsų prekes į naują krepšelį ir vėl pritaikėme kiekio pakeitimą."
         }
     },
     "common": {
@@ -532,7 +525,6 @@
             "nothingToPay": "Jūsų dovanų kortelės arba parduotuvės kreditas padengia šį užsakymą, todėl mokėti nereikia.",
             "free": "Nemokamai",
             "stripeUnavailable": "Mokėjimų sistema nepasiekiama. Atnaujinkite puslapį.",
-            "initFailed": "Nepavyko paruošti mokėjimo. Bandykite dar kartą.",
             "deliveryFailed": "Nepavyko įkelti pristatymo būdų. Bandykite dar kartą.",
             "optionsFailed": "Nepavyko įkelti mokėjimo būdų. Atnaujinkite puslapį ir bandykite dar kartą.",
             "storeCreditFailed": "Nepavyko pritaikyti parduotuvės kredito. Bandykite dar kartą.",
@@ -948,6 +940,7 @@
         },
         "title": "Pirkinių krepšelis",
         "titleWithCount": "Pirkinių krepšelis ({n} prekė) | Pirkinių krepšelis ({n} prekės) | Pirkinių krepšelis ({n} prekių)",
+        "rebuilt": "Turėjome perkelti jūsų prekes į naują krepšelį. Atsiskaitydami iš naujo įveskite adresą ir kodus.",
         "savingYourCart": "Išsaugomas jūsų krepšelis...",
         "totalZero": "Krepšelio suma turi būti didesnė nei nulis.",
         "loading": "Įkeliamas jūsų krepšelis...",

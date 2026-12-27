@@ -232,6 +232,7 @@ export function toUpstreamError(error: unknown, logMessage: string) {
 const MEDUSA_REFUSALS: ReadonlyArray<readonly [RegExp, ApiMessageKey]> = [
     [/required inventory/i, "api.refusal.insufficientStock"],
     [/already being completed/i, "api.refusal.orderInProgress"],
+    [/succeeded and wasn't refunded/i, "api.refusal.cartAlreadyPaid"],
     [/promotion code.*(invalid|not found)/i, "api.refusal.promoInvalid"],
     [/gift card.*has expired/i, "api.refusal.giftCardExpired"],
     [/gift card.*(has no balance|already redeemed)/i, "api.refusal.giftCardEmpty"],

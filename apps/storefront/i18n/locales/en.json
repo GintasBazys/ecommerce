@@ -95,6 +95,7 @@
         },
         "refusal": {
             "insufficientStock": "Sorry, we don't have enough of this item in stock. Try a smaller quantity.",
+            "cartAlreadyPaid": "This cart is already paid for, so it can't be changed. Your order confirmation will arrive by email. If it doesn't, go to checkout to finish the order.",
             "orderInProgress": "Your order is already being placed. Please wait a moment, then check your orders.",
             "promoInvalid": "This promo code isn't valid. Check the code and try again.",
             "giftCardExpired": "This gift card has expired.",
@@ -102,14 +103,6 @@
             "giftCardApplied": "This gift card is already applied to your cart.",
             "giftCardCurrency": "This gift card can't be used with your cart's currency.",
             "giftCardNotFound": "We couldn't find a gift card with that code. Check the code and try again."
-        },
-        "cartRecovery": {
-            "addedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart and added this item again.",
-            "addedPreserved": "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and kept this item update.",
-            "removedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart for you.",
-            "removedPreserved": "Your previous checkout payment session could not be cleared, so we moved your remaining items into a fresh cart.",
-            "updatedEmpty": "Your previous checkout payment session could not be cleared, so we started a fresh cart and reapplied your quantity change.",
-            "updatedPreserved": "Your previous checkout payment session could not be cleared, so we moved your cart into a fresh cart and reapplied your quantity change."
         }
     },
     "common": {
@@ -532,7 +525,6 @@
             "nothingToPay": "Your gift cards or store credit cover this order, so there is nothing to pay.",
             "free": "Free",
             "stripeUnavailable": "Payment system unavailable. Please refresh the page.",
-            "initFailed": "Payment initialization failed. Please try again.",
             "deliveryFailed": "Could not load delivery options. Please try again.",
             "optionsFailed": "We couldn't load payment options. Please refresh the page to try again.",
             "storeCreditFailed": "Could not apply your store credit. Please try again.",
@@ -948,6 +940,7 @@
         },
         "title": "Shopping cart",
         "titleWithCount": "Shopping cart ({n} item) | Shopping cart ({n} items)",
+        "rebuilt": "We had to move your items to a new cart. Enter your address and any codes again at checkout.",
         "savingYourCart": "Saving your cart...",
         "totalZero": "Your cart total must be greater than zero.",
         "loading": "Loading your cart...",

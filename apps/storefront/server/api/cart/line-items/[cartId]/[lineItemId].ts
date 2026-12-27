@@ -27,8 +27,6 @@ export default defineEventHandler(async (event) => {
 
             return items.map((item) => (item.id === lineItemId ? { ...item, quantity } : item))
         },
-        emptyMessage: "api.cartRecovery.updatedEmpty",
-        preservedMessage: "api.cartRecovery.updatedPreserved",
         failureLog: "Unable to update line item"
     })
 })

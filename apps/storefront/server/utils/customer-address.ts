@@ -25,11 +25,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-// A delivery or billing address, trimmed, with nothing else from the request body.
-export function validateAddress(body: unknown): AddressPayload {
+function requireAddressRecord(body: unknown): Record<string, unknown> {
     if (!isRecord(body)) {
         throw customerError(400, "api.address.required")
     }
+
+    return body
+}
+
+// A delivery or billing address, trimmed, with nothing else from the request body.
+export function validateAddress(input: unknown): AddressPayload {
+    const body = requireAddressRecord(input)
 
     if (REQUIRED_ADDRESS_FIELDS.some((field) => !toTrimmedString(body[field]))) {
         throw customerError(400, "api.address.incomplete")
@@ -56,9 +62,10 @@ export function validateAddress(body: unknown): AddressPayload {
 }
 
 // An address in the customer's address book.
-export function validateCustomerAddressPayload(body: unknown): CustomerAddressPayload {
+export function validateCustomerAddressPayload(input: unknown): CustomerAddressPayload {
+    const body = requireAddressRecord(input)
     const address = validateAddress(body)
-    const { metadata, is_default_shipping, is_default_billing, address_name } = body as Record<string, unknown>
+    const { metadata, is_default_shipping, is_default_billing, address_name } = body
 
     return {
         ...address,

@@ -146,6 +146,21 @@ test.describe("checkout", () => {
         await expect(page.getByRole("heading", { name: "Your cart is empty" })).toBeVisible()
     })
 
+    // A lost response, or a closed browser: the money is taken but there is no order yet.
+    test("a cart that is already paid cannot be changed, and checkout finishes its order", async ({ page }) => {
+        test.slow()
+        const { stripeKey, clientSecret, cartId } = await prepareTestPayment(page)
+        await confirmTestPayment(stripeKey, clientSecret, { payment_method: TEST_PAYMENT_METHOD, return_url: "http://127.0.0.1/e2e" })
+
+        const variantId = await readFirstVariantId(page)
+        const change = await page.request.post("/api/cart/line-items", { data: { cartId, variant_id: variantId, quantity: 1 } })
+        expect(change.status(), await change.text()).toBe(400)
+        expect((await page.context().cookies()).find((cookie) => cookie.name === "cart_id")?.value).toBe(cartId)
+
+        await gotoPage(page, "/checkout")
+        await expect(page.getByRole("heading", { level: 1, name: /^Order #\d+ confirmed$/ })).toBeVisible({ timeout: ORDER_TIMEOUT_MS })
+    })
+
     // EPS opens the shopper's bank. Stripe's test mode has a page of its own for the bank, with a button for each outcome.
     test("a guest who pays at their bank comes back to a placed order", async ({ page }) => {
         test.slow()
@@ -228,14 +243,22 @@ async function openTestBank(page: Page, { stripeKey, clientSecret, cartId }: Tes
 }
 
 async function readClientSecret(response: Response) {
-    const payload = (await response.json()) as { clientSecret?: string; client_secret?: string }
-    const secret = payload.clientSecret ?? payload.client_secret
+    const { clientSecret: secret } = (await response.json()) as { clientSecret?: string }
 
     if (!secret?.includes("_secret_")) {
         throw new Error("The storefront returned no Stripe client secret for the cart.")
     }
 
     return secret
+}
+
+async function readFirstVariantId(page: Page): Promise<string> {
+    const regionId = (await page.context().cookies()).find((cookie) => cookie.name === "region_id")?.value ?? ""
+    const response = await page.request.get("/api/cart/cart", { params: { region_id: regionId } })
+    const { cart } = (await response.json()) as { cart?: { items?: { variant_id?: string }[] } }
+    const variantId = cart?.items?.[0]?.variant_id ?? ""
+    expect(variantId).toBeTruthy()
+    return variantId
 }
 
 async function chooseAtTestBank(page: Page, name: RegExp) {

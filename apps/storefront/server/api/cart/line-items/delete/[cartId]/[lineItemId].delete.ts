@@ -10,8 +10,6 @@ export default defineEventHandler(async (event) => {
         path: `/${lineItemId}`,
         method: "DELETE",
         applyTo: (items) => items.filter((item) => item.id !== lineItemId),
-        emptyMessage: "api.cartRecovery.removedEmpty",
-        preservedMessage: "api.cartRecovery.removedPreserved",
         failureLog: "Failed to remove item from cart"
     })
 })

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { createMedusaError } from "../../../../server/utils/medusa-proxy"
+
 const { createCartWithItems, fetchMedusaJson, readChangedCart, retrieveExpandedCart } = vi.hoisted(() => ({
     createCartWithItems: vi.fn(),
     fetchMedusaJson: vi.fn(),
@@ -85,8 +87,7 @@ describe("cart line-item quantity update", () => {
         await expect(handler({} as never)).resolves.toEqual({
             success: true,
             cart: { id: "cart_new" },
-            recovered: true,
-            recoveryMessage: "api.cartRecovery.updatedPreserved"
+            recovered: true
         })
 
         expect(createCartWithItems).toHaveBeenCalledWith({}, "reg_1", null, [
@@ -94,6 +95,16 @@ describe("cart line-item quantity update", () => {
             { id: "cali_2", variant_id: "variant_2", quantity: 1 }
         ])
         expect(setCookie).toHaveBeenCalledWith({}, "cart_id", "cart_new", { path: "/" })
+    })
+
+    it("never replaces a cart that is already paid, which would be paid for again", async () => {
+        const paid = createMedusaError(400, { message: "PaymentIntent pi_1 succeeded and wasn't refunded, so its payment session can't be deleted" })
+        fetchMedusaJson.mockRejectedValueOnce(paid)
+        const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
+
+        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "api.refusal.cartAlreadyPaid" })
+        expect(createCartWithItems).not.toHaveBeenCalled()
+        expect(setCookie).not.toHaveBeenCalled()
     })
 
     it("does not create a replacement item when the line is missing during recovery", async () => {
@@ -121,11 +132,11 @@ describe("cart line-item quantity update", () => {
 
         vi.stubGlobal("readBody", async () => ({ cartId: "cart_1", variant_id: "variant_1", quantity: 3 }))
         const add = (await import("../../../../server/api/cart/line-items")).default
-        await expect(add({} as never)).resolves.toMatchObject({ recoveryMessage: "api.cartRecovery.addedPreserved" })
+        await expect(add({} as never)).resolves.toMatchObject({ recovered: true, cart: { id: "cart_new" } })
         expect(createCartWithItems).toHaveBeenLastCalledWith({}, "reg_1", null, [{ ...items[0], quantity: 5 }])
 
         const remove = (await import("../../../../server/api/cart/line-items/delete/[cartId]/[lineItemId].delete")).default
-        await expect(remove({} as never)).resolves.toMatchObject({ recoveryMessage: "api.cartRecovery.removedEmpty" })
+        await expect(remove({} as never)).resolves.toMatchObject({ recovered: true, cart: { id: "cart_new" } })
         expect(createCartWithItems).toHaveBeenLastCalledWith({}, "reg_1", null, [])
     })
 })
