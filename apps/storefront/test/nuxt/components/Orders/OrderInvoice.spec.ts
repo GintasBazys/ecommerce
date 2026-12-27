@@ -17,12 +17,11 @@ function order(overrides: Partial<InvoiceOrderDTO> = {}): InvoiceOrderDTO {
         status: "pending",
         payment_status: "captured",
         fulfillment_status: "shipped",
-        // As Medusa returns it: subtotal includes shipping, and shipping_total includes tax.
+        // As Medusa returns it: 40 of items and 5 shipping before 21% VAT, and subtotal includes shipping.
         subtotal: 45,
         item_subtotal: 40,
-        shipping_subtotal: 5,
-        shipping_total: 6.05,
-        discount_subtotal: 0,
+        original_item_total: 48.4,
+        original_shipping_total: 6.05,
         discount_total: 0,
         tax_total: 9.45,
         total: 54.45,
@@ -44,8 +43,9 @@ function order(overrides: Partial<InvoiceOrderDTO> = {}): InvoiceOrderDTO {
                 thumbnail: null,
                 quantity: 2,
                 unit_price: 20,
+                tax_lines: [{ rate: 21 }],
                 subtotal: 40,
-                total: 48.4
+                original_total: 48.4
             }
         ],
         ...overrides
@@ -77,12 +77,13 @@ describe("OrderInvoice", () => {
     it("lists totals that add up", async () => {
         const wrapper = trackWrapper(await mountSuspended(OrderInvoice, { props: { order: order() } }))
         const summary = wrapper.get("#order-totals-heading + dl")
-        const rows = Object.fromEntries(summary.findAll("dt").map((term) => [term.text(), term.element.nextElementSibling?.textContent]))
+        const rows = Object.fromEntries(summary.findAll("dt").map((term) => [term.text(), term.element.nextElementSibling?.textContent?.trim().replace(/\s+/g, " ")]))
 
-        expect(rows).toEqual({ Subtotal: "€40.00", Shipping: "€5.00", Tax: "€9.45", Total: "€54.45" })
-        // The line shows the same amounts as the subtotal: before tax.
-        expect(wrapper.get("#order-items-heading + ul").text()).toContain("€40.00")
-        expect(wrapper.text()).not.toContain("€48.40")
+        expect(rows).toEqual({ Subtotal: "€48.40", Shipping: "€6.05", Total: "€54.45 Incl. €9.45 tax" })
+        // The line shows the same amounts as the subtotal: with tax.
+        expect(wrapper.get("#order-items-heading + ul").text()).toContain("2 × €24.20")
+        expect(wrapper.get("#order-items-heading + ul").text()).toContain("€48.40")
+        expect(wrapper.text()).not.toContain("€40.00")
     })
 
     it("offers a return once something has shipped, only with the order's return data", async () => {

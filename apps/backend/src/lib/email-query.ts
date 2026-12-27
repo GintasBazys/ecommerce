@@ -27,9 +27,11 @@ export const toNotifications = (
 // the order, e.g. `order.`.
 export const EMAIL_ORDER_FIELDS = ["id", "display_id", "email", "currency_code", "locale", "customer.first_name", "shipping_address.first_name"]
 
-// The order's refunds so far, for the cancellation and refund emails (refundedTotal).
-export const REFUNDED_FIELDS = ["payment_collections.refunded_amount"]
-export type RefundedQueryResult = { payment_collections?: Nullable<Nullable<{ refunded_amount?: Nullable<BigNumberValue> }>[]> }
+// What was paid and refunded on the order so far, for the cancellation and refund emails (paymentTotals).
+export const PAYMENT_TOTAL_FIELDS = ["payment_collections.captured_amount", "payment_collections.refunded_amount"]
+export type PaymentTotalsQueryResult = {
+  payment_collections?: Nullable<Nullable<{ captured_amount?: Nullable<BigNumberValue>; refunded_amount?: Nullable<BigNumberValue> }>[]>
+}
 
 export const prefixFields = (prefix: string, fields: string[]) => fields.map((field) => `${prefix}.${field}`)
 
@@ -58,15 +60,15 @@ export const orderEmailLocale = (order: Pick<EmailOrderQueryResult, "locale">): 
 export const greetingName = (order: EmailOrderQueryResult, to: string) =>
   order.customer?.first_name || order.shipping_address?.first_name || to.split("@")[0] || "there"
 
-export const refundedTotal = (order: RefundedQueryResult) =>
-  present(order.payment_collections).reduce((sum, collection) => sum + toNumber(collection.refunded_amount), 0)
-
-// What the customer paid for the order, before any refunds.
-export const PAID_FIELDS = ["payment_collections.captured_amount"]
-export type PaidQueryResult = { payment_collections?: Nullable<Nullable<{ captured_amount?: Nullable<BigNumberValue> }>[]> }
-
-export const paidTotal = (order: PaidQueryResult) =>
-  present(order.payment_collections).reduce((sum, collection) => sum + toNumber(collection.captured_amount), 0)
+// `paid` is before any refunds.
+export function paymentTotals(order: PaymentTotalsQueryResult): { paid: number; refunded: number } {
+  const totals = { paid: 0, refunded: 0 }
+  for (const collection of present(order.payment_collections)) {
+    totals.paid += toNumber(collection.captured_amount)
+    totals.refunded += toNumber(collection.refunded_amount)
+  }
+  return totals
+}
 
 // A queried order line item, as the item lists show it.
 export type EmailItemQueryResult = {

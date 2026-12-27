@@ -298,7 +298,6 @@
         "dateUnavailable": "date unavailable",
         "orderStatus": "Order status",
         "fulfillment": "Fulfillment",
-        "tax": "Tax",
         "loading": "Loading order...",
         "loadFailed": "We could not load this order",
         "loadFailedAccount": "We could not load this order. It may not belong to this account.",

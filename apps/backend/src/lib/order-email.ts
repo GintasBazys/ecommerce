@@ -3,7 +3,6 @@ import { type Template, Templates } from "./email"
 import type {
   EmailItem,
   EmailOrderSummary,
-  EmailTotals,
   FulfillmentEmailProps,
   OrderCanceledEmailProps,
   OrderPlacedEmailProps,
@@ -14,17 +13,17 @@ import {
   type EmailItemQueryResult,
   type EmailMessage,
   type EmailOrderQueryResult,
-  REFUNDED_FIELDS,
-  type RefundedQueryResult,
+  PAYMENT_TOTAL_FIELDS,
+  type PaymentTotalsQueryResult,
   greetingName,
   orderEmailLocale,
   itemDisplay,
+  paymentTotals,
   prefixFields,
   recipient,
-  refundedTotal,
   toEmailOrder,
 } from "./email-query"
-import { CREDIT_LINE_FIELDS, type CreditLineQueryResult, creditTotals } from "./credit-lines"
+import { ORDER_TOTAL_FIELDS, orderTotals, type OrderTotalsQueryResult } from "./order-totals"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
 import { isHttpUrl } from "./http-url"
 
@@ -58,16 +57,10 @@ type AddressQueryResult = {
 }
 
 // The order fields the order email workflows query (ORDER_EMAIL_FIELDS).
-export type OrderEmailQueryResult = Omit<EmailOrderQueryResult, "shipping_address"> & {
+export type OrderEmailQueryResult = Omit<EmailOrderQueryResult, "shipping_address"> & OrderTotalsQueryResult & {
   created_at?: Nullable<Date | string>
   canceled_at?: Nullable<Date | string>
   no_notification?: Nullable<boolean>
-  item_subtotal?: Nullable<BigNumberValue>
-  shipping_subtotal?: Nullable<BigNumberValue>
-  discount_subtotal?: Nullable<BigNumberValue>
-  tax_total?: Nullable<BigNumberValue>
-  total?: Nullable<BigNumberValue>
-  credit_lines?: Nullable<CreditLineQueryResult[]>
   items?: Nullable<Nullable<OrderItemQueryResult>[]>
   shipping_address?: Nullable<AddressQueryResult>
   shipping_methods?: Nullable<Nullable<{ name?: Nullable<string> }>[]>
@@ -78,12 +71,7 @@ export const ORDER_EMAIL_FIELDS = [
   "created_at",
   "canceled_at",
   "no_notification",
-  "item_subtotal",
-  "shipping_subtotal",
-  "discount_subtotal",
-  "tax_total",
-  "total",
-  ...CREDIT_LINE_FIELDS,
+  ...ORDER_TOTAL_FIELDS,
   "items.id",
   "items.title",
   "items.product_title",
@@ -101,8 +89,8 @@ export const ORDER_EMAIL_FIELDS = [
 ]
 
 // The cancellation email also shows what was refunded: Medusa's cancel refunds the payment without a refund event.
-export const ORDER_CANCELED_EMAIL_FIELDS = [...ORDER_EMAIL_FIELDS, ...REFUNDED_FIELDS]
-export type OrderCanceledEmailQueryResult = OrderEmailQueryResult & RefundedQueryResult
+export const ORDER_CANCELED_EMAIL_FIELDS = [...ORDER_EMAIL_FIELDS, ...PAYMENT_TOTAL_FIELDS]
+export type OrderCanceledEmailQueryResult = OrderEmailQueryResult & PaymentTotalsQueryResult
 
 // The fulfillment fields the fulfilled, shipped and delivered workflows query, with its order.
 export const FULFILLMENT_EMAIL_FIELDS = [
@@ -150,20 +138,6 @@ const toSummary = (order: OrderEmailQueryResult): EmailOrderSummary => ({
   created_at: toIso(order.created_at),
 })
 
-const toTotals = (order: OrderEmailQueryResult): EmailTotals => {
-  const credits = creditTotals(order.credit_lines)
-  return {
-    subtotal: toNumber(order.item_subtotal),
-    shipping: toNumber(order.shipping_subtotal),
-    discount: toNumber(order.discount_subtotal),
-    tax: toNumber(order.tax_total),
-    gift_cards: credits.gift_cards,
-    store_credit: credits.store_credit,
-    // Without the credit lines that refunds add.
-    total: toNumber(order.total) + credits.refunds,
-  }
-}
-
 const toEmailItem = (item: OrderItemQueryResult, quantity = toNumber(item.quantity)): EmailItem => ({
   id: item.id,
   ...itemDisplay(item),
@@ -205,7 +179,7 @@ export function buildOrderPlacedEmail(
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
-      totals: toTotals(order),
+      totals: orderTotals(order),
       shipping_address: formatAddress(order.shipping_address),
       shipping_method: firstShippingMethod(order),
       invoice_attached: invoiceAttached,
@@ -273,8 +247,8 @@ export function buildOrderCanceledEmail(order: OrderCanceledEmailQueryResult): E
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
       items: present(order.items).map(toPricedEmailItem),
-      totals: toTotals(order),
-      refunded_total: refundedTotal(order),
+      totals: orderTotals(order),
+      refunded_total: paymentTotals(order).refunded,
       date: toIso(order.canceled_at),
     },
   }

@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, Modules, MedusaError } from "@medusajs/frame
 import type { UpdateFulfillmentDTO } from "@medusajs/framework/types"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { asError } from "../../lib/error-reporting"
+import { detectFileType } from "../../lib/file-type"
 import type { ReturnEmailTemplate } from "../../lib/return-email"
 import { readReturnMetadata, ReturnMetadata } from "../../lib/return-status"
 import { sendReturnNotificationWorkflow } from "../send-return-notification"
@@ -33,7 +34,19 @@ export const validateRequestedReturnStep = createStep(
   }
 )
 
-// Merges keys into the return's metadata; compensation puts the previous metadata back.
+const LABEL_NAMES = { "application/pdf": "return-label.pdf", "image/png": "return-label.png", "image/jpeg": "return-label.jpg" }
+
+// The return label (base64) as a private file to upload.
+export const returnLabelFileStep = createStep("return-label-file", async (content: string) => {
+  const mimeType = detectFileType(Buffer.from(content, "base64"))
+  if (!mimeType) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "The return label must be a PDF, PNG or JPEG file")
+  }
+  return new StepResponse({ filename: LABEL_NAMES[mimeType], mimeType, content, access: "private" as const })
+})
+
+// Sets these keys of the return's metadata; compensation puts their previous values back. Medusa merges metadata, and
+// removes a key set to an empty string.
 export const updateReturnMetadataStep = createStep(
   "update-return-metadata",
   async ({ return_id, metadata }: { return_id: string; metadata: ReturnMetadata }, { container }) => {
@@ -41,11 +54,9 @@ export const updateReturnMetadataStep = createStep(
     const current = await orderModule.retrieveReturn(return_id, { select: ["id", "metadata"] })
     const previous = (current.metadata ?? {}) as Record<string, unknown>
 
-    await orderModule.updateReturns([{ selector: { id: return_id }, data: { metadata: { ...previous, ...metadata } } }])
+    await orderModule.updateReturns([{ selector: { id: return_id }, data: { metadata } }])
 
-    // Medusa merges metadata and removes a key set to an empty string, so the keys this added need one to be undone.
-    const added = Object.keys(metadata).filter((key) => !(key in previous))
-    return new StepResponse(undefined, { return_id, metadata: { ...previous, ...Object.fromEntries(added.map((key) => [key, ""])) } })
+    return new StepResponse(undefined, { return_id, metadata: Object.fromEntries(Object.keys(metadata).map((key) => [key, previous[key] ?? ""])) })
   },
   async (data, { container }) => {
     if (!data) {

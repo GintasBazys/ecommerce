@@ -1,8 +1,26 @@
 import { createWorkflow, transform, when, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import { getOrderDetailWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows";
+import { ORDER_TOTAL_FIELDS } from "../lib/order-totals";
 import { getOrderInvoiceStep } from "./steps/get-order-invoice";
 import { issueInvoiceStep, type IssueInvoiceStepInput } from "./steps/issue-invoice";
 import { printInvoiceStep } from "./steps/print-invoice";
+
+const INVOICE_ORDER_FIELDS = [
+  "id",
+  "display_id",
+  "created_at",
+  "email",
+  "currency_code",
+  // The language the invoice is written in.
+  "locale",
+  ...ORDER_TOTAL_FIELDS,
+  "payment_collections.payments.provider_id",
+  "payment_collections.payment_sessions.provider_id",
+  "items.*",
+  "shipping_address.*",
+  "billing_address.*",
+  "shipping_methods.*",
+];
 
 type WorkflowInput = {
   order_id: string;
@@ -29,32 +47,7 @@ export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf",
       input: {
         order_id: input.order_id,
         version: invoice.order_version,
-        fields: [
-          "id",
-          "status",
-          "display_id",
-          "created_at",
-          "email",
-          "currency_code",
-          // The language the invoice is written in.
-          "locale",
-          "total",
-          "item_subtotal",
-          "shipping_subtotal",
-          "discount_subtotal",
-          "tax_total",
-          // Gift cards and store credit (loyalty plugin) the order was paid with.
-          "credit_lines.*",
-          "payment_status",
-          "fulfillment_status",
-          "payment_collections.*",
-          "payment_collections.payments.*",
-          "payment_collections.payment_sessions.*",
-          "items.*",
-          "shipping_address.*",
-          "billing_address.*",
-          "shipping_methods.*",
-        ],
+        fields: INVOICE_ORDER_FIELDS,
       },
     });
 

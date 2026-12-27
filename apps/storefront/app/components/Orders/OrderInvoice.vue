@@ -200,7 +200,10 @@ const summary = computed<ReturnType<typeof getOrderSummary>>(() => getOrderSumma
                         </div>
                         <div class="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base">
                             <dt class="font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
-                            <dd class="font-bold text-ink-primary">{{ price(summary.total) }}</dd>
+                            <dd class="text-right font-bold text-ink-primary">
+                                {{ price(summary.total) }}
+                                <span class="block text-xs font-normal text-ink-subtle">{{ $t("product.inclTax", { tax: price(summary.tax) }) }}</span>
+                            </dd>
                         </div>
                         <div v-if="refundedAmount > 0" class="flex justify-between gap-4">
                             <dt class="text-ink-muted">{{ $t("orders.status.refunded") }}</dt>

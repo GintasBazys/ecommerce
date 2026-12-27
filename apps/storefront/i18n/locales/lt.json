@@ -298,7 +298,6 @@
         "dateUnavailable": "data nežinoma",
         "orderStatus": "Užsakymo būsena",
         "fulfillment": "Vykdymas",
-        "tax": "Mokesčiai",
         "loading": "Įkeliamas užsakymas...",
         "loadFailed": "Nepavyko įkelti šio užsakymo",
         "loadFailedAccount": "Nepavyko įkelti šio užsakymo. Galbūt jis nepriklauso šiai paskyrai.",

@@ -1,12 +1,12 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { cancelReturnWorkflow, uploadFilesWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows"
 import { Templates } from "../lib/email"
-import { detectFileType } from "../lib/file-type"
 import { shipByDate } from "../lib/return-status"
 import {
   assignReturnLocationStep,
   cancelReturnFulfillmentsStep,
   emailReturnDecisionStep,
+  returnLabelFileStep,
   ReviewableReturn,
   updateReturnMetadataStep,
   validateRequestedReturnStep,
@@ -30,8 +30,6 @@ function useRequestedReturn(return_id: string, order_id?: string) {
   return orderReturn
 }
 
-const LABEL_NAMES = { "application/pdf": "return-label.pdf", "image/png": "return-label.png", "image/jpeg": "return-label.jpg" }
-
 // Staff approve the request by sending the return label (a PDF, PNG or JPEG as base64). It has the customer's name and
 // address on it, so it is stored as a private file: its link can't be guessed (src/modules/file-local) and isn't cached.
 export const sendReturnLabelWorkflow = createWorkflow(
@@ -39,11 +37,7 @@ export const sendReturnLabelWorkflow = createWorkflow(
   ({ return_id, content }: { return_id: string; content: string }) => {
     useRequestedReturn(return_id)
 
-    const upload = transform({ content }, ({ content }) => {
-      const mimeType = detectFileType(Buffer.from(content, "base64")) ?? "application/pdf"
-      return { files: [{ filename: LABEL_NAMES[mimeType], mimeType, content, access: "private" as const }] }
-    })
-    const files = uploadFilesWorkflow.runAsStep({ input: upload })
+    const files = uploadFilesWorkflow.runAsStep({ input: { files: [returnLabelFileStep(content)] } })
 
     const metadata = transform({ files }, ({ files }) => {
       const now = new Date()

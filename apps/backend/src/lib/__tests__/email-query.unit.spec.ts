@@ -1,5 +1,5 @@
 import { Templates } from "../email"
-import { PAID_FIELDS, REFUNDED_FIELDS, toNotifications } from "../email-query"
+import { PAYMENT_TOTAL_FIELDS, toNotifications } from "../email-query"
 import { FULFILLMENT_EMAIL_FIELDS, ORDER_CANCELED_EMAIL_FIELDS, ORDER_EMAIL_FIELDS } from "../order-email"
 import { REFUND_EMAIL_FIELDS } from "../refund-email"
 import { RETURN_EMAIL_FIELDS } from "../return-email"
@@ -21,13 +21,10 @@ describe("toNotifications", () => {
 
 describe("queried fields", () => {
   it("fetch the order's refunds only for the emails that show them", () => {
-    const refunded = REFUNDED_FIELDS[0]
     expect(ORDER_EMAIL_FIELDS.some((field) => field.includes("payment_collections"))).toBe(false)
     expect(FULFILLMENT_EMAIL_FIELDS.some((field) => field.includes("payment_collections"))).toBe(false)
-    expect(ORDER_CANCELED_EMAIL_FIELDS).toContain(refunded)
+    expect(ORDER_CANCELED_EMAIL_FIELDS).toEqual(expect.arrayContaining(PAYMENT_TOTAL_FIELDS))
     expect(RETURN_EMAIL_FIELDS).toContain("order.payment_collections.payments.refunds.created_at")
-    expect(REFUND_EMAIL_FIELDS).toEqual(
-      expect.arrayContaining([`payment_collection.order.${refunded}`, `payment_collection.order.${PAID_FIELDS[0]}`])
-    )
+    expect(REFUND_EMAIL_FIELDS).toEqual(expect.arrayContaining(PAYMENT_TOTAL_FIELDS.map((field) => `payment_collection.order.${field}`)))
   })
 })

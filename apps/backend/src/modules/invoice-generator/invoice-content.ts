@@ -1,7 +1,8 @@
-import type { InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
-import { creditTotals } from "../../lib/credit-lines";
+import type { BigNumberValue, InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
+import { formatPrice } from "../../lib/email";
 import { SHOP_LANGUAGES, type ShopLocale, toShopLocale } from "../../lib/locales";
-import { toNumber } from "../../lib/query-values";
+import { orderTotals } from "../../lib/order-totals";
+import { type Nullable, toNumber } from "../../lib/query-values";
 import { SHOP_TIME_ZONE } from "../../lib/time-zone";
 import { colors } from "./invoice-pdf";
 import { invoiceText, type InvoiceText } from "./invoice-text";
@@ -15,10 +16,7 @@ export type InvoiceContentInput = {
   order: OrderDTO & {
     /** The language the order was placed in ("lt-LT"); the invoice is written in it. */
     locale?: string | null;
-    payment_status?: string | null;
-    fulfillment_status?: string | null;
     payment_collections?: Array<{
-      payment_providers?: Array<{ id?: string | null }>;
       payment_sessions?: Array<{ provider_id?: string | null }>;
       payments?: Array<{ provider_id?: string | null }>;
     }>;
@@ -87,7 +85,6 @@ function paymentMethod(order: InvoiceContentInput["order"]) {
     (order.payment_collections || []).flatMap((collection) => [
       ...(collection.payments || []).map((payment) => normalizeProviderName(payment.provider_id)),
       ...(collection.payment_sessions || []).map((session) => normalizeProviderName(session.provider_id)),
-      ...(collection.payment_providers || []).map((provider) => normalizeProviderName(provider.id)),
     ])
   );
 
@@ -128,40 +125,17 @@ function addressLines(text: InvoiceText, address?: AddressLike | null, email?: s
   return lines.length ? lines : [text.notProvided];
 }
 
-function formatAmount(amount: unknown, currency: string | null | undefined, locale: ShopLocale) {
-  return new Intl.NumberFormat(SHOP_LANGUAGES[locale], {
-    style: "currency",
-    currency: (currency || "EUR").toUpperCase(),
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(amount || 0));
-}
-
 /** What an invoice says and looks like, as the pdfmake document that is stored with it and printed by invoice-pdf.ts. */
 export function buildInvoiceContent({ order, config, logo, invoice }: InvoiceContentInput): Record<string, unknown> {
   const invoiceNumber = `INV-${String(invoice.display_id).padStart(6, "0")}`;
-  const currency = order.currency_code;
   const locale = toShopLocale(order.locale);
   const text = invoiceText(locale);
-  const amount = (value: unknown) => formatAmount(value, currency, locale);
-  const discount = toNumber(order.discount_subtotal);
-  const discountRows =
-    discount > 0
-      ? [[{ text: text.discount, style: "totalLabel" }, { text: `-${amount(discount)}`, style: "totalValue" }]]
-      : [];
-  const credits = creditTotals(order.credit_lines);
-  const creditRows = [
-    { label: text.giftCards, value: credits.gift_cards },
-    { label: text.storeCredit, value: credits.store_credit },
-  ]
-    .filter(({ value }) => value > 0)
-    .map(({ label, value }) => [
-      { text: label, style: "totalLabel" },
-      { text: `-${amount(value)}`, style: "totalValue" },
-    ]);
+  const amount = (value: Nullable<BigNumberValue>) => formatPrice(toNumber(value), order.currency_code || "eur", locale);
+  const totals = orderTotals(order);
+  const totalRow = (label: string, value: string) => [{ text: label, style: "totalLabel" }, { text: value, style: "totalValue" }];
+  const deduction = (label: string, value: number) => (value > 0 ? [totalRow(label, `-${amount(value)}`)] : []);
 
-  // Items, shipping and discounts are listed before tax, so with the tax row they add up to the total. Medusa's
-  // "subtotal" also has shipping in it, and its other *_total amounts include tax.
+  // Before tax and discounts, as the subtotal is.
   const itemRows = (order.items || []).map((item) => [
     {
       stack: [
@@ -298,12 +272,13 @@ export function buildInvoiceContent({ order, config, logo, invoice }: InvoiceCon
             table: {
               widths: ["*", "auto"],
               body: [
-                [{ text: text.subtotal, style: "totalLabel" }, { text: amount(order.item_subtotal), style: "totalValue" }],
-                [{ text: text.shipping, style: "totalLabel" }, { text: amount(order.shipping_subtotal), style: "totalValue" }],
-                ...discountRows,
-                [{ text: text.tax, style: "totalLabel" }, { text: amount(order.tax_total), style: "totalValue" }],
-                ...creditRows,
-                [{ text: text.total, style: "grandTotalLabel" }, { text: amount(order.total), style: "grandTotalValue" }],
+                totalRow(text.subtotal, amount(totals.subtotal)),
+                totalRow(text.shipping, amount(totals.shipping)),
+                ...deduction(text.discount, totals.discount),
+                totalRow(text.tax, amount(totals.tax)),
+                ...deduction(text.giftCards, totals.gift_cards),
+                ...deduction(text.storeCredit, totals.store_credit),
+                [{ text: text.total, style: "grandTotalLabel" }, { text: amount(totals.total), style: "grandTotalValue" }],
               ],
             },
             layout: "totalsLayout",

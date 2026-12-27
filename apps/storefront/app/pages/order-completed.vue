@@ -247,7 +247,12 @@ function formatAddressLines(address: OrderAddress): string[] {
                                 </div>
                                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5">
                                     <dt class="text-base font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
-                                    <dd class="text-xl font-bold text-ink-primary">{{ formatPrice(summary.total, currencyCode) }}</dd>
+                                    <dd class="text-right text-xl font-bold text-ink-primary">
+                                        {{ formatPrice(summary.total, currencyCode) }}
+                                        <span class="block text-xs font-normal text-ink-subtle">
+                                            {{ $t("product.inclTax", { tax: formatPrice(summary.tax, currencyCode) }) }}
+                                        </span>
+                                    </dd>
                                 </div>
                                 <div class="flex items-center justify-between gap-3">
                                     <dt class="text-ink-muted">{{ $t("orders.status.paid") }}</dt>
