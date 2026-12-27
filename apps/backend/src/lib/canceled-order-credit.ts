@@ -22,7 +22,7 @@ export async function creditToReturn(container: MedusaContainer, orderId: string
     return []
   }
 
-  const transactions = async (filters: { type: string; reference: string | string[]; reference_id: string }) => {
+  const transactions = async (filters: { type: "credit" | "debit"; reference: string | string[]; reference_id: string }) => {
     const { data } = await query.graph({ entity: "account_transaction", fields: ["account_id", "amount"], filters })
     return present(data as unknown as TransactionQueryResult[])
   }

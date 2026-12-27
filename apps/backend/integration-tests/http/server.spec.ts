@@ -278,7 +278,7 @@ medusaIntegrationTestRunner({
         const { data } = await container
           .resolve(ContainerRegistrationKeys.QUERY)
           .graph({ entity: "store_credit_account", fields: ["balance"], filters: { id: accountId } })
-        return { card: (await cardAccount()).balance, account: data[0].balance }
+        return { card: (await cardAccount()).balance, account: (data[0] as unknown as { balance: number }).balance }
       }
 
       const cart = await container.resolve(Modules.CART).createCarts({
