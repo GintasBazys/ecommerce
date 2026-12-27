@@ -1,30 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { assertMedusaResponse } from "../../../../server/utils/medusa-proxy"
 import { stubRouteGlobals } from "../../../utils/server-route"
 
-const { createCartWithItems, fetchMedusaResponse, syncCartContext } = vi.hoisted(() => ({
+const { createCartWithItems, retrieveExpandedCart, syncCartContext } = vi.hoisted(() => ({
     createCartWithItems: vi.fn(),
-    fetchMedusaResponse: vi.fn(),
+    retrieveExpandedCart: vi.fn(),
     syncCartContext: vi.fn((_event: unknown, cart: unknown, _context: unknown) => cart)
 }))
 
-vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../../../../server/utils/medusa-proxy")>()),
-    fetchMedusaResponse
-}))
 vi.mock("../../../../server/utils/cart", () => ({
-    CART_FIELDS: "id",
     createCartWithItems,
     getCartContext: (_event: unknown, regionId: string) => ({ countryCode: "lt", regionId }),
     getCartCookieOptions: () => ({ path: "/" }),
     getSessionCartId: () => "cart_current",
+    retrieveExpandedCart,
     syncCartContext
 }))
 
 const setCookie = vi.fn()
 
-function answer(status: number, body: unknown) {
-    fetchMedusaResponse.mockResolvedValue(new Response(JSON.stringify(body), { status }))
+// Medusa's answer to reading the current cart, with the error the proxy makes of a refusal.
+function answer(status: number, body: { cart?: unknown; [key: string]: unknown }) {
+    retrieveExpandedCart.mockImplementation(async () => {
+        await assertMedusaResponse(new Response(JSON.stringify(body), { status }))
+        return body.cart
+    })
 }
 
 async function requestCart(method: string, query: Record<string, string> = {}) {
@@ -46,7 +47,7 @@ describe("cart route", () => {
     it("keeps the current cart on GET, so a link on another site cannot empty it", async () => {
         await expect(requestCart("GET", { force_new: "1" })).resolves.toMatchObject({ cart: { id: "cart_current" } })
 
-        expect(fetchMedusaResponse).toHaveBeenCalledTimes(1)
+        expect(retrieveExpandedCart).toHaveBeenCalledTimes(1)
         expect(syncCartContext).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: "cart_current" }), { countryCode: "lt", regionId: "reg_1" })
         expect(createCartWithItems).not.toHaveBeenCalled()
         expect(setCookie).not.toHaveBeenCalled()

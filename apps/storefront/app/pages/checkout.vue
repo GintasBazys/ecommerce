@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Address } from "@/types/interfaces"
 import type { CartDTO } from "@medusajs/types"
 import type { BreadcrumbItem } from "~/types/breadcrumbs"
 import type { CheckoutAccountStepInstance, CheckoutCart, CheckoutStep } from "~/types/checkout"
@@ -15,6 +14,7 @@ import PageHeader from "~/components/Shared/PageHeader.vue"
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useCheckoutAddresses } from "~/composables/checkout/useCheckoutAddresses"
+import { useCheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import { useCheckoutIdentity } from "~/composables/checkout/useCheckoutIdentity"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
 import { useCheckoutStoreCredit } from "~/composables/checkout/useCheckoutStoreCredit"
@@ -102,17 +102,14 @@ const identity = useCheckoutIdentity({
     isSubmitting
 })
 const storeCredit = useCheckoutStoreCredit({ cartStore, checkoutCart, currencyCode, isAuthenticated })
+const delivery = useCheckoutDelivery({ cartStore, checkoutCart, addressCompleted, currencyCode, errorMessage })
 const payment = useCheckoutPayment({
-    cartStore,
-    cart,
     checkoutCart,
     currentStep,
     addressCompleted,
     cartFingerprint,
-    currencyCode,
     errorMessage,
-    guestCheckoutEmailCookie: identity.guestCheckoutEmailCookie,
-    hasExplicitGuestIdentity: identity.hasExplicitGuestIdentity,
+    delivery,
     storeCredit
 })
 
@@ -150,14 +147,9 @@ async function submitAddresses(): Promise<void> {
         return
     }
 
-    const billingAddress = addresses.billingAddress
-    const shippingAddress = addresses.shippingAddress
-    const payload: { cartId: string; billing_address: Address; shipping_address: Address } = {
-        cartId: checkoutCart.value.id,
-        billing_address: { ...billingAddress, country_code: billingAddress.country_code.toLowerCase() },
-        shipping_address: addresses.useSeparateShipping.value
-            ? { ...shippingAddress, country_code: shippingAddress.country_code.toLowerCase() }
-            : { ...billingAddress, country_code: billingAddress.country_code.toLowerCase() }
+    const payload = {
+        billing_address: addresses.billingAddress,
+        shipping_address: addresses.useSeparateShipping.value ? addresses.shippingAddress : addresses.billingAddress
     }
 
     isSubmitting.value = true
@@ -246,12 +238,11 @@ watch(
         }
 
         if (!cartId || !hasAddress) {
-            payment.clearPaymentState()
-            payment.resetShippingOptions()
+            payment.reset()
             return
         }
 
-        await payment.loadShippingOptions()
+        await delivery.load()
 
         if (currentStep.value === "payment") {
             payment.scheduleRefresh()
@@ -259,7 +250,7 @@ watch(
     }
 )
 
-watch(payment.selectedShippingOptionId, payment.scheduleRefresh)
+watch(delivery.selectedOptionId, payment.scheduleRefresh)
 watch(cartFingerprint, payment.scheduleRefresh)
 watch(storeCredit.useStoreCredit, payment.scheduleRefresh)
 watch(currentStep, async (step) => {
@@ -371,21 +362,21 @@ watch(currentStep, async (step) => {
                     />
 
                     <CheckoutPaymentStep
-                        v-model:selected-shipping-option-id="payment.selectedShippingOptionId.value"
+                        v-model:selected-shipping-option-id="delivery.selectedOptionId.value"
                         v-model:use-store-credit="storeCredit.useStoreCredit.value"
                         :current-step="currentStep"
                         :address-completed="addressCompleted && identity.shouldShowIdentityReady.value"
-                        :is-shipping-loading="payment.isShippingLoading.value"
-                        :shipping-options="payment.shippingOptions.value"
-                        :email-delivery-label="payment.emailDeliveryLabel.value"
-                        :is-email-delivery-missing="payment.isEmailDeliveryMissing.value"
+                        :is-shipping-loading="delivery.isLoading.value"
+                        :shipping-options="delivery.choosableOptions.value"
+                        :email-delivery-label="delivery.emailDeliveryLabel.value"
+                        :is-email-delivery-missing="delivery.isEmailDeliveryMissing.value"
                         :client-secret-value="payment.clientSecretValue.value"
                         :is-payment-required="payment.isPaymentRequired.value"
                         :store-credit-label="storeCredit.balanceLabel.value"
                         :is-payment-initializing="payment.isPaymentInitializing.value"
                         :is-loading="payment.isLoading.value"
                         :is-redirecting-to-order="payment.isRedirectingToOrder.value"
-                        :get-shipping-option-label="payment.getShippingOptionLabel"
+                        :get-shipping-option-label="delivery.getOptionLabel"
                         @submit="payment.handleSubmit"
                     />
                 </div>

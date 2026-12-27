@@ -4,9 +4,10 @@ import {
   refreshCartItemsWorkflow,
   releaseLockStep,
   useQueryGraphStep,
+  validateCartStep,
 } from "@medusajs/medusa/core-flows"
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { validateStoreCreditCartStep } from "./steps/validate-store-credit-cart"
+import { validateCartCustomerStep } from "./steps/validate-cart-customer"
 
 export type RemoveStoreCreditsFromCartWorkflowInput = {
   cart_id: string
@@ -30,7 +31,8 @@ export const removeStoreCreditsFromCartWorkflow = createWorkflow(
       options: { throwIfKeyNotFound: true, isList: false },
     })
 
-    validateStoreCreditCartStep({ cart, customer_id: input.customer_id })
+    validateCartCustomerStep({ cart, customer_id: input.customer_id })
+    validateCartStep({ cart })
 
     const creditLineIds = transform({ cart }, ({ cart }) =>
       (cart.credit_lines ?? []).flatMap((line: { id: string; reference?: string | null } | null) => (line?.reference === STORE_CREDIT_REFERENCE ? [line.id] : []))

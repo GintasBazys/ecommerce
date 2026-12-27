@@ -1,4 +1,7 @@
-import { getPasswordError, isValidEmail, isValidPhone, toTrimmedString } from "~~/shared/validation"
+import type { AddressErrors } from "~/types/checkout"
+import type { RequiredAddressField } from "~~/shared/validation"
+
+import { getPasswordError, isValidEmail, isValidPhone, REQUIRED_ADDRESS_FIELDS, toTrimmedString } from "~~/shared/validation"
 
 // Each rule returns true, or the message key of what is wrong (runValidationRules shows it translated).
 export const checkoutEmailRules = [
@@ -36,4 +39,19 @@ export function runValidationRules(value: unknown, rules: Array<(_value: string)
     }
 
     return ""
+}
+
+export function createAddressErrors(): AddressErrors {
+    return { first_name: "", last_name: "", address_1: "", city: "", postal_code: "", country_code: "", phone: "" }
+}
+
+// Fills `errors` for the address forms at checkout and in the address book. True when there are none.
+export function validateAddressFields(address: Partial<Record<RequiredAddressField, unknown>>, errors: AddressErrors, translate: (key: string) => string): boolean {
+    for (const field of REQUIRED_ADDRESS_FIELDS) {
+        errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translate)
+    }
+
+    errors.phone ||= runValidationRules(address.phone, [checkoutAddressRules.phone], translate)
+
+    return !Object.values(errors).some(Boolean)
 }

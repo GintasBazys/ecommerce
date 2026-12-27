@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { fetchMedusaJson, readChangedCart, retrieveExpandedCart, recoverPoisonedCart } = vi.hoisted(() => ({
+const { createCartWithItems, fetchMedusaJson, readChangedCart, retrieveExpandedCart } = vi.hoisted(() => ({
+    createCartWithItems: vi.fn(),
     fetchMedusaJson: vi.fn(),
     readChangedCart: vi.fn(),
-    retrieveExpandedCart: vi.fn(),
-    recoverPoisonedCart: vi.fn()
+    retrieveExpandedCart: vi.fn()
 }))
 
 vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
@@ -14,14 +14,19 @@ vi.mock("../../../../server/utils/medusa-proxy", async (importOriginal) => ({
 }))
 vi.mock("../../../../server/utils/cart", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../../../../server/utils/cart")>()),
-    isPoisonedPaymentSessionError: (error: unknown) => error instanceof Error && error.message === "payment session",
+    createCartWithItems,
+    getCartCookieOptions: () => ({ path: "/" }),
     readChangedCart,
-    retrieveExpandedCart,
-    recoverPoisonedCart
+    retrieveExpandedCart
 }))
+
+const setCookie = vi.fn()
+const PAYMENT_SESSION_ERROR = { upstreamMessage: "Could not delete all payment sessions" }
 
 describe("cart line-item quantity update", () => {
     beforeEach(() => {
+        vi.clearAllMocks()
+        vi.stubGlobal("setCookie", setCookie)
         vi.stubGlobal("defineEventHandler", <T>(handler: T) => handler)
         vi.stubGlobal("getRouterParam", (_event: unknown, name: string) => name === "cartId" ? "cart_1" : "cali_1")
         vi.stubGlobal("getCookie", () => null)
@@ -68,32 +73,36 @@ describe("cart line-item quantity update", () => {
 
     it("recovers using the cart's actual variant even if the request supplies another", async () => {
         vi.stubGlobal("readBody", async () => ({ variant_id: "variant_other", quantity: 4 }))
-        fetchMedusaJson.mockRejectedValueOnce(new Error("payment session"))
-        const currentCart = { id: "cart_1", items: [
+        fetchMedusaJson.mockRejectedValueOnce(PAYMENT_SESSION_ERROR)
+        const currentCart = { id: "cart_1", region_id: "reg_1", items: [
             { id: "cali_1", variant_id: "variant_actual", quantity: 2 },
             { id: "cali_2", variant_id: "variant_2", quantity: 1 }
         ] }
         retrieveExpandedCart.mockResolvedValueOnce(currentCart)
-        recoverPoisonedCart.mockResolvedValueOnce({ success: true, cart: currentCart })
+        createCartWithItems.mockResolvedValueOnce({ id: "cart_new" })
 
         const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
-        await handler({} as never)
+        await expect(handler({} as never)).resolves.toEqual({
+            success: true,
+            cart: { id: "cart_new" },
+            recovered: true,
+            recoveryMessage: "api.cartRecovery.updatedPreserved"
+        })
 
-        expect(recoverPoisonedCart).toHaveBeenCalledWith(expect.objectContaining({
-            nextItems: [
-                { id: "cali_1", variant_id: "variant_actual", quantity: 4 },
-                { id: "cali_2", variant_id: "variant_2", quantity: 1 }
-            ]
-        }))
+        expect(createCartWithItems).toHaveBeenCalledWith({}, "reg_1", null, [
+            { id: "cali_1", variant_id: "variant_actual", quantity: 4 },
+            { id: "cali_2", variant_id: "variant_2", quantity: 1 }
+        ])
+        expect(setCookie).toHaveBeenCalledWith({}, "cart_id", "cart_new", { path: "/" })
     })
 
     it("does not create a replacement item when the line is missing during recovery", async () => {
-        fetchMedusaJson.mockRejectedValueOnce(new Error("payment session"))
+        fetchMedusaJson.mockRejectedValueOnce(PAYMENT_SESSION_ERROR)
         retrieveExpandedCart.mockResolvedValueOnce({ id: "cart_1", items: [] })
         const handler = (await import("../../../../server/api/cart/line-items/[cartId]/[lineItemId]")).default
 
         await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 404 })
-        expect(recoverPoisonedCart).not.toHaveBeenCalled()
+        expect(createCartWithItems).not.toHaveBeenCalled()
     })
 
     it("refuses a line item id that is not a Medusa id, so it cannot change the Medusa path", async () => {
@@ -102,5 +111,21 @@ describe("cart line-item quantity update", () => {
 
         await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: "api.cart.itemNotFound" })
         expect(fetchMedusaJson).not.toHaveBeenCalled()
+    })
+
+    it("rebuilds a cart Medusa will not change with an added item, and one left empty by a removal", async () => {
+        const items = [{ id: "cali_1", variant_id: "variant_1", quantity: 2 }]
+        retrieveExpandedCart.mockResolvedValue({ id: "cart_1", region_id: "reg_1", items })
+        createCartWithItems.mockResolvedValue({ id: "cart_new" })
+        fetchMedusaJson.mockRejectedValueOnce(PAYMENT_SESSION_ERROR).mockRejectedValueOnce(PAYMENT_SESSION_ERROR)
+
+        vi.stubGlobal("readBody", async () => ({ cartId: "cart_1", variant_id: "variant_1", quantity: 3 }))
+        const add = (await import("../../../../server/api/cart/line-items")).default
+        await expect(add({} as never)).resolves.toMatchObject({ recoveryMessage: "api.cartRecovery.addedPreserved" })
+        expect(createCartWithItems).toHaveBeenLastCalledWith({}, "reg_1", null, [{ ...items[0], quantity: 5 }])
+
+        const remove = (await import("../../../../server/api/cart/line-items/delete/[cartId]/[lineItemId].delete")).default
+        await expect(remove({} as never)).resolves.toMatchObject({ recoveryMessage: "api.cartRecovery.removedEmpty" })
+        expect(createCartWithItems).toHaveBeenLastCalledWith({}, "reg_1", null, [])
     })
 })

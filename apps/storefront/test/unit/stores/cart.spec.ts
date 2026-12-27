@@ -316,23 +316,16 @@ describe('useCartStore', () => {
         expect(store.recoveryMessage.value).toBe('Some unavailable items were removed.')
     })
 
-    it('uses parent cart from remove responses and clears stale recovery messages', async () => {
-        const parentCart = cart({ id: 'cart_parent' })
-        $fetchMock.mockResolvedValueOnce({
-            success: true,
-            recovered: false,
-            cart: {
-                ...cart({ id: 'cart_child' }),
-                parent: parentCart,
-            },
-        })
+    it('shows the cart a removal returns and clears stale recovery messages', async () => {
+        const changedCart = cart({ id: 'cart_123' })
+        $fetchMock.mockResolvedValueOnce({ success: true, cart: changedCart })
         const store = await createCartStore()
-        store.cart.value = cart({ id: 'cart_123' })
+        store.cart.value = cart({ id: 'cart_123', items: [lineItem('item_123', 'variant_1', 1)] })
         store.recoveryMessage.value = 'Previous recovery message'
 
         await store.removeLineItem('item_123')
 
-        expect(store.cart.value).toEqual(parentCart)
+        expect(store.cart.value).toEqual(changedCart)
         expect(store.recoveryMessage.value).toBeNull()
     })
 

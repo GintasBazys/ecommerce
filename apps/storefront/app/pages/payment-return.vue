@@ -3,7 +3,7 @@ import { loadStripe } from "@stripe/stripe-js/pure"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
-import { useGuestCheckoutEmailCookie, useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
+import { useOrderCompletion } from "~/composables/checkout/useOrderCompletion"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { isPaid, STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
 
@@ -33,7 +33,6 @@ const localePath = useLocalePath()
 const config = useRuntimeConfig()
 const cartStore = useCartStore()
 const cartIdCookie = useCookie<string | null>("cart_id")
-const guestCheckoutEmailCookie = useGuestCheckoutEmailCookie()
 const { placeOrder, openConfirmation } = useOrderCompletion()
 const { apiErrorMessage } = useApiErrorMessage()
 
@@ -83,6 +82,8 @@ async function finishOrder(): Promise<void> {
 
     if (!cartId || cartIdCookie.value !== cartId) {
         state.value = "received"
+        // Not the paid cart, so it is safe to load for the header.
+        await cartStore.loadCart()
         return
     }
 
@@ -97,7 +98,6 @@ async function finishOrder(): Promise<void> {
         return
     }
 
-    guestCheckoutEmailCookie.value = null
     await openConfirmation(orderId)
 }
 

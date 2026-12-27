@@ -1,14 +1,10 @@
 import type { H3Event } from "h3"
-import type { ApiMessageKey } from "~~/shared/api-errors"
 
 import { serverFailure, customerError } from "#server/utils/errors"
-import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, getUpstreamMessage, safeJson } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaJson, fetchMedusaResponse, getRequestLocale, safeJson } from "#server/utils/medusa-proxy"
 import { isMedusaId, isSecureRequest } from "#server/utils/request"
 
 const CART_NOT_FOUND_MESSAGE = "api.cart.notFound"
-
-// Shared by the line-item routes.
-export const CART_ITEM_NOT_FOUND_MESSAGE = "api.cart.itemNotFound"
 
 type CartAddress = {
     country_code?: string | null
@@ -42,32 +38,10 @@ type CartUpdatePayload = {
 }
 
 // Gift card codes come from the loyalty plugin (backend medusa-config.ts); the cart page lists them to remove.
-export const CART_FIELDS = "+items.*,+shipping_methods.*,+gift_cards.code"
+const CART_FIELDS = "+items.*,+shipping_methods.*,+gift_cards.code"
 const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
-export type RecoverableCartItem = NonNullable<StoreCartLike["items"]>[number]
-
-type RecoveryResponse = {
-    success: true
-    cart: StoreCartLike
-    recovered: true
-    recoveryMessage: ApiMessageKey
-}
-
-type RecoverPoisonedCartOptions = {
-    event: H3Event
-    currentCart: StoreCartLike
-    nextItems: RecoverableCartItem[]
-    countryCode: string | null
-    // Message keys (i18n/locales/*.json) for a fresh cart left empty, and one that kept the items.
-    emptyMessage: ApiMessageKey
-    preservedMessage: ApiMessageKey
-}
-
-// Medusa refuses to change a cart whose payment session it cannot clear; the line-item routes then rebuild the cart.
-export function isPoisonedPaymentSessionError(error: unknown): boolean {
-    return getUpstreamMessage(error)?.toLowerCase().includes("payment session") ?? false
-}
+type CartItem = NonNullable<StoreCartLike["items"]>[number]
 
 export function getSessionCartId(event: H3Event) {
     const cartId = parseCookies(event).cart_id
@@ -117,31 +91,6 @@ export function assertCartHasEmail(cart: { email?: string | null } | null | unde
     }
 }
 
-export async function recoverPoisonedCart({
-    event,
-    currentCart,
-    nextItems,
-    countryCode,
-    emptyMessage,
-    preservedMessage
-}: RecoverPoisonedCartOptions): Promise<RecoveryResponse | null> {
-    const regionId = currentCart.region_id ?? (getCookie(event, "region_id") || null)
-
-    if (!regionId) {
-        return null
-    }
-
-    const replacementCart = await createCartWithItems(event, regionId, countryCode, nextItems)
-    setCookie(event, "cart_id", replacementCart.id, getCartCookieOptions(event))
-
-    return {
-        success: true,
-        cart: replacementCart,
-        recovered: true,
-        recoveryMessage: nextItems.length ? preservedMessage : emptyMessage
-    }
-}
-
 // `cookie` replaces the shopper's cookies on the Medusa requests; an empty string sends none, so the cart is
 // created without a customer session.
 type CartRequestOptions = {
@@ -156,7 +105,7 @@ export async function createCartWithItems(
     event: H3Event,
     regionId: string,
     countryCode: string | null,
-    items: RecoverableCartItem[],
+    items: CartItem[],
     requestOptions: CartRequestOptions = {}
 ) {
     const lineItems = items.flatMap((item) =>
@@ -187,14 +136,14 @@ export async function createCartWithItems(
     return retrieveExpandedCart(event, cartId, requestOptions)
 }
 
-export async function retrieveExpandedCart(event: H3Event, cartId: string, requestOptions: CartRequestOptions = {}) {
-    const data = await fetchMedusaJson<{ cart?: StoreCartLike } | StoreCartLike>(
-        event,
-        `/store/carts/${cartId}?fields=${encodeURIComponent(CART_FIELDS)}`,
-        requestOptions
-    )
+export async function retrieveExpandedCart(event: H3Event, cartId: string, requestOptions: CartRequestOptions = {}): Promise<StoreCartLike> {
+    const { cart } = await fetchMedusaJson<CartResponse>(event, `/store/carts/${cartId}?fields=${encodeURIComponent(CART_FIELDS)}`, requestOptions)
 
-    return ("cart" in data ? data.cart : data) as StoreCartLike
+    if (!cart) {
+        throw serverFailure(502, "Medusa returned an unreadable cart")
+    }
+
+    return cart
 }
 
 type CartContext = {
@@ -203,7 +152,7 @@ type CartContext = {
 }
 
 // Where the shopper is shopping: the region and country they chose, which `regionId` overrides.
-export function getCartContext(event: H3Event, regionId?: string): CartContext {
+export function getCartContext(event: H3Event, regionId?: string | null): CartContext {
     return {
         countryCode: getCookie(event, "country_code") || null,
         regionId: regionId ?? (getCookie(event, "region_id") || null)

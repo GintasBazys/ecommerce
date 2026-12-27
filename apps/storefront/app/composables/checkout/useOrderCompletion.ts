@@ -11,6 +11,7 @@ export function useOrderCompletion() {
     const router = useRouter()
     const localePath = useLocalePath()
     const cartStore = useCartStore()
+    const guestCheckoutEmailCookie = useGuestCheckoutEmailCookie()
 
     // Returns the order's id. Medusa gives the same order again for a cart that already became one, for example
     // because Stripe's webhook was first.
@@ -25,6 +26,7 @@ export function useOrderCompletion() {
     }
 
     async function openConfirmation(orderId: string): Promise<void> {
+        guestCheckoutEmailCookie.value = null
         await router.push(
             localePath({
                 path: "/order-completed",

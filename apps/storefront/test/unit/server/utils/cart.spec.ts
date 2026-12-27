@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { assertCartOwnership, createCartWithItems, getSessionCartId, isPoisonedPaymentSessionError, readChangedCart, syncCartContext } from '../../../../server/utils/cart'
+import { assertCartOwnership, createCartWithItems, getSessionCartId, readChangedCart, syncCartContext } from '../../../../server/utils/cart'
+import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart-items'
 
 const { fetchMedusaResponse, fetchMedusaJson, getRequestLocale } = vi.hoisted(() => ({
     fetchMedusaResponse: vi.fn(),

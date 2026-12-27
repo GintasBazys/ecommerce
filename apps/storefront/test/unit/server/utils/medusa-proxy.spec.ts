@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart'
+import { isPoisonedPaymentSessionError } from '../../../../server/utils/cart-items'
 import {
     assertMedusaResponse,
     createMedusaHeaders,

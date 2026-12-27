@@ -1,31 +1,24 @@
 import type { StoreCartLike } from "#server/utils/cart"
 import type { H3Event } from "h3"
 
-import { CART_FIELDS, createCartWithItems, getCartContext, getCartCookieOptions, getSessionCartId, syncCartContext } from "#server/utils/cart"
-import { serverFailure } from "#server/utils/errors"
-import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { createCartWithItems, getCartContext, getCartCookieOptions, getSessionCartId, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
+import { toUpstreamError } from "#server/utils/medusa-proxy"
 import { getRequiredRegionId } from "#server/utils/region"
+import { getApiErrorStatus } from "~~/shared/api-errors"
 
 // The cart, or null when it is gone or has become an order: the shopper then needs a new one. Any other failure is
 // thrown, so a brief Medusa error never costs the shopper their cart.
 async function findOpenCart(event: H3Event, cartId: string): Promise<StoreCartLike | null> {
-    const response = await fetchMedusaResponse(event, `/store/carts/${cartId}?fields=${encodeURIComponent(CART_FIELDS)}`, {
-        method: "GET"
-    })
+    try {
+        const cart = await retrieveExpandedCart(event, cartId)
+        return cart.completed_at ? null : cart
+    } catch (error: unknown) {
+        if (getApiErrorStatus(error) === 404) {
+            return null
+        }
 
-    if (response.status === 404) {
-        return null
+        throw error
     }
-
-    await assertMedusaResponse(response)
-
-    const cart = (await safeJson<{ cart?: StoreCartLike }>(response))?.cart
-
-    if (!cart) {
-        throw serverFailure(502, "Medusa returned an unreadable cart")
-    }
-
-    return cart.completed_at ? null : cart
 }
 
 export default defineEventHandler(async (event) => {

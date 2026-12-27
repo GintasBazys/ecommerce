@@ -2,14 +2,14 @@ import type { StoreCartLike } from "#server/utils/cart"
 import type { H3Event } from "h3"
 
 import { SESSION_COOKIE } from "#server/utils/auth-token"
-import { createCartWithItems, getCartCookieOptions, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
+import { createCartWithItems, getCartContext, getCartCookieOptions, getSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
 import { assertMedusaResponse, fetchMedusaResponse, toUpstreamError } from "#server/utils/medusa-proxy"
 
 // The signed-in cart carries the customer's email, addresses and account link. After logout the browser gets a
 // new anonymous cart with the same items instead, so a guest checkout on this device starts empty. If that
 // fails the cart is dropped rather than left behind.
 async function replaceCartForGuest(event: H3Event, signedInCart: StoreCartLike | null): Promise<void> {
-    const regionId = signedInCart?.region_id ?? (getCookie(event, "region_id") || null)
+    const { countryCode, regionId } = getCartContext(event, signedInCart?.region_id)
 
     if (!signedInCart || !regionId) {
         deleteCookie(event, "cart_id", { path: "/" })
@@ -17,7 +17,6 @@ async function replaceCartForGuest(event: H3Event, signedInCart: StoreCartLike |
     }
 
     try {
-        const countryCode = getCookie(event, "country_code") || null
         const guestCart = await createCartWithItems(event, regionId, countryCode, signedInCart.items ?? [], { cookie: "" })
         setCookie(event, "cart_id", guestCart.id, getCartCookieOptions(event))
     } catch (error: unknown) {

@@ -1,12 +1,14 @@
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createError, readBody } from "h3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { computed, ref, shallowRef } from "vue"
+import { computed, shallowRef } from "vue"
 
 import type { CartDTO } from "@medusajs/types"
 import type { CheckoutCart, CheckoutStep } from "~/types/checkout"
 
+import { useCheckoutDelivery } from "~/composables/checkout/useCheckoutDelivery"
 import { useCheckoutPayment } from "~/composables/checkout/useCheckoutPayment"
+import { useGuestCheckoutEmailCookie } from "~/composables/checkout/useOrderCompletion"
 
 const { confirmPayment, createElements, retrievePaymentIntent, push } = vi.hoisted(() => ({
     confirmPayment: vi.fn(),
@@ -62,28 +64,33 @@ async function setup(cartOverrides: Record<string, unknown> = {}) {
     paymentIntentEndpoint.mockImplementation(() => ({ clientSecret: `secret_${serverCart.total}` }))
     completeEndpoint.mockReturnValue({ order: { id: "order_1" } })
 
-    const payment = useCheckoutPayment({
+    const checkoutCart = computed(() => cart.value as unknown as CheckoutCart)
+    const addressCompleted = computed(() => true)
+    const delivery = useCheckoutDelivery({
         cartStore: cartStore as unknown as ReturnType<typeof useCartStore>,
-        cart,
-        checkoutCart: computed(() => cart.value as unknown as CheckoutCart),
-        currentStep,
-        addressCompleted: computed(() => true),
-        cartFingerprint: computed(() => `${cart.value?.id}|${cart.value?.total}`),
+        checkoutCart,
+        addressCompleted,
         currencyCode: computed(() => "eur"),
+        errorMessage
+    })
+    const payment = useCheckoutPayment({
+        checkoutCart,
+        currentStep,
+        addressCompleted,
+        cartFingerprint: computed(() => `${cart.value?.id}|${cart.value?.total}`),
         errorMessage,
-        guestCheckoutEmailCookie: ref(null),
-        hasExplicitGuestIdentity: shallowRef(false),
+        delivery,
         storeCredit: { load: vi.fn(async () => {}), sync: vi.fn(async () => {}), reset: vi.fn() }
     })
     await payment.initializeStripe()
 
-    return { cart, currentStep, errorMessage, payment }
+    return { cart, currentStep, delivery, errorMessage, payment }
 }
 
 // A shopper who picked option A and sees its payment form.
 async function setupReadyToPay() {
     const checkout = await setup()
-    checkout.payment.selectedShippingOptionId.value = "so_a"
+    checkout.delivery.selectedOptionId.value = "so_a"
     await checkout.payment.preparePaymentStep()
     return checkout
 }
@@ -106,6 +113,8 @@ describe("useCheckoutPayment", () => {
 
     it("puts the delivery option on the cart, shows the payment form and places the order", async () => {
         const { payment } = await setupReadyToPay()
+        const guestEmailCookie = useGuestCheckoutEmailCookie()
+        guestEmailCookie.value = "guest@example.test"
 
         expect(shippingMethodsEndpoint).toHaveBeenCalledWith({ cart_id: "cart_1", option_id: "so_a" })
         expect(secrets()).toEqual(["secret_25"])
@@ -123,12 +132,27 @@ describe("useCheckoutPayment", () => {
         )
         expect(completeEndpoint).toHaveBeenCalledWith({ cartId: "cart_1" })
         expect(push).toHaveBeenCalledWith(expect.stringContaining("order_1"))
+        expect(useGuestCheckoutEmailCookie().value).toBeFalsy()
+    })
+
+    it("asks for the delivery options again after a failed load", async () => {
+        const { delivery, errorMessage } = await setup()
+        shippingOptionsEndpoint.mockImplementationOnce(() => {
+            throw createError({ statusCode: 502, statusMessage: "api.generic" })
+        })
+
+        await delivery.load()
+        expect(errorMessage.value).toBeTruthy()
+        expect([delivery.isLoading.value, delivery.choosableOptions.value]).toEqual([false, []])
+
+        await delivery.load()
+        expect(delivery.choosableOptions.value.map(({ id }) => id)).toEqual(["so_a", "so_b"])
     })
 
     it("mounts a new payment form when the total, and so the payment, changes", async () => {
-        const { payment } = await setupReadyToPay()
+        const { delivery, payment } = await setupReadyToPay()
 
-        payment.selectedShippingOptionId.value = "so_b"
+        delivery.selectedOptionId.value = "so_b"
         await payment.preparePaymentStep()
 
         expect(secrets()).toEqual(["secret_25", "secret_30"])
@@ -150,8 +174,8 @@ describe("useCheckoutPayment", () => {
     })
 
     it("does not show a payment form that finished loading after the step was closed", async () => {
-        const { payment } = await setup()
-        payment.selectedShippingOptionId.value = "so_a"
+        const { delivery, payment } = await setup()
+        delivery.selectedOptionId.value = "so_a"
         paymentIntentEndpoint.mockImplementation(() => {
             document.body.innerHTML = ""
             return { clientSecret: "secret_25" }
@@ -164,10 +188,10 @@ describe("useCheckoutPayment", () => {
     })
 
     it("applies an option chosen while another one is still being prepared", async () => {
-        const { payment } = await setup()
-        payment.selectedShippingOptionId.value = "so_a"
+        const { delivery, payment } = await setup()
+        delivery.selectedOptionId.value = "so_a"
         paymentIntentEndpoint.mockImplementationOnce(() => {
-            payment.selectedShippingOptionId.value = "so_b"
+            delivery.selectedOptionId.value = "so_b"
             payment.scheduleRefresh()
             return { clientSecret: "secret_25" }
         })
@@ -181,13 +205,13 @@ describe("useCheckoutPayment", () => {
     })
 
     it("puts a choice made just before paying on the cart before charging", async () => {
-        const { payment } = await setupReadyToPay()
+        const { delivery, payment } = await setupReadyToPay()
         confirmPayment.mockImplementation(async () => {
             expect(shippingMethodsEndpoint).toHaveBeenLastCalledWith({ cart_id: "cart_1", option_id: "so_b" })
             return { paymentIntent: { status: "succeeded" } }
         })
 
-        payment.selectedShippingOptionId.value = "so_b"
+        delivery.selectedOptionId.value = "so_b"
         payment.scheduleRefresh()
         await payment.handleSubmit()
 
@@ -224,20 +248,20 @@ describe("useCheckoutPayment", () => {
     })
 
     it("places an order that credit pays for without a card payment", async () => {
-        const { payment } = await setup({ total: 0, credit_line_total: 25, shipping_methods: [{ shipping_option_id: "so_a" }] })
+        const { delivery, payment } = await setup({ total: 0, credit_line_total: 25, shipping_methods: [{ shipping_option_id: "so_a" }] })
 
         await payment.preparePaymentStep()
         await payment.handleSubmit()
 
-        expect(payment.selectedShippingOptionId.value).toBe("so_a")
+        expect(delivery.selectedOptionId.value).toBe("so_a")
         expect(paymentIntentEndpoint).not.toHaveBeenCalled()
         expect(confirmPayment).not.toHaveBeenCalled()
         expect(completeEndpoint).toHaveBeenCalledTimes(1)
     })
 
     it("loads the delivery options again for another address, and puts back a method Medusa took off", async () => {
-        const { payment, cart } = await setupReadyToPay()
-        await payment.loadShippingOptions()
+        const { delivery, payment, cart } = await setupReadyToPay()
+        await delivery.load()
         expect(shippingOptionsEndpoint).toHaveBeenCalledTimes(1)
 
         cart.value = {

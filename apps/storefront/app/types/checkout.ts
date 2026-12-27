@@ -1,19 +1,9 @@
 import type { CartDTO, CartLineItemDTO, CustomerDTO } from "@medusajs/types"
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { RequiredAddressField } from "~~/shared/validation"
 
 export type CheckoutStep = "account" | "address" | "payment"
-export type EditableAddressField =
-    | "first_name"
-    | "last_name"
-    | "address_1"
-    | "address_2"
-    | "city"
-    | "province"
-    | "postal_code"
-    | "country_code"
-    | "phone"
-
-export type RequiredAddressField = Exclude<EditableAddressField, "address_2" | "province">
+export type EditableAddressField = RequiredAddressField | "address_2" | "province"
 
 export type CountryOption = {
     iso_2: string
@@ -65,15 +55,7 @@ export type GuestErrors = {
 
 export type AuthTab = "login" | "register" | "guest"
 
-export type AddressErrors = {
-    first_name: string
-    last_name: string
-    address_1: string
-    city: string
-    postal_code: string
-    country_code: string
-    phone: string
-}
+export type AddressErrors = Record<RequiredAddressField, string>
 
 export type CreatePaymentIntentPayload = {
     clientSecret?: string

@@ -55,10 +55,13 @@ describe("checkout cart routes", () => {
         [{ ...ADDRESS, phone: "- - - -" }, "api.address.phone"],
         [undefined, "api.address.required"]
     ])("refuses an unusable address (%#)", async (address, message) => {
-        stubRouteGlobals({ billing_address: address })
+        stubRouteGlobals({})
         const handler = (await import("../../../../server/api/cart/update")).default
 
-        await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: message })
+        for (const body of [{ billing_address: address, shipping_address: ADDRESS }, { billing_address: ADDRESS, shipping_address: address }]) {
+            stubRouteGlobals(body)
+            await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 400, statusMessage: message })
+        }
         expect(fetchMedusaJson).not.toHaveBeenCalled()
     })
 

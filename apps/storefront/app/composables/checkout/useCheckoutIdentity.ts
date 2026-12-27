@@ -90,9 +90,15 @@ export function useCheckoutIdentity(options: {
     async function continueAsCustomer(customerId: string): Promise<void> {
         hasExplicitGuestIdentity.value = false
         guestCheckoutEmailCookie.value = null
-        await assignCustomerToCart(options.cartStore, customerId)
-        await options.loadSavedAddresses()
-        await options.goToAddressStep()
+
+        try {
+            await assignCustomerToCart(options.cartStore, customerId)
+            await options.loadSavedAddresses()
+            await options.goToAddressStep()
+        } catch (error: unknown) {
+            console.error("Checkout could not continue after signing in:", error)
+            options.errorMessage.value = apiErrorMessage(error, t("checkout.account.customerFailed"))
+        }
     }
 
     async function handleCheckoutLogin(): Promise<void> {
@@ -120,9 +126,6 @@ export function useCheckoutIdentity(options: {
             }
 
             await continueAsCustomer(loggedInCustomer.id)
-        } catch (error: unknown) {
-            console.error("Checkout could not continue after signing in:", error)
-            options.errorMessage.value = apiErrorMessage(error, t("checkout.account.customerFailed"))
         } finally {
             options.isSubmitting.value = false
         }
@@ -184,9 +187,6 @@ export function useCheckoutIdentity(options: {
             }
 
             await continueAsCustomer(registeredCustomer.id)
-        } catch (error: unknown) {
-            console.error("Checkout could not continue after signing in:", error)
-            options.errorMessage.value = apiErrorMessage(error, t("checkout.account.customerFailed"))
         } finally {
             options.isSubmitting.value = false
         }
@@ -231,8 +231,6 @@ export function useCheckoutIdentity(options: {
     return {
         authTab,
         isEditingIdentity,
-        hasExplicitGuestIdentity,
-        guestCheckoutEmailCookie,
         loginEmail,
         loginPassword,
         regFirstName,

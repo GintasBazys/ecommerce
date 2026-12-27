@@ -15,6 +15,7 @@ vi.mock("../../../../server/utils/medusa-proxy", () => ({
 }))
 vi.mock("../../../../server/utils/cart", () => ({
     createCartWithItems,
+    getCartContext: (_event: unknown, regionId: string | null) => ({ countryCode: "de", regionId }),
     getCartCookieOptions: () => ({ path: "/" }),
     getSessionCartId,
     retrieveExpandedCart
@@ -32,7 +33,6 @@ describe("account logout", () => {
     beforeEach(() => {
         vi.clearAllMocks()
         vi.stubGlobal("defineEventHandler", <T>(handler: T) => handler)
-        vi.stubGlobal("getCookie", (_event: unknown, name: string) => (name === "country_code" ? "de" : null))
         vi.stubGlobal("setCookie", setCookie)
         vi.stubGlobal("deleteCookie", deleteCookie)
         fetchMedusaResponse.mockResolvedValue({ ok: true })

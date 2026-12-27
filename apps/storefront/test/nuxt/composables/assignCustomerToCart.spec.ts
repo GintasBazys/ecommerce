@@ -43,15 +43,16 @@ describe("linking the cart to a signed-in customer", () => {
         expect(assignEndpoint).not.toHaveBeenCalled()
     })
 
-    it("keeps the guest cart when linking fails on a page load, and reports it at checkout", async () => {
+    // 401: the session ended while the page still shows the customer as signed in.
+    it.each([400, 401])("keeps the guest cart when linking fails on a page load, and reports it at checkout (%s)", async (statusCode) => {
         assignEndpoint.mockImplementation(() => {
-            throw createError({ statusCode: 400, statusMessage: "api.generic" })
+            throw createError({ statusCode, statusMessage: "api.generic" })
         })
         const cartStore = setCart("cus_guest")
 
         await expect(tryAssignCustomerToCart(cartStore, CUSTOMER.id)).resolves.toBeUndefined()
         expect(cartStore.cart?.customer_id).toBe("cus_guest")
-        await expect(assignCustomerToCart(cartStore, CUSTOMER.id)).rejects.toMatchObject({ statusCode: 400 })
+        await expect(assignCustomerToCart(cartStore, CUSTOMER.id)).rejects.toMatchObject({ statusCode })
     })
 
     it("links the cart when the shopper signs in or registers, on any page", async () => {

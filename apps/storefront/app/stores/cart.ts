@@ -172,7 +172,7 @@ export const useCartStore = defineStore("cart", () => {
 
         // The server sends a message key (server/utils/cart.ts recoverPoisonedCart).
         recoveryMessage.value = response.recovered && response.recoveryMessage ? t(response.recoveryMessage) : null
-        await applyChangedCart(response.cart?.parent ?? response.cart)
+        await applyChangedCart(response.cart)
     })
 
     const itemCount = computed<number>(() => cart.value?.items?.reduce((total, item) => total + Number(item.quantity), 0) || 0)

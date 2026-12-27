@@ -1,5 +1,5 @@
 import { customerError } from "#server/utils/errors"
-import { isValidPhone } from "~~/shared/validation"
+import { isValidPhone, REQUIRED_ADDRESS_FIELDS, toTrimmedString } from "~~/shared/validation"
 
 type AddressPayload = {
     first_name: string
@@ -21,16 +21,8 @@ type CustomerAddressPayload = AddressPayload & {
     is_default_billing: boolean
 }
 
-// Not the province: many of the countries sold to have none in their addresses.
-const requiredAddressFields = ["first_name", "last_name", "address_1", "city", "postal_code", "country_code", "phone"] as const
-
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function getTrimmedString(body: Record<string, unknown>, field: string): string {
-    const value = body[field]
-    return typeof value === "string" ? value.trim() : ""
 }
 
 // A delivery or billing address, trimmed, with nothing else from the request body.
@@ -39,27 +31,27 @@ export function validateAddress(body: unknown): AddressPayload {
         throw customerError(400, "api.address.required")
     }
 
-    if (requiredAddressFields.some((field) => !getTrimmedString(body, field))) {
+    if (REQUIRED_ADDRESS_FIELDS.some((field) => !toTrimmedString(body[field]))) {
         throw customerError(400, "api.address.incomplete")
     }
 
-    const phone = getTrimmedString(body, "phone")
+    const phone = toTrimmedString(body.phone)
 
     if (!isValidPhone(phone)) {
         throw customerError(400, "api.address.phone")
     }
 
     return {
-        first_name: getTrimmedString(body, "first_name"),
-        last_name: getTrimmedString(body, "last_name"),
-        address_1: getTrimmedString(body, "address_1"),
-        address_2: getTrimmedString(body, "address_2"),
-        city: getTrimmedString(body, "city"),
-        province: getTrimmedString(body, "province"),
-        postal_code: getTrimmedString(body, "postal_code"),
-        country_code: getTrimmedString(body, "country_code").toLowerCase(),
+        first_name: toTrimmedString(body.first_name),
+        last_name: toTrimmedString(body.last_name),
+        address_1: toTrimmedString(body.address_1),
+        address_2: toTrimmedString(body.address_2),
+        city: toTrimmedString(body.city),
+        province: toTrimmedString(body.province),
+        postal_code: toTrimmedString(body.postal_code),
+        country_code: toTrimmedString(body.country_code).toLowerCase(),
         phone,
-        company: getTrimmedString(body, "company")
+        company: toTrimmedString(body.company)
     }
 }
 
@@ -70,7 +62,7 @@ export function validateCustomerAddressPayload(body: unknown): CustomerAddressPa
 
     return {
         ...address,
-        address_name: typeof address_name === "string" ? address_name.trim() : "",
+        address_name: toTrimmedString(address_name),
         metadata: isRecord(metadata) ? metadata : {},
         is_default_shipping: is_default_shipping === true,
         is_default_billing: is_default_billing === true

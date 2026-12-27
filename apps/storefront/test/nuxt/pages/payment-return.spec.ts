@@ -76,6 +76,8 @@ describe("payment return page", () => {
 
         await vi.waitFor(() => expect(wrapper.get("h1").text()).toBe("We received your payment"))
         expect(completeEndpoint).not.toHaveBeenCalled()
+        // The header still needs the cart they have now.
+        expect(useCartStore().loadCart).toHaveBeenCalledTimes(1)
     })
 
     it("explains why a paid order could not be placed, and tries again", async () => {
