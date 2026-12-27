@@ -66,11 +66,9 @@ describe("invoice logo", () => {
 })
 
 describe("return label upload", () => {
-  const errorFor = (content: Buffer) => PostAdminReturnLabelSchema.safeParse({ content: content.toString("base64") }).error?.issues[0]?.message
+  it("accepts files up to 5 MB", () => {
+    const accepts = (bytes: number) => PostAdminReturnLabelSchema.safeParse({ content: Buffer.alloc(bytes).toString("base64") }).success
 
-  it("accepts PDF, PNG and JPEG files up to 5 MB", () => {
-    expect([PDF, PNG, JPEG].map(errorFor)).toEqual([undefined, undefined, undefined])
-    expect(errorFor(WEBP)).toContain("PDF, PNG or JPEG")
-    expect(errorFor(Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))).toContain("smaller than 5 MB")
+    expect([accepts(5 * 1024 * 1024), accepts(5 * 1024 * 1024 + 1)]).toEqual([true, false])
   })
 })

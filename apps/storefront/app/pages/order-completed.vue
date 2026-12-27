@@ -6,13 +6,14 @@ import { formatPaymentStatus, formatStorefrontOrderStatus } from "@/enumerators/
 import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderAccessForm from "~/components/Orders/OrderAccessForm.vue"
+import OrderTotals from "~/components/Orders/OrderTotals.vue"
 import { useAnalytics } from "~/composables/analytics/useAnalytics"
 import { useApi } from "~/composables/shared/useApi"
 import { purchaseParams } from "~/utils/analytics"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { countryName } from "~/utils/countryName"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
-import { getOrderLinePrices, getOrderSummary } from "~/utils/orderSummary"
+import { getOrderLinePrices } from "~/utils/orderSummary"
 
 const { t } = useI18n()
 
@@ -73,8 +74,6 @@ const supportFacts = computed<OrderSupportFact[]>(() => [
         value: orderDate.value || t("orders.completed.unavailable")
     }
 ])
-
-const summary = computed<ReturnType<typeof getOrderSummary>>(() => getOrderSummary(order.value ?? {}))
 
 // The purchase is sent once per order in this tab, so reloading the confirmation page does not repeat it.
 watch(
@@ -240,25 +239,12 @@ function formatAddressLines(address: OrderAddress): string[] {
                     <aside class="grid gap-6">
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-summary-title">
                             <h2 id="order-summary-title" class="text-lg font-bold text-ink-primary">{{ $t("cart.summary") }}</h2>
-                            <dl class="mt-4 grid gap-2.5 text-sm">
-                                <div v-for="row in summary.rows" :key="row.labelKey" class="flex items-center justify-between gap-3">
-                                    <dt class="text-ink-muted">{{ $t(row.labelKey) }}</dt>
-                                    <dd class="font-semibold" :class="row.amount < 0 ? 'text-success-700' : 'text-ink-primary'">{{ formatPrice(row.amount, currencyCode) }}</dd>
-                                </div>
-                                <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5">
-                                    <dt class="text-base font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
-                                    <dd class="text-right text-xl font-bold text-ink-primary">
-                                        {{ formatPrice(summary.total, currencyCode) }}
-                                        <span class="block text-xs font-normal text-ink-subtle">
-                                            {{ $t("product.inclTax", { tax: formatPrice(summary.tax, currencyCode) }) }}
-                                        </span>
-                                    </dd>
-                                </div>
+                            <OrderTotals :order="order" :currency-code="currencyCode">
                                 <div class="flex items-center justify-between gap-3">
                                     <dt class="text-ink-muted">{{ $t("orders.status.paid") }}</dt>
                                     <dd class="font-semibold text-ink-primary">{{ formatPrice(Number(order.summary?.paid_total || 0), currencyCode) }}</dd>
                                 </div>
-                            </dl>
+                            </OrderTotals>
 
                             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
                                 <div v-for="fact in supportFacts" :key="fact.label" class="flex items-center justify-between gap-3">

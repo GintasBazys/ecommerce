@@ -1,5 +1,4 @@
 import { z } from "@medusajs/framework/zod"
-import { detectFileType } from "../../../lib/file-type"
 
 const MAX_LABEL_BYTES = 5 * 1024 * 1024
 
@@ -8,10 +7,8 @@ export const RETURN_LABEL_BODY_LIMIT = "7mb"
 
 export const PostAdminReturnLabelSchema = z.object({
   // The file, as base64. It isn't uploaded through Medusa's own upload route, which makes files public.
-  content: z
-    .string()
-    .refine((content) => detectFileType(Buffer.from(content, "base64")), "The label must be a PDF, PNG or JPEG file")
-    .refine((content) => Buffer.byteLength(content, "base64") <= MAX_LABEL_BYTES, "The label must be smaller than 5 MB"),
+  // The workflow checks its type (returnLabelFileStep).
+  content: z.string().refine((content) => Buffer.byteLength(content, "base64") <= MAX_LABEL_BYTES, "The label must be smaller than 5 MB"),
 })
 
 export const PostAdminDeclineReturnSchema = z.object({

@@ -1,8 +1,8 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { isDue, retryFailedEmails } from "../retry-failed-emails"
-import { sendOrderConfirmationWorkflow } from "../send-order-confirmation"
+import { invoiceAttachment } from "../steps/create-invoice-attachment"
 
-jest.mock("../send-order-confirmation", () => ({ sendOrderConfirmationWorkflow: jest.fn() }))
+jest.mock("../steps/create-invoice-attachment", () => ({ invoiceAttachment: jest.fn() }))
 
 const NOW = Date.parse("2026-12-10T12:00:00.000Z")
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60 * 1000)
@@ -34,12 +34,8 @@ function setup(...notifications: ReturnType<typeof notification>[]) {
 }
 
 describe("retrying failed emails", () => {
-  const confirm = jest.fn()
-
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
-    confirm.mockReset()
-    jest.mocked(sendOrderConfirmationWorkflow).mockReturnValue({ run: confirm } as never)
   })
   afterEach(() => jest.useRealTimers())
 
@@ -74,13 +70,24 @@ describe("retrying failed emails", () => {
     expect(updateNotifications.mock.invocationCallOrder[0]).toBeLessThan(createNotifications.mock.invocationCallOrder[0])
   })
 
-  it("builds an order confirmation again, since its invoice isn't kept", async () => {
-    const { createNotifications, run } = setup(notification({ template: "order-placed", data: { order: { id: "order_1" } } }))
+  it("attaches the invoice to an order confirmation again, since Medusa doesn't keep it", async () => {
+    const attachment = { filename: "invoice-order_1.pdf", content: "JVBERi0=" }
+    jest.mocked(invoiceAttachment).mockResolvedValue(attachment)
+    const data = { order: { id: "order_1" }, invoice_attached: true }
+    const { createNotifications, run } = setup(
+      notification({ template: "order-placed", data }),
+      // Its invoice couldn't be made, and the email says so.
+      notification({ template: "order-placed", data: { ...data, invoice_attached: false } })
+    )
 
     await run()
 
-    expect(confirm).toHaveBeenCalledWith({ input: { id: "order_1" } })
-    expect(createNotifications).not.toHaveBeenCalled()
+    expect(invoiceAttachment).toHaveBeenCalledTimes(1)
+    expect(invoiceAttachment).toHaveBeenCalledWith(expect.anything(), { order_id: "order_1" })
+    expect(createNotifications.mock.calls.map(([[sent]]) => [sent.data.invoice_attached, sent.attachments])).toEqual([
+      [true, [attachment]],
+      [false, undefined],
+    ])
   })
 
   it("goes on with the next email when one fails again", async () => {

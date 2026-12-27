@@ -7,12 +7,13 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderReturnsList from "~/components/Orders/OrderReturnsList.vue"
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
+import OrderTotals from "~/components/Orders/OrderTotals.vue"
 import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
-import { getOrderLinePrices, getOrderSummary } from "~/utils/orderSummary"
+import { getOrderLinePrices } from "~/utils/orderSummary"
 import { toQuantity } from "~~/shared/returns"
 
 const { t } = useI18n()
@@ -67,8 +68,6 @@ const shippingAddressLines = computed<string[]>(() => {
         address.phone
     ].filter((line): line is string => Boolean(line))
 })
-
-const summary = computed<ReturnType<typeof getOrderSummary>>(() => getOrderSummary(order ?? {}))
 </script>
 
 <template>
@@ -193,23 +192,12 @@ const summary = computed<ReturnType<typeof getOrderSummary>>(() => getOrderSumma
             <aside class="lg:sticky lg:top-6">
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-totals-heading">
                     <h2 id="order-totals-heading" class="text-lg font-bold text-ink-primary">{{ $t("orders.summary") }}</h2>
-                    <dl class="mt-4 grid gap-3 text-sm">
-                        <div v-for="row in summary.rows" :key="row.labelKey" class="flex justify-between gap-4">
-                            <dt class="text-ink-muted">{{ $t(row.labelKey) }}</dt>
-                            <dd class="text-ink-primary" :class="row.amount < 0 ? 'text-success-700' : ''">{{ price(row.amount) }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base">
-                            <dt class="font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
-                            <dd class="text-right font-bold text-ink-primary">
-                                {{ price(summary.total) }}
-                                <span class="block text-xs font-normal text-ink-subtle">{{ $t("product.inclTax", { tax: price(summary.tax) }) }}</span>
-                            </dd>
-                        </div>
-                        <div v-if="refundedAmount > 0" class="flex justify-between gap-4">
+                    <OrderTotals :order="order" :currency-code="order.currency_code">
+                        <div v-if="refundedAmount > 0" class="flex justify-between gap-3">
                             <dt class="text-ink-muted">{{ $t("orders.status.refunded") }}</dt>
-                            <dd class="text-success-700">{{ price(-refundedAmount) }}</dd>
+                            <dd class="font-semibold text-success-700">−{{ price(refundedAmount) }}</dd>
                         </div>
-                    </dl>
+                    </OrderTotals>
                 </section>
             </aside>
         </div>

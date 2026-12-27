@@ -103,7 +103,7 @@ function compactLine(parts: Array<string | undefined | null>) {
 
 function unitPriceBeforeTax(item: OrderLineItemDTO) {
   const quantity = toNumber(item.quantity);
-  return item.subtotal != null && quantity > 0 ? toNumber(item.subtotal) / quantity : item.unit_price;
+  return quantity > 0 ? toNumber(item.subtotal) / quantity : 0;
 }
 
 function addressLines(text: InvoiceText, address?: AddressLike | null, email?: string | null) {
@@ -145,7 +145,7 @@ export function buildInvoiceContent({ order, config, logo, invoice }: InvoiceCon
     },
     { text: String(item.quantity || 0), style: "tableCell", alignment: "center" },
     { text: amount(unitPriceBeforeTax(item)), style: "tableCell", alignment: "right" },
-    { text: amount(item.subtotal ?? item.unit_price), style: "tableCell", alignment: "right" },
+    { text: amount(item.subtotal), style: "tableCell", alignment: "right" },
   ]);
 
   return {

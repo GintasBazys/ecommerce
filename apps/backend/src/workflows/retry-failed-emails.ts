@@ -1,11 +1,12 @@
-import type { INotificationModuleService, MedusaContainer, NotificationDTO } from "@medusajs/framework/types"
+import type { Attachment, INotificationModuleService, MedusaContainer, NotificationDTO } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, NotificationStatus } from "@medusajs/framework/utils"
 import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
 import { Templates } from "../lib/email"
+import type { OrderPlacedEmailProps } from "../lib/email-props"
 import { asError } from "../lib/error-reporting"
 import { PASSWORD_RESET_TOKEN_TTL_SECONDS } from "../lib/password-reset"
 import { IDEMPOTENCY_SAFE_WINDOW_MS } from "../modules/resend/client"
-import { sendOrderConfirmationWorkflow } from "./send-order-confirmation"
+import { invoiceAttachment } from "./steps/create-invoice-attachment"
 
 const MINUTE_MS = 60 * 1000
 // The first retry comes after 5 minutes and each later one after twice as long, until the window ends.
@@ -31,6 +32,15 @@ export function isDue(notification: EmailNotification, now = Date.now()): boolea
   }
   const wait = notification.status === NotificationStatus.PENDING ? ABANDONED_MS : FIRST_RETRY_MS * 2 ** retriesOf(notification)
   return ageOf(notification.updated_at, now) >= wait
+}
+
+// Medusa doesn't keep attachments. The only email with one is the order confirmation, unless its invoice couldn't be made.
+async function attachmentsOf({ template, data }: EmailNotification, container: MedusaContainer): Promise<Attachment[] | undefined> {
+  if (template !== Templates.ORDER_PLACED) {
+    return undefined
+  }
+  const { order, invoice_attached } = data as unknown as OrderPlacedEmailProps
+  return invoice_attached ? [await invoiceAttachment(container, { order_id: order.id })] : undefined
 }
 
 /** Sends the emails Resend did not accept, or that a stopped server left unsent, again. */
@@ -65,12 +75,9 @@ export async function retryFailedEmails(container: MedusaContainer): Promise<{ r
         status: NotificationStatus.FAILURE,
         provider_data: { ...notification.provider_data, retries: retriesOf(notification) + 1 },
       })
-      if (template === Templates.ORDER_PLACED) {
-        // Medusa doesn't keep attachments, so this email is built again for its invoice.
-        await sendOrderConfirmationWorkflow(container).run({ input: { id: (data as { order: { id: string } }).order.id } })
-      } else {
-        await notificationModule.createNotifications([{ to, channel, template, data, idempotency_key }])
-      }
+      await notificationModule.createNotifications([
+        { to, channel, template, data, idempotency_key, attachments: await attachmentsOf(notification, container) },
+      ])
     } catch (error) {
       failed++
       logger.error(`Email ${id} (${template}) could not be sent again`, asError(error))

@@ -4,7 +4,6 @@ import { INVOICE_MODULE } from "../../modules/invoice-generator";
 import InvoiceGeneratorService from "../../modules/invoice-generator/service";
 
 export type UpdateInvoiceConfigStepInput = {
-  id?: string;
   company_name?: string;
   company_address?: string;
   company_phone?: string;
@@ -28,9 +27,9 @@ export const validateInvoiceLogoStep = createStep(
 // Applies to invoices issued from now on; the ones already issued keep the details they were issued with.
 export const updateInvoiceConfigStep = createStep(
   "update-invoice-config",
-  async ({ id, ...updateData }: UpdateInvoiceConfigStepInput, { container }) => {
+  async (updateData: UpdateInvoiceConfigStepInput, { container }) => {
     const service: InvoiceGeneratorService = container.resolve(INVOICE_MODULE);
-    const previous = id ? await service.retrieveInvoiceConfig(id) : await service.ensureInvoiceConfig();
+    const previous = await service.ensureInvoiceConfig();
     const invoiceConfig = await service.updateInvoiceConfigs({ id: previous.id, ...updateData });
 
     return new StepResponse(invoiceConfig, previous);

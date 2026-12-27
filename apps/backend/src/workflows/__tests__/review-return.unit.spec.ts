@@ -1,7 +1,13 @@
 import { asValue } from "@medusajs/framework/awilix"
 import { createMedusaContainer, mergeMetadata, Modules } from "@medusajs/framework/utils"
 import { createWorkflow, createStep, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { cancelReturnFulfillmentsStep, updateReturnMetadataStep, validateRequestedReturnStep } from "../steps/return-review"
+import {
+  cancelReturnFulfillmentsStep,
+  type ReviewableReturn,
+  updateReturnMetadataStep,
+  validateCustomerCancelStep,
+  validateRequestedReturnStep,
+} from "../steps/return-review"
 
 const failStep = createStep("fail", async (message: string) => {
   if (message) {
@@ -18,13 +24,17 @@ const failingDecline = createWorkflow("test-failing-decline", function (input: {
   return new WorkflowResponse(input.return_id)
 })
 
-const validate = createWorkflow(
-  "test-validate-return",
-  function (input: { orderReturn: { id: string; order_id: string; status: string; metadata?: Record<string, unknown> }; order_id?: string }) {
-    validateRequestedReturnStep(input)
-    return new WorkflowResponse(input.order_id)
-  }
-)
+type Input = { orderReturn: ReviewableReturn; order_id: string }
+
+const validateStaff = createWorkflow("test-validate-return", function (input: Input) {
+  validateRequestedReturnStep(input.orderReturn)
+  return new WorkflowResponse(input.order_id)
+})
+
+const validateCustomer = createWorkflow("test-validate-customer-cancel", function (input: Input) {
+  validateCustomerCancelStep(input)
+  return new WorkflowResponse(input.order_id)
+})
 
 describe("declining a return", () => {
   it("puts everything back when a later step fails", async () => {
@@ -57,17 +67,22 @@ describe("declining a return", () => {
 })
 
 describe("acting on a requested return", () => {
-  const run = (metadata: Record<string, unknown>, order_id?: string) =>
-    validate().run({ input: { orderReturn: { id: "return_1", order_id: "order_1", status: "requested", metadata }, order_id } })
-  const labelSent = { label_sent_at: "2026-12-02T10:00:00.000Z" }
+  const input = (overrides: Partial<ReviewableReturn> = {}, order_id = "order_1") => ({
+    input: { orderReturn: { id: "return_1", order_id: "order_1", status: "requested", ...overrides }, order_id },
+  })
+  const labelSent = { metadata: { label_sent_at: "2026-12-02T10:00:00.000Z" } }
 
   it("lets the customer cancel until the label is sent", async () => {
-    await expect(run({}, "order_1")).resolves.toBeDefined()
-    await expect(run(labelSent, "order_1")).rejects.toMatchObject({ type: "not_allowed", message: expect.stringContaining("label was already sent") })
-    await expect(run({}, "order_2")).rejects.toMatchObject({ type: "not_found" })
+    await expect(validateCustomer().run(input())).resolves.toBeDefined()
+    await expect(validateCustomer().run(input(labelSent))).rejects.toMatchObject({
+      type: "not_allowed",
+      message: expect.stringContaining("label was already sent"),
+    })
+    await expect(validateCustomer().run(input(labelSent, "order_2"))).rejects.toMatchObject({ type: "not_found" })
   })
 
-  it("lets staff send another label or decline after the first label", async () => {
-    await expect(run(labelSent)).resolves.toBeDefined()
+  it("lets staff send another label or decline after the first label, until the return is closed", async () => {
+    await expect(validateStaff().run(input(labelSent))).resolves.toBeDefined()
+    await expect(validateStaff().run(input({ status: "received" }))).rejects.toMatchObject({ type: "not_allowed" })
   })
 })

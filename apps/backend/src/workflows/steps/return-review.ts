@@ -16,18 +16,22 @@ export type ReviewableReturn = {
 }
 
 // Only a return the customer requested and nobody has received, declined or canceled can be acted on.
-// The storefront passes `order_id`: a customer only touches a return of the order it checked, and only until the
-// label is sent, since the parcel may already be on its way.
-export const validateRequestedReturnStep = createStep(
-  "validate-requested-return",
-  async ({ orderReturn, order_id }: { orderReturn: ReviewableReturn; order_id?: string }) => {
-    if (order_id && orderReturn.order_id !== order_id) {
+export const validateRequestedReturnStep = createStep("validate-requested-return", async (orderReturn: ReviewableReturn) => {
+  if (orderReturn.status !== "requested") {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This return is ${orderReturn.status} and can no longer be changed`)
+  }
+  return new StepResponse(undefined)
+})
+
+// A customer only cancels a return of the order the storefront checked (`order_id`), and only until the label is sent,
+// since the parcel may already be on its way.
+export const validateCustomerCancelStep = createStep(
+  "validate-customer-cancel",
+  async ({ orderReturn, order_id }: { orderReturn: ReviewableReturn; order_id: string }) => {
+    if (orderReturn.order_id !== order_id) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "Return not found")
     }
-    if (orderReturn.status !== "requested") {
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This return is ${orderReturn.status} and can no longer be changed`)
-    }
-    if (order_id && readReturnMetadata(orderReturn.metadata).label_sent_at) {
+    if (readReturnMetadata(orderReturn.metadata).label_sent_at) {
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "The return label was already sent, so this return can no longer be canceled")
     }
     return new StepResponse(undefined)

@@ -12,7 +12,7 @@ export const IDEMPOTENCY_SAFE_WINDOW_MS = 23 * 60 * 60 * 1000
 const RETRY_DELAYS_MS = [1000, 2000, 4000]
 
 // Refusals that go away on their own. Quota errors are also 429, but last until the next day or month.
-const TRANSIENT_ERRORS = ["rate_limit_exceeded", "concurrent_idempotent_requests", "resource_locked"]
+const TRANSIENT_ERRORS: ErrorResponse["name"][] = ["rate_limit_exceeded", "concurrent_idempotent_requests"]
 
 /** Resend did not confirm that it accepted the email. */
 export class ResendError extends Error {
