@@ -42,11 +42,18 @@ export default async function resetPasswordTokenHandler({
   }
 
   const tokenState = createPasswordResetTokenState()
+  const tokenKey = getPasswordResetTokenCacheKey(token)
 
-  await caching.set(passwordResetTokenCacheEntry(getPasswordResetTokenCacheKey(token), tokenState))
+  await caching.set(passwordResetTokenCacheEntry(tokenKey, tokenState))
 
   await notificationModuleService.createNotifications(
-    toNotifications({ to: email, template: Templates.PASSWORD_RESET, data: { reset_url: resetPasswordUrl(urlPrefix, token, email, locale), locale } })
+    toNotifications({
+      to: email,
+      template: Templates.PASSWORD_RESET,
+      // Holds the token's hash, never the token.
+      idempotency_key: tokenKey,
+      data: { reset_url: resetPasswordUrl(urlPrefix, token, email, locale), locale },
+    })
   )
 }
 

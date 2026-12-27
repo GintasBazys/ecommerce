@@ -10,8 +10,11 @@ import { type ShopLocale, toShopLocale } from "./locales"
 
 // One email to send: who to, which template, and that template's props. The builders return one of
 // these, or null when there is nothing to send. Mapped per template, so a template can't be paired with
-// another template's props.
-export type EmailMessage<T extends Template = Template> = { [K in T]: { to: string; template: K; data: TemplateProps<K> } }[T]
+// another template's props. `idempotency_key` names what the email is about: Medusa and Resend send one email per
+// key, so an event delivered twice does not email the customer twice.
+export type EmailMessage<T extends Template = Template> = {
+  [K in T]: { to: string; template: K; data: TemplateProps<K>; idempotency_key: string }
+}[T]
 
 // The notifications to create for a built email: none when the builder returned null.
 export const toNotifications = (
@@ -24,7 +27,7 @@ export const toNotifications = (
 // the order, e.g. `order.`.
 export const EMAIL_ORDER_FIELDS = ["id", "display_id", "email", "currency_code", "locale", "customer.first_name", "shipping_address.first_name"]
 
-// The order's refunds so far, for the return and refund emails (refundedTotal).
+// The order's refunds so far, for the cancellation and refund emails (refundedTotal).
 export const REFUNDED_FIELDS = ["payment_collections.refunded_amount"]
 export type RefundedQueryResult = { payment_collections?: Nullable<Nullable<{ refunded_amount?: Nullable<BigNumberValue> }>[]> }
 
@@ -57,6 +60,13 @@ export const greetingName = (order: EmailOrderQueryResult, to: string) =>
 
 export const refundedTotal = (order: RefundedQueryResult) =>
   present(order.payment_collections).reduce((sum, collection) => sum + toNumber(collection.refunded_amount), 0)
+
+// What the customer paid for the order, before any refunds.
+export const PAID_FIELDS = ["payment_collections.captured_amount"]
+export type PaidQueryResult = { payment_collections?: Nullable<Nullable<{ captured_amount?: Nullable<BigNumberValue> }>[]> }
+
+export const paidTotal = (order: PaidQueryResult) =>
+  present(order.payment_collections).reduce((sum, collection) => sum + toNumber(collection.captured_amount), 0)
 
 // A queried order line item, as the item lists show it.
 export type EmailItemQueryResult = {

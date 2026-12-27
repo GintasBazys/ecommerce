@@ -45,6 +45,16 @@ export function getCreditRows(target: WithCredits | null | undefined): CreditRow
     return rows.filter((row) => row.amount > 0)
 }
 
+// What refunds took off an order's total. Medusa also records most refunds as credit lines, marked with the refund's
+// reason or "payment_collection" (as src/lib/credit-lines.ts in the backend).
+export function getRefundCreditTotal(order: WithCredits | null | undefined): number {
+    return (order?.credit_lines ?? []).reduce(
+        (sum, line) =>
+            line?.reference === GIFT_CARD_CREDIT_REFERENCE || line?.reference === STORE_CREDIT_REFERENCE ? sum : sum + Number(line?.amount || 0),
+        0
+    )
+}
+
 // Gift cards or store credit pay for the whole cart, so it is completed without a card payment. Medusa
 // completes a cart with no payment session when credit lines bring its total to zero.
 export function isCartPaidByCredit(target: WithCredits | null | undefined): boolean {

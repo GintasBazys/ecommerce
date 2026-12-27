@@ -342,7 +342,7 @@
             "partlyReceived": "Iš dalies gauta",
             "receivedText": "Gauta {date}. Grąžinsime pinigus į pradinį mokėjimo būdą ir informuosime el. paštu.",
             "labelSent": "Etiketė išsiųsta",
-            "labelSentText": "Grąžinimo etiketę išsiuntėme el. paštu {sent}. Siuntą pristatykite iki {shipBy}.",
+            "labelSentText": "Grąžinimo etiketę išsiuntėme el. paštu {sent}. Siuntą pristatykite iki {shipBy}. Jei persigalvojote, susisiekite su mumis.",
             "requested": "Pateiktas",
             "requestedText": "Peržiūrime jūsų prašymą ir atsiųsime grąžinimo etiketę el. paštu.",
             "cancelConfirm": "Atšaukti šį grąžinimo prašymą? Kol grąžinimo laikotarpis nesibaigė, galėsite pateikti naują.",

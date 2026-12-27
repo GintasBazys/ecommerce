@@ -44,7 +44,8 @@ import { localizeStoreHandles } from "../lib/localized-handles"
 import { translateStoreReturnReasons } from "../lib/return-reason-translations"
 import { GetStoreLocalizedHandleSchema } from "./store/localized-handles/route"
 import { GetAdminLocalizedHandlesSchema, PostAdminLocalizedHandlesSchema } from "./admin/localized-handles/route"
-import { PostAdminDeclineReturnSchema, PostAdminReturnLabelSchema } from "./admin/return-requests/validators"
+import { PostAdminDeclineReturnSchema, PostAdminReturnLabelSchema, RETURN_LABEL_BODY_LIMIT } from "./admin/return-requests/validators"
+import { refuseCancelWithUsedGiftCards } from "../lib/canceled-order-gift-cards"
 
 // Medusa's store category routes accept only an allow-list of fields and silently drop the rest,
 // so the linked category images (src/links/product-category-image.ts) must be allowed explicitly.
@@ -204,8 +205,14 @@ export default defineMiddlewares({
       ],
     },
     {
+      matcher: "/admin/orders/:id/cancel",
+      methods: ["POST"],
+      middlewares: [refuseCancelWithUsedGiftCards],
+    },
+    {
       matcher: "/admin/return-requests/:id/label",
       methods: ["POST"],
+      bodyParser: { sizeLimit: RETURN_LABEL_BODY_LIMIT },
       middlewares: [validateAndTransformBody(PostAdminReturnLabelSchema)],
     },
     {

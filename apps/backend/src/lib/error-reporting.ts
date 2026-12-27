@@ -67,8 +67,8 @@ export const sentryOptions = (dsn: string): NodeOptions => ({
   beforeSend: scrubEvent,
 })
 
-/** A failed workflow throws a plain copy of the step's error. Sentry reads the stack of real errors only. */
-const asError = (value: unknown): unknown => {
+/** A failed workflow throws a plain copy of the step's error. Sentry and the logger read real errors only. */
+export const asError = (value: unknown): unknown => {
   if (value instanceof Error || !isErrorLike(value)) {
     return value
   }

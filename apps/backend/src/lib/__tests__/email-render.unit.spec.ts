@@ -111,6 +111,25 @@ describe("email templates", () => {
     expect(html).toContain('href="https://shop.example.com/returns"')
   })
 
+  it("says the invoice is attached only when it is", async () => {
+    expect((await renderEmail(Templates.ORDER_PLACED, preview.previewOrderPlaced)).text).toContain("Your invoice is attached")
+
+    const { text } = await renderEmail(Templates.ORDER_PLACED, { ...preview.previewOrderPlaced, invoice_attached: false })
+    expect(text).not.toContain("Your invoice is attached")
+    expect(text).toContain("We couldn't attach your invoice")
+  })
+
+  it("tells the customer of a cancelled order what was refunded, below the original total", async () => {
+    const { text } = await renderEmail(Templates.ORDER_CANCELED, preview.previewOrderCanceled)
+    expect(text).toContain("We've refunded €133.99")
+    expect(text).toMatch(/Total\s+€133\.99\s+Refunded\s+−€133\.99/)
+
+    const unpaid = { ...preview.previewOrderCanceled, totals: { ...preview.previewOrderCanceled.totals, refunded: 0 } }
+    const { text: unpaidText } = await renderEmail(Templates.ORDER_CANCELED, unpaid)
+    expect(unpaidText).toContain("No money was taken")
+    expect(unpaidText).not.toContain("Refunded")
+  })
+
   it("uses the storefront delivery and returns wording in the confirmation", async () => {
     const { text } = await renderEmail(Templates.ORDER_PLACED, preview.previewOrderPlaced)
 
@@ -144,7 +163,9 @@ describe("email templates", () => {
 })
 
 describe("Resend provider", () => {
-  const logger = { error: jest.fn() }
+  const logger = { error: jest.fn(), warn: jest.fn() }
+  const reset = { to: "ada@example.com", channel: "email", template: Templates.PASSWORD_RESET, data: preview.previewPasswordReset }
+  const refusal = (statusCode: number | null, name: string) => ({ data: null, error: { statusCode, name, message: "Refused" } })
   const provider = (options: Record<string, unknown> = {}) =>
     new ResendNotificationProviderService({ logger } as never, { api_key: "re_test", from: "shop@example.com", ...options })
 
@@ -167,8 +188,74 @@ describe("Resend provider", () => {
         subject: "Your order #1042 has shipped",
         html: expect.stringContaining("JJD000390007827"),
         text: expect.stringContaining("JJD000390007827"),
-      })
+      }),
+      { idempotencyKey: expect.any(String) }
     )
+  })
+
+  it("passes the notification's idempotency key on", async () => {
+    mockSend.mockResolvedValue({ data: { id: "email_1" }, error: null })
+
+    await provider().send({ ...reset, idempotency_key: "password-reset:hash" } as never)
+
+    expect(mockSend.mock.calls[0][1]).toEqual({ idempotencyKey: "password-reset:hash" })
+  })
+
+  it.each([
+    [422, "validation_error"],
+    [429, "daily_quota_exceeded"],
+    [409, "invalid_idempotent_request"],
+  ])("fails when Resend refuses the email (%s %s), so Medusa doesn't record it as sent", async (status, name) => {
+    mockSend.mockResolvedValue(refusal(status, name))
+
+    await expect(provider().send(reset as never)).rejects.toThrow(name)
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(logger.error).toHaveBeenCalled()
+  })
+
+  it("fails when Resend answers without an email id", async () => {
+    mockSend.mockResolvedValue({ data: null, error: null })
+    await expect(provider().send(reset as never)).rejects.toThrow("no email id")
+  })
+
+  describe("after an error that passes on its own", () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it("tries again with the same email and key", async () => {
+      mockSend
+        .mockResolvedValueOnce(refusal(429, "rate_limit_exceeded"))
+        .mockResolvedValueOnce(refusal(null, "application_error"))
+        .mockResolvedValueOnce({ data: { id: "email_1" }, error: null })
+
+      const sent = provider().send(reset as never)
+      await jest.advanceTimersByTimeAsync(3000)
+
+      await expect(sent).resolves.toEqual({ id: "email_1" })
+      expect(mockSend).toHaveBeenCalledTimes(3)
+      expect(mockSend.mock.calls[2]).toEqual(mockSend.mock.calls[0])
+    })
+
+    it("gives up after a few attempts", async () => {
+      mockSend.mockResolvedValue(refusal(503, "application_error"))
+
+      const sent = expect(provider().send(reset as never)).rejects.toThrow("application_error")
+      await jest.advanceTimersByTimeAsync(7000)
+
+      await sent
+      expect(mockSend).toHaveBeenCalledTimes(4)
+    })
+  })
+
+  it("says whether a back-in-stock email was definitely refused", async () => {
+    const send = () => provider().sendRestock("ada@example.com", preview.previewBackInStock, "restock/1")
+
+    mockSend.mockResolvedValue(refusal(422, "validation_error"))
+    await expect(send()).rejects.toMatchObject({ refused: true })
+    for (const unknown of [refusal(500, "application_error"), refusal(null, "application_error"), refusal(409, "concurrent_idempotent_requests")]) {
+      mockSend.mockResolvedValue(unknown)
+      await expect(send()).rejects.toMatchObject({ refused: false })
+    }
   })
 
   it("fails for an unknown template instead of sending", async () => {

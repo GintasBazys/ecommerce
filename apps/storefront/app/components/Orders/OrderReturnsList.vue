@@ -76,6 +76,8 @@ async function cancel(entry: OrderReturnStatus): Promise<void> {
         emit("changed")
     } catch (error) {
         showSnackbar(apiErrorMessage(error, t("orders.returns.cancelFailed")), "error")
+        // It may have failed because the label was sent since the page loaded: show where the return stands now.
+        emit("changed")
     } finally {
         cancelingId.value = ""
     }
@@ -102,6 +104,7 @@ async function cancel(entry: OrderReturnStatus): Promise<void> {
                         {{ $t("orders.returns.downloadLabel") }}
                     </a>
                     <BaseButton
+                        v-if="!entry.label_sent_at"
                         variant="plain"
                         class="min-h-11 rounded-lg px-2 text-sm font-semibold text-ink-primary underline-offset-2 hover:underline"
                         :loading="cancelingId === entry.id"

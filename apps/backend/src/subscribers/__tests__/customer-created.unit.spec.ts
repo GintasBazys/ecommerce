@@ -40,6 +40,7 @@ describe("customer created subscriber", () => {
         to: "ada@example.com",
         channel: "email",
         template: "customer-welcome",
+        idempotency_key: "customer-welcome/cus_1",
         data: { first_name: "Ada", locale: "en" },
       },
     ])

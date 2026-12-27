@@ -7,10 +7,16 @@ type WorkflowInput = {
   order_id: string;
 };
 
+// The order's version when it was placed. Edits, returns and refunds add versions, and the invoice covers none of them:
+// it is issued once, for what was ordered.
+const PLACED_ORDER_VERSION = 1;
+
+// The invoice of an order as a PDF: issued on the first call, the same document on every later one.
 export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf", function (input: WorkflowInput) {
   const order = getOrderDetailWorkflow.runAsStep({
     input: {
       order_id: input.order_id,
+      version: PLACED_ORDER_VERSION,
       fields: [
         "id",
         "status",
@@ -21,10 +27,10 @@ export const generateInvoicePdfWorkflow = createWorkflow("generate-invoice-pdf",
         // The language the invoice is written in.
         "locale",
         "total",
-        "subtotal",
-        "shipping_total",
+        "item_subtotal",
+        "shipping_subtotal",
+        "discount_subtotal",
         "tax_total",
-        "discount_total",
         // Gift cards and store credit (loyalty plugin) the order was paid with.
         "credit_lines.*",
         "payment_status",

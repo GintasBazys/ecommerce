@@ -4,6 +4,7 @@ import { buildReturnEmail as build, ReturnQueryResult } from "../return-email"
 const buildReturnEmail = (orderReturn: ReturnQueryResult) => build(orderReturn, Templates.RETURN_RECEIVED)
 
 const orderReturn = (overrides: Partial<ReturnQueryResult> = {}): ReturnQueryResult => ({
+  id: "return_1",
   display_id: 3,
   requested_at: new Date("2026-12-01T10:00:00.000Z"),
   received_at: null,
@@ -26,7 +27,11 @@ const orderReturn = (overrides: Partial<ReturnQueryResult> = {}): ReturnQueryRes
     currency_code: "eur",
     customer: { first_name: "Ada" },
     shipping_address: { first_name: "Shipping" },
-    payment_collections: [{ refunded_amount: 1.25 }, null, { refunded_amount: "0.75" }],
+    payment_collections: [
+      { payments: [{ refunds: [{ amount: 1.25, created_at: "2026-12-03T10:00:00.000Z" }, null] }, null] },
+      null,
+      { payments: [{ refunds: [{ amount: "0.75", created_at: new Date("2026-12-04T10:00:00.000Z") }] }] },
+    ],
   },
   ...overrides,
 })
@@ -36,6 +41,7 @@ describe("buildReturnEmail", () => {
     expect(buildReturnEmail(orderReturn())).toEqual({
       to: "ada@example.com",
       template: "return-received",
+      idempotency_key: "return-received/return_1/0",
       data: {
         order: { id: "order_1", display_id: 1042, currency_code: "eur" },
         customer_name: "Ada",
@@ -64,6 +70,21 @@ describe("buildReturnEmail", () => {
         },
       },
     })
+  })
+
+  it("leaves out refunds made before the return was requested", () => {
+    const payments = [{ refunds: [{ amount: 10, created_at: "2026-11-20T10:00:00.000Z" }] }]
+    const order = { ...orderReturn().order!, payment_collections: [{ payments }] }
+    expect(buildReturnEmail(orderReturn({ order }))?.data.refunded_total).toBe(0)
+  })
+
+  it("is one email per arrived parcel, sent label and decision", () => {
+    const [item] = orderReturn().items!
+    const key = (template: Parameters<typeof build>[1], overrides: Partial<ReturnQueryResult> = {}) => build(orderReturn(overrides), template)?.idempotency_key
+    expect(key(Templates.RETURN_REQUESTED)).toBe("return-requested/return_1")
+    expect(key(Templates.RETURN_RECEIVED, { items: [{ ...item!, received_quantity: 1 }] })).toBe("return-received/return_1/1")
+    expect(key(Templates.RETURN_LABEL, { metadata: { label_sent_at: "2026-12-02T10:00:00.000Z" } })).toBe("return-label/return_1/2026-12-02T10:00:00.000Z")
+    expect(key(Templates.RETURN_DECLINED, { metadata: { declined_at: "2026-12-02T10:00:00.000Z" } })).toBe("return-declined/return_1/2026-12-02T10:00:00.000Z")
   })
 
   it("writes in the language the order was placed in", () => {

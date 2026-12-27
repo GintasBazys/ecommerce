@@ -1,6 +1,10 @@
 import { ContainerRegistrationKeys, Modules, MedusaError } from "@medusajs/framework/utils"
+import type { UpdateFulfillmentDTO } from "@medusajs/framework/types"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { ReturnMetadata } from "../../lib/return-status"
+import { asError } from "../../lib/error-reporting"
+import type { ReturnEmailTemplate } from "../../lib/return-email"
+import { readReturnMetadata, ReturnMetadata } from "../../lib/return-status"
+import { sendReturnNotificationWorkflow } from "../send-return-notification"
 
 export type ReviewableReturn = {
   id: string
@@ -11,7 +15,8 @@ export type ReviewableReturn = {
 }
 
 // Only a return the customer requested and nobody has received, declined or canceled can be acted on.
-// `order_id` makes sure a storefront request only touches a return of the order it checked.
+// The storefront passes `order_id`: a customer only touches a return of the order it checked, and only until the
+// label is sent, since the parcel may already be on its way.
 export const validateRequestedReturnStep = createStep(
   "validate-requested-return",
   async ({ orderReturn, order_id }: { orderReturn: ReviewableReturn; order_id?: string }) => {
@@ -20,6 +25,9 @@ export const validateRequestedReturnStep = createStep(
     }
     if (orderReturn.status !== "requested") {
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This return is ${orderReturn.status} and can no longer be changed`)
+    }
+    if (order_id && readReturnMetadata(orderReturn.metadata).label_sent_at) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "The return label was already sent, so this return can no longer be canceled")
     }
     return new StepResponse(undefined)
   }
@@ -35,7 +43,9 @@ export const updateReturnMetadataStep = createStep(
 
     await orderModule.updateReturns([{ selector: { id: return_id }, data: { metadata: { ...previous, ...metadata } } }])
 
-    return new StepResponse(undefined, { return_id, previous })
+    // Medusa merges metadata and removes a key set to an empty string, so the keys this added need one to be undone.
+    const added = Object.keys(metadata).filter((key) => !(key in previous))
+    return new StepResponse(undefined, { return_id, metadata: { ...previous, ...Object.fromEntries(added.map((key) => [key, ""])) } })
   },
   async (data, { container }) => {
     if (!data) {
@@ -43,7 +53,7 @@ export const updateReturnMetadataStep = createStep(
     }
     await container
       .resolve(Modules.ORDER)
-      .updateReturns([{ selector: { id: data.return_id }, data: { metadata: data.previous } }])
+      .updateReturns([{ selector: { id: data.return_id }, data: { metadata: data.metadata } }])
   }
 )
 
@@ -53,13 +63,39 @@ export const cancelReturnFulfillmentsStep = createStep(
   "cancel-return-fulfillments",
   async (fulfillments: ReviewableReturn["fulfillments"], { container }) => {
     const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
+    const canceled: string[] = []
     for (const fulfillment of fulfillments ?? []) {
       if (fulfillment && !fulfillment.canceled_at) {
         await fulfillmentModule.cancelFulfillment(fulfillment.id)
+        canceled.push(fulfillment.id)
       }
     }
 
-    return new StepResponse(undefined)
+    return new StepResponse(undefined, canceled)
+  },
+  async (canceled, { container }) => {
+    const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
+    for (const id of canceled ?? []) {
+      // The type leaves canceled_at out. The shop's fulfillment provider is manual, so there is no carrier to tell.
+      await fulfillmentModule.updateFulfillment(id, { canceled_at: null } as UpdateFulfillmentDTO)
+    }
+  }
+)
+
+// Emails the customer what staff decided. The decision stands when the email fails: it is recorded as failed and tried
+// again later (src/jobs/retry-failed-emails.ts). Says whether it was sent.
+export const emailReturnDecisionStep = createStep(
+  "email-return-decision",
+  async (input: { return_id: string; template: ReturnEmailTemplate }, { container }) => {
+    try {
+      await sendReturnNotificationWorkflow(container).run({ input })
+      return new StepResponse(true)
+    } catch (error) {
+      container
+        .resolve(ContainerRegistrationKeys.LOGGER)
+        .error(`Could not send the ${input.template} email for return ${input.return_id}`, asError(error) as Error)
+      return new StepResponse(false)
+    }
   }
 )
 

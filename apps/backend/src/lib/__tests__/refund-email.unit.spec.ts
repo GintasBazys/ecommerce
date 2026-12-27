@@ -12,22 +12,23 @@ const payment = (overrides: Partial<RefundQueryResult> = {}): RefundQueryResult 
       display_id: 70,
       email: "ada@example.com",
       currency_code: "eur",
-      total: 2.5,
       customer: null,
       shipping_address: { first_name: "Ada" },
-      payment_collections: [{ refunded_amount: 1.75 }],
+      payment_collections: [{ captured_amount: 2.5, refunded_amount: 1.75 }, null, { captured_amount: "1.5" }],
     },
   },
   ...overrides,
 })
 
 describe("buildRefundEmail", () => {
-  it("describes the newest refund with the order's refunded total", () => {
+  it("describes the newest refund, with what was paid and refunded on the order", () => {
     expect(buildRefundEmail(payment())).toEqual({
       to: "ada@example.com",
       template: "order-refunded",
+      idempotency_key: "order-refunded/ref_new",
       data: {
-        order: { id: "order_1", display_id: 70, currency_code: "eur", total: 2.5 },
+        order: { id: "order_1", display_id: 70, currency_code: "eur" },
+        paid_total: 4,
         customer_name: "Ada",
         locale: "en",
         refund: { amount: 1.25, created_at: "2026-12-09T17:35:27.000Z", reason: "Return" },

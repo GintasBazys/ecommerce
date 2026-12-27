@@ -3,12 +3,15 @@ import { Templates } from "./email"
 import type { RefundEmailProps } from "./email-props"
 import {
   EMAIL_ORDER_FIELDS,
+  PAID_FIELDS,
   REFUNDED_FIELDS,
   type EmailMessage,
   type EmailOrderQueryResult,
+  type PaidQueryResult,
   type RefundedQueryResult,
   greetingName,
   orderEmailLocale,
+  paidTotal,
   prefixFields,
   recipient,
   refundedTotal,
@@ -27,8 +30,7 @@ export const REFUND_EMAIL_FIELDS = [
   // The id lets the reason's translation be applied (src/workflows/send-refund-notification.ts).
   "refunds.refund_reason.id",
   "refunds.refund_reason.label",
-  "payment_collection.order.total",
-  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
+  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...PAID_FIELDS, ...REFUNDED_FIELDS]),
 ]
 
 export type RefundQueryResult = {
@@ -41,7 +43,7 @@ export type RefundQueryResult = {
     }>[]
   >
   payment_collection?: Nullable<{
-    order?: Nullable<EmailOrderQueryResult & RefundedQueryResult & { total?: Nullable<BigNumberValue> }>
+    order?: Nullable<EmailOrderQueryResult & PaidQueryResult & RefundedQueryResult>
   }>
 }
 
@@ -59,8 +61,10 @@ export function buildRefundEmail(payment: RefundQueryResult): EmailMessage<typeo
   return {
     to,
     template: Templates.ORDER_REFUNDED,
+    idempotency_key: `${Templates.ORDER_REFUNDED}/${refund.id}`,
     data: {
-      order: { ...toEmailOrder(order), total: toNumber(order.total) },
+      order: toEmailOrder(order),
+      paid_total: paidTotal(order),
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
       refund: { amount: toNumber(refund.amount), created_at: toIso(refund.created_at), reason: refund.refund_reason?.label || null },

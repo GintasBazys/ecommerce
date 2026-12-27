@@ -6,6 +6,7 @@ import { getRestockVariants, RestockVariant } from "../lib/restock-availability"
 import { productPagePath } from "../lib/email"
 import type { BackInStockEmailProps } from "../lib/email-props"
 import { getConfiguredStorefrontUrl } from "../lib/storefront-url"
+import { ResendError } from "../modules/resend/client"
 import ResendNotificationProviderService from "../modules/resend/service"
 import { RESTOCK_MODULE } from "../modules/restock"
 import RestockModuleService, { RestockTarget } from "../modules/restock/service"
@@ -98,7 +99,10 @@ export async function processRestockRequestsBatch(container: MedusaContainer) {
       await restock.markCompleted(row.id, token, providerId)
     } catch (error) {
       logger.error(`Restock request ${row.id} failed; retry scheduled`, error as Error)
-      await restock.scheduleRetry(row.id, token)
+      // After a definite refusal nothing was sent, so the next attempt starts over with a new message, however much later
+      // the item is back. Not when an earlier attempt may have gone through.
+      const startOver = error instanceof ResendError && error.refused && !row.first_send_at
+      await restock.scheduleRetry(row.id, token, startOver)
     }
   }
   return { claimed: claimed.length }

@@ -39,6 +39,8 @@ services:
       context: ../..
       dockerfile: apps/backend/Dockerfile
     restart: unless-stopped
+    # Time to finish the request, event or email in hand. Docker's own 10 seconds can cut an email off halfway.
+    stop_grace_period: 75s
     depends_on:
       postgres:
         condition: service_healthy

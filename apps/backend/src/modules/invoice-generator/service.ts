@@ -1,15 +1,26 @@
 import { dirname, join } from "node:path";
-import { MedusaService } from "@medusajs/framework/utils";
-import { InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
+import { EntityManager } from "@medusajs/framework/mikro-orm/knex";
+import {
+  generateEntityId,
+  InjectManager,
+  InjectTransactionManager,
+  MedusaContext,
+  MedusaService,
+} from "@medusajs/framework/utils";
+import { Context, InferTypeOf, OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
 import PdfPrinter from "pdfmake/js/Printer";
 import { InvoiceConfig } from "./models/invoice-config";
-import { Invoice, InvoiceStatus } from "./models/invoice";
+import { Invoice } from "./models/invoice";
 import { creditTotals } from "../../lib/credit-lines";
+import { toNumber } from "../../lib/query-values";
 import { STORE_NAME } from "../../lib/shop";
+import { SHOP_TIME_ZONE } from "../../lib/time-zone";
 import { invoiceText, type InvoiceText } from "./invoice-text";
 import { SHOP_LANGUAGES, type ShopLocale, toShopLocale } from "../../lib/locales";
 
-type GeneratePdfInput = {
+type InvoiceRow = InferTypeOf<typeof Invoice>;
+
+export type InvoiceContentInput = {
   order: OrderDTO & {
     /** The language the order was placed in ("lt-LT"); the invoice is written in it. */
     locale?: string | null;
@@ -25,7 +36,8 @@ type GeneratePdfInput = {
     product_title?: string | null;
     variant_title?: string | null;
   }>;
-  invoice_id: string;
+  /** The company logo as a PNG or JPEG data URL (src/lib/invoice-logo.ts). */
+  logo?: string | null;
 };
 
 type AddressLike = {
@@ -39,12 +51,6 @@ type AddressLike = {
   postal_code?: string | null;
   country_code?: string | null;
   phone?: string | null;
-};
-
-type InvoiceContentLike = {
-  info?: {
-    keywords?: unknown;
-  };
 };
 
 // Roboto (shipped with pdfmake) has the Lithuanian letters that the built-in PDF fonts lack. Helvetica stays
@@ -78,8 +84,32 @@ const muted = "#697386";
 const border = "#dfe3ea";
 const panel = "#f7f9fc";
 const panelStrong = "#f1f4f8";
-// Bumped when the layout or wording changes, so stored invoices are rebuilt from the new template.
-const invoiceTemplateVersion = "invoice-template-v4";
+
+// The table styles named in the invoice content. They are functions, which stored content (JSON) can't hold.
+const line = { hLineColor: () => border, vLineColor: () => border };
+const tableLayouts = {
+  summaryLayout: { ...line, fillColor: () => panel, hLineWidth: () => 0.6, vLineWidth: () => 0.6 },
+  panelLayout: {
+    ...line,
+    fillColor: (rowIndex: number) => (rowIndex === 0 ? panelStrong : panel),
+    hLineWidth: () => 0.7,
+    vLineWidth: () => 0.7,
+  },
+  itemsLayout: {
+    ...line,
+    fillColor: (rowIndex: number) => (rowIndex === 0 ? brandSoft : rowIndex % 2 === 0 ? panel : null),
+    hLineWidth: () => 0.6,
+    vLineWidth: () => 0.3,
+  },
+  totalsLayout: {
+    ...line,
+    // The total is the last row; gift cards and store credit add rows above it.
+    fillColor: (rowIndex: number, node: { table: { body: unknown[] } }) =>
+      rowIndex === node.table.body.length - 1 ? panelStrong : rowIndex % 2 === 0 ? panel : null,
+    hLineWidth: () => 0.6,
+    vLineWidth: () => 0.3,
+  },
+};
 
 function normalizeDate(value: string | Date | null | undefined, locale: ShopLocale) {
   if (!value) {
@@ -90,6 +120,7 @@ function normalizeDate(value: string | Date | null | undefined, locale: ShopLoca
     year: "numeric",
     month: "short",
     day: "2-digit",
+    timeZone: SHOP_TIME_ZONE,
   }).format(new Date(value));
 }
 
@@ -118,7 +149,7 @@ function uniqueValues(values: Array<string | null | undefined>) {
   return [...new Set(values.filter(Boolean))] as string[];
 }
 
-function paymentMethod(order: GeneratePdfInput["order"]) {
+function paymentMethod(order: InvoiceContentInput["order"]) {
   const methods = uniqueValues(
     (order.payment_collections || []).flatMap((collection) => [
       ...(collection.payments || []).map((payment) => normalizeProviderName(payment.provider_id)),
@@ -130,7 +161,7 @@ function paymentMethod(order: GeneratePdfInput["order"]) {
   return methods.length ? methods.join(", ") : "-";
 }
 
-function shippingOption(order: GeneratePdfInput["order"]) {
+function shippingOption(order: InvoiceContentInput["order"]) {
   const methods = uniqueValues((order.shipping_methods || []).map((method) => method.name));
 
   return methods.length ? methods.join(", ") : "-";
@@ -138,6 +169,11 @@ function shippingOption(order: GeneratePdfInput["order"]) {
 
 function compactLine(parts: Array<string | undefined | null>) {
   return parts.map((part) => part?.trim()).filter(Boolean).join(", ");
+}
+
+function unitPriceBeforeTax(item: InvoiceContentInput["items"][number]) {
+  const quantity = toNumber(item.quantity);
+  return item.subtotal != null && quantity > 0 ? toNumber(item.subtotal) / quantity : item.unit_price;
 }
 
 function addressLines(text: InvoiceText, address?: AddressLike | null, email?: string | null) {
@@ -157,15 +193,6 @@ function addressLines(text: InvoiceText, address?: AddressLike | null, email?: s
   ].filter(Boolean);
 
   return lines.length ? lines : [text.notProvided];
-}
-
-function isCurrentInvoiceContent(content: unknown): content is Record<string, unknown> {
-  if (!content || typeof content !== "object") {
-    return false;
-  }
-
-  const invoiceContent = content as InvoiceContentLike;
-  return invoiceContent.info?.keywords === invoiceTemplateVersion;
 }
 
 class InvoiceGeneratorService extends MedusaService({
@@ -198,34 +225,24 @@ class InvoiceGeneratorService extends MedusaService({
     }).format(Number(amount || 0));
   }
 
-  private async imageUrlToBase64(url: string) {
-    const normalizedUrl = url.startsWith("/")
-      ? `${(process.env.MEDUSA_BACKEND_URL || "http://localhost:9000").replace(/\/$/, "")}${url}`
-      : url;
-    const response = await fetch(normalizedUrl);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const mimeType = response.headers.get("content-type") || "image/png";
-    return `data:${mimeType};base64,${Buffer.from(arrayBuffer).toString("base64")}`;
-  }
-
-  private buildInvoiceNumber(invoice: InferTypeOf<typeof Invoice>) {
+  private buildInvoiceNumber(invoice: InvoiceRow) {
     return `INV-${String(invoice.display_id).padStart(6, "0")}`;
   }
 
-  private async createInvoiceContent(input: GeneratePdfInput, invoice: InferTypeOf<typeof Invoice>) {
+  private async createInvoiceContent(input: InvoiceContentInput, invoice: InvoiceRow): Promise<Record<string, unknown>> {
     const config = await this.ensureInvoiceConfig();
     const invoiceNumber = this.buildInvoiceNumber(invoice);
-    const logo = config?.company_logo ? await this.imageUrlToBase64(config.company_logo) : null;
+    const logo = input.logo;
     const currency = input.order.currency_code;
     const locale = toShopLocale(input.order.locale);
     const text = invoiceText(locale);
     const amount = (value: unknown) => this.formatAmount(value, currency, locale);
     const items = input.items || [];
+    const discount = toNumber(input.order.discount_subtotal);
+    const discountRows =
+      discount > 0
+        ? [[{ text: text.discount, style: "totalLabel" }, { text: `-${amount(discount)}`, style: "totalValue" }]]
+        : [];
     const credits = creditTotals(input.order.credit_lines);
     const creditRows = [
       { label: text.giftCards, value: credits.gift_cards },
@@ -237,6 +254,8 @@ class InvoiceGeneratorService extends MedusaService({
         { text: `-${amount(value)}`, style: "totalValue" },
       ]);
 
+    // Items, shipping and discounts are listed before tax, so with the tax row they add up to the total. Medusa's
+    // "subtotal" also has shipping in it, and its other *_total amounts include tax.
     const itemRows = items.map((item) => [
       {
         stack: [
@@ -245,15 +264,14 @@ class InvoiceGeneratorService extends MedusaService({
         ],
       },
       { text: String(item.quantity || 0), style: "tableCell", alignment: "center" },
-      { text: amount(item.unit_price), style: "tableCell", alignment: "right" },
-      { text: amount(item.total ?? item.unit_price), style: "tableCell", alignment: "right" },
+      { text: amount(unitPriceBeforeTax(item)), style: "tableCell", alignment: "right" },
+      { text: amount(item.subtotal ?? item.unit_price), style: "tableCell", alignment: "right" },
     ]);
 
     return {
       info: {
         title: invoiceNumber,
         subject: text.documentSubject,
-        keywords: invoiceTemplateVersion,
       },
       language: locale,
       pageSize: "A4",
@@ -374,10 +392,10 @@ class InvoiceGeneratorService extends MedusaService({
               table: {
                 widths: ["*", "auto"],
                 body: [
-                  [{ text: text.subtotal, style: "totalLabel" }, { text: amount(input.order.subtotal), style: "totalValue" }],
-                  [{ text: text.shipping, style: "totalLabel" }, { text: amount(input.order.shipping_total), style: "totalValue" }],
+                  [{ text: text.subtotal, style: "totalLabel" }, { text: amount(input.order.item_subtotal), style: "totalValue" }],
+                  [{ text: text.shipping, style: "totalLabel" }, { text: amount(input.order.shipping_subtotal), style: "totalValue" }],
+                  ...discountRows,
                   [{ text: text.tax, style: "totalLabel" }, { text: amount(input.order.tax_total), style: "totalValue" }],
-                  [{ text: text.discount, style: "totalLabel" }, { text: `-${amount(input.order.discount_total)}`, style: "totalValue" }],
                   ...creditRows,
                   [{ text: text.total, style: "grandTotalLabel" }, { text: amount(input.order.total), style: "grandTotalValue" }],
                 ],
@@ -411,53 +429,82 @@ class InvoiceGeneratorService extends MedusaService({
         grandTotalValue: { fontSize: 12, color: ink, bold: true, alignment: "right", margin: [10, 9, 10, 9] },
         footer: { fontSize: 8, color: muted, alignment: "center", margin: [0, 32, 0, 0] },
       },
-      layouts: {
-        summaryLayout: {
-          fillColor: () => panel,
-          hLineColor: () => border,
-          vLineColor: () => border,
-          hLineWidth: () => 0.6,
-          vLineWidth: () => 0.6,
-        },
-        panelLayout: {
-          fillColor: (rowIndex: number) => (rowIndex === 0 ? panelStrong : panel),
-          hLineColor: () => border,
-          vLineColor: () => border,
-          hLineWidth: () => 0.7,
-          vLineWidth: () => 0.7,
-        },
-        itemsLayout: {
-          fillColor: (rowIndex: number) => (rowIndex === 0 ? brandSoft : rowIndex % 2 === 0 ? panel : null),
-          hLineColor: () => border,
-          vLineColor: () => border,
-          hLineWidth: () => 0.6,
-          vLineWidth: () => 0.3,
-        },
-        totalsLayout: {
-          fillColor: (rowIndex: number) => (rowIndex === 4 ? panelStrong : rowIndex % 2 === 0 ? panel : null),
-          hLineColor: () => border,
-          vLineColor: () => border,
-          hLineWidth: () => 0.6,
-          vLineWidth: () => 0.3,
-        },
-      },
     };
   }
 
-  async generatePdf(input: GeneratePdfInput) {
-    const invoice = await this.retrieveInvoice(input.invoice_id);
-    const content = (isCurrentInvoiceContent(invoice.pdf_content)
-      ? invoice.pdf_content
-      : await this.createInvoiceContent(input, invoice)) as Record<string, unknown>;
+  /**
+   * The order's invoice, created with the next number on the first call. The lock makes simultaneous calls (the
+   * confirmation email and a download) share one invoice without using up a second number.
+   */
+  @InjectManager()
+  async getOrderInvoice(orderId: string, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<{ id: string }> {
+    return await this.getOrderInvoice_(orderId, sharedContext);
+  }
 
-    if (!isCurrentInvoiceContent(invoice.pdf_content)) {
-      await this.updateInvoices({
-        id: invoice.id,
-        pdf_content: content,
-      });
+  @InjectTransactionManager()
+  protected async getOrderInvoice_(orderId: string, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<{ id: string }> {
+    const manager = sharedContext.transactionManager!;
+    await manager.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [`invoice:${orderId}`]);
+
+    const [existing] = await manager.execute("select id from invoice where order_id = ? and status = 'latest' and deleted_at is null", [
+      orderId,
+    ]);
+    if (existing) {
+      return { id: existing.id };
     }
 
-    const pdfDoc = await printer.createPdfKitDocument(content);
+    const [created] = await manager.execute("insert into invoice (id, order_id) values (?, ?) returning id", [
+      generateEntityId(undefined, "inv"),
+      orderId,
+    ]);
+    return { id: created.id };
+  }
+
+  /** Writes the invoice's content unless it already has some: an issued invoice never changes. */
+  @InjectManager()
+  async storeContentOnce(
+    invoiceId: string,
+    content: Record<string, unknown>,
+    @MedusaContext() sharedContext: Context<EntityManager> = {}
+  ): Promise<void> {
+    await sharedContext.manager!.execute(
+      "update invoice set pdf_content = ?::jsonb, updated_at = now() where id = ? and pdf_content is null",
+      [JSON.stringify(content), invoiceId]
+    );
+  }
+
+  /** Writes the invoice for the order. When the logo can't be printed, the invoice is issued without it. */
+  async issueInvoice(invoiceId: string, input: InvoiceContentInput): Promise<InvoiceRow> {
+    const invoice = await this.retrieveInvoice(invoiceId);
+    const logo = input.logo && (await this.canPrintLogo(input.logo)) ? input.logo : null;
+    await this.storeContentOnce(invoiceId, await this.createInvoiceContent({ ...input, logo }, invoice));
+
+    // Read back, since another request may have written it first.
+    return await this.retrieveInvoice(invoiceId);
+  }
+
+  /** Whether the PDF library can draw the image. A file can look like a PNG or JPEG and still be broken. */
+  async canPrintLogo(logo: string): Promise<boolean> {
+    try {
+      await this.renderPdf({ content: [{ image: logo, fit: [96, 44] }] });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async printInvoice(invoice: Pick<InvoiceRow, "created_at" | "pdf_content">): Promise<Buffer> {
+    const content = structuredClone(invoice.pdf_content) as Record<string, unknown>;
+
+    // A fixed creation date makes every copy of an invoice the same file.
+    return await this.renderPdf({
+      ...content,
+      info: { ...(content.info as Record<string, unknown>), creationDate: new Date(invoice.created_at) },
+    });
+  }
+
+  private async renderPdf(content: Record<string, unknown>): Promise<Buffer> {
+    const pdfDoc = await printer.createPdfKitDocument(content, { tableLayouts });
     const chunks: Buffer[] = [];
 
     return await new Promise<Buffer>((resolve, reject) => {

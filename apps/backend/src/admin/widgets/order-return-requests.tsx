@@ -21,6 +21,15 @@ type ReturnRow = {
 const text = (metadata: ReturnRow["metadata"], key: string) =>
   typeof metadata?.[key] === "string" ? (metadata[key] as string) : null
 
+const toBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    // A data URL: the content follows the comma.
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "")
+    reader.onerror = () => reject(new Error("The file could not be read"))
+    reader.readAsDataURL(file)
+  })
+
 const formatDate = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString() : "")
 
 function ReturnRequestRow({ row, onChanged }: { row: ReturnRow; onChanged: () => void }) {
@@ -31,11 +40,15 @@ function ReturnRequestRow({ row, onChanged }: { row: ReturnRow; onChanged: () =>
   const labelSentAt = text(row.metadata, "label_sent_at")
   const items = (row.items ?? []).reduce((sum, item) => sum + Number(item.quantity), 0)
 
-  const run = async (action: () => Promise<unknown>, success: string) => {
+  const run = async (action: () => Promise<{ emailed: boolean }>, success: string) => {
     setBusy(true)
     try {
-      await action()
-      toast.success(success)
+      const { emailed } = await action()
+      if (emailed) {
+        toast.success(success)
+      } else {
+        toast.warning("Saved, but the email to the customer could not be sent yet. It will be tried again automatically.")
+      }
       onChanged()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Something went wrong")
@@ -46,14 +59,15 @@ function ReturnRequestRow({ row, onChanged }: { row: ReturnRow; onChanged: () =>
 
   const sendLabel = (file: File) =>
     run(async () => {
-      const { files } = await sdk.admin.upload.create({ files: [file] })
-      await sdk.client.fetch(`/admin/return-requests/${row.id}/label`, { method: "POST", body: { label_url: files[0].url } })
+      const content = await toBase64(file)
+      return await sdk.client.fetch<{ emailed: boolean }>(`/admin/return-requests/${row.id}/label`, { method: "POST", body: { content } })
     }, "Return label emailed to the customer")
 
   const decline = () =>
     run(async () => {
-      await sdk.client.fetch(`/admin/return-requests/${row.id}/decline`, { method: "POST", body: { reason } })
+      const result = await sdk.client.fetch<{ emailed: boolean }>(`/admin/return-requests/${row.id}/decline`, { method: "POST", body: { reason } })
       setDeclining(false)
+      return result
     }, "Return declined and the customer told why")
 
   return (
@@ -98,7 +112,7 @@ function ReturnRequestRow({ row, onChanged }: { row: ReturnRow; onChanged: () =>
           <input
             ref={fileInput}
             type="file"
-            accept="application/pdf,image/*"
+            accept="application/pdf,image/png,image/jpeg"
             className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0]

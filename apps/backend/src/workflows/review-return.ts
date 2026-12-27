@@ -1,11 +1,12 @@
 import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
-import { cancelReturnWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows"
+import { cancelReturnWorkflow, uploadFilesWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows"
 import { Templates } from "../lib/email"
+import { detectFileType } from "../lib/file-type"
 import { shipByDate } from "../lib/return-status"
-import { sendReturnNotificationWorkflow } from "./send-return-notification"
 import {
   assignReturnLocationStep,
   cancelReturnFulfillmentsStep,
+  emailReturnDecisionStep,
   ReviewableReturn,
   updateReturnMetadataStep,
   validateRequestedReturnStep,
@@ -29,20 +30,29 @@ function useRequestedReturn(return_id: string, order_id?: string) {
   return orderReturn
 }
 
-// Staff approve the request by sending the return label (a file uploaded in the admin).
+const LABEL_NAMES = { "application/pdf": "return-label.pdf", "image/png": "return-label.png", "image/jpeg": "return-label.jpg" }
+
+// Staff approve the request by sending the return label (a PDF, PNG or JPEG as base64). It has the customer's name and
+// address on it, so it is stored as a private file: its link can't be guessed (src/modules/file-local) and isn't cached.
 export const sendReturnLabelWorkflow = createWorkflow(
   "send-return-label",
-  ({ return_id, label_url }: { return_id: string; label_url: string }) => {
+  ({ return_id, content }: { return_id: string; content: string }) => {
     useRequestedReturn(return_id)
 
-    const metadata = transform({ label_url }, ({ label_url }) => {
+    const upload = transform({ content }, ({ content }) => {
+      const mimeType = detectFileType(Buffer.from(content, "base64")) ?? "application/pdf"
+      return { files: [{ filename: LABEL_NAMES[mimeType], mimeType, content, access: "private" as const }] }
+    })
+    const files = uploadFilesWorkflow.runAsStep({ input: upload })
+
+    const metadata = transform({ files }, ({ files }) => {
       const now = new Date()
-      return { label_url, label_sent_at: now.toISOString(), ship_by: shipByDate(now) }
+      return { label_url: files[0].url, label_sent_at: now.toISOString(), ship_by: shipByDate(now) }
     })
     updateReturnMetadataStep({ return_id, metadata })
 
-    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: Templates.RETURN_LABEL } })
-    return new WorkflowResponse({ return_id })
+    const emailed = emailReturnDecisionStep({ return_id, template: Templates.RETURN_LABEL })
+    return new WorkflowResponse({ return_id, emailed })
   }
 )
 
@@ -57,12 +67,12 @@ export const declineReturnWorkflow = createWorkflow(
     cancelReturnFulfillmentsStep(transform({ orderReturn }, ({ orderReturn }) => orderReturn.fulfillments))
     cancelReturnWorkflow.runAsStep({ input: { return_id } })
 
-    sendReturnNotificationWorkflow.runAsStep({ input: { return_id, template: Templates.RETURN_DECLINED } })
-    return new WorkflowResponse({ return_id })
+    const emailed = emailReturnDecisionStep({ return_id, template: Templates.RETURN_DECLINED })
+    return new WorkflowResponse({ return_id, emailed })
   }
 )
 
-// The customer withdraws their own request from the order page, before anything was received.
+// The customer withdraws their own request from the order page, before the label was sent.
 export const cancelCustomerReturnWorkflow = createWorkflow(
   "cancel-customer-return",
   ({ return_id, order_id }: { return_id: string; order_id: string }) => {

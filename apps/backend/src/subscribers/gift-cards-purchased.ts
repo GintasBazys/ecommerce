@@ -38,6 +38,10 @@ export default async function giftCardsPurchasedHandler({ event: { data }, conta
     logger.warn(`Gift card email for order ${data.id} lists ${cards.length} of ${expected} gift cards: the rest were not created in time.`)
   }
 
+  if (cards.length > expected) {
+    logger.warn(`Order ${data.id} has ${cards.length} gift cards for ${expected} bought. Its email lists only the bought ones, but the rest can be spent too.`)
+  }
+
   await sendGiftCardNotificationWorkflow(container).run({ input: { order_id: data.id } })
 }
 

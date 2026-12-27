@@ -35,6 +35,8 @@ export type EmailTotals = {
   gift_cards: number
   store_credit: number
   total: number
+  // Paid back since, shown below the total (cancelled).
+  refunded?: number
 }
 
 export type OrderPlacedEmailProps = LocalizedEmailProps & {
@@ -44,6 +46,8 @@ export type OrderPlacedEmailProps = LocalizedEmailProps & {
   totals: EmailTotals
   shipping_address: string[]
   shipping_method: string | null
+  // False when the invoice PDF couldn't be made; the email then offers to send it.
+  invoice_attached: boolean
 }
 
 // Fulfilled (packed), shipped and delivered: one fulfillment of the order.
@@ -79,8 +83,8 @@ export type ReturnEmailItem = Omit<EmailItem, "product_handle"> & {
 export type ReturnEmailProps = LocalizedEmailProps & {
   order: EmailOrder
   customer_name: string
-  // Refunded on the order so far, in its currency. Staff refund separately from receiving a return,
-  // sometimes before the parcel arrives.
+  // Refunded on the order since this return was requested, in its currency. Staff refund separately from
+  // receiving a return, sometimes before the parcel arrives.
   refunded_total: number
   return: {
     display_id: number | null
@@ -94,7 +98,9 @@ export type ReturnEmailProps = LocalizedEmailProps & {
 }
 
 export type RefundEmailProps = LocalizedEmailProps & {
-  order: EmailOrder & { total: number }
+  order: EmailOrder
+  // What the customer paid for the order, before any refunds.
+  paid_total: number
   customer_name: string
   refund: { amount: number; created_at: string | null; reason: string | null }
   // All refunds on the order so far, this one included.

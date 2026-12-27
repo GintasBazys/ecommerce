@@ -1,6 +1,5 @@
 import { pageLanguage } from "~/utils/pageLanguage"
-
-const DEFAULT_DATE_TIMEZONE = "UTC"
+import { SHOP_TIME_ZONE } from "~~/shared/time-zone"
 
 type DateInput = string | number | Date | null | undefined
 
@@ -29,7 +28,7 @@ export function formatDate(
     }
 
     return new Intl.DateTimeFormat(pageLanguage(), {
-        timeZone: DEFAULT_DATE_TIMEZONE,
+        timeZone: SHOP_TIME_ZONE,
         ...options
     }).format(date)
 }

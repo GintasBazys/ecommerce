@@ -1,6 +1,7 @@
 import type { EmailOrder } from "./email-props"
 import { getStorefrontUrl } from "./storefront-url"
 import { SHOP_LANGUAGES, type ShopLocale } from "./locales"
+import { SHOP_TIME_ZONE } from "./time-zone"
 
 // Nothing here may import Medusa packages: the templates import this file, and the React Email preview
 // (`dev:email`) bundles them without Medusa's database drivers.
@@ -35,7 +36,9 @@ export const formatPrice = (amount: number, currencyCode: string, locale: ShopLo
   new Intl.NumberFormat(SHOP_LANGUAGES[locale], { style: "currency", currency: currencyCode.toUpperCase() }).format(amount)
 
 export const formatDate = (iso: string | null | undefined, locale: ShopLocale = "en") =>
-  iso ? new Intl.DateTimeFormat(SHOP_LANGUAGES[locale], { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)) : null
+  iso
+    ? new Intl.DateTimeFormat(SHOP_LANGUAGES[locale], { day: "numeric", month: "long", year: "numeric", timeZone: SHOP_TIME_ZONE }).format(new Date(iso))
+    : null
 
 // The address customers can write to, shown in every email: SUPPORT_EMAIL, else the sending address
 // (without a display name, as in "Shop <shop@example.com>"). Replies go to SUPPORT_EMAIL through the

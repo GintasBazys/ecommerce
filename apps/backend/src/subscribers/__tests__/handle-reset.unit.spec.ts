@@ -50,6 +50,8 @@ describe("password reset subscriber", () => {
         to: "a+b@example.com",
         channel: "email",
         template: "password-reset",
+        // Without the token itself.
+        idempotency_key: expect.stringMatching(/^password-reset:[0-9a-f]{64}$/),
         data: { reset_url: "https://shop.example.com/reset-password?token=tok&email=a%2Bb%40example.com", locale: "en" },
       },
     ])

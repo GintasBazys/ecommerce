@@ -10,6 +10,14 @@ export const CREDIT_LINE_FIELDS = ["credit_lines.reference", "credit_lines.amoun
 
 export type CreditLineQueryResult = Nullable<{ reference?: Nullable<string>; amount?: Nullable<BigNumberValue> }>
 
+// What refunds took off an order's total. Medusa also records most refunds as credit lines, marked with the refund's
+// reason or "payment_collection"; adding them back gives the total the order was placed for.
+export const refundCredits = (lines: Nullable<CreditLineQueryResult[]>): number =>
+  (lines ?? []).reduce(
+    (total, line) => (line?.reference === GIFT_CARD_CREDIT_REFERENCE || line?.reference === STORE_CREDIT_REFERENCE ? total : total + toNumber(line?.amount)),
+    0
+  )
+
 export type CreditTotals = { gift_cards: number; store_credit: number }
 
 // What gift cards and store credit paid towards an order.

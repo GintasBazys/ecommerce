@@ -49,6 +49,7 @@ export const previewOrderPlaced: OrderPlacedEmailProps = {
   totals: { subtotal: 139, shipping: 4.99, discount: 10, tax: 0, gift_cards: 0, store_credit: 0, total: 133.99 },
   shipping_address: shippingAddress,
   shipping_method: "Standard delivery",
+  invoice_attached: true,
 }
 
 export const previewFulfillment: FulfillmentEmailProps = {
@@ -66,7 +67,7 @@ export const previewOrderCanceled: OrderCanceledEmailProps = {
   order,
   customer_name: "Alex",
   items: pricedItems,
-  totals: previewOrderPlaced.totals,
+  totals: { ...previewOrderPlaced.totals, refunded: 133.99 },
   date: "2026-12-02T08:30:00.000Z",
 }
 
@@ -112,7 +113,8 @@ export const previewReturn: ReturnEmailProps = {
 }
 
 export const previewRefund: RefundEmailProps = {
-  order: { id: order.id, display_id: order.display_id, currency_code: order.currency_code, total: 133.99 },
+  order: { id: order.id, display_id: order.display_id, currency_code: order.currency_code },
+  paid_total: 133.99,
   customer_name: "Ada",
   refund: { amount: 50, created_at: "2026-12-09T17:35:27.000Z", reason: "Return" },
   refunded_total: 50,

@@ -350,6 +350,7 @@ export function orderTotalRows(totals: EmailTotals, currencyCode: string, locale
     ...(totals.gift_cards > 0 ? [{ label: labels.giftCards, value: `−${price(totals.gift_cards)}` }] : []),
     ...(totals.store_credit > 0 ? [{ label: labels.storeCredit, value: `−${price(totals.store_credit)}` }] : []),
     { label: labels.total, value: price(totals.total), strong: true },
+    ...(totals.refunded ? [{ label: labels.refunded, value: `−${price(totals.refunded)}` }] : []),
   ]
 }
 

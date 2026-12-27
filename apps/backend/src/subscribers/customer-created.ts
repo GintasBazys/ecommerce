@@ -30,7 +30,12 @@ export default async function customerCreatedHandler({
     await container
       .resolve(Modules.NOTIFICATION)
       .createNotifications(
-        toNotifications({ to: customer.email, template: Templates.CUSTOMER_WELCOME, data: { first_name: customer.first_name, locale } })
+        toNotifications({
+          to: customer.email,
+          template: Templates.CUSTOMER_WELCOME,
+          idempotency_key: `${Templates.CUSTOMER_WELCOME}/${customer.id}`,
+          data: { first_name: customer.first_name, locale },
+        })
       )
   } catch (error) {
     // The account exists either way; a missed welcome email must not surface as a failed sign-up.

@@ -151,6 +151,15 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_invoice_deleted_at\" ON \"invoice\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_invoice_order_id_latest_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_invoice_order_id_latest_unique\" ON \"invoice\" (\"order_id\") WHERE status = 'latest' and deleted_at is null"
+        },
+        {
           "keyName": "invoice_pkey",
           "columnNames": [
             "id"

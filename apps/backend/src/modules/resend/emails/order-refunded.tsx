@@ -4,8 +4,8 @@ import { emailText } from "../../../lib/email-text"
 import { EmailLayout, PrimaryButton, Totals } from "../email-layout"
 import { previewRefund } from "../preview-data"
 
-// Sent on payment.refunded, whenever staff refund an order in the admin: after a return, a
-// cancellation, or as an adjustment.
+// Sent on payment.refunded, whenever staff refund an order in the admin: after a return or as an adjustment. A
+// cancelled order's refund is in its own email (order-canceled).
 export const subject = ({ order, locale }: RefundEmailProps) => emailText(locale).orderRefunded.subject(String(orderNumber(order)))
 
 export default function OrderRefundedEmail(props: RefundEmailProps) {
@@ -14,7 +14,7 @@ export default function OrderRefundedEmail(props: RefundEmailProps) {
   const price = (amount: number) => formatPrice(amount, props.order.currency_code, locale)
   const rows = [
     ...(props.refund.reason ? [{ label: t.reason, value: props.refund.reason }] : []),
-    { label: t.orderTotal, value: price(props.order.total) },
+    { label: t.paid, value: price(props.paid_total) },
     ...(props.refunded_total > props.refund.amount ? [{ label: t.refundedOnOrder, value: price(props.refunded_total) }] : []),
     { label: t.thisRefund, value: price(props.refund.amount), strong: true },
   ]
