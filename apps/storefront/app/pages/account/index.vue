@@ -9,6 +9,7 @@ import { allProductsPath, DEFAULT_CURENCY } from "~/utils/consts"
 import { formatDate } from "~/utils/formatDate"
 import { formatPrice } from "~/utils/formatPrice"
 import { getAccountOrderPath } from "~/utils/orderPaths"
+import { getOrderSummary } from "~/utils/orderSummary"
 
 const { t } = useI18n()
 
@@ -110,7 +111,7 @@ const quickLinks = [
                         <span class="grid gap-0.5">
                             <span class="text-sm font-semibold text-ink-primary">{{ $t("orders.number", { number: order.display_id }) }}</span>
                             <span class="text-sm text-ink-muted">
-                                {{ formatDate(order.created_at) }} · {{ formatPrice(Number(order.total || 0), order.currency_code) }}
+                                {{ formatDate(order.created_at) }} · {{ formatPrice(getOrderSummary(order).total, order.currency_code) }}
                             </span>
                         </span>
                         <OrderStatusBadge :order="order" />

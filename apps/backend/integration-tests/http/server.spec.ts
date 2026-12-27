@@ -26,6 +26,22 @@ medusaIntegrationTestRunner({
     const send = (method: string, url: string, data: object | undefined, headers: Record<string, string>) =>
       api.request({ method, url, data, headers, validateStatus: () => true })
 
+    // Resend's answers. Every email is accepted unless a test says otherwise, and none leaves this machine.
+    const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+    let fetchSpy: jest.SpiedFunction<typeof fetch>
+    beforeEach(() => {
+      fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async () => answer(200, { id: "email_1" }))
+    })
+    afterEach(() => fetchSpy.mockRestore())
+
+    // Signs in as the customer, for `send`.
+    const customerHeaders = (customerId: string) => ({
+      Authorization: `Bearer ${generateJwtToken(
+        { actor_id: customerId, actor_type: "customer", auth_identity_id: "authid_1", app_metadata: {} },
+        { secret: process.env.JWT_SECRET ?? "", expiresIn: "1h" }
+      )}`,
+    })
+
     it("answers its health check", async () => {
       const response = await api.get("/health")
 
@@ -88,14 +104,7 @@ medusaIntegrationTestRunner({
       const setCredit = (use: unknown, customerId?: string) =>
         send("POST", `/store/carts/${cart.id}/use-store-credit`, { use }, {
           "x-publishable-api-key": key.token,
-          ...(customerId
-            ? {
-                Authorization: `Bearer ${generateJwtToken(
-                  { actor_id: customerId, actor_type: "customer", auth_identity_id: "authid_1", app_metadata: {} },
-                  { secret: process.env.JWT_SECRET ?? "", expiresIn: "1h" }
-                )}`,
-              }
-            : {}),
+          ...(customerId ? customerHeaders(customerId) : {}),
         })
       const credit = async () => {
         const { data } = await container
@@ -139,16 +148,35 @@ medusaIntegrationTestRunner({
       expect((await setCredit(false, owner.id)).status).toBe(400)
     })
 
-    // No email address, so nothing here sends an email.
-    const placeOrder = (customer_id?: string) =>
+    // Without an email address, so that nothing sends one, unless it is given.
+    const placeOrder = (customer_id?: string, email?: string) =>
       getContainer()
         .resolve(Modules.ORDER)
         .createOrders({
           currency_code: "eur",
           customer_id,
+          email,
           items: [{ title: "Gift card", quantity: 2, unit_price: 25, tax_lines: [{ code: "vat", rate: 21 }] }],
           shipping_methods: [{ name: "Courier", amount: 4.99, tax_lines: [{ code: "vat", rate: 21 }] }],
         })
+
+    // Medusa leaves out fields it doesn't allow without an error.
+    it("lists a customer's orders with the credit lines their refunds add", async () => {
+      const container = getContainer()
+      const key = await container.resolve(Modules.API_KEY).createApiKeys({ title: "Test", type: "publishable", created_by: "test" })
+      const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: "orders@example.test", has_account: true })
+      const { id } = await placeOrder(customer.id)
+      await createOrderCreditLinesWorkflow(container).run({
+        input: { id, credit_lines: [{ order_id: id, amount: 10, reference: "refund", reference_id: "ref_1" }] } as never,
+      })
+
+      const { data } = await send("GET", "/store/orders?fields=*items,*credit_lines", undefined, {
+        "x-publishable-api-key": key.token,
+        ...customerHeaders(customer.id),
+      })
+
+      expect(data.orders).toEqual([expect.objectContaining({ id, credit_lines: [expect.objectContaining({ amount: 10, reference: "refund" })] })])
+    })
 
     it("issues one invoice per order, which later changes to the order leave alone", async () => {
       const container = getContainer()
@@ -304,8 +332,16 @@ medusaIntegrationTestRunner({
       expect((await cancel(order.id)).status).toBe(400)
       expect(await balances()).toEqual({ card: 25, account: 40 })
 
-      const [email] = await container.resolve(Modules.NOTIFICATION).listNotifications({ to: customer.email, template: "order-canceled" } as never)
-      expect(email?.data).toMatchObject({ refunded_total: 0, returned_credit: 50 })
+      // The email is sent in the background, after the cancel has answered.
+      const findEmail = async () =>
+        (await container.resolve(Modules.NOTIFICATION).listNotifications({ to: customer.email, template: "order-canceled" } as never))[0]
+      const deadline = Date.now() + 10_000
+      let email = await findEmail()
+      while (!email && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        email = await findEmail()
+      }
+      expect(email?.data).toMatchObject({ refunded_total: 0, refund_due: 0, returned_credit: 50 })
 
       expect((await cancel(boughtOn.id)).status).toBe(200)
       expect(await balances()).toEqual({ card: 0, account: 40 })
@@ -315,20 +351,28 @@ medusaIntegrationTestRunner({
       const container = getContainer()
       const orderModule = container.resolve(Modules.ORDER)
       const key = await container.resolve(Modules.API_KEY).createApiKeys({ title: "Test", type: "publishable", created_by: "test" })
-      const { id } = await placeOrder()
+      const { id } = await placeOrder(undefined, "label@example.test")
       const orderReturn = await orderModule.createReturns({ order_id: id, status: "requested" } as never)
       const admin = await adminHeaders()
-      const sendLabel = (content: Buffer) => send("POST", `/admin/return-requests/${orderReturn.id}/label`, { content: content.toString("base64") }, admin)
+      const sendLabel = (content: Buffer, returnId = orderReturn.id) => send("POST", `/admin/return-requests/${returnId}/label`, { content: content.toString("base64") }, admin)
 
       expect((await sendLabel(Buffer.from("<html>"))).status).toBe(400)
       // Larger than the 100 KB Medusa accepts by default.
       const sent = await sendLabel(Buffer.concat([Buffer.from("%PDF-1.7"), Buffer.alloc(4 * 1024 * 1024)]))
       expect([sent.status, sent.data]).toEqual([200, { return_id: orderReturn.id, emailed: true }])
 
-      const { metadata } = await orderModule.retrieveReturn(orderReturn.id)
-      const fileName = String(metadata?.label_url).split("/").pop() ?? ""
-      await container.resolve(Modules.FILE).deleteFiles([fileName])
-      expect(fileName).toMatch(/^private-.*return-label.*\.pdf$/)
+      const takeLabel = async (returnId: string) => {
+        const { metadata } = await orderModule.retrieveReturn(returnId)
+        const fileName = String(metadata?.label_url).split("/").pop() ?? ""
+        await container.resolve(Modules.FILE).deleteFiles([fileName])
+        return fileName
+      }
+      expect(await takeLabel(orderReturn.id)).toMatch(/^private-.*return-label.*\.pdf$/)
+
+      // Staff are told when there was no address to send it to.
+      const withoutEmail = await orderModule.createReturns({ order_id: (await placeOrder()).id, status: "requested" } as never)
+      expect((await sendLabel(Buffer.from("%PDF-1.7"), withoutEmail.id)).data).toEqual({ return_id: withoutEmail.id, emailed: false })
+      await takeLabel(withoutEmail.id)
 
       const canceled = await send("POST", `/store/orders/${id}/returns/${orderReturn.id}/cancel`, {}, {
         "x-publishable-api-key": key.token,
@@ -340,8 +384,6 @@ medusaIntegrationTestRunner({
 
     it("records an email Resend refused as failed, and sends it again later with the same key", async () => {
       const container = getContainer()
-      const fetchSpy = jest.spyOn(globalThis, "fetch")
-      const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
       const read = async () => {
         const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
           entity: "notification",
@@ -352,34 +394,30 @@ medusaIntegrationTestRunner({
       }
       const now = Date.now()
 
-      try {
-        fetchSpy.mockResolvedValueOnce(answer(422, { statusCode: 422, name: "validation_error", message: "Refused" }))
-        await expect(
-          container.resolve(Modules.NOTIFICATION).createNotifications([
-            {
-              to: "shopper@example.test",
-              channel: "email",
-              template: "customer-welcome",
-              data: { first_name: "Ada", locale: "en" },
-              idempotency_key: "customer-welcome/cus_1",
-            },
-          ])
-        ).rejects.toThrow("validation_error")
-        const [failed] = await read()
-        expect(failed.status).toBe("failure")
+      fetchSpy.mockResolvedValueOnce(answer(422, { statusCode: 422, name: "validation_error", message: "Refused" }))
+      await expect(
+        container.resolve(Modules.NOTIFICATION).createNotifications([
+          {
+            to: "shopper@example.test",
+            channel: "email",
+            template: "customer-welcome",
+            data: { first_name: "Ada", locale: "en" },
+            idempotency_key: "customer-welcome/cus_1",
+          },
+        ])
+      ).rejects.toThrow("validation_error")
+      const [failed] = await read()
+      expect(failed.status).toBe("failure")
 
-        fetchSpy.mockResolvedValueOnce(answer(200, { id: "email_1" }))
-        const clock = jest.spyOn(Date, "now").mockReturnValue(now + 6 * 60 * 1000)
-        const { result } = await retryFailedEmailsWorkflow(container).run({ input: {} })
-        clock.mockRestore()
+      fetchSpy.mockResolvedValueOnce(answer(200, { id: "email_1" }))
+      const clock = jest.spyOn(Date, "now").mockReturnValue(now + 6 * 60 * 1000)
+      const { result } = await retryFailedEmailsWorkflow(container).run({ input: {} })
+      clock.mockRestore()
 
-        expect(result).toEqual({ retried: 1, failed: 0 })
-        expect(await read()).toEqual([{ id: failed.id, status: "success", external_id: "email_1" }])
-        const keys = fetchSpy.mock.calls.map(([, init]) => new Headers(init?.headers).get("idempotency-key"))
-        expect(keys).toEqual(["customer-welcome/cus_1", "customer-welcome/cus_1"])
-      } finally {
-        fetchSpy.mockRestore()
-      }
+      expect(result).toEqual({ retried: 1, failed: 0 })
+      expect(await read()).toEqual([{ id: failed.id, status: "success", external_id: "email_1" }])
+      const keys = fetchSpy.mock.calls.map(([, init]) => new Headers(init?.headers).get("idempotency-key"))
+      expect(keys).toEqual(["customer-welcome/cus_1", "customer-welcome/cus_1"])
     })
   },
 })

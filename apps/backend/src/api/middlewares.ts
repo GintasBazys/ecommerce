@@ -68,6 +68,13 @@ const allowStoreOrderReturnFields: MedusaRequestHandler = (req, _res, next) => {
   next()
 }
 
+// Refunds lower an order's total through credit lines, so the storefront needs those to list what an order was placed
+// for. Medusa returns them with a single order, but doesn't allow them on a customer's list of orders.
+const allowStoreOrderCreditLines: MedusaRequestHandler = (req, _res, next) => {
+  req.allowed = [...(req.allowed ?? []), "credit_lines"]
+  next()
+}
+
 // Routes only the storefront's Nuxt server may call (see src/lib/storefront-proxy.ts), because Medusa answers
 // anyone without a check that the storefront route in front of them runs:
 // - order details and invoices: Medusa returns the whole order (email, addresses, items) to anyone
@@ -191,7 +198,11 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [configureStoreSearch({ allowed_indexes: { product: true } })],
     },
-    // No method, like the category matcher above, so it runs before Medusa's query validation.
+    // No method, like the category matcher above, so these run before Medusa's query validation.
+    {
+      matcher: "/store/orders",
+      middlewares: [allowStoreOrderCreditLines],
+    },
     {
       matcher: "/store/orders/:id",
       middlewares: [allowStoreOrderReturnFields],

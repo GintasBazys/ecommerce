@@ -98,14 +98,14 @@ export const cancelReturnFulfillmentsStep = createStep(
 )
 
 // Emails the customer what staff decided. The decision stands when the email fails: it is recorded as failed and tried
-// again later (src/jobs/retry-failed-emails.ts). Says whether it was sent.
+// again later (src/jobs/retry-failed-emails.ts). Says whether it was sent, which it isn't without an email address.
 export const emailReturnDecisionStep = createStep(
   "email-return-decision",
   async (input: { return_id: string; template: ReturnEmailTemplate }, { container }) => {
     const sent = await attempt(container, `Could not send the ${input.template} email for return ${input.return_id}`, () =>
       sendReturnNotificationWorkflow(container).run({ input })
     )
-    return new StepResponse(Boolean(sent))
+    return new StepResponse(Boolean(sent?.result.length))
   }
 )
 
