@@ -1,4 +1,4 @@
-import { getPasswordError, isValidEmail } from "~~/shared/validation"
+import { getPasswordError, isValidEmail, isValidPhone, toTrimmedString } from "~~/shared/validation"
 
 // Each rule returns true, or the message key of what is wrong (runValidationRules shows it translated).
 export const checkoutEmailRules = [
@@ -13,8 +13,8 @@ export const checkoutPasswordRules = [(value: string) => !!value || "api.passwor
 export const checkoutNewPasswordRules = [(value: string) => getPasswordError(value) || true]
 
 export const checkoutAddressRules = {
-    required: (value: unknown): boolean | string => (value !== null && value !== undefined && value !== "") || "validation.required",
-    phone: (value: string): boolean | string => /^[+]?[\d\s-]{7,}$/.test(value) || "api.address.phone"
+    required: (value: unknown): boolean | string => Boolean(toTrimmedString(value)) || "validation.required",
+    phone: (value: string): boolean | string => isValidPhone(value.trim()) || "api.address.phone"
 }
 
 export function clearValidationErrors<T extends Record<string, string>>(errors: T): void {

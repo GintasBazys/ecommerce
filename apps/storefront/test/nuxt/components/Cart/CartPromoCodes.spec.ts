@@ -84,4 +84,21 @@ describe("CartPromoCodes", () => {
         await wrapper.get('input[name="couponTextInput"]').setValue("SAVE10")
         expect(wrapper.get('button[type="submit"]').attributes("disabled")).toBeDefined()
     })
+
+    it("shows a percentage promotion as a percentage and a fixed one as money", async () => {
+        const wrapper = trackWrapper(
+            await mountSuspended(CartPromoCodes, {
+                props: baseProps({
+                    promotions: [
+                        { id: "promo_1", code: "TENOFF", application_method: { value: 10, type: "percentage" } },
+                        { id: "promo_2", code: "FIVER", application_method: { value: 5, type: "fixed" } }
+                    ]
+                })
+            })
+        )
+
+        expect(wrapper.text()).toContain("10%")
+        expect(wrapper.text()).toContain("€5.00")
+        expect(wrapper.text()).not.toContain("€10.00")
+    })
 })

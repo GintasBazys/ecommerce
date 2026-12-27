@@ -166,6 +166,7 @@ async function submitAddresses(): Promise<void> {
     try {
         const updatedCart = await $api<{ cart: CartDTO }>("/api/cart/update", { method: "POST", body: payload })
         cart.value = updatedCart.cart
+        addresses.syncAddressesFromCart(checkoutCart.value)
         currentStep.value = "payment"
     } catch (error) {
         console.error("Failed to update cart addresses:", error)
@@ -193,6 +194,11 @@ onMounted(async () => {
         if (!checkoutCart.value?.items?.length) {
             await router.push(localePath("/cart"))
             return
+        }
+
+        // Signing in links the cart, but goes on when that fails. An order needs it linked.
+        if (customer.value) {
+            await assignCustomerToCart(cartStore, customer.value.id)
         }
 
         identity.syncGuestIdentityCookie()
@@ -223,9 +229,9 @@ onUnmounted(() => payment.cleanup())
 watch(
     () => checkoutCart.value,
     (currentCart) => {
-        addresses.syncAddressesFromCart(currentCart)
-
+        // Later cart changes (a promo code, a new quantity) must not undo what the shopper is typing in the form.
         if (isBooting.value) {
+            addresses.syncAddressesFromCart(currentCart)
             currentStep.value = deriveInitialStep()
         }
     },
@@ -257,7 +263,12 @@ watch(payment.selectedShippingOptionId, payment.scheduleRefresh)
 watch(cartFingerprint, payment.scheduleRefresh)
 watch(storeCredit.useStoreCredit, payment.scheduleRefresh)
 watch(currentStep, async (step) => {
-    if (step !== "payment" || !addressCompleted.value || !payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
+    if (step !== "payment") {
+        payment.leavePaymentStep()
+        return
+    }
+
+    if (!addressCompleted.value || !payment.isCheckoutReady.value || !payment.isCheckoutActive.value) {
         return
     }
 

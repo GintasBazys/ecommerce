@@ -52,7 +52,8 @@
             "quantityMin": "Įveskite kiekį, ne mažesnį nei 1."
         },
         "checkout": {
-            "chooseDelivery": "Pasirinkite pristatymo būdą."
+            "chooseDelivery": "Pasirinkite pristatymo būdą.",
+            "emailRequired": "Norėdami tęsti, kontaktų žingsnyje nurodykite el. pašto adresą."
         },
         "search": {
             "empty": "Įveskite paieškos žodį."
@@ -485,7 +486,8 @@
             "emailHint": "Užsakymo patvirtinimą išsiųsime šiuo adresu.",
             "signInContinue": "Prisijungti ir tęsti",
             "registerContinue": "Sukurti paskyrą ir tęsti",
-            "guestFailed": "Nepavyko tęsti be registracijos. Bandykite dar kartą."
+            "guestFailed": "Nepavyko tęsti be registracijos. Bandykite dar kartą.",
+            "customerFailed": "Prisijungėte, bet nepavyko atnaujinti krepšelio. Bandykite dar kartą."
         },
         "address": {
             "title": "Pristatymo adresas",
@@ -535,6 +537,32 @@
             "optionsFailed": "Nepavyko įkelti mokėjimo būdų. Atnaujinkite puslapį ir bandykite dar kartą.",
             "storeCreditFailed": "Nepavyko pritaikyti parduotuvės kredito. Bandykite dar kartą.",
             "placeFailed": "Nepavyko pateikti užsakymo. Bandykite dar kartą."
+        },
+        "return": {
+            "metaTitle": "Mokėjimas",
+            "backToCheckout": "Grįžti į atsiskaitymą",
+            "checkAgain": "Tikrinti dar kartą",
+            "contact": "Susisiekti su mumis",
+            "confirming": {
+                "title": "Tvirtinamas mokėjimas",
+                "text": "Neuždarykite šio puslapio. Paprastai tai trunka kelias sekundes."
+            },
+            "failed": {
+                "title": "Mokėjimas neužbaigtas",
+                "text": "Mokėjimas nepavyko, todėl užsakymas nepateiktas. Jūsų krepšelis išsaugotas: bandykite dar kartą arba pasirinkite kitą mokėjimo būdą."
+            },
+            "processing": {
+                "title": "Mokėjimas apdorojamas",
+                "text": "Jūsų bankas dar nepatvirtino mokėjimo. Dar kartą mokėti nereikia: kai tik jis bus patvirtintas, pateiksime užsakymą ir pranešime el. paštu."
+            },
+            "received": {
+                "title": "Mokėjimą gavome",
+                "text": "Dar kartą mokėti nereikia. Užsakymo patvirtinimą išsiųsime el. pašto adresu, kurį nurodėte atsiskaitydami."
+            },
+            "unconfirmed": {
+                "title": "Užsakymo dar nepavyko patvirtinti",
+                "text": "Jei apmokėjote, nemokėkite dar kartą. Po akimirkos pabandykite iš naujo arba patikrinkite, ar gavote užsakymo patvirtinimą el. paštu."
+            }
         }
     },
     "pagination": {

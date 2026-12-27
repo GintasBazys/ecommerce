@@ -6,6 +6,7 @@ import CheckoutAddressFields from "~/components/Checkout/CheckoutAddressFields.v
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseModal from "~/components/Shared/BaseModal.vue"
+import { isValidPhone } from "~~/shared/validation"
 
 const { t } = useI18n()
 
@@ -30,7 +31,6 @@ const requiredFields: RequiredAddressField[] = [
     "last_name",
     "address_1",
     "city",
-    "province",
     "postal_code",
     "country_code",
     "phone"
@@ -41,7 +41,6 @@ const errors = reactive<AddressErrors>({
     last_name: "",
     address_1: "",
     city: "",
-    province: "",
     postal_code: "",
     country_code: "",
     phone: ""
@@ -114,7 +113,7 @@ const countries = computed<CountryOption[]>(() =>
 function updateField({ field, value }: { field: EditableAddressField; value: string }): void {
     local[field] = value
 
-    if (field !== "address_2" && errors[field]) {
+    if (field !== "address_2" && field !== "province" && errors[field]) {
         errors[field] = ""
     }
 }
@@ -160,7 +159,7 @@ function validate(): boolean {
         errors[field] = getFieldValue(field) ? "" : t("validation.required")
     }
 
-    if (getFieldValue("phone") && !/^[+]?\d[\d\s-]{6,}$/.test(getFieldValue("phone"))) {
+    if (getFieldValue("phone") && !isValidPhone(getFieldValue("phone"))) {
         errors.phone = t("api.address.phone")
     }
 

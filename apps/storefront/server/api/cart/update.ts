@@ -1,28 +1,14 @@
 import { requireSessionCartId, retrieveExpandedCart } from "#server/utils/cart"
+import { validateAddress } from "#server/utils/customer-address"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
-interface Address {
-    first_name: string
-    last_name: string
-    address_1: string
-    address_2?: string
-    city: string
-    province?: string
-    postal_code: string
-    country_code: string
-    phone?: string
-}
-
-interface UpdateCartRequestBody {
-    billing_address: Address
-    shipping_address?: Address
-}
-
+// Saves the checkout's billing address, and the delivery address when it is a different one, on the cart.
 export default defineEventHandler(async (event) => {
-    const body = await readBody<UpdateCartRequestBody>(event)
-    const { billing_address, shipping_address } = body
+    const body = await readBody<{ billing_address?: unknown; shipping_address?: unknown }>(event)
 
     const trustedCartId = requireSessionCartId(event)
+    const billingAddress = validateAddress(body?.billing_address)
+    const shippingAddress = body?.shipping_address ? validateAddress(body.shipping_address) : null
 
     try {
         await fetchMedusaJson(
@@ -31,8 +17,8 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({
-                    billing_address,
-                    ...(shipping_address ? { shipping_address } : {})
+                    billing_address: billingAddress,
+                    ...(shippingAddress ? { shipping_address: shippingAddress } : {})
                 })
             }
         )

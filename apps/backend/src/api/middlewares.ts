@@ -305,5 +305,10 @@ export default defineMiddlewares({
       methods: ["DELETE"],
       middlewares: [authenticate("customer", ["session", "bearer"])],
     },
+    {
+      matcher: "/store/carts/:id/store-credits",
+      methods: ["DELETE"],
+      middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
   ],
 })

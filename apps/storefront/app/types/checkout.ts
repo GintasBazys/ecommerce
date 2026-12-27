@@ -13,7 +13,7 @@ export type EditableAddressField =
     | "country_code"
     | "phone"
 
-export type RequiredAddressField = Exclude<EditableAddressField, "address_2">
+export type RequiredAddressField = Exclude<EditableAddressField, "address_2" | "province">
 
 export type CountryOption = {
     iso_2: string
@@ -43,6 +43,7 @@ export type PromotionSummary = {
     code?: string | null
     application_method?: {
         value?: number | string | null
+        type?: string | null
     } | null
 }
 
@@ -69,7 +70,6 @@ export type AddressErrors = {
     last_name: string
     address_1: string
     city: string
-    province: string
     postal_code: string
     country_code: string
     phone: string

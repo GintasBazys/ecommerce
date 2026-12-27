@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
+import { createCartCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
 
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
 
@@ -50,6 +51,52 @@ medusaIntegrationTestRunner({
         })
         expect([url, passed.status]).not.toEqual([url, 403])
       }
+    })
+
+    // The loyalty plugin's own route refuses a customer without a balance, which this customer is.
+    it("takes store credit off a cart for its own customer only, and leaves other credit on it", async () => {
+      const container = getContainer()
+      const key = await container
+        .resolve(Modules.API_KEY)
+        .createApiKeys({ title: "Test", type: "publishable", created_by: "test" })
+      const [owner, stranger] = await container.resolve(Modules.CUSTOMER).createCustomers([
+        { email: "owner@example.test", has_account: true },
+        { email: "stranger@example.test", has_account: true },
+      ])
+      const cart = await container.resolve(Modules.CART).createCarts({ currency_code: "eur", customer_id: owner.id, email: owner.email })
+      await createCartCreditLinesWorkflow(container).run({
+        input: [
+          { cart_id: cart.id, amount: 5, reference: "store-credit", reference_id: "sca_1", metadata: null },
+          { cart_id: cart.id, amount: 3, reference: "goodwill", reference_id: "manual_1", metadata: null },
+        ],
+      })
+
+      const removeAs = (customerId?: string) =>
+        send("DELETE", `/store/carts/${cart.id}/store-credits`, undefined, {
+          "x-publishable-api-key": key.token,
+          ...(customerId
+            ? {
+                Authorization: `Bearer ${generateJwtToken(
+                  { actor_id: customerId, actor_type: "customer", auth_identity_id: "authid_1", app_metadata: {} },
+                  { secret: process.env.JWT_SECRET ?? "", expiresIn: "1h" }
+                )}`,
+              }
+            : {}),
+        })
+      const references = async () => {
+        const { data } = await container
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({ entity: "cart", fields: ["credit_lines.reference"], filters: { id: cart.id } })
+        return (data[0]?.credit_lines ?? []).map((line: { reference?: string | null } | null) => line?.reference).sort()
+      }
+
+      expect((await removeAs()).status).toBe(401)
+      expect((await removeAs(stranger.id)).status).toBe(400)
+      expect(await references()).toEqual(["goodwill", "store-credit"])
+
+      const removed = await removeAs(owner.id)
+      expect([removed.status, removed.data]).toEqual([200, { id: cart.id }])
+      expect(await references()).toEqual(["goodwill"])
     })
   },
 })

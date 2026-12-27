@@ -52,7 +52,8 @@
             "quantityMin": "Enter a quantity of at least 1."
         },
         "checkout": {
-            "chooseDelivery": "Choose a delivery option."
+            "chooseDelivery": "Choose a delivery option.",
+            "emailRequired": "Add your email address in the contact step to continue."
         },
         "search": {
             "empty": "Enter a search term."
@@ -485,7 +486,8 @@
             "emailHint": "We send the order confirmation to this address.",
             "signInContinue": "Sign in and continue",
             "registerContinue": "Create account and continue",
-            "guestFailed": "Could not continue as a guest. Please try again."
+            "guestFailed": "Could not continue as a guest. Please try again.",
+            "customerFailed": "You're signed in, but we couldn't update your cart. Please try again."
         },
         "address": {
             "title": "Delivery address",
@@ -535,6 +537,32 @@
             "optionsFailed": "We couldn't load payment options. Please refresh the page to try again.",
             "storeCreditFailed": "Could not apply your store credit. Please try again.",
             "placeFailed": "We couldn't place your order. Please try again."
+        },
+        "return": {
+            "metaTitle": "Payment",
+            "backToCheckout": "Back to checkout",
+            "checkAgain": "Check again",
+            "contact": "Contact us",
+            "confirming": {
+                "title": "Confirming your payment",
+                "text": "Please keep this page open. This usually takes a few seconds."
+            },
+            "failed": {
+                "title": "Payment not completed",
+                "text": "Your payment didn't go through, so no order was placed. Your cart is saved: try again or choose another payment method."
+            },
+            "processing": {
+                "title": "Your payment is being processed",
+                "text": "Your bank hasn't confirmed the payment yet. You don't need to pay again: we'll place your order and email you as soon as it's confirmed."
+            },
+            "received": {
+                "title": "We received your payment",
+                "text": "You don't need to pay again. We'll send your order confirmation to the email address you gave at checkout."
+            },
+            "unconfirmed": {
+                "title": "We couldn't confirm your order yet",
+                "text": "If you completed the payment, don't pay again. Try once more in a moment, or check your email for the order confirmation."
+            }
         }
     },
     "pagination": {

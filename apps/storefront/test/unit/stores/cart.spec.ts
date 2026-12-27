@@ -236,6 +236,29 @@ describe('useCartStore', () => {
         await expect(store.addLineItem(variant())).rejects.toThrow('Selected quantity is unavailable')
     })
 
+    it('reloads the cart after a failed add, which the server may have applied, so a second try does not add it twice', async () => {
+        $fetchMock.mockRejectedValueOnce(new Error('timeout'))
+        loadCartMock.mockResolvedValueOnce({ cart: cart({ items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] }) })
+        const store = await createCartStore()
+        store.cart.value = cart()
+
+        await expect(store.addLineItem(variant())).rejects.toThrow('timeout')
+
+        expect(store.itemCount.value).toBe(1)
+    })
+
+    it('loads the cart when the server made the change but could not read the cart back', async () => {
+        const serverCart = cart({ items: [lineItem('item_123', 'variant_123', 1)] as MedusaCart['items'] })
+        $fetchMock.mockResolvedValueOnce({ success: true, cart: null })
+        loadCartMock.mockResolvedValueOnce({ cart: serverCart })
+        const store = await createCartStore()
+        store.cart.value = cart()
+
+        await store.addLineItem(variant())
+
+        expect(store.cart.value).toEqual(serverCart)
+    })
+
     it('drops a queued line item update whose signal was aborted before its turn', async () => {
         let releaseFirst!: () => void
         $fetchMock.mockImplementationOnce(() => new Promise((resolve) => {

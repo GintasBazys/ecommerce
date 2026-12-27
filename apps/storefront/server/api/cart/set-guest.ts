@@ -1,5 +1,7 @@
 import { requireSessionCartId } from "#server/utils/cart"
+import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
+import { isValidEmail, toTrimmedString } from "~~/shared/validation"
 
 interface GuestBody {
     email: string
@@ -12,6 +14,11 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<GuestBody>(event)
 
     const trustedCartId = requireSessionCartId(event)
+    const email = toTrimmedString(body?.email)
+
+    if (!isValidEmail(email)) {
+        throw customerError(400, "api.validation.email")
+    }
 
     try {
         return await fetchMedusaJson(
@@ -20,7 +27,7 @@ export default defineEventHandler(async (event) => {
             {
                 method: "POST",
                 body: JSON.stringify({
-                    email: body.email,
+                    email,
                     additional_data: {
                         guest: {
                             first_name: body.first_name,

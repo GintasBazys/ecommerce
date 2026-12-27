@@ -51,6 +51,21 @@ export function useCheckoutStoreCredit(options: {
         }
     }
 
+    // What the credit on the cart was worked out from. Applying credit lowers the total and raises the credit total by
+    // the same amount, so their sum stays put while the cart itself does not change.
+    function getSyncBasis(currentCart: CheckoutCart, wanted: boolean): string {
+        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
+        return `${currentCart.id}|${wanted}|${totalBeforeCredit}`
+    }
+
+    // After a failed change some credit may be off the cart already: shows the cart and the choice as they really are,
+    // and waits for the customer's next change rather than trying again by itself.
+    async function recoverFromFailedSync(): Promise<void> {
+        await options.cartStore.loadCart()
+        useStoreCredit.value = appliedStoreCredit.value > 0
+        lastSyncBasis = options.checkoutCart.value ? getSyncBasis(options.checkoutCart.value, useStoreCredit.value && balance.value > 0) : ""
+    }
+
     // Puts store credit on the cart or takes it off, to match the customer's choice. The amount is set from
     // the cart total, so it is worked out again whenever the total before credit changes (items, shipping).
     async function sync(): Promise<void> {
@@ -67,20 +82,23 @@ export function useCheckoutStoreCredit(options: {
             return
         }
 
-        // Applying credit lowers the total and raises the credit total by the same amount, so their sum
-        // stays put while the cart itself does not change.
-        const totalBeforeCredit = Number(currentCart.total || 0) + Number(currentCart.credit_line_total || 0)
-        const basis = `${currentCart.id}|${wanted}|${totalBeforeCredit}`
+        const basis = getSyncBasis(currentCart, wanted)
 
         if (basis === lastSyncBasis) {
             return
         }
 
-        await $api("/api/cart/store-credit", {
-            method: "POST",
-            credentials: "include",
-            body: { cartId: currentCart.id, use: wanted }
-        })
+        try {
+            await $api("/api/cart/store-credit", {
+                method: "POST",
+                credentials: "include",
+                body: { cartId: currentCart.id, use: wanted }
+            })
+        } catch (error: unknown) {
+            await recoverFromFailedSync()
+            throw error
+        }
+
         await options.cartStore.loadCart()
         lastSyncBasis = basis
     }

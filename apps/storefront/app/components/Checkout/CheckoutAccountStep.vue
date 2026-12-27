@@ -7,6 +7,7 @@ import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
+import { focusFirstInvalidField } from "~/utils/focusFirstInvalidField"
 import { MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS_HINT } from "~~/shared/validation"
 
 const { t } = useI18n()
@@ -51,6 +52,19 @@ const tabs: { value: AuthTab; label: string }[] = [
     { value: "register", label: t("checkout.account.register") }
 ]
 
+// The checkout's identity logic checks the form as it handles the event, so what it found is marked when this looks for it.
+function submit(event: Event): void {
+    if (authTab.value === "guest") {
+        emit("submit-guest")
+    } else if (authTab.value === "login") {
+        emit("submit-login")
+    } else {
+        emit("submit-register")
+    }
+
+    void focusFirstInvalidField(event.currentTarget)
+}
+
 // The checkout's identity logic runs the security checks for the login and register forms rendered here.
 defineExpose({ loginChallenge, registerChallenge })
 </script>
@@ -83,7 +97,7 @@ defineExpose({ loginChallenge, registerChallenge })
             </button>
         </div>
 
-        <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-guest')">
+        <form v-if="authTab === 'guest'" class="mt-5 grid gap-4" novalidate @submit.prevent="submit">
             <BaseInput
                 id="checkout-guest-email"
                 v-model.trim="guestEmail"
@@ -104,7 +118,7 @@ defineExpose({ loginChallenge, registerChallenge })
         </form>
 
         <div v-else-if="authTab === 'login'" class="mt-5 grid gap-4">
-            <form class="grid gap-4" novalidate @submit.prevent="emit('submit-login')">
+            <form class="grid gap-4" novalidate @submit.prevent="submit">
                 <BaseInput
                     id="checkout-login-email"
                     v-model.trim="loginEmail"
@@ -144,7 +158,7 @@ defineExpose({ loginChallenge, registerChallenge })
             </div>
         </div>
 
-        <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="emit('submit-register')">
+        <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="submit">
             <div class="grid gap-4 sm:grid-cols-2">
                 <BaseInput
                     id="checkout-first-name"

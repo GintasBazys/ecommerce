@@ -36,6 +36,11 @@ export function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
+// Digits, spaces and dashes with an optional leading +, for customer and delivery addresses.
+export function isValidPhone(value: string): boolean {
+    return /^[+]?\d[\d\s-]{6,}$/.test(value)
+}
+
 // Passwords are compared exactly as typed, so they are never trimmed.
 export function toPassword(value: unknown): string {
     return typeof value === "string" ? value : ""

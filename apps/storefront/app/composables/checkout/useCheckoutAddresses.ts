@@ -6,8 +6,9 @@ import type { AddressErrors, CheckoutCart, EditableAddressField } from "~/types/
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { checkoutAddressRules, clearValidationErrors, runValidationRules } from "~/utils/checkoutValidation"
 
-const addressFields = ["first_name", "last_name", "address_1", "city", "province", "postal_code", "country_code", "phone"] as const
-type CheckoutAddressSource = Partial<Record<(typeof addressFields)[number] | "address_2" | "company", string | null>>
+// Kept in step with the server's own check (server/utils/customer-address.ts).
+const requiredFields = ["first_name", "last_name", "address_1", "city", "postal_code", "country_code", "phone"] as const
+type CheckoutAddressSource = Partial<Record<(typeof requiredFields)[number] | "address_2" | "province" | "company", string | null>>
 
 function createAddress(): Address {
     return {
@@ -30,7 +31,6 @@ function createAddressErrors(): AddressErrors {
         last_name: "",
         address_1: "",
         city: "",
-        province: "",
         postal_code: "",
         country_code: "",
         phone: ""
@@ -55,7 +55,7 @@ export function useCheckoutAddresses(options: { hasAuthenticatedIdentity: Comput
     function validateAddressFields(address: Address, errors: AddressErrors): boolean {
         clearValidationErrors(errors)
 
-        for (const field of addressFields) {
+        for (const field of requiredFields) {
             errors[field] = runValidationRules(address[field], [checkoutAddressRules.required], translateMessage)
         }
 

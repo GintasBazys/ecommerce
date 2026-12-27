@@ -310,11 +310,7 @@ async function validateAndAuthenticate(): Promise<void> {
 
         customerStore.setCustomer(customer)
 
-        try {
-            await assignCustomerToCart(cartStore)
-        } catch (error: unknown) {
-            console.error("Could not assign customer to cart", error)
-        }
+        await tryAssignCustomerToCart(cartStore, customer.id)
 
         stage.value = "success"
         loadingMessage.value = t("auth.social.redirecting")

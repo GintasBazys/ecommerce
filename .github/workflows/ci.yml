@@ -3,7 +3,7 @@ name: CI
 # Static checks and unit tests, the backend's integration tests, and the production builds with the E2E tests
 # against them. Runs on pull requests and before every deploy (deploy.yml calls it).
 #
-# Optional repository settings, for the two E2E tests that need Stripe (skipped without the secret, as on pull
+# Optional repository settings, for the E2E tests that need Stripe (skipped without the secret, as on pull
 # requests from forks). Use keys of one Stripe account in test mode:
 #   Secret:   E2E_STRIPE_SECRET_KEY (sk_test_ or rk_test_)
 #   Variable: E2E_STRIPE_PUBLIC_KEY (pk_test_)

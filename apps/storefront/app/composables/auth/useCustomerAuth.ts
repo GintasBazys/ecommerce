@@ -52,7 +52,18 @@ export function useCustomerAuth() {
         }
     }
 
-    async function login(email: string, password: string, opts?: { loadCart?: boolean; turnstileToken?: string }) {
+    // After signing in or registering: what the shopper put in the cart as a guest becomes theirs.
+    async function startCustomerSession(customer: CustomerDTO): Promise<void> {
+        customerStore.setCustomer(customer)
+
+        if (!cartStore.cart) {
+            await cartStore.loadCart()
+        }
+
+        await Promise.all([tryAssignCustomerToCart(cartStore, customer.id), wishlistStore.loadWishlist()])
+    }
+
+    async function login(email: string, password: string, turnstileToken: string) {
         loading.value = true
         clearError()
         try {
@@ -62,7 +73,7 @@ export function useCustomerAuth() {
                 body: {
                     email,
                     password,
-                    turnstileToken: opts?.turnstileToken
+                    turnstileToken
                 }
             })
 
@@ -71,13 +82,7 @@ export function useCustomerAuth() {
                 return null
             }
 
-            customerStore.setCustomer(res.customer)
-
-            if (opts?.loadCart) {
-                await cartStore.loadCart()
-            }
-
-            await wishlistStore.loadWishlist()
+            await startCustomerSession(res.customer)
 
             return res.customer
         } catch (e) {
@@ -89,16 +94,13 @@ export function useCustomerAuth() {
         }
     }
 
-    async function register(
-        payload: {
-            email: string
-            password: string
-            first_name: string
-            last_name: string
-            turnstileToken?: string
-        },
-        opts?: { loadCart?: boolean }
-    ) {
+    async function register(payload: {
+        email: string
+        password: string
+        first_name: string
+        last_name: string
+        turnstileToken?: string
+    }) {
         loading.value = true
         clearError()
         try {
@@ -114,13 +116,7 @@ export function useCustomerAuth() {
                 return null
             }
 
-            customerStore.setCustomer(res.customer)
-
-            if (opts?.loadCart) {
-                await cartStore.loadCart()
-            }
-
-            await wishlistStore.loadWishlist()
+            await startCustomerSession(res.customer)
 
             return res.customer
         } catch (e) {

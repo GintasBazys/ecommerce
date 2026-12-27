@@ -27,6 +27,8 @@ export type StoreCartLike = {
     billing_address?: CartAddress | null
     // Medusa translates line items and shipping options into the cart's locale.
     locale?: string | null
+    // Set once the cart has become an order.
+    completed_at?: string | null
 }
 
 type CartResponse = {
@@ -34,6 +36,7 @@ type CartResponse = {
 }
 
 type CartUpdatePayload = {
+    region_id?: string
     shipping_address?: CartAddress
     locale?: string
 }
@@ -104,6 +107,14 @@ export function assertCartOwnership(event: H3Event, cartId: string | null | unde
     }
 
     return sessionCartId
+}
+
+// An order without an email reaches nobody: no confirmation is sent and it is in no account. Checked before the payment
+// is prepared, so a shopper is never charged for one.
+export function assertCartHasEmail(cart: { email?: string | null } | null | undefined): void {
+    if (!cart?.email) {
+        throw customerError(400, "api.checkout.emailRequired")
+    }
 }
 
 export async function recoverPoisonedCart({
@@ -186,34 +197,75 @@ export async function retrieveExpandedCart(event: H3Event, cartId: string, reque
     return ("cart" in data ? data.cart : data) as StoreCartLike
 }
 
-// Keeps the cart's country and locale those of the shopper: a changed locale has Medusa translate the items again.
-export async function syncCartContext(event: H3Event, cart: StoreCartLike, countryCode?: string | null) {
+type CartContext = {
+    countryCode: string | null
+    regionId: string | null
+}
+
+// Where the shopper is shopping: the region and country they chose, which `regionId` overrides.
+export function getCartContext(event: H3Event, regionId?: string): CartContext {
+    return {
+        countryCode: getCookie(event, "country_code") || null,
+        regionId: regionId ?? (getCookie(event, "region_id") || null)
+    }
+}
+
+function getContextUpdate(event: H3Event, cart: StoreCartLike, { countryCode, regionId }: CartContext): CartUpdatePayload {
     const normalizedCountryCode = countryCode?.toLowerCase().trim()
-    const updatePayload: CartUpdatePayload = {}
+    const update: CartUpdatePayload = {}
 
     const currentCountryCode =
         cart.shipping_address?.country_code?.toLowerCase() ?? cart.billing_address?.country_code?.toLowerCase() ?? null
 
-    if (normalizedCountryCode && currentCountryCode !== normalizedCountryCode) {
-        updatePayload.shipping_address = {
-            ...(cart.shipping_address ?? {}),
-            country_code: normalizedCountryCode
+    if (regionId && cart.region_id && cart.region_id !== regionId) {
+        // Medusa refuses a country outside the cart's region, so both change in one request. A country is in one
+        // region only: an address entered for the old region cannot be kept.
+        update.region_id = regionId
+        if (normalizedCountryCode) {
+            update.shipping_address = { country_code: normalizedCountryCode }
         }
+    } else if (normalizedCountryCode && currentCountryCode !== normalizedCountryCode && !cart.shipping_address?.address_1) {
+        // An address the shopper entered keeps its own country, whichever one they browse the shop in.
+        update.shipping_address = { ...(cart.shipping_address ?? {}), country_code: normalizedCountryCode }
     }
 
     const locale = getRequestLocale(event)
     if (locale && cart.locale !== locale) {
-        updatePayload.locale = locale
+        update.locale = locale
     }
 
-    if (!Object.keys(updatePayload).length) {
+    return update
+}
+
+// Keeps the cart's region, country and locale those of the shopper: a changed locale has Medusa translate the items
+// again. A cart Medusa will not update is still the shopper's cart, so it is returned as it was.
+export async function syncCartContext(event: H3Event, cart: StoreCartLike, context: CartContext): Promise<StoreCartLike> {
+    const update = getContextUpdate(event, cart, context)
+
+    if (!Object.keys(update).length) {
         return cart
     }
 
-    await fetchMedusaJson(event, `/store/carts/${cart.id}`, {
-        method: "POST",
-        body: JSON.stringify(updatePayload)
-    })
+    try {
+        await fetchMedusaJson(event, `/store/carts/${cart.id}`, {
+            method: "POST",
+            body: JSON.stringify(update)
+        })
 
-    return retrieveExpandedCart(event, cart.id)
+        return await retrieveExpandedCart(event, cart.id)
+    } catch (error: unknown) {
+        console.error("Failed to update the cart's region, country or locale", error)
+        return cart
+    }
+}
+
+// The cart after a change Medusa has already made. Null when it cannot be read back: the change stands, so the
+// route must not report a failure (the shopper would repeat it), and the browser loads the cart again.
+export async function readChangedCart(event: H3Event, cartId: string): Promise<StoreCartLike | null> {
+    try {
+        return await syncCartContext(event, await retrieveExpandedCart(event, cartId), getCartContext(event))
+    } catch (error: unknown) {
+        console.error("The cart was changed but could not be read back", error)
+        return null
+    }
 }

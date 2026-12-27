@@ -1,4 +1,4 @@
-import { assertCartOwnership } from "#server/utils/cart"
+import { assertCartHasEmail, assertCartOwnership } from "#server/utils/cart"
 import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import { STRIPE_PAYMENT_PROVIDER } from "@/utils/consts"
@@ -16,6 +16,7 @@ type PaymentSession = {
 
 type PaymentCart = {
     id: string
+    email?: string | null
     payment_collection?: {
         id?: string
         payment_sessions?: PaymentSession[]
@@ -52,6 +53,7 @@ export default defineEventHandler(async (event) => {
     }
 
     let cart = await fetchCart()
+    assertCartHasEmail(cart)
 
     let paymentCollectionId = cart.payment_collection?.id
 

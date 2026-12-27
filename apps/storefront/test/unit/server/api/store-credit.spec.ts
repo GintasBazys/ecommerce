@@ -25,7 +25,7 @@ describe("cart store credit route", () => {
         await expect(handler({} as never)).resolves.toEqual({ success: true })
         expect(assertCartOwnership).toHaveBeenCalledWith({}, "cart_1")
         expect(fetchMedusaJson.mock.calls).toEqual([
-            [{}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) }],
+            [{}, path, { method: "DELETE" }],
             [{}, path, { method: "POST", body: JSON.stringify({}) }]
         ])
     })
@@ -36,7 +36,7 @@ describe("cart store credit route", () => {
 
         await handler({} as never)
         expect(fetchMedusaJson).toHaveBeenCalledTimes(1)
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, path, { method: "POST", body: JSON.stringify({ amount: 0 }) })
+        expect(fetchMedusaJson).toHaveBeenCalledWith({}, path, { method: "DELETE" })
     })
 
     it("rejects a missing cart or choice without calling Medusa", async () => {

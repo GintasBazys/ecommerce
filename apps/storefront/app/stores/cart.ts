@@ -4,7 +4,8 @@ import type { VariantAvailability } from "~~/shared/variant-availability"
 import { CustomerFacingError } from "~/composables/shared/useApiErrorMessage"
 
 interface CartResponseInterface {
-    cart: MedusaCart
+    // Null when the change was made but the server could not read the cart back.
+    cart: MedusaCart | null
     recovered?: boolean
     recoveryMessage?: string
 }
@@ -14,6 +15,7 @@ export const useCartStore = defineStore("cart", () => {
     // Every cart request carries the page's language (`$api`, app/plugins/api.ts): the server keeps the cart's own
     // locale in step, and Medusa translates the items into it.
     const { t } = useNuxtApp().$i18n
+    const regionStore = useRegionStore()
     const cart = ref<MedusaCart>()
     const openCartDrawer = ref<boolean>(false)
     const recoveryMessage = ref<string | null>(null)
@@ -57,7 +59,6 @@ export const useCartStore = defineStore("cart", () => {
     }
 
     const fetchCart = async () => {
-        const regionStore = useRegionStore()
         if (regionStore.status !== "ready" || !regionStore.regionStoreId) {
             return
         }
@@ -85,6 +86,14 @@ export const useCartStore = defineStore("cart", () => {
         return { id: currentCart.id, items: currentCart.items }
     }
 
+    const applyChangedCart = async (changedCart: MedusaCart | null): Promise<void> => {
+        if (changedCart) {
+            cart.value = changedCart
+        } else {
+            await loadCart()
+        }
+    }
+
     const postLineItem = async (url: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> => {
         const response = await $api<CartResponseInterface>(url, {
             method: "POST",
@@ -96,12 +105,12 @@ export const useCartStore = defineStore("cart", () => {
         })
 
         clearRecoveryMessage()
-        cart.value = response.cart
+        await applyChangedCart(response.cart)
     }
 
     // Adds `quantity` of the variant, on its existing line when there is one. An aborted `signal` drops the
-    // request if its turn in the queue has not come yet; once sent, the server may still apply it, so the cart
-    // is reloaded to stay truthful.
+    // request if its turn in the queue has not come yet. Once sent, the server may have applied a request that
+    // failed here, so the cart is reloaded to stay truthful and a second try does not add the item twice.
     const addLineItem = (
         selectedVariant: VariantAvailability,
         quantity = 1,
@@ -135,11 +144,10 @@ export const useCartStore = defineStore("cart", () => {
                     )
                     : postLineItem("/api/cart/line-items", { cartId: currentCart.id, variant_id: selectedVariant.id, quantity }, signal))
             } catch (error) {
-                if (signal?.aborted) {
-                    await loadCart()
-                } else {
+                if (!signal?.aborted) {
                     console.error("Failed to update line item:", error)
                 }
+                await loadCart()
                 throw error
             }
         })
@@ -164,7 +172,7 @@ export const useCartStore = defineStore("cart", () => {
 
         // The server sends a message key (server/utils/cart.ts recoverPoisonedCart).
         recoveryMessage.value = response.recovered && response.recoveryMessage ? t(response.recoveryMessage) : null
-        cart.value = response.cart.parent ?? response.cart
+        await applyChangedCart(response.cart?.parent ?? response.cart)
     })
 
     const itemCount = computed<number>(() => cart.value?.items?.reduce((total, item) => total + Number(item.quantity), 0) || 0)

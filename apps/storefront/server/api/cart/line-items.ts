@@ -1,4 +1,4 @@
-import { assertCartOwnership, isPoisonedPaymentSessionError, recoverPoisonedCart, retrieveExpandedCart, syncCartContext } from "#server/utils/cart"
+import { assertCartOwnership, isPoisonedPaymentSessionError, readChangedCart, recoverPoisonedCart, retrieveExpandedCart } from "#server/utils/cart"
 import { customerError } from "#server/utils/errors"
 import { fetchMedusaJson, toUpstreamError } from "#server/utils/medusa-proxy"
 
@@ -29,12 +29,7 @@ export default defineEventHandler(async (event) => {
             }
         )
 
-        const updatedCart = await retrieveExpandedCart(event, trustedCartId)
-
-        return {
-            success: true,
-            cart: await syncCartContext(event, updatedCart, countryCode)
-        }
+        return { success: true, cart: await readChangedCart(event, trustedCartId) }
     } catch (error: unknown) {
         if (isPoisonedPaymentSessionError(error)) {
             const currentCart = await retrieveExpandedCart(event, trustedCartId)
