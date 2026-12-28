@@ -38,8 +38,8 @@ const pageTitle = computed<string>(() =>
 )
 
 const shippingAmount = computed<number>(() => Number(cart.value?.shipping_total || 0))
-const discountAmount = computed<number>(() => Number(cart.value?.discount_total || 0))
-// Shipping is chosen at checkout, so it is left out of the cart total.
+// Shipping is chosen at checkout, so it and its discount are left out here.
+const discountAmount = computed<number>(() => Number(cart.value?.item_discount_total || 0))
 const totalAmount = computed<number>(() => Math.max(0, Number(cart.value?.total || 0) - shippingAmount.value))
 // Amounts include tax, like the line prices: the subtotal is the items before discounts, and the tax note
 // covers the items only because shipping is left out until checkout.

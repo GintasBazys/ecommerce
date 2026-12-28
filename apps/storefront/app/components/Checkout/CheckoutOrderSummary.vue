@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { BigNumberValue } from "@medusajs/types"
 import type { CheckoutCart } from "~/types/checkout"
-import type { CreditRow } from "~/utils/cartCredits"
+import type { OrderSummaryRow } from "~/utils/orderSummary"
 
 import CartGiftCards from "~/components/Cart/CartGiftCards.vue"
 import CartPromoCodes from "~/components/Cart/CartPromoCodes.vue"
 import TaxedLinePrice from "~/components/Cart/TaxedLinePrice.vue"
-import { getCreditRows, getGiftCardCodes } from "~/utils/cartCredits"
+import { getGiftCardCodes } from "~/utils/cartCredits"
 import { getCartLineAmounts } from "~/utils/cartLineAmounts"
 import { DEFAULT_CURENCY } from "~/utils/consts"
 import { formatPrice } from "~/utils/formatPrice"
+import { getOrderSummary } from "~/utils/orderSummary"
 
 const { t } = useI18n()
 
@@ -29,9 +30,8 @@ const lineItems = computed(() => props.cart.items ?? [])
 const currencyCode = computed<string>(() => props.cart.currency_code ?? DEFAULT_CURENCY)
 const itemCount = computed<number>(() => lineItems.value.reduce((sum, item) => sum + Number(item.quantity), 0))
 const itemLabel = computed<string>(() => t("checkout.summary.items", itemCount.value))
-const discountTotal = computed<number>(() => Number(props.cart.discount_total || 0))
 const hasShippingMethod = computed<boolean>(() => Boolean(props.cart.shipping_methods?.length))
-const creditRows = computed<CreditRow[]>(() => getCreditRows(props.cart))
+const summaryRows = computed<OrderSummaryRow[]>(() => getOrderSummary(props.cart).rows)
 const giftCardCodes = computed<string[]>(() => getGiftCardCodes(props.cart))
 
 function price(amount: BigNumberValue | null | undefined): string {
@@ -95,22 +95,11 @@ function price(amount: BigNumberValue | null | undefined): string {
             </ul>
 
             <dl class="mt-5 grid gap-2.5 border-t border-slate-200 pt-4 text-sm">
-                <div class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">{{ $t("cart.subtotal") }}</dt>
-                    <dd class="font-semibold text-ink-primary">{{ price(cart.original_item_total) }}</dd>
-                </div>
-                <div v-if="discountTotal > 0" class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">{{ $t("cart.discount") }}</dt>
-                    <dd class="font-semibold text-success-700">−{{ price(discountTotal) }}</dd>
-                </div>
-                <div class="flex items-center justify-between gap-3">
-                    <dt class="text-ink-muted">{{ $t("cart.shipping") }}</dt>
-                    <dd v-if="hasShippingMethod" class="font-semibold text-ink-primary">{{ price(cart.shipping_total) }}</dd>
-                    <dd v-else class="text-ink-muted">{{ $t("checkout.summary.shippingNext") }}</dd>
-                </div>
-                <div v-for="row in creditRows" :key="row.labelKey" class="flex items-center justify-between gap-3">
+                <div v-for="row in summaryRows" :key="row.labelKey" class="flex items-center justify-between gap-3">
                     <dt class="text-ink-muted">{{ $t(row.labelKey) }}</dt>
-                    <dd class="font-semibold text-success-700">−{{ price(row.amount) }}</dd>
+                    <dd v-if="row.labelKey === 'cart.shipping' && !hasShippingMethod" class="text-ink-muted">{{ $t("checkout.summary.shippingNext") }}</dd>
+                    <dd v-else-if="row.amount < 0" class="font-semibold text-success-700">−{{ price(-row.amount) }}</dd>
+                    <dd v-else class="font-semibold text-ink-primary">{{ price(row.amount) }}</dd>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5" aria-live="polite" aria-atomic="true">
                     <dt class="text-base font-bold text-ink-primary">{{ $t("cart.total") }}</dt>

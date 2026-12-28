@@ -1,4 +1,4 @@
-import { buildGiftCardEmail, waitForGiftCards } from "../gift-card-email"
+import { buildGiftCardEmail, purchasedGiftCards, waitForGiftCards } from "../gift-card-email"
 
 const order = {
   id: "order_1",
@@ -20,6 +20,7 @@ describe("buildGiftCardEmail", () => {
     ).toEqual({
       to: "ada@example.com",
       template: "gift-card",
+      idempotency_key: "gift-card/order_1",
       data: {
         order: { id: "order_1", display_id: 71, currency_code: "eur" },
         customer_name: "Ada",
@@ -37,6 +38,21 @@ describe("buildGiftCardEmail", () => {
     expect(buildGiftCardEmail(order, [{ code: null, value: 10 }])).toBeNull()
     expect(buildGiftCardEmail(null, [{ code: "GIFT-AAAA", value: 10 }])).toBeNull()
     expect(buildGiftCardEmail({ ...order, email: " " }, [{ code: "GIFT-AAAA", value: 10 }])).toBeNull()
+  })
+})
+
+describe("purchasedGiftCards", () => {
+  const card = (id: string, line_item_id: string | null, second: number) => ({ id, line_item_id, created_at: new Date(second * 1000) })
+
+  it("leaves out a second set created for the same order lines", () => {
+    const bought = { ...order, items: [{ id: "item_1", quantity: 2 }, { id: "item_2", quantity: "1" }] }
+    const cards = [card("f", "item_2", 6), card("a", "item_1", 1), card("b", "item_1", 2), card("c", "item_2", 3), card("d", "item_1", 4), card("e", "item_1", 5)]
+
+    expect(purchasedGiftCards(bought, cards).map(({ id }) => id)).toEqual(["a", "b", "c"])
+  })
+
+  it("keeps cards that name no line of the order", () => {
+    expect(purchasedGiftCards({ ...order, items: [{ id: "item_1", quantity: 1 }] }, [card("a", null, 1), card("b", "item_9", 2)])).toHaveLength(2)
   })
 })
 

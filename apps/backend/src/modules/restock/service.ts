@@ -116,12 +116,16 @@ export default class RestockModuleService extends MedusaService({ RestockRequest
     )
   }
 
-  /** Returns the request to the queue with exponential backoff (5 minutes doubling, capped at 1 hour). */
+  /**
+   * Returns the request to the queue with exponential backoff (5 minutes doubling, capped at 1 hour). `startOver` drops
+   * the recorded message and its idempotency window, for a send that certainly didn't happen.
+   */
   @InjectManager()
-  async scheduleRetry(id: string, claimToken: string, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<void> {
+  async scheduleRetry(id: string, claimToken: string, startOver: boolean, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<void> {
     await sharedContext.manager!.execute(
       `update restock_request set status = 'pending', attempts = attempts + 1,
-       next_attempt_at = now() + (least(3600, 300 * power(2, least(attempts, 4))) * interval '1 second'), ${RELEASE}
+       next_attempt_at = now() + (least(3600, 300 * power(2, least(attempts, 4))) * interval '1 second'),
+       ${startOver ? "first_send_at = null, payload = null," : ""} ${RELEASE}
        where id = ? and claim_token = ?`,
       [id, claimToken],
     )

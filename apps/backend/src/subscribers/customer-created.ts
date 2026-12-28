@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { customerEmailLocale } from "../lib/customer-locale"
 import { Templates } from "../lib/email"
 import { toNotifications } from "../lib/email-query"
+import { attempt } from "../lib/error-reporting"
 
 // Welcomes customers who signed up (email/password or social login). customer.created also fires for
 // customers an admin creates, which have no account, so those get no email. It is written in the
@@ -12,7 +13,6 @@ export default async function customerCreatedHandler({
   container,
 }: SubscriberArgs<{ id: string }>) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
 
   const { data: customers } = await query.graph({
     entity: "customer",
@@ -21,21 +21,25 @@ export default async function customerCreatedHandler({
   })
   const customer = customers[0]
 
-  if (!customer?.has_account || !customer.email) {
+  const to = customer?.email
+  if (!customer?.has_account || !to) {
     return
   }
 
-  try {
+  // The account exists either way; a missed welcome email must not surface as a failed sign-up.
+  await attempt(container, `Could not send the welcome email for customer ${customer.id}`, async () => {
     const locale = await customerEmailLocale(container, { id: customer.id })
     await container
       .resolve(Modules.NOTIFICATION)
       .createNotifications(
-        toNotifications({ to: customer.email, template: Templates.CUSTOMER_WELCOME, data: { first_name: customer.first_name, locale } })
+        toNotifications({
+          to,
+          template: Templates.CUSTOMER_WELCOME,
+          idempotency_key: `${Templates.CUSTOMER_WELCOME}/${customer.id}`,
+          data: { first_name: customer.first_name, locale },
+        })
       )
-  } catch (error) {
-    // The account exists either way; a missed welcome email must not surface as a failed sign-up.
-    logger.error(`Could not send the welcome email for customer ${customer.id}`, error as Error)
-  }
+  })
 }
 
 export const config: SubscriberConfig = {

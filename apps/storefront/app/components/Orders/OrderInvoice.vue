@@ -7,12 +7,13 @@ import { formatDate } from "@/utils/formatDate"
 import { formatPrice } from "@/utils/formatPrice"
 import OrderReturnsList from "~/components/Orders/OrderReturnsList.vue"
 import OrderStatusBadge from "~/components/Orders/OrderStatusBadge.vue"
+import OrderTotals from "~/components/Orders/OrderTotals.vue"
 import ReturnRequestModal from "~/components/Orders/ReturnRequestModal.vue"
 import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
-import { getCreditRows } from "~/utils/cartCredits"
 import { getOrderInvoicePath, getOrderStatusPath } from "~/utils/orderPaths"
+import { getOrderLinePrices } from "~/utils/orderSummary"
 import { toQuantity } from "~~/shared/returns"
 
 const { t } = useI18n()
@@ -46,8 +47,6 @@ const refundedAmount = computed<number>(() =>
 // Items get a return window once they ship; the server lists none for a canceled order.
 const canRequestReturn = computed<boolean>(() => Boolean(returns?.items.some((item) => item.window_ends_at)))
 
-type SummaryRow = { label: string; amount: number }
-
 function price(amount: number): string {
     return formatPrice(amount, order?.currency_code ?? "")
 }
@@ -68,26 +67,6 @@ const shippingAddressLines = computed<string[]>(() => {
         [address.province, address.country_code?.toUpperCase()].filter(Boolean).join(", "),
         address.phone
     ].filter((line): line is string => Boolean(line))
-})
-
-const summaryRows = computed<SummaryRow[]>(() => {
-    if (!order) {
-        return []
-    }
-
-    const rows: SummaryRow[] = [
-        { label: t("cart.subtotal"), amount: Number(order.item_subtotal ?? order.subtotal ?? 0) },
-        { label: t("cart.shipping"), amount: Number(order.shipping_total || 0) }
-    ]
-    const discount = Number(order.discount_total || 0)
-
-    if (discount > 0) {
-        rows.push({ label: t("cart.discount"), amount: -discount })
-    }
-
-    rows.push({ label: t("orders.tax"), amount: Number(order.tax_total || 0) })
-    rows.push(...getCreditRows(order).map(({ labelKey, amount }) => ({ label: t(labelKey), amount: -amount })))
-    return rows
 })
 </script>
 
@@ -164,7 +143,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
                                 <div class="min-w-0">
                                     <p class="font-semibold wrap-break-word text-ink-primary">{{ item.product_title || item.title }}</p>
                                     <p v-if="item.variant_title" class="text-sm text-ink-muted">{{ item.variant_title }}</p>
-                                    <p class="text-sm text-ink-muted">{{ item.quantity }} × {{ price(Number(item.unit_price || 0)) }}</p>
+                                    <p class="text-sm text-ink-muted">{{ item.quantity }} × {{ price(getOrderLinePrices(item).unit) }}</p>
                                     <p v-if="detailQuantity(item, 'return_requested_quantity') > 0" class="text-sm font-medium text-accent-800">
                                         {{ $t("orders.returnRequestedQty", { quantity: detailQuantity(item, "return_requested_quantity") }) }}
                                     </p>
@@ -172,7 +151,7 @@ const summaryRows = computed<SummaryRow[]>(() => {
                                         {{ $t("orders.returnedQty", { quantity: detailQuantity(item, "return_received_quantity") }) }}
                                     </p>
                                 </div>
-                                <p class="font-semibold text-ink-primary">{{ price(Number(item.total || 0)) }}</p>
+                                <p class="font-semibold text-ink-primary">{{ price(getOrderLinePrices(item).total) }}</p>
                             </div>
                         </li>
                     </ul>
@@ -213,20 +192,12 @@ const summaryRows = computed<SummaryRow[]>(() => {
             <aside class="lg:sticky lg:top-6">
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="order-totals-heading">
                     <h2 id="order-totals-heading" class="text-lg font-bold text-ink-primary">{{ $t("orders.summary") }}</h2>
-                    <dl class="mt-4 grid gap-3 text-sm">
-                        <div v-for="row in summaryRows" :key="row.label" class="flex justify-between gap-4">
-                            <dt class="text-ink-muted">{{ row.label }}</dt>
-                            <dd class="text-ink-primary" :class="row.amount < 0 ? 'text-success-700' : ''">{{ price(row.amount) }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base">
-                            <dt class="font-bold text-ink-primary">{{ $t("cart.total") }}</dt>
-                            <dd class="font-bold text-ink-primary">{{ price(Number(order.total || 0)) }}</dd>
-                        </div>
-                        <div v-if="refundedAmount > 0" class="flex justify-between gap-4">
+                    <OrderTotals :order="order" :currency-code="order.currency_code">
+                        <div v-if="refundedAmount > 0" class="flex justify-between gap-3">
                             <dt class="text-ink-muted">{{ $t("orders.status.refunded") }}</dt>
-                            <dd class="text-success-700">{{ price(-refundedAmount) }}</dd>
+                            <dd class="font-semibold text-success-700">−{{ price(refundedAmount) }}</dd>
                         </div>
-                    </dl>
+                    </OrderTotals>
                 </section>
             </aside>
         </div>

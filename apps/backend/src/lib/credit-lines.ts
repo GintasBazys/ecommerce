@@ -10,12 +10,15 @@ export const CREDIT_LINE_FIELDS = ["credit_lines.reference", "credit_lines.amoun
 
 export type CreditLineQueryResult = Nullable<{ reference?: Nullable<string>; amount?: Nullable<BigNumberValue> }>
 
-export type CreditTotals = { gift_cards: number; store_credit: number }
+export type CreditTotals = { gift_cards: number; store_credit: number; refunds: number }
 
-// What gift cards and store credit paid towards an order.
+// What an order's credit lines took off its total. Every line that isn't a gift card or store credit is a refund: Medusa
+// records those as credit lines too, marked with the refund's reason or "payment_collection".
 export function creditTotals(lines: Nullable<CreditLineQueryResult[]>): CreditTotals {
-  const sum = (reference: string) =>
-    Math.max(0, (lines ?? []).reduce((total, line) => (line?.reference === reference ? total + toNumber(line.amount) : total), 0))
-
-  return { gift_cards: sum(GIFT_CARD_CREDIT_REFERENCE), store_credit: sum(STORE_CREDIT_REFERENCE) }
+  const totals: CreditTotals = { gift_cards: 0, store_credit: 0, refunds: 0 }
+  for (const line of lines ?? []) {
+    const kind = line?.reference === GIFT_CARD_CREDIT_REFERENCE ? "gift_cards" : line?.reference === STORE_CREDIT_REFERENCE ? "store_credit" : "refunds"
+    totals[kind] += toNumber(line?.amount)
+  }
+  return totals
 }

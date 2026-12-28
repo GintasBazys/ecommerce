@@ -118,7 +118,7 @@ const InvoiceConfigPage = () => {
         <div>
           <Heading level="h1">Invoice Config</Heading>
           <Text size="small" leading="compact" className="text-ui-fg-subtle">
-            Manage the company details used when generating order invoices.
+            Company details printed on new invoices. Invoices already issued keep the details they were issued with.
           </Text>
         </div>
         <Button
@@ -146,7 +146,7 @@ const InvoiceConfigPage = () => {
         </div>
         <div className="flex flex-col gap-2">
           <Text size="small" leading="compact" weight="plus">Company logo</Text>
-          <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={(event) => handleLogoSelect(event.target.files)} />
+          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg" hidden onChange={(event) => handleLogoSelect(event.target.files)} />
           <div className="flex items-center gap-2">
             <Button
               size="small"
@@ -167,7 +167,7 @@ const InvoiceConfigPage = () => {
           {form.company_logo ? (
             <img src={form.company_logo} alt="Company logo" className="border-ui-border-base h-20 w-20 rounded-md border object-contain" />
           ) : (
-            <Text size="small" leading="compact" className="text-ui-fg-subtle">No logo uploaded.</Text>
+            <Text size="small" leading="compact" className="text-ui-fg-subtle">No logo uploaded. Use a PNG or JPEG under 1 MB.</Text>
           )}
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">

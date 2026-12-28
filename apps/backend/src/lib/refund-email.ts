@@ -3,15 +3,15 @@ import { Templates } from "./email"
 import type { RefundEmailProps } from "./email-props"
 import {
   EMAIL_ORDER_FIELDS,
-  REFUNDED_FIELDS,
+  PAYMENT_TOTAL_FIELDS,
   type EmailMessage,
   type EmailOrderQueryResult,
-  type RefundedQueryResult,
+  type PaymentTotalsQueryResult,
   greetingName,
   orderEmailLocale,
+  paymentTotals,
   prefixFields,
   recipient,
-  refundedTotal,
   toEmailOrder,
 } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
@@ -27,8 +27,7 @@ export const REFUND_EMAIL_FIELDS = [
   // The id lets the reason's translation be applied (src/workflows/send-refund-notification.ts).
   "refunds.refund_reason.id",
   "refunds.refund_reason.label",
-  "payment_collection.order.total",
-  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
+  ...prefixFields("payment_collection.order", [...EMAIL_ORDER_FIELDS, ...PAYMENT_TOTAL_FIELDS]),
 ]
 
 export type RefundQueryResult = {
@@ -41,7 +40,7 @@ export type RefundQueryResult = {
     }>[]
   >
   payment_collection?: Nullable<{
-    order?: Nullable<EmailOrderQueryResult & RefundedQueryResult & { total?: Nullable<BigNumberValue> }>
+    order?: Nullable<EmailOrderQueryResult & PaymentTotalsQueryResult>
   }>
 }
 
@@ -56,15 +55,18 @@ export function buildRefundEmail(payment: RefundQueryResult): EmailMessage<typeo
     return null
   }
 
+  const { paid, refunded } = paymentTotals(order)
   return {
     to,
     template: Templates.ORDER_REFUNDED,
+    idempotency_key: `${Templates.ORDER_REFUNDED}/${refund.id}`,
     data: {
-      order: { ...toEmailOrder(order), total: toNumber(order.total) },
+      order: toEmailOrder(order),
+      paid_total: paid,
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
       refund: { amount: toNumber(refund.amount), created_at: toIso(refund.created_at), reason: refund.refund_reason?.label || null },
-      refunded_total: refundedTotal(order),
+      refunded_total: refunded,
     },
   }
 }

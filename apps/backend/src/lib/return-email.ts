@@ -1,19 +1,16 @@
 import type { BigNumberValue } from "@medusajs/framework/types"
-import type { Template } from "./email"
+import { type Template, Templates } from "./email"
 import type { ReturnEmailProps } from "./email-props"
 import {
   EMAIL_ORDER_FIELDS,
-  REFUNDED_FIELDS,
   type EmailItemQueryResult,
   type EmailMessage,
   type EmailOrderQueryResult,
-  type RefundedQueryResult,
   greetingName,
   orderEmailLocale,
   itemDisplay,
   prefixFields,
   recipient,
-  refundedTotal,
   toEmailOrder,
 } from "./email-query"
 import { type Nullable, present, toIso, toNumber } from "./query-values"
@@ -44,10 +41,23 @@ export const RETURN_EMAIL_FIELDS = [
   "items.item.product_title",
   "items.item.variant_title",
   "items.item.thumbnail",
-  ...prefixFields("order", [...EMAIL_ORDER_FIELDS, ...REFUNDED_FIELDS]),
+  ...prefixFields("order", [
+    ...EMAIL_ORDER_FIELDS,
+    "payment_collections.payments.refunds.amount",
+    "payment_collections.payments.refunds.created_at",
+  ]),
 ]
 
+type RefundsQueryResult = {
+  payment_collections?: Nullable<
+    Nullable<{
+      payments?: Nullable<Nullable<{ refunds?: Nullable<Nullable<{ amount?: Nullable<BigNumberValue>; created_at?: Nullable<Date | string> }>[]> }>[]>
+    }>[]
+  >
+}
+
 export type ReturnQueryResult = {
+  id: string
   display_id?: Nullable<number>
   requested_at?: Nullable<Date | string>
   received_at?: Nullable<Date | string>
@@ -63,7 +73,30 @@ export type ReturnQueryResult = {
       item?: Nullable<EmailItemQueryResult>
     }>[]
   >
-  order?: Nullable<EmailOrderQueryResult & RefundedQueryResult>
+  order?: Nullable<EmailOrderQueryResult & RefundsQueryResult>
+}
+
+// Refunded on the order since `since`. Refunds aren't linked to a return, and earlier ones were for something else.
+const refundedSince = (order: RefundsQueryResult, since: Nullable<Date | string>) => {
+  const from = since ? new Date(since).getTime() : 0
+  return present(order.payment_collections)
+    .flatMap((collection) => present(collection.payments).flatMap((payment) => present(payment.refunds)))
+    .filter((refund) => new Date(refund.created_at ?? 0).getTime() >= from)
+    .reduce((sum, refund) => sum + toNumber(refund.amount), 0)
+}
+
+// A return can arrive in several parcels, and staff can send another label or decline later, each with its own email.
+function idempotencyKey(orderReturn: ReturnQueryResult, template: ReturnEmailTemplate) {
+  const { label_sent_at, declined_at } = readReturnMetadata(orderReturn.metadata)
+  const received = present(orderReturn.items).reduce((sum, item) => sum + toNumber(item.received_quantity) + toNumber(item.damaged_quantity), 0)
+  const event = {
+    [Templates.RETURN_REQUESTED]: undefined,
+    [Templates.RETURN_RECEIVED]: received,
+    [Templates.RETURN_LABEL]: label_sent_at,
+    [Templates.RETURN_DECLINED]: declined_at,
+  }[template]
+
+  return [template, orderReturn.id, event].filter((part) => part !== undefined).join("/")
 }
 
 // The email about a return, or null when the order has no email address to send to.
@@ -79,11 +112,12 @@ export function buildReturnEmail(orderReturn: ReturnQueryResult, template: Retur
   return {
     to,
     template,
+    idempotency_key: idempotencyKey(orderReturn, template),
     data: {
       order: toEmailOrder(order),
       customer_name: greetingName(order, to),
       locale: orderEmailLocale(order),
-      refunded_total: refundedTotal(order),
+      refunded_total: refundedSince(order, orderReturn.requested_at),
       return: {
         display_id: orderReturn.display_id ?? null,
         requested_at: toIso(orderReturn.requested_at),

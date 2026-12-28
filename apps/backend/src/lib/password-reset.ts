@@ -1,6 +1,6 @@
 import crypto from "node:crypto"
 
-const PASSWORD_RESET_TOKEN_TTL_SECONDS = 15 * 60
+export const PASSWORD_RESET_TOKEN_TTL_SECONDS = 15 * 60
 
 export type PasswordResetTokenState = {
   status: "active" | "consuming"

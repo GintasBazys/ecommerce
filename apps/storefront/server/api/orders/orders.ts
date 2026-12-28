@@ -20,9 +20,10 @@ export default defineEventHandler(async (event) => {
         offset: String(offset),
         limit: String(limit),
         order: "-created_at",
-        // Medusa's list defaults leave these out; the account list shows the status and the item count.
+        // Medusa's list defaults leave these out; the account list shows the status, the item count and the total before
+        // refunds (getOrderSummary).
         // Only whole relations are allowed on the list route, so `*items` rather than `items.quantity`.
-        fields: "+payment_status,+fulfillment_status,*items"
+        fields: "+payment_status,+fulfillment_status,*items,*credit_lines"
     })
 
     const data = await fetchMedusaJson<OrdersResponse>(event, `/store/orders?${params.toString()}`, {

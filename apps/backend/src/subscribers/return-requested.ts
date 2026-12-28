@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { Templates } from "../lib/email"
+import { attempt } from "../lib/error-reporting"
 import { assignReturnLocationWorkflow } from "../workflows/review-return"
 import { sendReturnNotificationWorkflow } from "../workflows/send-return-notification"
 
@@ -8,14 +8,10 @@ export default async function returnRequestedHandler({
   event: { data },
   container,
 }: SubscriberArgs<{ order_id: string; return_id: string }>) {
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-
   // Before anything else: without a location the return can't be received in the admin.
-  try {
-    await assignReturnLocationWorkflow(container).run({ input: { return_id: data.return_id } })
-  } catch (error) {
-    logger.error(`Could not set the stock location of return ${data.return_id}`, error as Error)
-  }
+  await attempt(container, `Could not set the stock location of return ${data.return_id}`, () =>
+    assignReturnLocationWorkflow(container).run({ input: { return_id: data.return_id } })
+  )
 
   await sendReturnNotificationWorkflow(container).run({
     input: { return_id: data.return_id, template: Templates.RETURN_REQUESTED },

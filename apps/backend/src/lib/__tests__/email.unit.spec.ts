@@ -12,6 +12,8 @@ describe("formatting", () => {
     expect(formatPrice(133.99, "eur")).toBe("€133.99")
     expect(formatPrice(5, "GBP")).toBe("£5.00")
     expect(formatDate("2026-12-03T10:00:00.000Z")).toBe("December 3, 2026")
+    // The shop's day, not the server's: already the next year in Vilnius.
+    expect(formatDate("2026-12-31T22:30:00.000Z")).toBe("January 1, 2027")
     expect(formatDate(null)).toBeNull()
     expect(formatPrice(133.99, "eur", "lt")).toBe("133,99\u00a0€")
     expect(formatDate("2026-12-03T10:00:00.000Z", "lt")).toBe("2026 m. gruodžio 3 d.")

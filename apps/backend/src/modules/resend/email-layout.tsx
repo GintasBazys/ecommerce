@@ -380,13 +380,26 @@ export function Details({ columns }: { columns: DetailColumn[] }) {
   )
 }
 
+type PricedItemsProps = {
+  title: string
+  items: PricedEmailItem[]
+  totals: EmailTotals
+  currencyCode: string
+  // Paid back since, listed below the total (cancelled).
+  refunded?: number
+}
+
 // An order's priced items and its totals (order placed, cancelled).
-export function PricedItems({ title, items, totals, currencyCode }: { title: string; items: PricedEmailItem[]; totals: EmailTotals; currencyCode: string }) {
+export function PricedItems({ title, items, totals, currencyCode, refunded = 0 }: PricedItemsProps) {
   const { locale, price } = useEmailLocale()
+  const rows = orderTotalRows(totals, currencyCode, locale)
+  if (refunded > 0) {
+    rows.push({ label: emailText(locale).layout.totals.refunded, value: `−${price(refunded, currencyCode)}` })
+  }
   return (
     <>
       <ItemList title={title} items={items.map((item) => ({ ...item, price: price(item.total, currencyCode) }))} />
-      <Totals rows={orderTotalRows(totals, currencyCode, locale)} />
+      <Totals rows={rows} />
     </>
   )
 }

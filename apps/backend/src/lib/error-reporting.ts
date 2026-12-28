@@ -1,6 +1,6 @@
 import type { ErrorEvent, ExhaustiveDataCollection, NodeOptions } from "@sentry/node"
-import type { Logger } from "@medusajs/framework/types"
-import { isErrorLike } from "@medusajs/framework/utils"
+import type { Logger, MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, isErrorLike } from "@medusajs/framework/utils"
 
 // Error reporting to Sentry, started by instrumentation.ts when SENTRY_DSN is set.
 
@@ -67,13 +67,26 @@ export const sentryOptions = (dsn: string): NodeOptions => ({
   beforeSend: scrubEvent,
 })
 
-/** A failed workflow throws a plain copy of the step's error. Sentry reads the stack of real errors only. */
-const asError = (value: unknown): unknown => {
-  if (value instanceof Error || !isErrorLike(value)) {
+/** A failed workflow throws a plain copy of the step's error. Sentry and the logger read real errors only. */
+export const asError = (value: unknown): Error => {
+  if (value instanceof Error) {
     return value
   }
+  if (!isErrorLike(value)) {
+    return new Error(String(value))
+  }
   const { message, name, stack, cause } = value as Error & { cause?: unknown }
-  return Object.assign(new Error(message), { name, stack, cause: asError(cause) })
+  return Object.assign(new Error(message), { name, stack, cause: cause && asError(cause) })
+}
+
+/** Runs `action`, whose failure must not stop its caller: it is logged as `failure`, and the result is undefined. */
+export async function attempt<T>(container: MedusaContainer, failure: string, action: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await action()
+  } catch (error) {
+    container.resolve(ContainerRegistrationKeys.LOGGER).error(failure, asError(error))
+    return undefined
+  }
 }
 
 /**

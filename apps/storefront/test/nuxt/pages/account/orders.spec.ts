@@ -25,7 +25,9 @@ const ORDERS = [
         display_id: 1042,
         created_at: "2026-12-01T09:00:00.000Z",
         currency_code: "eur",
-        total: 20,
+        // Refunded: Medusa records that as a credit line, which brings the total to zero.
+        total: 0,
+        credit_lines: [{ reference: "payment_collection", amount: 20 }],
         status: "canceled",
         payment_status: "canceled",
         fulfillment_status: "canceled",
@@ -48,6 +50,7 @@ describe("account orders page", () => {
         expect(rows[0]?.text()).toContain("#1043")
         expect(rows[0]?.text()).toContain("Shipped")
         expect(rows[0]?.findAll("td")[2]?.text()).toBe("3")
+        expect(rows.map((row) => row.findAll("td")[3]?.text())).toEqual(["€54.00", "€20.00"])
         expect(rows[1]?.get("span.bg-danger-50").text()).toBe("Canceled")
         expect(rows[0]?.get('a[href="/account/orders/order_02"]').attributes("aria-label")).toBe("View order #1043")
 

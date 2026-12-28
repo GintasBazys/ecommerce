@@ -74,6 +74,8 @@ services:
     image: ghcr.io/${IMAGE_REPOSITORY}-backend:${IMAGE_TAG}
     init: true
     restart: unless-stopped
+    # Time to finish the request, event or email in hand. Docker's own 10 seconds can cut an email off halfway.
+    stop_grace_period: 75s
     env_file: backend.env
     environment:
       NODE_ENV: production

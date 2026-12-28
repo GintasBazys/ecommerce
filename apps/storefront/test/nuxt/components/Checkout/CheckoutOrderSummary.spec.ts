@@ -15,7 +15,7 @@ function baseProps(cartOverrides: Record<string, unknown> = {}, props: Record<st
         subtotal: 1650,
         original_item_total: 2000,
         discount_total: 0,
-        shipping_total: 0,
+        original_shipping_total: 0,
         shipping_methods: [],
         tax_total: 0,
         total: 2000,
@@ -38,13 +38,19 @@ describe("CheckoutOrderSummary", () => {
         expect(wrapper.text()).not.toContain("Discount")
     })
 
-    it("shows the discount and the chosen shipping amount", async () => {
-        const wrapper = trackWrapper(
-            await mountSuspended(CheckoutOrderSummary, { props: baseProps({ discount_total: 500, shipping_methods: [{ shipping_option_id: "so_1" }], shipping_total: 450 }) })
-        )
+    it("lists rows that add up to the total when shipping is discounted too", async () => {
+        const cart = {
+            shipping_methods: [{ shipping_option_id: "so_1" }],
+            original_shipping_total: 450,
+            // 500 off the items and 450 off shipping.
+            discount_total: 950,
+            shipping_total: 0,
+            total: 1500
+        }
+        const wrapper = trackWrapper(await mountSuspended(CheckoutOrderSummary, { props: baseProps(cart) }))
 
-        expect(wrapper.text()).toContain("Discount")
-        expect(wrapper.text()).not.toContain("Calculated at the next step")
+        const rows = Object.fromEntries(wrapper.findAll("dl > div").map((row) => [row.get("dt").text(), row.get("dd").text()]))
+        expect(rows).toEqual({ Subtotal: "€2,000.00", Discount: "−€950.00", Shipping: "€450.00", Total: "€1,500.00" })
     })
 
     it("shows amounts with tax included, like the line prices", async () => {

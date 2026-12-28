@@ -58,7 +58,9 @@ describe("OrderReturnsList", () => {
         expect(rows[3]).toContain("Declined")
         expect(rows[3]).toContain("Item was worn.")
         expect(rows[4]).toContain("You canceled this request.")
-        expect(wrapper.findAll("button").filter((button) => button.text() === "Cancel request")).toHaveLength(2)
+        // Only before the label is sent: the parcel may be on its way after that.
+        expect(wrapper.findAll("li").map((row) => row.text().includes("Cancel request"))).toEqual([true, false, false, false, false])
+        expect(rows[1]).toContain("contact us")
     })
 
     it("cancels a request after confirmation", async () => {
@@ -70,6 +72,18 @@ describe("OrderReturnsList", () => {
 
         await vi.waitFor(() => expect(wrapper.emitted("changed")).toHaveLength(1))
         expect(cancelEndpoint).toHaveBeenCalledTimes(1)
+    })
+
+    it("shows where the return stands now when canceling fails", async () => {
+        vi.stubGlobal("confirm", () => true)
+        cancelEndpoint.mockImplementation(() => {
+            throw new Error("The label was sent")
+        })
+        const wrapper = await mountList([entry()])
+
+        await wrapper.get("button").trigger("click")
+
+        await vi.waitFor(() => expect(wrapper.emitted("changed")).toHaveLength(1))
     })
 
     it("does nothing when the customer doesn't confirm", async () => {

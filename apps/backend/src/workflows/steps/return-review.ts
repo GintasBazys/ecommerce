@@ -1,6 +1,11 @@
 import { ContainerRegistrationKeys, Modules, MedusaError } from "@medusajs/framework/utils"
+import type { UpdateFulfillmentDTO } from "@medusajs/framework/types"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
-import { ReturnMetadata } from "../../lib/return-status"
+import { attempt } from "../../lib/error-reporting"
+import { detectFileType } from "../../lib/file-type"
+import type { ReturnEmailTemplate } from "../../lib/return-email"
+import { readReturnMetadata, ReturnMetadata } from "../../lib/return-status"
+import { sendReturnNotificationWorkflow } from "../send-return-notification"
 
 export type ReviewableReturn = {
   id: string
@@ -11,21 +16,41 @@ export type ReviewableReturn = {
 }
 
 // Only a return the customer requested and nobody has received, declined or canceled can be acted on.
-// `order_id` makes sure a storefront request only touches a return of the order it checked.
-export const validateRequestedReturnStep = createStep(
-  "validate-requested-return",
-  async ({ orderReturn, order_id }: { orderReturn: ReviewableReturn; order_id?: string }) => {
-    if (order_id && orderReturn.order_id !== order_id) {
+export const validateRequestedReturnStep = createStep("validate-requested-return", async (orderReturn: ReviewableReturn) => {
+  if (orderReturn.status !== "requested") {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This return is ${orderReturn.status} and can no longer be changed`)
+  }
+  return new StepResponse(undefined)
+})
+
+// A customer only cancels a return of the order the storefront checked (`order_id`), and only until the label is sent,
+// since the parcel may already be on its way.
+export const validateCustomerCancelStep = createStep(
+  "validate-customer-cancel",
+  async ({ orderReturn, order_id }: { orderReturn: ReviewableReturn; order_id: string }) => {
+    if (orderReturn.order_id !== order_id) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "Return not found")
     }
-    if (orderReturn.status !== "requested") {
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This return is ${orderReturn.status} and can no longer be changed`)
+    if (readReturnMetadata(orderReturn.metadata).label_sent_at) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "The return label was already sent, so this return can no longer be canceled")
     }
     return new StepResponse(undefined)
   }
 )
 
-// Merges keys into the return's metadata; compensation puts the previous metadata back.
+const LABEL_NAMES = { "application/pdf": "return-label.pdf", "image/png": "return-label.png", "image/jpeg": "return-label.jpg" }
+
+// The return label (base64) as a private file to upload.
+export const returnLabelFileStep = createStep("return-label-file", async (content: string) => {
+  const mimeType = detectFileType(Buffer.from(content, "base64"))
+  if (!mimeType) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "The return label must be a PDF, PNG or JPEG file")
+  }
+  return new StepResponse({ filename: LABEL_NAMES[mimeType], mimeType, content, access: "private" as const })
+})
+
+// Sets these keys of the return's metadata; compensation puts their previous values back. Medusa merges metadata, and
+// removes a key set to an empty string.
 export const updateReturnMetadataStep = createStep(
   "update-return-metadata",
   async ({ return_id, metadata }: { return_id: string; metadata: ReturnMetadata }, { container }) => {
@@ -33,9 +58,9 @@ export const updateReturnMetadataStep = createStep(
     const current = await orderModule.retrieveReturn(return_id, { select: ["id", "metadata"] })
     const previous = (current.metadata ?? {}) as Record<string, unknown>
 
-    await orderModule.updateReturns([{ selector: { id: return_id }, data: { metadata: { ...previous, ...metadata } } }])
+    await orderModule.updateReturns([{ selector: { id: return_id }, data: { metadata } }])
 
-    return new StepResponse(undefined, { return_id, previous })
+    return new StepResponse(undefined, { return_id, metadata: Object.fromEntries(Object.keys(metadata).map((key) => [key, previous[key] ?? ""])) })
   },
   async (data, { container }) => {
     if (!data) {
@@ -43,7 +68,7 @@ export const updateReturnMetadataStep = createStep(
     }
     await container
       .resolve(Modules.ORDER)
-      .updateReturns([{ selector: { id: data.return_id }, data: { metadata: data.previous } }])
+      .updateReturns([{ selector: { id: data.return_id }, data: { metadata: data.metadata } }])
   }
 )
 
@@ -53,13 +78,34 @@ export const cancelReturnFulfillmentsStep = createStep(
   "cancel-return-fulfillments",
   async (fulfillments: ReviewableReturn["fulfillments"], { container }) => {
     const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
+    const canceled: string[] = []
     for (const fulfillment of fulfillments ?? []) {
       if (fulfillment && !fulfillment.canceled_at) {
         await fulfillmentModule.cancelFulfillment(fulfillment.id)
+        canceled.push(fulfillment.id)
       }
     }
 
-    return new StepResponse(undefined)
+    return new StepResponse(undefined, canceled)
+  },
+  async (canceled, { container }) => {
+    const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
+    for (const id of canceled ?? []) {
+      // The type leaves canceled_at out. The shop's fulfillment provider is manual, so there is no carrier to tell.
+      await fulfillmentModule.updateFulfillment(id, { canceled_at: null } as UpdateFulfillmentDTO)
+    }
+  }
+)
+
+// Emails the customer what staff decided. The decision stands when the email fails: it is recorded as failed and tried
+// again later (src/jobs/retry-failed-emails.ts). Says whether it was sent, which it isn't without an email address.
+export const emailReturnDecisionStep = createStep(
+  "email-return-decision",
+  async (input: { return_id: string; template: ReturnEmailTemplate }, { container }) => {
+    const sent = await attempt(container, `Could not send the ${input.template} email for return ${input.return_id}`, () =>
+      sendReturnNotificationWorkflow(container).run({ input })
+    )
+    return new StepResponse(Boolean(sent?.result.length))
   }
 )
 

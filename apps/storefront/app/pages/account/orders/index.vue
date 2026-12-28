@@ -10,6 +10,7 @@ import BaseSelect from "~/components/Shared/BaseSelect.vue"
 import { useApi } from "~/composables/shared/useApi"
 import { allProductsPath } from "~/utils/consts"
 import { getAccountOrderPath } from "~/utils/orderPaths"
+import { getOrderSummary } from "~/utils/orderSummary"
 
 definePageMeta({
     layout: "account",
@@ -127,7 +128,7 @@ function itemCount(order: OrdersListItem): number | null {
                             <td class="px-5 py-3 text-ink-secondary">{{ formatDate(order.created_at) }}</td>
                             <td class="px-5 py-3"><OrderStatusBadge :order="order" /></td>
                             <td class="px-5 py-3 text-right text-ink-secondary">{{ itemCount(order) ?? "–" }}</td>
-                            <td class="px-5 py-3 text-right font-semibold text-ink-primary">{{ formatPrice(Number(order.total || 0), order.currency_code) }}</td>
+                            <td class="px-5 py-3 text-right font-semibold text-ink-primary">{{ formatPrice(getOrderSummary(order).total, order.currency_code) }}</td>
                             <td class="px-5 py-1 text-right">
                                 <NuxtLinkLocale
                                     :to="getAccountOrderPath(order.id)"
@@ -158,7 +159,7 @@ function itemCount(order: OrdersListItem): number | null {
                                     · {{ $t("checkout.summary.items", itemCount(order) ?? 0) }}</template
                                 >
                             </span>
-                            <span class="font-semibold text-ink-primary">{{ formatPrice(Number(order.total || 0), order.currency_code) }}</span>
+                            <span class="font-semibold text-ink-primary">{{ formatPrice(getOrderSummary(order).total, order.currency_code) }}</span>
                         </span>
                     </NuxtLinkLocale>
                 </li>

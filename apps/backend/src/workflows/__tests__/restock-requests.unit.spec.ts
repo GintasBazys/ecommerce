@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { MedusaContainer } from "@medusajs/framework/types"
 import { getRestockVariants, RestockVariant } from "../../lib/restock-availability"
 import { RESTOCK_MODULE } from "../../modules/restock"
+import { ResendError } from "../../modules/resend/client"
 import { ClaimedRestockRequest } from "../../modules/restock/service"
 import { createRestockRequest } from "../create-restock-request"
 import { processRestockRequestsBatch } from "../process-restock-requests"
@@ -125,7 +126,25 @@ describe("processRestockRequestsBatch", () => {
     await processRestockRequestsBatch(container)
     expect(mockSendRestock).toHaveBeenCalledWith("test@example.com", payload, "restock/restock_1")
     expect(restock.markCompleted).not.toHaveBeenCalled()
-    expect(restock.scheduleRetry).toHaveBeenCalledWith("restock_1", expect.any(String))
+    expect(restock.scheduleRetry).toHaveBeenCalledWith("restock_1", expect.any(String), false)
+  })
+
+  it("starts over after a definite refusal, unless an earlier attempt may have gone through", async () => {
+    const { restock, container } = setup()
+    jest.mocked(getRestockVariants).mockResolvedValue(new Map([["variant_1", shirt(true)]]))
+    mockSendRestock.mockRejectedValue(new ResendError({ statusCode: 422, name: "validation_error", message: "Refused" }))
+
+    await processRestockRequestsBatch(container)
+    expect(restock.scheduleRetry).toHaveBeenLastCalledWith("restock_1", expect.any(String), true)
+
+    restock.claimDueRequests.mockResolvedValue([claim({ first_send_at: new Date() })])
+    await processRestockRequestsBatch(container)
+    expect(restock.scheduleRetry).toHaveBeenLastCalledWith("restock_1", expect.any(String), false)
+
+    restock.claimDueRequests.mockResolvedValue([claim()])
+    mockSendRestock.mockRejectedValue(new ResendError({ statusCode: null, name: "application_error", message: "No answer" }))
+    await processRestockRequestsBatch(container)
+    expect(restock.scheduleRetry).toHaveBeenLastCalledWith("restock_1", expect.any(String), false)
   })
 
   it("does not send when the lease was lost before the send was recorded", async () => {
