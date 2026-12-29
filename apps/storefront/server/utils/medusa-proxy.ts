@@ -14,7 +14,7 @@ type ErrorPayload = {
 
 type MedusaRequestOptions = Omit<RequestInit, "headers" | "signal"> & {
     headers?: HeadersInit
-    // Gives up on Medusa after this long, reported as a 503. DEFAULT_TIMEOUT_MS when left out.
+    // Gives up on Medusa after this long: a 503 when it has not begun to answer. DEFAULT_TIMEOUT_MS when left out.
     timeoutMs?: number
     includePublishableKey?: boolean
     cookie?: string

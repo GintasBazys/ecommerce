@@ -149,7 +149,9 @@ Run the **Deploy** workflow (Actions > Deploy > Run workflow), or merge the Vers
 
 ### When a deploy fails
 
-`deploy.sh` puts the previous `docker-compose.yml` and `Caddyfile` back. If the new release was already starting, it also starts the previous one again and waits until that is healthy. The database keeps the new migrations. They normally only add things, which the previous release ignores. If it can't work with them, restore the newest dump in `pre-deploy/` as in [Restore](#restore), without the migration step. Orders placed after that dump are lost, so look at the logs first.
+The output of the last deploy is in `deploy.log` on the server. A deploy goes on there when the workflow is cancelled or loses its connection.
+
+`deploy.sh` puts the previous `docker-compose.yml` and `Caddyfile` back. If the migrations had already begun, it also starts the previous release again and waits until that is healthy. The database keeps the new migrations. They normally only add things, which the previous release ignores. If it can't work with them, restore the newest dump in `pre-deploy/` as in [Restore](#restore), without the migration step. Orders placed after that dump are lost, so look at the logs first.
 
 ### First admin user
 
@@ -185,7 +187,7 @@ crontab -e   # add: 15 3 * * * /opt/ecommerce/backup.sh >> /var/log/ecommerce-ba
 /opt/ecommerce/backup.sh   # run once to check
 ```
 
-Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. The box also keeps at least that many dumps however old they are, so a rebuilt server does not erase the history. Uploaded files are already on the box; its snapshots protect them against deletion.
+Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. Nothing is deleted from the box until the server has dumps of that many days itself, so a rebuilt server does not erase the history. Uploaded files are already on the box; its snapshots protect them against deletion.
 
 ### Restore drill
 
@@ -295,7 +297,7 @@ Run these from `/opt/ecommerce`:
 | --- | --- |
 | Status | `docker compose ps` |
 | Logs | `docker compose logs -f medusa` (or `storefront`, `caddy`) |
-| Roll back | to the release before: set `IMAGE_TAG` in `.env` to its commit SHA (`docker image ls` shows it), copy `previous/*` here, then `docker compose up -d`. To an older one: its images are no longer on the server, so run the Deploy workflow from its tag |
+| Roll back | to the release before: set `IMAGE_TAG` in `.env` to its commit SHA (`docker image ls` shows it), copy `previous/*` here, then `docker compose up -d` and `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. To an older one: its images are no longer on the server, so run the Deploy workflow from its tag |
 | Restart one service | `docker compose restart storefront` |
 | Database shell | `docker compose exec postgres psql -U medusa medusa` |
 

@@ -61,6 +61,7 @@ describe("google analytics setup", () => {
         ["https://shop.example.com/lt/search?q=red%20shoes&page=2#top", "https://shop.example.com/lt/search?q=red+shoes"],
         ["https://shop.example.com/payment-return?cart=cart_1&payment_intent_client_secret=pi_1_secret_1", "https://shop.example.com/payment-return"],
         ["https://shop.example.com/", "https://shop.example.com/"],
+        ["android-app://com.google.android.googlequicksearchbox/", "android-app://com.google.android.googlequicksearchbox/"],
         ["", ""]
     ])("reports %s as %s", (href, reported) => {
         expect(toReportedUrl(href)).toBe(reported)

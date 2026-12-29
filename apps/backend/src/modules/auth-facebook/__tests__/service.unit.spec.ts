@@ -34,7 +34,7 @@ describe("Facebook auth provider", () => {
 
     const state = new URL(result.location!).searchParams.get("state")!
     expect(state).toMatch(/^[0-9a-f]{64}$/)
-    expect(identities.setState).toHaveBeenCalledWith(state, { callbackUrl: "https://shop.example.com/register/social" }, 600)
+    expect(identities.setState).toHaveBeenCalledWith(state, { callbackUrl: "https://shop.example.com/register/social" })
   })
 
   it.each([

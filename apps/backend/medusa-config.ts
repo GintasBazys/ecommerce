@@ -31,7 +31,7 @@ const databaseDriverOptions =
             }
           : undefined;
 
-// Sessions and the event queue must not lose keys, so they stay apart from the cache, whose Redis may drop any
+// Sessions and the event queue must not lose keys, so they stay apart from the cache, whose Redis drops keys to make room
 // (deploy/hetzner/docker-compose.yml). One Redis is enough where only CACHE_REDIS_URL is set.
 const durableRedisUrl = process.env.EVENTS_REDIS_URL || process.env.CACHE_REDIS_URL;
 
@@ -160,6 +160,9 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/caching",
             options: {
+                // Seconds a cached query lives. Social sign-ins in progress are kept in this cache too, for 20 minutes.
+                // Its Redis makes room by dropping what expires soonest, so queries must be the shorter-lived ones.
+                ttl: 600,
                 providers: [
                     {
                         id: "caching-redis",

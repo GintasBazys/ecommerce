@@ -56,6 +56,15 @@ describe("selectHomeContent", () => {
   })
 })
 
+describe("selectHomeContent links", () => {
+  // Translations are saved without the check that the banner's own link gets.
+  it("leaves out a banner whose link is not one the shop may show", () => {
+    const banners = [banner({ id: "ok" }), banner({ id: "bad", link_url: "//evil.example" })]
+
+    expect(selectHomeContent(banners, null, now).hero.map(({ id }) => id)).toEqual(["ok"])
+  })
+})
+
 describe("sanitizeHomeSeoHtml", () => {
   it("keeps text markup and strips scripts, images, attributes and unsafe links", () => {
     const html = sanitizeHomeSeoHtml(

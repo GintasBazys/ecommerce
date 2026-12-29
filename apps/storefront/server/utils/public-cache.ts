@@ -34,7 +34,7 @@ export function definePublicCachedFunction<T, Args extends unknown[]>(
         maxAge: 60,
         swr: true,
         // Nitro alone would serve an entry of any age to the first visitor after a quiet period.
-        validate: (...[entry]: [{ value?: T; mtime?: number }, ...unknown[]]) => entry.value !== undefined && Date.now() - (entry.mtime ?? 0) <= MAX_STALE_MS,
+        validate: (entry: { value?: T; mtime?: number }, ..._args: unknown[]) => entry.value !== undefined && Date.now() - (entry.mtime ?? 0) <= MAX_STALE_MS,
         getKey: (event: H3Event, ...args: Args) =>
             [getRequestLocale(event) ?? "default", ...(keyOf?.(event, ...args) ?? [])].map((part) => encodeURIComponent(String(part))).join(":")
     })

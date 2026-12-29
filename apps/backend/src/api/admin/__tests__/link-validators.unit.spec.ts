@@ -7,7 +7,7 @@ describe("linkField", () => {
     expect(linkField.safeParse(link).success).toBe(true)
   })
 
-  it.each(["javascript:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "special-offers", " "])("refuses %s", (link) => {
+  it.each(["javascript:alert(1)", "data:text/html,x", "//evil.example", "/\\evil.example", "special-offers", "https://", "https:// a b", " "])("refuses %s", (link) => {
     expect(linkField.safeParse(link).success).toBe(false)
   })
 })

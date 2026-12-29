@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 import { isWithinSchedule } from "./schedule";
+import { isShopLink } from "./shop-link";
 
 export const HOME_BANNER_PLACEMENTS = ["hero", "hero_side", "promo"] as const;
 export type HomeBannerPlacement = (typeof HOME_BANNER_PLACEMENTS)[number];
@@ -73,11 +74,12 @@ export type StoreHomeContent = Record<HomeBannerPlacement, StoreHomeBanner[]> & 
   seo: { heading: string; content_html: string } | null;
 };
 
-// Picks the banners shown to a shopper (active and scheduled now) and the SEO block when it is active. The block's text
-// is cleaned here as well as when it is saved, because its translations are saved by Medusa's own routes.
+// Picks the banners shown to a shopper (active and scheduled now) and the SEO block when it is active. Links are checked
+// and the block's text is cleaned here as well as when they are saved, because translations are saved by Medusa's own
+// routes.
 export function selectHomeContent(banners: HomeBannerRecord[], seoBlock: HomeSeoBlockRecord | null, now: Date = new Date()): StoreHomeContent {
   const live = banners
-    .filter((banner) => banner.is_active && isWithinSchedule(now, banner.starts_at, banner.ends_at))
+    .filter((banner) => banner.is_active && isShopLink(banner.link_url) && isWithinSchedule(now, banner.starts_at, banner.ends_at))
     .sort((a, b) => a.sort_order - b.sort_order);
 
   const pick = (placement: HomeBannerPlacement): StoreHomeBanner[] =>

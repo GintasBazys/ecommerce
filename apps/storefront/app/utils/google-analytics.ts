@@ -10,15 +10,21 @@ export function gtagScriptUrl(measurementId: string): string {
 // a payment's client secret).
 const REPORTED_QUERY_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid", "q"])
 
-// The address as GA may record it, or "" when it is not one.
+// The address as GA may record it. A page opened directly has no referrer, which stays "".
 export function toReportedUrl(href: string): string {
-    const url = URL.parse(href)
-    if (!url) {
+    if (!href) {
         return ""
     }
 
-    const query = new URLSearchParams([...url.searchParams].filter(([key]) => REPORTED_QUERY_KEYS.has(key))).toString()
-    return `${url.origin}${url.pathname}${query ? `?${query}` : ""}`
+    const url = new URL(href)
+    for (const key of [...url.searchParams.keys()]) {
+        if (!REPORTED_QUERY_KEYS.has(key)) {
+            url.searchParams.delete(key)
+        }
+    }
+    url.hash = ""
+
+    return url.href
 }
 
 // Without these, gtag.js adds the full address of the page, and of the one before it, to every event. Call it before

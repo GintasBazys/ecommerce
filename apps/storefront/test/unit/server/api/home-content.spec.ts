@@ -23,7 +23,7 @@ describe('GET /api/home-content', () => {
         handler = (await import('../../../../server/api/home-content')).default as HomeContentHandler
     })
 
-    it('drops banners without an image or link', async () => {
+    it('returns the SEO text and the banners that have an image and link', async () => {
         fetchMedusaJson.mockResolvedValue({
             hero: [
                 { id: 'hb_1', title: 'Winter sale', alt_text: 'Coats on sale', link_url: '/special-offers', image_url: 'https://cdn.test/a.webp' },
@@ -31,7 +31,7 @@ describe('GET /api/home-content', () => {
             ],
             hero_side: [],
             promo: [{ id: 'hb_3', title: 'Gifts', link_url: 'https://example.com', image_url: 'https://cdn.test/b.webp' }],
-            seo: null,
+            seo: { heading: 'Online shop', content_html: ' <p>Fast delivery</p> ' },
         })
 
         const result = await handler({})
@@ -41,20 +41,9 @@ describe('GET /api/home-content', () => {
             hero: [{ id: 'hb_1', title: 'Winter sale', subtitle: null, alt_text: 'Coats on sale', link_url: '/special-offers', image_url: 'https://cdn.test/a.webp', mobile_image_url: null }],
             hero_side: [],
             promo: [{ id: 'hb_3', title: 'Gifts', subtitle: null, alt_text: 'Gifts', link_url: 'https://example.com', image_url: 'https://cdn.test/b.webp', mobile_image_url: null }],
-            seo: null,
+            seo: { heading: 'Online shop', content_html: '<p>Fast delivery</p>' },
         })
         expect(setHeader).toHaveBeenCalledWith({}, 'Cache-Control', expect.stringContaining('s-maxage=60'))
-    })
-
-    it('strips unsafe SEO markup', async () => {
-        fetchMedusaJson.mockResolvedValue({
-            seo: { heading: 'Online shop', content_html: '<p onclick="steal()">Fast delivery</p><script>alert(1)</script>' },
-        })
-
-        const result = (await handler({})) as { seo: { heading: string; content_html: string } }
-
-        expect(fetchMedusaJson).toHaveBeenCalledWith({}, '/store/home-content', { method: 'GET', cookie: '' })
-        expect(result.seo).toEqual({ heading: 'Online shop', content_html: '<p>Fast delivery</p>' })
     })
 
     it('returns empty content without caching when the backend fails', async () => {

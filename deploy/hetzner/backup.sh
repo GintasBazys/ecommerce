@@ -25,18 +25,10 @@ find backups/db -name 'db-*.dump*' -mtime +"$keep_days" -delete
 
 echo "$(date -u) uploading to the Storage Box"
 $ssh_command "$STORAGE_BOX" mkdir -p "$remote_folder"
-# Never with --delete: a rebuilt server starts with an empty folder, and would erase every older dump on the box.
-rsync -az --exclude "*.partial" -e "$ssh_command" backups/db/ "$STORAGE_BOX:$remote_folder/"
-
-# Dumps are named by their time, so they sort by age. The newest $keep_days of them stay however old they are, so a
-# server that made no backups for a while doesn't delete the last ones there are.
-oldest_kept="db-$(date -u -d "-$keep_days days" +%Y%m%dT%H%M%SZ)"
-remote_files="$($ssh_command "$STORAGE_BOX" ls "$remote_folder")"
-expired="$(printf '%s\n' "$remote_files" | grep -E '^db-[0-9]{8}T[0-9]{6}Z\.dump(\.age)?$' | sort -r |
-    awk -v keep="$keep_days" -v oldest="$oldest_kept" 'NR > keep && $0 < oldest')"
-for name in $expired; do
-    echo "$(date -u) deleting $name from the Storage Box"
-    $ssh_command "$STORAGE_BOX" rm "$remote_folder/$name"
-done
+# The box mirrors deletions only once this server has dumps of $keep_days days. A rebuilt server starts with an empty
+# folder, and would otherwise erase every older dump there.
+mirror=
+if [ "$(ls backups/db | cut -c 1-11 | sort -u | wc -l)" -ge "$keep_days" ]; then mirror=--delete; fi
+rsync -az $mirror --exclude "*.partial" -e "$ssh_command" backups/db/ "$STORAGE_BOX:$remote_folder/"
 
 echo "$(date -u) backup finished"

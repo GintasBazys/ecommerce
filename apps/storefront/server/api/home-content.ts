@@ -1,7 +1,6 @@
 import type { H3Event } from "h3"
 import type { HomeBanner, HomeContentResponse } from "~~/shared/home-content"
 
-import { sanitizeBlogHtml } from "#server/utils/blog"
 import { fetchMedusaJson, PUBLIC_CONTENT_CACHE_CONTROL } from "#server/utils/medusa-proxy"
 import { definePublicCachedFunction } from "#server/utils/public-cache"
 
@@ -36,10 +35,10 @@ function normalizeBanners(banners: StoreHomeBanner[] | undefined): HomeBanner[] 
     })
 }
 
-// Homepage banners and SEO text managed in Medusa admin, cached per language with the SEO text already sanitized.
+// Homepage banners and SEO text managed in Medusa admin, cached per language. Medusa returns the SEO text sanitized.
 const fetchHomeContent = definePublicCachedFunction("home-content", async (event: H3Event): Promise<HomeContentResponse> => {
     const payload = await fetchMedusaJson<StoreHomeContentResponse>(event, "/store/home-content", { method: "GET", cookie: "" })
-    const seoHtml = sanitizeBlogHtml(payload.seo?.content_html)
+    const seoHtml = payload.seo?.content_html?.trim()
 
     return {
         hero: normalizeBanners(payload.hero),

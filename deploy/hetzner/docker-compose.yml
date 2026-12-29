@@ -152,10 +152,11 @@ services:
     mem_limit: 192m
     logging: *logging
 
-  # Medusa's query cache. Every different query is an entry, so shoppers and bots can fill it at will; it has its own
+  # Medusa's cache: query results, and social sign-ins in progress. Every different query is an entry, so shoppers and bots can fill it at will; it has its own
   # Redis, which makes room instead of refusing writes, and keeps nothing on disk.
-  # volatile-ttl rather than LRU: entries live for an hour, while the tag versions that mark them outdated live for a
-  # week and are rarely read. LRU would drop those first, and a changed price would go unnoticed until the entry expires.
+  # volatile-ttl drops what expires soonest: query results (10 minutes, medusa-config.ts) before sign-ins (20 minutes)
+  # and before the tag versions that mark results outdated (a week). Those are rarely read, so LRU would drop them
+  # first, and a changed price would go unnoticed until the result expires.
   redis-cache:
     image: redis:7-alpine
     restart: unless-stopped

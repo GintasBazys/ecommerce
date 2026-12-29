@@ -1,5 +1,5 @@
 import type { CustomerDTO } from "@medusajs/types"
-import type { SocialProvider } from "~/types/auth"
+import type { SocialProvider } from "~~/shared/social-providers"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { type ApiErrorCode, getApiErrorCode } from "~~/shared/api-errors"

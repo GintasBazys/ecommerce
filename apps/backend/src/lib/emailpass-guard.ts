@@ -29,23 +29,6 @@ const mayLogInAsAdmin: EmailCheck = async (container, email) => {
   return Boolean(identity?.app_metadata?.user_id) || mayJoinAsAdmin(container, email)
 }
 
-type EmailField = "email" | "identifier"
-
-const emailIn = (body: unknown, field: EmailField): string | undefined => {
-  const email = (body as Record<string, unknown> | undefined)?.[field]
-  return typeof email === "string" ? email : undefined
-}
-
-// Lets a request through when the email in its body passes `isAllowed`; `refuse` answers any other. Medusa itself
-// refuses a missing or malformed email.
-const onlyEmails =
-  (isAllowed: EmailCheck, emailField: EmailField, refuse: MedusaRequestHandler): MedusaRequestHandler =>
-  async (req, res, next) => {
-    const email = emailIn(req.body, emailField)
-
-    return email === undefined || (await isAllowed(req.scope, email)) ? next() : refuse(req, res, next)
-  }
-
 // Has Medusa refuse the login itself, in the same words and time as a wrong password, so the answer doesn't tell
 // which emails are admins'. A missing or malformed password stays as it is: Medusa has its own answer for that.
 const failLogin: MedusaRequestHandler = (req, _res, next) => {
@@ -76,21 +59,26 @@ const MAX_EMAIL_LENGTH = 254
 const attemptsPerClient = createAttemptLimit({ limit: 20, windowMs: FIFTEEN_MINUTES })
 const attemptsPerEmail = createAttemptLimit({ limit: 100, windowMs: FIFTEEN_MINUTES })
 
-// `req.ip` is the visitor's address as Caddy resolved it (deploy/hetzner/Caddyfile).
-const limitAttempts =
-  (emailField: EmailField, guard: MedusaRequestHandler): MedusaRequestHandler =>
-  (req, res, next) => {
-    const email = emailIn(req.body, emailField)
+// Lets a request through when the email in its body passes `isAllowed`; `refuse` answers any other, and too many
+// attempts get a 429 instead. Medusa itself refuses a missing or malformed email.
+const onlyAdminEmails =
+  (emailField: "email" | "identifier", isAllowed: EmailCheck, refuse: MedusaRequestHandler): MedusaRequestHandler =>
+  async (req, res, next) => {
+    const value = (req.body as Record<string, unknown> | undefined)?.[emailField]
+    const email = typeof value === "string" ? value : undefined
+
+    // `req.ip` is the visitor's address as Caddy resolved it (deploy/hetzner/Caddyfile).
     const retryAfter =
       attemptsPerClient.take(toClientKey(req.ip ?? "")) ||
       (email ? attemptsPerEmail.take(email.slice(0, MAX_EMAIL_LENGTH).toLowerCase()) : 0)
 
-    if (!retryAfter) {
-      return guard(req, res, next)
+    if (retryAfter) {
+      res.setHeader("Retry-After", retryAfter)
+      res.status(429).json({ type: "not_allowed", message: "Too many attempts. Please try again in a few minutes." })
+      return
     }
 
-    res.setHeader("Retry-After", retryAfter)
-    res.status(429).json({ type: "not_allowed", message: "Too many attempts. Please try again in a few minutes." })
+    return email === undefined || (await isAllowed(req.scope, email)) ? next() : refuse(req, res, next)
   }
 
 const guardRoute = (path: string, methods: MiddlewareVerb[], guardAdmin: MedusaRequestHandler): MiddlewareRoute => {
@@ -120,9 +108,9 @@ const guardRoute = (path: string, methods: MiddlewareVerb[], guardAdmin: MedusaR
  */
 export const emailpassGuardRoutes: MiddlewareRoute[] = [
   // Medusa logs in on GET as well as POST.
-  guardRoute("", ["GET", "POST"], limitAttempts("email", onlyEmails(mayLogInAsAdmin, "email", failLogin))),
-  guardRoute("/register", ["POST"], limitAttempts("email", onlyEmails(mayJoinAsAdmin, "email", refuseRegistration))),
-  guardRoute("/reset-password", ["POST"], limitAttempts("identifier", onlyEmails(mayLogInAsAdmin, "identifier", ignoreReset))),
+  guardRoute("", ["GET", "POST"], onlyAdminEmails("email", mayLogInAsAdmin, failLogin)),
+  guardRoute("/register", ["POST"], onlyAdminEmails("email", mayJoinAsAdmin, refuseRegistration)),
+  guardRoute("/reset-password", ["POST"], onlyAdminEmails("identifier", mayLogInAsAdmin, ignoreReset)),
   // Changing a password needs the token from the reset email, so any admin request may go on to that check.
   guardRoute("/update", ["POST"], (_req, _res, next) => next()),
 ]
