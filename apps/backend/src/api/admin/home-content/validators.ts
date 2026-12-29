@@ -1,15 +1,7 @@
 import { z } from "@medusajs/framework/zod";
 import { HOME_BANNER_PLACEMENTS } from "../../../lib/home-content";
 import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../schedule-validators";
-
-// Banner links may be storefront paths ("/special-offers") or absolute http(s) URLs.
-const linkField = z
-  .string()
-  .trim()
-  .min(1)
-  .refine((value) => /^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value), {
-    message: "Use a path starting with / or an http(s) URL",
-  });
+import { linkField } from "../link-validators";
 
 const optionalText = z.string().trim().nullable().optional();
 

@@ -1,12 +1,13 @@
 # Hetzner deployment
 
-The whole shop runs on one Hetzner Cloud **CX23** (2 vCPU, 4 GB RAM, 40 GB disk, x86) with Docker Compose and a 2 GB swap file. The memory limits in `docker-compose.yml` add up to about 3 GB; if the shop outgrows that (Medusa restarting, slow admin imports), rescale to a CX33 (8 GB) and raise them. Uploaded files (product images) and database backups live on a Hetzner **Storage Box**, not on the server disk.
+The whole shop runs on one Hetzner Cloud **CX23** (2 vCPU, 4 GB RAM, 40 GB disk, x86) with Docker Compose and a 2 GB swap file. The memory limits in `docker-compose.yml` add up to about 3.1 GB; if the shop outgrows that (Medusa restarting, slow admin imports), rescale to a CX33 (8 GB) and raise them. Uploaded files (product images) and database backups live on a Hetzner **Storage Box**, not on the server disk.
 
 ```text
 internet ──► Caddy :443 ──► shop domain ──► storefront (Nuxt) ──┐ internal network
                         └─► API domain ───► medusa (admin, OAuth, uploads) ◄┘
                                                ├─► postgres (volume postgres_data)
-                                               └─► redis    (volume redis_data)
+                                               ├─► redis    (sessions and events, volume redis_data)
+                                               └─► redis-cache (query cache, nothing on disk)
 uploads: volume medusa_static = Storage Box sub-account over SMB 3 (encrypted),
          written by Medusa, served by Caddy at https://<API domain>/static/
 backups: backup.sh ──rsync/SSH──► Storage Box main account (database dumps)
@@ -14,11 +15,12 @@ backups: backup.sh ──rsync/SSH──► Storage Box main account (database d
 
 | File | Purpose |
 | --- | --- |
-| `docker-compose.yml` | The stack: Caddy, storefront, Medusa, Postgres, Redis |
+| `docker-compose.yml` | The stack: Caddy, storefront, Medusa, Postgres, two Redis servers |
 | `Caddyfile` | HTTPS certificates, routing, security headers, uploads |
 | `.env.example` | Domains, image tag, Postgres credentials, Storage Box uploads and backups (copy to `.env`) |
 | `backend.env.example`, `storefront.env.example` | App settings (copy to `backend.env`, `storefront.env`) |
-| `deploy.sh` | Pull a release, migrate, start, wait for health and readiness, roll back on failure |
+| `deploy.sh` | Pull a release, dump the database, migrate, start, wait for health and readiness, roll back on failure |
+| `dump-db.sh` | Dumps the database into a folder, for the two scripts around it |
 | `backup.sh` | Nightly database dump to the Storage Box |
 | `restore-drill.sh` | Proves that a dump can be restored, on your own machine |
 
@@ -115,21 +117,23 @@ stripe listen --events payment_intent.succeeded,payment_intent.amount_capturable
 
 ## 5. GitHub repository settings
 
-- **Environment** `production`: add yourself as a required reviewer to approve each deploy.
-- **Secrets**:
+- **Environment** `production` (Settings > Environments): add yourself as a required reviewer to approve each deploy, and add these **environment secrets**. The deploy user is as good as root on the server, so its key must not be a repository secret: every workflow run could read it there, without your approval. Leave **Deployment branches and tags** unrestricted: GitHub counts a release as a deployment of `changeset-release/master`, so a limit to `master` blocks it.
   - `HETZNER_HOST`: the server IP or hostname.
   - `HETZNER_SSH_USER`: `deploy`.
   - `HETZNER_SSH_KEY`: the private half of a new key pair (`ssh-keygen -t ed25519 -f hetzner-deploy -N ""`).
   - `HETZNER_KNOWN_HOSTS`: the output of `ssh-keyscan <server>`.
+- **Repository secrets**:
   - `SENTRY_AUTH_TOKEN` (optional): a Sentry organization token, to upload the storefront's source maps so browser errors show real file names and lines. It is passed to the image build as a build secret and ends up in no image layer.
   - `E2E_STRIPE_SECRET_KEY` (optional): a Stripe **test mode** secret key, for the E2E tests that prepare a payment or place an order. They are skipped without it.
-- **Variables**:
+- **Repository variables**:
   - `HETZNER_DEPLOY_PATH`: `/opt/ecommerce` (the default).
-  - `IMAGE_DOMAINS`: the API domain, so the storefront may optimize uploaded images.
+  - `IMAGE_DOMAINS`: the API domain, so the storefront may optimize uploaded images. Never the shop domain: the optimizer could then be made to call itself over and over.
   - `SENTRY_ORG` and `SENTRY_PROJECT`: the slugs of the storefront's Sentry project (with `SENTRY_AUTH_TOKEN`).
   - `E2E_STRIPE_PUBLIC_KEY`: the publishable key of the same Stripe test account (with `E2E_STRIPE_SECRET_KEY`).
 
-Make these repository-level secrets and variables: the build and test jobs do not run in the `production` environment. Every deploy first runs the CI workflow, including the E2E tests, so a failing test stops it.
+The last two groups are repository-level because the build and test jobs do not run in the `production` environment. `HETZNER_DEPLOY_PATH` and `IMAGE_DOMAINS` must be variables: the workflow does not read secrets with those names.
+
+Workflow actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) opens a pull request when there are newer ones. Every deploy first runs the CI workflow, including the E2E tests, so a failing test stops it.
 
 The workflow logs in to GitHub Container Registry on the server with its own short-lived token, so the images can stay private.
 
@@ -137,12 +141,19 @@ The workflow logs in to GitHub Container Registry on the server with its own sho
 
 Run the **Deploy** workflow (Actions > Deploy > Run workflow), or merge the Version Packages pull request. It builds both images, copies the compose files, and runs `deploy.sh <commit SHA>`:
 
-1. Pull the images.
-2. Run `medusa db:migrate`.
-3. Start everything and wait for the health checks, then for the storefront to reach Medusa (`/api/health`). If either fails, start the previous tag again.
-4. Reload Caddy and record the tag in `.env`.
+1. Check the new Caddyfile and pull the images.
+2. Dump the database to `pre-deploy/` (the last three dumps are kept there, on the server only).
+3. Run `medusa db:migrate`.
+4. Start everything, wait for the health checks and for the storefront to reach Medusa (`/api/health`), and reload Caddy.
+5. Record the tag in `.env` and remove the images of all releases but this one and the one before it.
 
-Then create the first admin user:
+### When a deploy fails
+
+`deploy.sh` puts the previous `docker-compose.yml` and `Caddyfile` back. If the new release was already starting, it also starts the previous one again and waits until that is healthy. The database keeps the new migrations. They normally only add things, which the previous release ignores. If it can't work with them, restore the newest dump in `pre-deploy/` as in [Restore](#restore), without the migration step. Orders placed after that dump are lost, so look at the logs first.
+
+### First admin user
+
+Create it once the stack runs:
 
 ```bash
 docker compose run --rm medusa node_modules/.bin/medusa user -e you@example.com -p '<password>'
@@ -174,7 +185,7 @@ crontab -e   # add: 15 3 * * * /opt/ecommerce/backup.sh >> /var/log/ecommerce-ba
 /opt/ecommerce/backup.sh   # run once to check
 ```
 
-Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. Uploaded files are already on the box; its snapshots protect them against deletion.
+Set `STORAGE_BOX` and `STORAGE_BOX_KEY` in `.env` first. Dumps contain customer data, so encrypt them: on your own machine (not the server) run `age-keygen -o backup-key.txt`, store `backup-key.txt` in your password manager or another place separate from the Storage Box, and put the printed public key (`age1...`) in `.env` as `BACKUP_AGE_RECIPIENT`. The server can then write backups but not read them. Without it, `backup.sh` warns and writes plain dumps. Database dumps from the last 14 days (`BACKUP_KEEP_DAYS`) are kept on the server and on the box. The box also keeps at least that many dumps however old they are, so a rebuilt server does not erase the history. Uploaded files are already on the box; its snapshots protect them against deletion.
 
 ### Restore drill
 
@@ -271,7 +282,7 @@ Caddy gets its own Let's Encrypt certificates, so the Cloudflare proxy is option
 
 The Caddyfile trusts `CF-Connecting-IP` only from [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and passes the visitor's IP on to the apps (Turnstile checks, logs). Update the list there if Cloudflare changes its ranges.
 
-Optional hardening:
+Medusa limits login attempts on the admin itself (20 per address and 100 per email in 15 minutes, `apps/backend/src/lib/emailpass-guard.ts`). Further hardening, recommended:
 
 - **Accept web traffic only from Cloudflare**: in the Hetzner Cloud Firewall, limit TCP 80 and 443 and UDP 443 to Cloudflare's ranges (keep 22 open, ideally to your own IP). Then nobody can bypass Cloudflare by calling the server's IP. Every domain must stay proxied, or its certificate cannot renew.
 - **Limit the admin to your IP**: Security > WAF > Custom rules, action Block, expression `(http.host eq "api.example.com" and (starts_with(http.request.uri.path, "/app") or starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/auth/user")) and not ip.src in {203.0.113.10})`. Only effective together with the firewall rule above. For a changing home IP, Cloudflare Zero Trust Access (free for up to 50 users, sign-in by email code) on the same paths works better.
@@ -284,7 +295,7 @@ Run these from `/opt/ecommerce`:
 | --- | --- |
 | Status | `docker compose ps` |
 | Logs | `docker compose logs -f medusa` (or `storefront`, `caddy`) |
-| Roll back | set `IMAGE_TAG` in `.env` to an earlier commit SHA, then `docker compose up -d` |
+| Roll back | to the release before: set `IMAGE_TAG` in `.env` to its commit SHA (`docker image ls` shows it), copy `previous/*` here, then `docker compose up -d`. To an older one: its images are no longer on the server, so run the Deploy workflow from its tag |
 | Restart one service | `docker compose restart storefront` |
 | Database shell | `docker compose exec postgres psql -U medusa medusa` |
 

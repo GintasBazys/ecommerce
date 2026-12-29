@@ -33,17 +33,17 @@ jobs:
     steps:
       - &checkout
         name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ inputs.ref }}
 
       - &pnpm
         name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - &node
         name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -105,7 +105,10 @@ jobs:
       - *node
       - *install
 
+      # Only here may the image optimizer fetch from localhost: the seeded images are on the Medusa started below.
       - name: Build
+        env:
+          IMAGE_DOMAINS: localhost
         run: pnpm run build
 
       - name: Install Chromium
@@ -161,7 +164,7 @@ jobs:
 
       - name: Upload the report and server logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-report
           path: |

@@ -1,6 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { applyTranslations } from "@medusajs/framework/utils";
-import { withStoreBlogPostStats } from "../../../../../lib/blog";
+import { toStoreBlogPost } from "../../../../../lib/blog";
 import { BLOG_MODULE } from "../../../../../modules/blog";
 import BlogModuleService from "../../../../../modules/blog/service";
 
@@ -29,6 +29,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   await applyTranslations({ localeCode: req.locale, objects: [post], container: req.scope });
 
   res.status(200).json({
-    post: withStoreBlogPostStats(post),
+    post: toStoreBlogPost(post),
   });
 }

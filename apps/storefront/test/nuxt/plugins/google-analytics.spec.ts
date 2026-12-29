@@ -128,6 +128,28 @@ describe('Google Analytics plugin', () => {
         ])
     })
 
+    it('reports every page without the secrets in its address, to page views and to other events', async () => {
+        useCookieConsent().accept()
+        await runPlugin()
+
+        await useRouter().push('/reset-password?token=secret&email=a@example.com')
+        // Every event carries the page last set, so it must already be the new one when that page is set up.
+        expect(gtagCalls().at(-1)).toEqual(['set', expect.objectContaining({ page_location: `${window.location.origin}/reset-password` })])
+
+        await useNuxtApp().callHook('page:finish')
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(pageViews().at(-1)?.[2]).toMatchObject({ page_location: `${window.location.origin}/reset-password` })
+        expect(JSON.stringify(gtagCalls())).not.toContain('secret')
+    })
+
+    it('deletes cookies left from an earlier consent that ran out or was withdrawn', async () => {
+        document.cookie = '_ga=GA1.1.123; path=/'
+        await runPlugin()
+
+        expect(document.cookie).not.toContain('_ga=')
+        expect(window.gtag).toBeUndefined()
+    })
+
     it('does not start on an address with a payment secret, but does before the next page is set up', async () => {
         await useRouter().push('/payment-return?cart=cart_1&payment_intent_client_secret=pi_1_secret_1')
         useCookieConsent().accept()

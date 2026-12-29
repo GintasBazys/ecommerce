@@ -73,7 +73,8 @@ export type StoreHomeContent = Record<HomeBannerPlacement, StoreHomeBanner[]> & 
   seo: { heading: string; content_html: string } | null;
 };
 
-// Picks the banners shown to a shopper (active and scheduled now) and the SEO block when it is active.
+// Picks the banners shown to a shopper (active and scheduled now) and the SEO block when it is active. The block's text
+// is cleaned here as well as when it is saved, because its translations are saved by Medusa's own routes.
 export function selectHomeContent(banners: HomeBannerRecord[], seoBlock: HomeSeoBlockRecord | null, now: Date = new Date()): StoreHomeContent {
   const live = banners
     .filter((banner) => banner.is_active && isWithinSchedule(now, banner.starts_at, banner.ends_at))
@@ -96,7 +97,7 @@ export function selectHomeContent(banners: HomeBannerRecord[], seoBlock: HomeSeo
     hero: pick("hero"),
     hero_side: pick("hero_side"),
     promo: pick("promo"),
-    seo: seoBlock?.is_active ? { heading: seoBlock.heading, content_html: seoBlock.content_html } : null,
+    seo: seoBlock?.is_active ? { heading: seoBlock.heading, content_html: sanitizeHomeSeoHtml(seoBlock.content_html) } : null,
   };
 }
 

@@ -180,9 +180,6 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
           picture: profile.picture?.data?.url,
           facebook_id: profile.id,
         },
-        provider_metadata: {
-          access_token: accessToken,
-        },
       })
     }
 

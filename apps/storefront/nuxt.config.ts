@@ -4,12 +4,14 @@ import { LOCALIZED_PAGES, NOINDEX_PATHS, PRIVATE_PATHS } from "./i18n/pages"
 import { DEFAULT_SHOP_LOCALE, SHOP_LANGUAGE_NAMES, SHOP_LANGUAGES, SHOP_LOCALES } from "./shared/locales"
 
 // Hosts @nuxt/image may optimize. IMAGE_DOMAINS (comma separated, set at build time) adds the
-// production backend or file storage host.
+// production backend or file storage host. Never list a host that reaches this storefront, localhost included: one
+// /_ipx address nested in another would make the server call itself over and over. Development needs localhost for
+// the local backend's uploads.
 const imageDomains = [
     "medusa-public-images.s3.eu-west-1.amazonaws.com",
     "api.medusa-commerce.de",
     "cdn.visa.com",
-    "localhost",
+    ...(process.env.NODE_ENV === "development" ? ["localhost"] : []),
     ...(process.env.IMAGE_DOMAINS || "")
         .split(",")
         .map((domain) => domain.trim())
@@ -183,10 +185,12 @@ export default defineNuxtConfig({
     },
 
     // Source map upload at build time: SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT, from the environment or
-    // .env.sentry-build-plugin. Without a token nothing is uploaded.
+    // .env.sentry-build-plugin. Without a token nothing is uploaded. Either way the maps are deleted from the build,
+    // or anyone could download the original source.
     sentry: {
         org: process.env.SENTRY_ORG,
-        project: process.env.SENTRY_PROJECT
+        project: process.env.SENTRY_PROJECT,
+        sourcemaps: { delete: true }
     },
 
     sourcemap: {

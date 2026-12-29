@@ -75,6 +75,10 @@
 		header @private Cache-Control "private, no-store"
 		@public not path */private-*
 		header @public Cache-Control "public, max-age=31536000, immutable"
+		# What Medusa itself sends with uploads: an uploaded SVG or HTML file must not run scripts on the admin's
+		# origin. PDFs (return labels) can't, and browsers may refuse to show one in a sandbox.
+		@active not path *.pdf
+		header @active Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'self'"
 		file_server
 	}
 

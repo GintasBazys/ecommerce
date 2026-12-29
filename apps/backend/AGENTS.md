@@ -11,6 +11,7 @@ These instructions apply within `apps/backend/` and add to the repository root `
 - `src/modules/`: custom modules (blog, product-review, wishlist, restock, invoice-generator, resend, and others) with models, services, and migrations.
 - `src/workflows/` (and `steps/`): business logic. API routes and subscribers call workflows rather than mutating modules directly.
 - `src/api/`: `store/` and `admin/` routes plus `middlewares.ts` (validation and auth). Store routes are consumed by the storefront's Nuxt server routes.
+- `src/migration-scripts/`: data changes that `medusa db:migrate` runs once per database, after the migrations. Never rename one that has run.
 - `src/links/`, `src/subscribers/`, `src/jobs/`, `src/scripts/`, `src/admin/`: module links, event handlers, scheduled jobs, `medusa exec` scripts, and admin UI extensions.
 - `docs/`: feature and deployment notes (Hetzner).
 - Do not edit generated `.medusa/`, `public/`, `static/`, `uploads/`, or `node_modules/`.

@@ -1,6 +1,7 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { endsAfterStart, endsAfterStartIssue, scheduleDateField } from "../../schedule-validators";
+import { linkField } from "../../link-validators";
 import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
@@ -30,7 +31,7 @@ export const GetAdminAnnouncementMessagesSchema = createFindParams({ limit: 50 }
 
 export const PostAdminCreateAnnouncementMessageSchema = z.object({
   message: z.string().min(1),
-  link_url: z.string().url().nullable().optional(),
+  link_url: linkField.nullable().optional(),
   is_active: z.boolean().optional(),
   starts_at: scheduleDateField,
   ends_at: scheduleDateField,

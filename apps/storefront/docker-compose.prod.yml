@@ -1,3 +1,5 @@
+# Builds and runs the production image on one machine, for trying it out. The real shop runs on deploy/hetzner, which adds
+# HTTPS. This speaks plain HTTP and trusts the X-Forwarded-For it is sent, so its port is open to this machine only.
 services:
   storefront:
     build:
@@ -7,4 +9,4 @@ services:
     env_file:
       - .env.production
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"

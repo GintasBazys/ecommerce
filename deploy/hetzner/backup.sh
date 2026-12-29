@@ -1,8 +1,7 @@
 #!/bin/sh
-# Nightly database backup to the Hetzner Storage Box (rsync over SSH, port 23): a Postgres dump
-# (custom format, for pg_restore). The last BACKUP_KEEP_DAYS days are kept here and mirrored to
-# <box>/ecommerce/db/. Uploaded files already live on the box (the medusa_static volume), so the
-# box's snapshots protect those.
+# Nightly database backup to the Hetzner Storage Box (rsync over SSH, port 23): a Postgres dump (dump-db.sh), kept
+# here and in <box>/ecommerce/db/ for BACKUP_KEEP_DAYS days. Uploaded files already live on the box (the
+# medusa_static volume), so the box's snapshots protect those.
 #
 # Settings in .env:
 #   STORAGE_BOX=u123456@u123456.your-storagebox.de
@@ -18,34 +17,26 @@ cd "$(dirname "$0")"
 : "${STORAGE_BOX_KEY:?set STORAGE_BOX_KEY in .env}"
 keep_days="${BACKUP_KEEP_DAYS:-14}"
 ssh_command="ssh -p 23 -i $STORAGE_BOX_KEY -o BatchMode=yes"
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+remote_folder=ecommerce/db
 
-mkdir -p backups/db
 echo "$(date -u) dumping database"
-dump() {
-    docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom'
-}
-# Dumps hold customer data. With a recipient set, only the holder of the matching private key can
-# read them, so neither the server nor the Storage Box keeps a readable copy.
-if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
-    file="backups/db/db-$stamp.dump.age"
-    # sh has no pipefail: record a failed dump so a truncated file is never kept as a backup.
-    { dump || touch "$file.failed"; } | age -r "$BACKUP_AGE_RECIPIENT" > "$file.partial"
-    if [ -e "$file.failed" ]; then
-        rm -f "$file.failed" "$file.partial"
-        echo "$(date -u) pg_dump failed" >&2
-        exit 1
-    fi
-else
-    echo "$(date -u) warning: BACKUP_AGE_RECIPIENT is not set; the dump is not encrypted" >&2
-    file="backups/db/db-$stamp.dump"
-    dump > "$file.partial"
-fi
-mv "$file.partial" "$file"
+./dump-db.sh backups/db
 find backups/db -name 'db-*.dump*' -mtime +"$keep_days" -delete
 
 echo "$(date -u) uploading to the Storage Box"
-$ssh_command "$STORAGE_BOX" mkdir -p ecommerce/db
-rsync -az --delete --exclude "*.partial" -e "$ssh_command" backups/db/ "$STORAGE_BOX:ecommerce/db/"
+$ssh_command "$STORAGE_BOX" mkdir -p "$remote_folder"
+# Never with --delete: a rebuilt server starts with an empty folder, and would erase every older dump on the box.
+rsync -az --exclude "*.partial" -e "$ssh_command" backups/db/ "$STORAGE_BOX:$remote_folder/"
+
+# Dumps are named by their time, so they sort by age. The newest $keep_days of them stay however old they are, so a
+# server that made no backups for a while doesn't delete the last ones there are.
+oldest_kept="db-$(date -u -d "-$keep_days days" +%Y%m%dT%H%M%SZ)"
+remote_files="$($ssh_command "$STORAGE_BOX" ls "$remote_folder")"
+expired="$(printf '%s\n' "$remote_files" | grep -E '^db-[0-9]{8}T[0-9]{6}Z\.dump(\.age)?$' | sort -r |
+    awk -v keep="$keep_days" -v oldest="$oldest_kept" 'NR > keep && $0 < oldest')"
+for name in $expired; do
+    echo "$(date -u) deleting $name from the Storage Box"
+    $ssh_command "$STORAGE_BOX" rm "$remote_folder/$name"
+done
 
 echo "$(date -u) backup finished"

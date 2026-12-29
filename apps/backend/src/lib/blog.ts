@@ -31,8 +31,12 @@ type BlogPostWithContent = {
   content_html?: string | null;
 };
 
-export function withStoreBlogPostStats<T extends BlogPostWithContent>(post: T): T & BlogPostStats {
-  return { ...post, ...getBlogPostStats(post.content_html) };
+// A post for its article page, with its length. The body is cleaned here as well as when it is saved, because its
+// translations are saved by Medusa's own routes.
+export function toStoreBlogPost<T extends BlogPostWithContent>(post: T): T & BlogPostStats {
+  const content_html = post.content_html && sanitizeBlogContent(post.content_html);
+
+  return { ...post, content_html, ...getBlogPostStats(content_html) };
 }
 
 // List responses drop the article body and carry its length instead.
@@ -55,7 +59,7 @@ export function countPostsByCategory(posts: { category_id?: string | null }[]): 
   return counts;
 }
 
-// Admin-authored post HTML is rendered with v-html on the storefront, so it is cleaned on every write.
+// Admin-authored post HTML is rendered with v-html on the storefront, so it is cleaned on every write and every read.
 export function sanitizeBlogContent(content: string): string {
   return sanitizeHtml(content, {
     allowedTags: [...sanitizeHtml.defaults.allowedTags, "img"],

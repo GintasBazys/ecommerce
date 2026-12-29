@@ -1,4 +1,4 @@
-import { assertMedusaResponse, fetchMedusaResponse } from "#server/utils/medusa-proxy"
+import { assertMedusaResponse, fetchMedusaResponse, SLOW_REQUEST_TIMEOUT_MS } from "#server/utils/medusa-proxy"
 import { fetchAuthorizedStoreOrder } from "#server/utils/orders"
 
 export default defineEventHandler(async (event) => {
@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
 
     const response = await fetchMedusaResponse(event, `/store/orders/${encodeURIComponent(id)}/invoices`, {
         method: "GET",
+        timeoutMs: SLOW_REQUEST_TIMEOUT_MS,
         headers: {
             accept: "application/pdf"
         }

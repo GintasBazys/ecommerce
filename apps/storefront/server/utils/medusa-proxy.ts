@@ -14,7 +14,7 @@ type ErrorPayload = {
 
 type MedusaRequestOptions = Omit<RequestInit, "headers" | "signal"> & {
     headers?: HeadersInit
-    // Gives up on Medusa after this long, reported as a 503.
+    // Gives up on Medusa after this long, reported as a 503. DEFAULT_TIMEOUT_MS when left out.
     timeoutMs?: number
     includePublishableKey?: boolean
     cookie?: string
@@ -37,6 +37,12 @@ type UpstreamDetails = {
     upstreamMessage?: unknown
     dependencyFailure?: unknown
 }
+
+// Without a limit, a stalled Medusa would hold every page render and request open for minutes.
+const DEFAULT_TIMEOUT_MS = 15_000
+
+// For work Medusa needs longer for: placing an order (which charges the card) and generating an invoice PDF.
+export const SLOW_REQUEST_TIMEOUT_MS = 60_000
 
 // Public Medusa content that is the same for every shopper (blog, homepage content): a CDN may keep it briefly.
 export const PUBLIC_CONTENT_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
@@ -288,7 +294,7 @@ export async function fetchMedusaResponse(event: H3Event, path: string, options:
         return await fetch(getMedusaUrl(event, path), {
             ...options,
             headers: createMedusaHeaders(event, options),
-            signal: options.timeoutMs === undefined ? undefined : AbortSignal.timeout(options.timeoutMs)
+            signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
         })
     } catch (error: unknown) {
         throw toUpstreamError(error, `Failed to reach Medusa at ${path}`)

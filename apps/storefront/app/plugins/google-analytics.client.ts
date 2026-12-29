@@ -1,5 +1,5 @@
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
-import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled } from "~/utils/google-analytics"
+import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled, setReportedPage, toReportedUrl } from "~/utils/google-analytics"
 import { STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
 
 // Google Analytics 4, only for shoppers who accept analytics cookies in the cookie banner: gtag.js is not
@@ -29,7 +29,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     function sendPageView(): void {
         countedPage = currentPage()
         window.gtag?.("event", "page_view", {
-            page_location: window.location.href,
+            page_location: toReportedUrl(window.location.href),
             page_title: document.title,
             site_language: nuxtApp.$i18n.locale.value
         })
@@ -67,12 +67,16 @@ export default defineNuxtPlugin((nuxtApp) => {
     // purchase) are queued instead of lost.
     if (analyticsAllowed.value) {
         start()
+    } else {
+        // GA's cookies live longer than the consent they were set under.
+        deleteGaCookies()
     }
 
     watch(analyticsAllowed, (allowed) => (allowed ? start() : stop()))
 
-    // Before the next page's setup, so an order confirmation's purchase is counted.
+    // Before the next page's setup, so an order confirmation's purchase is counted, and with the right address.
     const removeGuard = router.afterEach(() => {
+        setReportedPage()
         if (!scriptAdded.value && analyticsAllowed.value) {
             start()
         }

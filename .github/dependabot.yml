@@ -1,0 +1,11 @@
+# Workflow actions are pinned to commit SHAs, because a tag can be moved to other code. Dependabot proposes the updates,
+# in one pull request. npm packages are updated by hand: several must match the versions Medusa uses.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

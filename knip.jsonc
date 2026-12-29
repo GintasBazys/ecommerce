@@ -37,6 +37,7 @@
                 "src/search/*.ts",
                 "src/links/*.ts",
                 "src/scripts/*.ts",
+                "src/migration-scripts/*.ts",
                 "src/admin/{routes,widgets}/**/*.tsx",
                 "integration-tests/**/*.ts"
             ],

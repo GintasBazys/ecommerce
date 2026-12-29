@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     assertMedusaResponse,
     createMedusaHeaders,
+    fetchMedusaResponse,
     getDependencyFailure,
     getMedusaUrl,
     getRequestLocale,
@@ -107,6 +108,23 @@ describe('medusa proxy utilities', () => {
         expect(error).toMatchObject({ statusCode: 503, statusMessage: "api.unavailable" })
         expect(getDependencyFailure(error)).toBe(failureCategory)
         expect(Object.keys(error)).not.toContain('dependencyFailure')
+    })
+
+    it.each([
+        ['after 15 seconds unless told otherwise', {}, 15_000],
+        ['after the time a slow request asks for', { timeoutMs: 60_000 }, 60_000],
+    ])('gives up on a stalled Medusa %s', async (_when, options, expectedMs) => {
+        vi.stubGlobal('useRuntimeConfig', () => ({ medusaUrl: 'http://medusa:9000', public: { publishableKey: 'pk_test' } }))
+        vi.stubGlobal('getHeader', () => undefined)
+        vi.stubGlobal('getRequestURL', () => new URL('http://shop.test/'))
+        const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('Too slow', 'TimeoutError')))
+        // Like the real fetch, fails with the signal's reason.
+        vi.stubGlobal('fetch', async (_url: string, { signal }: RequestInit) => signal?.throwIfAborted())
+
+        const request = fetchMedusaResponse({ node: { req: { headers: {} } } } as never, '/store/regions', options)
+
+        await expect(request).rejects.toMatchObject({ statusCode: 503 })
+        expect(timeout).toHaveBeenCalledWith(expectedMs)
     })
 
     it('uses generic copy when server configuration is missing', () => {

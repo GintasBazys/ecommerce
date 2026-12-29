@@ -48,6 +48,12 @@ describe("selectHomeContent", () => {
     expect(selectHomeContent([], seo, now).seo).toEqual({ heading: "Shop", content_html: "<p>shop</p>" })
     expect(selectHomeContent([], { ...seo, is_active: false }, now).seo).toBeNull()
   })
+
+  it("cleans the SEO text, since a translated one was never cleaned", () => {
+    const seo = { heading: "Shop", content_html: "<p>shop</p><script>alert(1)</script>", is_active: true }
+
+    expect(selectHomeContent([], seo, now).seo?.content_html).toBe("<p>shop</p>")
+  })
 })
 
 describe("sanitizeHomeSeoHtml", () => {

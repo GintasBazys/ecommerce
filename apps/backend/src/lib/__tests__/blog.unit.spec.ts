@@ -5,7 +5,7 @@ import {
   getBlogPostStats,
   sanitizeBlogContent,
   toStoreBlogPostSummary,
-  withStoreBlogPostStats,
+  toStoreBlogPost,
 } from "../blog";
 
 describe("blog helpers", () => {
@@ -24,12 +24,16 @@ describe("blog helpers", () => {
   });
 
   it("keeps the article body on a single post and adds its length", () => {
-    expect(withStoreBlogPostStats({ id: "bp_1", content_html: "<p>one two</p>" })).toEqual({
+    expect(toStoreBlogPost({ id: "bp_1", content_html: "<p>one two</p>" })).toEqual({
       id: "bp_1",
       content_html: "<p>one two</p>",
       reading_minutes: 1,
       word_count: 2,
     });
+  });
+
+  it("cleans the body it is given, since a translated one was never cleaned", () => {
+    expect(toStoreBlogPost({ content_html: '<p onclick="x()">vienas</p><script>alert(1)</script>' }).content_html).toBe("<p>vienas</p>");
   });
 
   it("counts published posts per category and ignores uncategorized ones", () => {

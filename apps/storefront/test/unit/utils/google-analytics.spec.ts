@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled } from "../../../app/utils/google-analytics"
+import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled, toReportedUrl } from "../../../app/utils/google-analytics"
 
-type FakeWindow = { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; location: { hostname: string } } & Record<string, unknown>
+type FakeWindow = { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; location: { hostname: string; href: string } } & Record<string, unknown>
 
 function stubBrowser(hostname: string, cookie = "") {
-    const fakeWindow: FakeWindow = { location: { hostname } }
+    const fakeWindow: FakeWindow = { location: { hostname, href: `https://${hostname}/reset-password?token=secret&email=a@example.com&utm_source=mail` } }
     const writes: string[] = []
     vi.stubGlobal("window", fakeWindow)
     vi.stubGlobal("document", {
+        referrer: `https://${hostname}/register/social?code=secret&state=secret`,
         get cookie() {
             return cookie
         },
@@ -26,7 +27,7 @@ describe("google analytics setup", () => {
         expect(gtagScriptUrl("G-TEST 1")).toBe("https://www.googletagmanager.com/gtag/js?id=G-TEST%201")
     })
 
-    it("queues consent with every advertising signal denied, then the tag config without signals or ad personalization", () => {
+    it("queues consent with every advertising signal denied, the page without its secrets, then the tag config without signals or ad personalization", () => {
         const { fakeWindow } = stubBrowser("shop.example.com")
 
         initGtag("G-TEST")
@@ -38,15 +39,31 @@ describe("google analytics setup", () => {
             "default",
             { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }
         ])
-        expect(calls[1]?.[0]).toBe("js")
-        expect(calls[2]).toEqual([
+        expect(calls[1]).toEqual([
+            "set",
+            {
+                page_location: "https://shop.example.com/reset-password?utm_source=mail",
+                page_referrer: "https://shop.example.com/register/social"
+            }
+        ])
+        expect(calls[2]?.[0]).toBe("js")
+        expect(calls[3]).toEqual([
             "config",
             "G-TEST",
             { allow_google_signals: false, allow_ad_personalization_signals: false }
         ])
-        expect(calls[3]).toEqual(["event", "page_view"])
+        expect(calls[4]).toEqual(["event", "page_view"])
         // gtag.js only reads Arguments objects from the data layer.
         expect(Array.isArray(fakeWindow.dataLayer?.[0])).toBe(false)
+    })
+
+    it.each([
+        ["https://shop.example.com/lt/search?q=red%20shoes&page=2#top", "https://shop.example.com/lt/search?q=red+shoes"],
+        ["https://shop.example.com/payment-return?cart=cart_1&payment_intent_client_secret=pi_1_secret_1", "https://shop.example.com/payment-return"],
+        ["https://shop.example.com/", "https://shop.example.com/"],
+        ["", ""]
+    ])("reports %s as %s", (href, reported) => {
+        expect(toReportedUrl(href)).toBe(reported)
     })
 
     it("sets Google's opt-out flag for the measurement ID", () => {
