@@ -1,5 +1,13 @@
 # @ecommerce/storefront
 
+## 1.8.0
+
+### Minor Changes
+
+- c7ccbaa: Rework the categories menu. It lists the categories on the left and the subcategories of the active one, with pictures, on the right. The panel keeps one size, and it switches only when the pointer rests on a category, so it no longer flickers or jumps. Subcategories can be reached by keyboard and touch. In the mobile menu, subcategories open under their category, and a long list starts collapsed.
+- dfd27d0: Fix invoices, emails, refunds and returns. An order has one invoice that never changes, its amounts add up, and it is laid out as designed again. Failed emails are reported and sent again, and refund, cancellation and return emails show the right amounts. Orders with a used gift card can't be cancelled, and unused cards stop working when their order is cancelled. Return labels are stored privately, and a return can't be cancelled by the customer once its label is sent. Dates are in the shop's time zone. Order pages show amounts with tax included, as checkout does. The account's order lists keep showing what an order was placed for after a refund. The cart and checkout summaries add up when shipping is discounted. Canceling an order gives back the gift card and store credit it was paid with, and the cancellation email says so, as well as what is still to be refunded when the payment provider refused the refund.
+- 37466fa: Improve security, privacy and operations. Google Analytics no longer receives password reset tokens, emails or other secrets from page addresses, and its cookies are removed when a shopper has not agreed to them. The admin login, registration and password reset allow a limited number of attempts. The storefront gives up on a Medusa request that hangs, and never serves public data more than 5 minutes out of date. Its image optimizer can't be made to call the shop itself, and builds contain no source maps. Google and Facebook sign-in, and their buttons, are only there when configured and never for the admin, and Facebook access tokens are no longer stored. Announcement and home page links are checked, and blog and SEO texts cleaned, in every language. A database connection with `DATABASE_SSL=true` checks the server's certificate; set `DATABASE_SSL_CA` when the provider uses its own CA. Deploys dump the database first and restore the previous configuration when they fail, backups on the Storage Box survive a rebuilt server, and the query cache has its own Redis.
+
 ## 1.7.0
 
 ### Minor Changes
