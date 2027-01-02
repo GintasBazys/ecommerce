@@ -5,9 +5,10 @@ import LanguageSwitcher from "~/components/Header/LanguageSwitcher.vue"
 import BaseBadge from "~/components/Shared/BaseBadge.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import BaseSelect from "~/components/Shared/BaseSelect.vue"
+import CategoryImage from "~/components/Shared/CategoryImage.vue"
 import { useBodyScrollLock } from "~/composables/shared/useBodyScrollLock"
 import { useFocusTrap } from "~/composables/shared/useFocusTrap"
-import { getChildCategories, getTopLevelCategories } from "~/utils/categories"
+import { getCategoryGroups } from "~/utils/categories"
 import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { formatBadgeCount } from "~/utils/formatBadgeCount"
 
@@ -31,14 +32,20 @@ const locationModel = computed<string>({
 })
 const drawerRef = useTemplateRef<HTMLElement>("drawerRef")
 
-// Top-level categories, each followed by its subcategories, which are indented under it. Two levels, as on
-// the desktop catalog menu.
-const categoryEntries = computed<{ category: NavigationCategory; isChild: boolean }[]>(() =>
-    getTopLevelCategories(props.categories).flatMap((category) => [
-        { category, isChild: false },
-        ...getChildCategories(props.categories, category.id).map((child) => ({ category: child, isChild: true }))
-    ])
-)
+// Subcategories open under their category, as on the desktop catalog menu. In a long list they start collapsed, so the
+// top-level categories and the account links stay within reach.
+const MAX_EXPANDED_CATEGORIES = 12
+const categoryGroups = computed(() => getCategoryGroups(props.categories))
+const openCategoryIds = ref<string[]>(props.categories.length > MAX_EXPANDED_CATEGORIES ? [] : props.categories.map(({ id }) => id))
+
+function toggleCategory(id: string): void {
+    openCategoryIds.value = openCategoryIds.value.includes(id)
+        ? openCategoryIds.value.filter((openId) => openId !== id)
+        : [...openCategoryIds.value, id]
+}
+
+const categoryLinkClass =
+    "flex min-h-11 min-w-0 flex-1 items-center py-3 pr-4 text-sm transition hover:bg-white hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden focus-visible:ring-inset motion-reduce:transition-none aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-900"
 
 const primaryLinkClass =
     "shadow-card block rounded-2xl border border-transparent bg-white/70 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-accent-200 hover:bg-white"
@@ -139,27 +146,59 @@ function closeDrawer(): void {
                             <ul
                                 class="shadow-card divide-y divide-slate-100 overflow-hidden rounded-2xl border border-white/80 bg-white/70"
                             >
-                                <li v-for="{ category, isChild } in categoryEntries" :key="category.id">
-                                    <NuxtLinkLocale
-                                        class="hover:text-accent-900 flex min-h-11 items-center justify-between gap-3 py-3 pr-4 text-sm transition hover:bg-white"
-                                        :class="isChild ? 'text-ink-muted pl-8' : 'pl-4 font-medium text-slate-700'"
-                                        :to="categoryPagePath(category.handle)"
-                                        @click="closeDrawer"
-                                    >
-                                        {{ category.name }}
-                                        <svg
-                                            viewBox="0 0 20 20"
-                                            fill="currentColor"
-                                            class="text-ink-subtle h-4 w-4 shrink-0"
-                                            aria-hidden="true"
+                                <li v-for="{ category, children } in categoryGroups" :key="category.id">
+                                    <div class="flex">
+                                        <NuxtLinkLocale
+                                            :class="categoryLinkClass"
+                                            class="pl-4 font-bold text-ink-primary"
+                                            :to="categoryPagePath(category.handle)"
+                                            @click="closeDrawer"
                                         >
-                                            <path
-                                                fill-rule="evenodd"
-                                                d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
-                                                clip-rule="evenodd"
-                                            />
-                                        </svg>
-                                    </NuxtLinkLocale>
+                                            {{ category.name }}
+                                        </NuxtLinkLocale>
+                                        <button
+                                            v-if="children.length"
+                                            type="button"
+                                            class="inline-flex min-h-11 w-12 shrink-0 items-center justify-center border-l border-slate-100 text-ink-subtle transition hover:bg-white hover:text-accent-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden focus-visible:ring-inset motion-reduce:transition-none"
+                                            :aria-label="$t('header.subcategoriesOf', { name: category.name })"
+                                            :aria-expanded="openCategoryIds.includes(category.id)"
+                                            :aria-controls="`mobile-subcategories-${category.id}`"
+                                            @click="toggleCategory(category.id)"
+                                        >
+                                            <svg
+                                                viewBox="0 0 20 20"
+                                                fill="none"
+                                                class="h-4 w-4 transition-transform motion-reduce:transition-none"
+                                                :class="{ 'rotate-180': openCategoryIds.includes(category.id) }"
+                                                stroke="currentColor"
+                                                stroke-width="1.8"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M5 7.5 10 12.5 15 7.5" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <ul
+                                        v-if="children.length"
+                                        v-show="openCategoryIds.includes(category.id)"
+                                        :id="`mobile-subcategories-${category.id}`"
+                                        class="pb-2"
+                                        :aria-label="category.name"
+                                    >
+                                        <li v-for="child in children" :key="child.id">
+                                            <NuxtLinkLocale
+                                                :class="categoryLinkClass"
+                                                class="gap-3 pl-6 font-medium text-ink-primary"
+                                                :to="categoryPagePath(child.handle)"
+                                                @click="closeDrawer"
+                                            >
+                                                <span class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-slate-100 text-sm">
+                                                    <CategoryImage :name="child.name" :image-url="child.imageUrl" :size="72" />
+                                                </span>
+                                                {{ child.name }}
+                                            </NuxtLinkLocale>
+                                        </li>
+                                    </ul>
                                 </li>
                             </ul>
                         </section>

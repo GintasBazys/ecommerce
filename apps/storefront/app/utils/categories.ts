@@ -9,3 +9,10 @@ export function getTopLevelCategories(categories: NavigationCategory[]): Navigat
 export function getChildCategories(categories: NavigationCategory[], parentId: string): NavigationCategory[] {
     return categories.filter((category) => category.parentId === parentId)
 }
+
+export type CategoryGroup = { category: NavigationCategory; children: NavigationCategory[] }
+
+// Each top-level category with its subcategories: the two levels the header menus show.
+export function getCategoryGroups(categories: NavigationCategory[]): CategoryGroup[] {
+    return getTopLevelCategories(categories).map((category) => ({ category, children: getChildCategories(categories, category.id) }))
+}

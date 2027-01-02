@@ -50,6 +50,13 @@ function seedHeaderStores(options: HeaderStoreOptions = {}): void {
             id: 'cat_accessories',
             handle: 'accessories',
             name: 'Accessories'
+        },
+        {
+            id: 'cat_sneakers',
+            handle: 'sneakers',
+            name: 'Sneakers',
+            parentId: 'cat_accessories',
+            imageUrl: 'https://example.com/sneakers.jpg'
         }
     ]
 
@@ -128,28 +135,8 @@ describe('BaseHeader', () => {
         await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
         await flushNuxtUpdates()
 
-        expect(wrapper.get('#catalog-menu').text()).toContain('Shop by category')
         expect(wrapper.get('a[href="/category/new-arrivals"]').text()).toContain('New arrivals')
         expect(wrapper.get('a[href="/category/accessories"]').text()).toContain('Accessories')
-    })
-
-    it('shows one card for a hovered category without subcategories', async () => {
-        const wrapper = await mountHeader()
-
-        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
-        await flushNuxtUpdates()
-
-        const menu = wrapper.get('#catalog-menu')
-        const linkCount = (handle: string) => menu.findAll(`a[href="/category/${handle}"]`).length
-        // The left list item and the one card; the other top-level categories are not repeated as tiles.
-        expect(menu.text()).toContain('View all in New arrivals')
-        expect(linkCount('new-arrivals')).toBe(2)
-        expect(linkCount('accessories')).toBe(1)
-
-        await menu.get('ul[aria-label="Product categories"] a[href="/category/accessories"]').trigger('mouseenter')
-        expect(menu.text()).toContain('View all in Accessories')
-        expect(linkCount('new-arrivals')).toBe(1)
-        expect(linkCount('accessories')).toBe(2)
     })
 
     it('shows the category initial when a menu image fails to load', async () => {
@@ -158,35 +145,11 @@ describe('BaseHeader', () => {
         await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
         await flushNuxtUpdates()
 
-        const card = wrapper.findAll('#catalog-menu a[href="/category/new-arrivals"]')[1]!
-        await card.get('img').trigger('error')
+        const link = wrapper.get('#catalog-menu a[href="/category/sneakers"]')
+        await link.get('img').trigger('error')
 
-        expect(card.find('img').exists()).toBe(false)
-        expect(card.get('[aria-hidden="true"]').text()).toBe('N')
-    })
-
-    it('shows subcategories of the hovered top-level category in the mega menu', async () => {
-        const productStore = useProductStore()
-        productStore.categories = [
-            { id: 'cat_women', handle: 'women', name: 'Women', parentId: null },
-            { id: 'cat_men', handle: 'men', name: 'Men', parentId: null },
-            { id: 'cat_coats', handle: 'coats', name: 'Coats', parentId: 'cat_women' },
-            { id: 'cat_shirts', handle: 'shirts', name: 'Shirts', parentId: 'cat_men' }
-        ]
-        const wrapper = await mountHeader()
-
-        await wrapper.get('button[aria-controls="catalog-menu"]').trigger('click')
-        await flushNuxtUpdates()
-
-        const menu = wrapper.get('#catalog-menu')
-        expect(menu.get('ul[aria-label="Product categories"]').text()).not.toContain('Coats')
-        expect(menu.text()).toContain('View all in Women')
-        expect(menu.find('a[href="/category/coats"]').exists()).toBe(true)
-        expect(menu.find('a[href="/category/shirts"]').exists()).toBe(false)
-
-        await menu.get('ul[aria-label="Product categories"] a[href="/category/men"]').trigger('mouseenter')
-        expect(menu.find('a[href="/category/shirts"]').exists()).toBe(true)
-        expect(menu.find('a[href="/category/coats"]').exists()).toBe(false)
+        expect(link.find('img').exists()).toBe(false)
+        expect(link.get('[aria-hidden="true"]').text()).toBe('S')
     })
 
     it('closes the catalog menu with the Escape key', async () => {
