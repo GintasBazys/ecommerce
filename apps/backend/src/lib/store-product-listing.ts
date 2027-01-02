@@ -1,7 +1,13 @@
+import { authenticate, validateAndTransformQuery } from "@medusajs/framework/http"
 import { HttpTypes, RemoteQueryFunction } from "@medusajs/framework/types"
 import { getTotalVariantAvailability, getVariantAvailability, MedusaError, QueryContext } from "@medusajs/framework/utils"
+import { z } from "@medusajs/framework/zod"
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
+import { setPricingContext, setTaxContext } from "@medusajs/medusa/api/utils/middlewares/index"
+
+import { freshStockQuery } from "./fresh-stock-query"
+import { createStoreListParams } from "./list-params"
 
 // The custom store product listings (category products, bestsellers, on sale) load products with query.graph
 // instead of Medusa's /store/products route; this does what that route does for language, prices and stock.
@@ -10,16 +16,27 @@ type Query = Omit<RemoteQueryFunction, symbol>
 
 type StoreRequest = StoreRequestWithContext<unknown, Record<string, unknown>>
 
-// The query string every listing takes. region_id is required: prices depend on it.
-export type StoreListingQuery = {
-  region_id?: string
-  country_code?: string
-  province?: string
-  limit?: string | number
-  offset?: string | number
+// The query string every listing takes. region_id is required: prices depend on it. The fields are fixed
+// (STORE_PRODUCT_FIELDS), and so is the order.
+export const StoreListingSchema = createStoreListParams({ limit: 20, maxLimit: 48 }).extend({
+  region_id: z.string(),
+  country_code: z.string().optional(),
+  province: z.string().optional(),
+})
+
+// What each listing route runs first (src/api/middlewares.ts), as Medusa does for /store/products: prices for the
+// region and the signed-in customer's groups, and the tax to add to them. Medusa's price steps run only for a route
+// that reads calculated prices, which `defaults` says.
+export function storeListingMiddlewares(schema: z.ZodObject) {
+  return [
+    authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+    validateAndTransformQuery(schema, { defaults: ["*variants.calculated_price"], isList: true }),
+    setPricingContext(),
+    setTaxContext(),
+  ]
 }
 
-type PriceContext = NonNullable<Awaited<ReturnType<typeof regionPriceContext>>>
+type Page = { limit: number; offset: number }
 
 type StockVariant = {
   id?: string
@@ -52,67 +69,9 @@ const STORE_PRODUCT_FIELDS = [
   "variants.calculated_price.*",
 ]
 
-function nonNegativeInteger(value: string | number | undefined, fallback: number) {
-  const parsed = Number(value ?? fallback)
-
-  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
-}
-
-// The page a listing asked for: whole, non-negative numbers, the defaults for anything else.
-export function listingPage(query: StoreListingQuery, { defaultLimit, maxLimit = Infinity }: { defaultLimit: number; maxLimit?: number }) {
-  return {
-    limit: Math.min(nonNegativeInteger(query.limit, defaultLimit), maxLimit),
-    offset: nonNegativeInteger(query.offset, 0),
-  }
-}
-
-/**
- * The query.graph context that prices variants in the region (`variants.calculated_price`), or null when the
- * region does not exist. When the region calculates taxes automatically and the country is known, it also sets
- * `req.taxContext`, so listStoreProducts adds tax-inclusive prices.
- */
-export async function regionPriceContext(
-  req: StoreRequest,
-  query: Query,
-  { region_id, country_code, province }: StoreListingQuery & { region_id: string }
-) {
-  const { data: regions } = await query.graph({
-    entity: "region",
-    fields: ["id", "currency_code", "automatic_taxes"],
-    filters: { id: region_id },
-  })
-
-  const region = regions[0]
-  const currencyCode = region?.currency_code
-
-  if (!currencyCode) {
-    return null
-  }
-
-  if (region.automatic_taxes && country_code) {
-    req.taxContext = {
-      taxLineContext: {
-        address: {
-          country_code: String(country_code),
-          ...(province ? { province_code: String(province) } : {}),
-        },
-        locale: req.locale,
-      },
-      taxInclusivityContext: {
-        automaticTaxes: true,
-      },
-    }
-  }
-
-  return {
-    variants: {
-      calculated_price: QueryContext({
-        region_id: String(region_id),
-        currency_code: currencyCode,
-        ...(country_code ? { country_code: String(country_code) } : {}),
-      }),
-    },
-  }
+// The query.graph context that prices variants (`variants.calculated_price`) as setPricingContext found for the request.
+export function listingPriceContext(req: StoreRequest) {
+  return { variants: { calculated_price: QueryContext({ ...req.pricingContext }) } }
 }
 
 // What every store listing may show, as on /store/products: published products sold through the publishable
@@ -127,17 +86,21 @@ export function visibleProductFilters(req: StoreRequest) {
   return { status: "published" as const, sales_channels: { id: salesChannelIds } }
 }
 
+// Ties are broken by id, so that no product is repeated or skipped between pages.
+const NEWEST_FIRST = { created_at: "DESC", id: "ASC" }
+
 /**
  * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
- * request's language, priced with `context` (tax-inclusive where the region needs it), and each stock-managed
+ * request's language, priced for the request (tax-inclusive where the region needs it), and each stock-managed
  * variant's `inventory_quantity` set to what can be sold (in the publishable key's sales channel when it has
  * exactly one, otherwise across all locations). Only products the store may show (visibleProductFilters).
- * `ids` limits the products; their order is query.graph's. `count` is the number of matches before pagination.
+ * `ids` limits the products; a `page` of them is newest first, and without one their order is query.graph's.
+ * `count` is the number of matches before pagination.
  */
 export async function listStoreProducts(
   req: StoreRequest,
   query: Query,
-  { context, ids, page }: { context: PriceContext; ids?: string[]; page?: { limit: number; offset: number } }
+  { ids, page }: { ids?: string[]; page?: Page }
 ) {
   const visible = visibleProductFilters(req)
   const { data, metadata } = await query.graph(
@@ -145,8 +108,8 @@ export async function listStoreProducts(
       entity: "product",
       fields: STORE_PRODUCT_FIELDS,
       filters: { ...visible, ...(ids ? { id: ids } : {}) },
-      context,
-      ...(page ? { pagination: { skip: page.offset, take: page.limit } } : {}),
+      context: listingPriceContext(req),
+      ...(page ? { pagination: { skip: page.offset, take: page.limit, order: NEWEST_FIRST } } : {}),
     },
     { locale: req.locale }
   )
@@ -156,12 +119,13 @@ export async function listStoreProducts(
   const variantIds = variants.map((variant) => variant.id).filter((id): id is string => typeof id === "string")
 
   if (variantIds.length) {
+    const stockQuery = freshStockQuery(query)
     const salesChannelIds = visible.sales_channels.id
     const salesChannelId = salesChannelIds.length === 1 ? salesChannelIds[0] : undefined
 
     const availability = salesChannelId
-      ? await getVariantAvailability(query, { variant_ids: variantIds, sales_channel_id: salesChannelId })
-      : await getTotalVariantAvailability(query, { variant_ids: variantIds })
+      ? await getVariantAvailability(stockQuery, { variant_ids: variantIds, sales_channel_id: salesChannelId })
+      : await getTotalVariantAvailability(stockQuery, { variant_ids: variantIds })
 
     for (const variant of variants) {
       if (variant.id && variant.manage_inventory) {
@@ -189,10 +153,10 @@ function inIdOrder<T extends { id: string }>(ids: string[], products: T[]) {
 export async function listRankedProducts(
   req: StoreRequest,
   query: Query,
-  { context, rankedIds, page }: { context: PriceContext; rankedIds: string[]; page: { limit: number; offset: number } }
+  { rankedIds, page }: { rankedIds: string[]; page: Page }
 ) {
   const ids = rankedIds.slice(page.offset, page.offset + page.limit)
-  const products = ids.length ? inIdOrder(ids, (await listStoreProducts(req, query, { context, ids })).products) : []
+  const products = ids.length ? inIdOrder(ids, (await listStoreProducts(req, query, { ids })).products) : []
 
   return { products, count: rankedIds.length }
 }

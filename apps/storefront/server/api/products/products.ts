@@ -1,129 +1,60 @@
-import { genericError, serverFailure } from "#server/utils/errors"
-import { resolveLocalizedHandle } from "#server/utils/localized-handles"
-import { assertMedusaResponse, fetchMedusaResponse, safeJson, toUpstreamError } from "#server/utils/medusa-proxy"
-import { parseCountryCode, parseListingPage } from "#server/utils/query"
+import { genericError } from "#server/utils/errors"
+import { toUpstreamError } from "#server/utils/medusa-proxy"
+import { fetchStoreProducts, fetchStoreProductsByIds } from "#server/utils/products"
+import { parseCountryCode, parseIds, parseListingPage } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
+import { isMedusaId } from "#server/utils/request"
 import { LIMIT } from "@/utils/consts"
 import { PRODUCT_CARD_FIELDS, type ProductCardSource, toProductCard } from "~~/shared/product-card"
 
-type ProductsResponse = {
-    products?: ProductCardSource[]
-    count?: number
-}
-
-const MAX_HANDLE_LOOKUP = 8
-
-function parseHandles(value: unknown): string[] {
-    const values = Array.isArray(value) ? value : [value]
-
-    return values
-        .flatMap((item) => String(item ?? "").split(","))
-        .map((item) => item.trim())
-        .filter(Boolean)
-        .filter((item, index, items) => items.indexOf(item) === index)
-        .slice(0, MAX_HANDLE_LOOKUP)
-}
+const MAX_PRODUCTS = 48
 
 // Product cards (shared/product-card.ts): the newest products, a category's (related products, through the
-// backend's /store/category-products) or those with the given `handles` (recently viewed). The product page's
-// own product comes from /api/products/product.
+// backend's /store/category-products) or those with the given `ids`, in that order (recently viewed, the wishlist).
+// The product page's own product comes from /api/products/product.
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
-
-    const { limit, offset } = parseListingPage(query, { defaultLimit: LIMIT, maxLimit: 48 })
-    const categoryId = query.category_id != null ? String(query.category_id) : null
-    const requestedHandles = parseHandles(query.handles)
-    const order = query.order ? String(query.order) : "-created_at"
+    setHeader(event, "Cache-Control", "no-store")
 
     const regionId = getRequiredRegionId(query.region_id)
     const countryCode = parseCountryCode(query.country_code)
-    const queryParams = new URLSearchParams({
-        fields: PRODUCT_CARD_FIELDS,
-        region_id: regionId,
-        country_code: countryCode,
-        order
-    })
-
-    if (categoryId) {queryParams.set("category_id", categoryId)}
-    if (countryCode) {queryParams.set("country_code", countryCode)}
 
     if (!countryCode) {
         throw genericError(400)
     }
 
-    // Handles may be in any language (a recently viewed product saved from a Lithuanian page); Medusa finds
-    // products by their own handle only.
-    let handles: string[] = []
-
     try {
-        if (requestedHandles.length) {
-            const resolved = await Promise.all(requestedHandles.map((item) => resolveLocalizedHandle(event, "product", item)))
-            handles = resolved.flatMap((item) => (item ? [item.ownHandle] : []))
+        if (query.ids !== undefined) {
+            const ids = [...new Set(parseIds(query.ids))].filter((id) => isMedusaId(id, "prod")).slice(0, MAX_PRODUCTS)
+            const products = await fetchStoreProductsByIds<ProductCardSource>(event, ids, { regionId, countryCode, fields: PRODUCT_CARD_FIELDS })
 
-            if (!handles.length) {
-                setHeader(event, "Cache-Control", "no-store")
-                return { products: [], count: 0 }
-            }
+            return { products: products.map(toProductCard), count: products.length }
         }
-    } catch (error: unknown) {
-        setHeader(event, "Cache-Control", "no-store")
-        throw toUpstreamError(error, "Failed to resolve product handles")
-    }
 
-    if (handles.length) {
-        try {
-            const responses = await Promise.all(
-                handles.map(async (productHandle) => {
-                    const handleParams = new URLSearchParams(queryParams)
-                    handleParams.set("handle", productHandle)
-                    handleParams.set("limit", "1")
-                    handleParams.set("offset", "0")
-
-                    const response = await fetchMedusaResponse(event, `/store/products?${handleParams.toString()}`, {
-                        method: "GET"
-                    })
-
-                    await assertMedusaResponse(response)
-
-                    return safeJson<ProductsResponse>(response)
-                })
-            )
-
-            setHeader(event, "Cache-Control", "no-store")
-
-            return {
-                products: responses.flatMap((response) => response?.products?.[0] ?? []).map(toProductCard),
-                count: responses.length
-            }
-        } catch (error: unknown) {
-            setHeader(event, "Cache-Control", "no-store")
-            throw toUpstreamError(error, "Failed to fetch products")
-        }
-    }
-
-    queryParams.set("limit", String(limit))
-    queryParams.set("offset", String(offset))
-
-    const endpoint = categoryId ? "/store/category-products" : "/store/products"
-    const path = `${endpoint}?${queryParams.toString()}`
-
-    try {
-        const response = await fetchMedusaResponse(event, path, {
-            method: "GET"
+        const { limit, offset } = parseListingPage(query, { defaultLimit: LIMIT, maxLimit: MAX_PRODUCTS })
+        const searchParams = new URLSearchParams({
+            region_id: regionId,
+            country_code: countryCode,
+            limit: String(limit),
+            offset: String(offset)
         })
 
-        await assertMedusaResponse(response)
-
-        setHeader(event, "Cache-Control", "no-store")
-        const payload = await safeJson<ProductsResponse>(response)
-
-        if (payload === null) {
-            throw serverFailure(502, "Medusa returned an unreadable products response")
+        // The category listing always returns card fields, newest first, and accepts neither parameter.
+        if (query.category_id) {
+            searchParams.set("category_id", String(query.category_id))
+        } else {
+            searchParams.set("fields", PRODUCT_CARD_FIELDS)
+            searchParams.set("order", "-created_at")
         }
 
-        return { ...payload, products: (payload.products ?? []).map(toProductCard) }
+        const { products, count } = await fetchStoreProducts<ProductCardSource>(
+            event,
+            searchParams,
+            query.category_id ? "/store/category-products" : "/store/products"
+        )
+
+        return { products: (products ?? []).map(toProductCard), count }
     } catch (error: unknown) {
-        setHeader(event, "Cache-Control", "no-store")
         throw toUpstreamError(error, "Failed to fetch products")
     }
 })

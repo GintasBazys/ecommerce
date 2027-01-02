@@ -192,12 +192,6 @@ export function readPriceStats(result: StoreSearchResult, currencyCode: string |
     return { min: facet.min, max: facet.max }
 }
 
-// Puts hydrated products back in the order the search engine ranked them, dropping any it no longer returns.
-export function orderByHits<T extends { id?: string | null }>(products: T[], hitIds: string[]): T[] {
-    const byId = new Map(products.flatMap((product) => (product.id ? [[product.id, product] as const] : [])))
-    return hitIds.flatMap((id) => byId.get(id) ?? [])
-}
-
 // The index stores each region's pre-tax calculated price, while the storefront shows and filters
 // on prices with the shopper's country tax. The ratio between the two converts the price filter
 // into index amounts and the index's price span back into shown amounts. VAT is one rate per

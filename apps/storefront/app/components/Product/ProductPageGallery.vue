@@ -7,9 +7,9 @@ import { resistPastEdges, useHorizontalSwipe } from "~/composables/shared/useHor
 
 const { t } = useI18n()
 
-// Product images: on large screens a thumbnail column beside the main image, with arrows; on smaller screens
-// a row to swipe or drag through, with an image counter and dots. The page owns the active index so both
-// views stay in step.
+// Product images: one row to swipe or drag through at every size, so no image is downloaded for a layout that is not
+// shown. Large screens add a thumbnail column and arrows, smaller ones an image counter and dots. The page owns the
+// active index.
 const { productTitle, productImages, activeImageIndex, discountPercent = null } = defineProps<{
     productTitle: string
     productImages: ProductGalleryImage[]
@@ -22,11 +22,10 @@ const emit = defineEmits<{
 }>()
 
 const mainImageId = useId()
-const mobileViewport = useTemplateRef<HTMLElement>("mobileViewport")
-const activeImage = computed<ProductGalleryImage | null>(() => productImages[activeImageIndex] ?? productImages[0] ?? null)
+const viewport = useTemplateRef<HTMLElement>("viewport")
 const hasMany = computed<boolean>(() => productImages.length > 1)
 
-const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(mobileViewport, {
+const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(viewport, {
     enabled: () => hasMany.value,
     onRelease(offset) {
         // Same feel as the product card rows: a short flick is enough to move one image.
@@ -36,7 +35,7 @@ const { dragOffset, dragging, swipeHandlers } = useHorizontalSwipe(mobileViewpor
     }
 })
 
-const mobileTrackStyle = computed(() => {
+const trackStyle = computed(() => {
     const back = activeImageIndex === 0 ? 0 : Infinity
     const forward = activeImageIndex === productImages.length - 1 ? 0 : Infinity
     const offset = resistPastEdges(dragOffset.value, back, forward)
@@ -62,52 +61,12 @@ function step(direction: 1 | -1): void {
             −{{ discountPercent }}%
         </span>
 
-        <!-- Small screens: swipe or drag between images; the counter and dots show position. -->
-        <div class="relative -mx-4 sm:mx-0 lg:hidden">
-            <div
-                ref="mobileViewport"
-                class="ui-swipe-viewport sm:rounded-2xl"
-                v-bind="swipeHandlers"
+        <div class="lg:grid lg:gap-4" :class="{ 'lg:grid-cols-[4.5rem_minmax(0,1fr)]': hasMany }">
+            <ul
+                v-if="hasMany"
+                class="hidden max-h-[36rem] content-start gap-2 overflow-y-auto [scrollbar-width:none] lg:grid [&::-webkit-scrollbar]:hidden"
+                :aria-label="$t('product.gallery.images')"
             >
-                <div
-                    class="ui-swipe-track flex"
-                    :class="{ 'transition-none': dragging }"
-                    :style="mobileTrackStyle"
-                >
-                    <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">
-                        <NuxtImage
-                            :src="image.src"
-                            :alt="imageAlt(index)"
-                            width="800"
-                            height="800"
-                            sizes="xs:100vw sm:100vw md:50vw"
-                            :loading="Math.abs(index - activeImageIndex) <= 1 ? 'eager' : 'lazy'"
-                            :fetchpriority="index === 0 ? 'high' : 'auto'"
-                            class="aspect-square w-full bg-white object-cover"
-                        />
-                    </div>
-                </div>
-            </div>
-            <span v-if="hasMany" class="absolute right-3 bottom-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs font-semibold text-white" aria-hidden="true">
-                {{ activeImageIndex + 1 }} / {{ productImages.length }}
-            </span>
-        </div>
-        <div v-if="hasMany" class="mt-3 flex justify-center gap-1.5 lg:hidden">
-            <button
-                v-for="(image, index) in productImages"
-                :key="`${image.id}-dot`"
-                type="button"
-                class="h-2 rounded-full transition-all motion-reduce:transition-none"
-                :class="index === activeImageIndex ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300'"
-                :aria-label="$t('product.gallery.showImage', { number: index + 1 })"
-                :aria-current="index === activeImageIndex"
-                @click="emit('select-image', index)"
-            ></button>
-        </div>
-
-        <!-- Large screens: thumbnail column and the selected image. -->
-        <div class="hidden gap-4 lg:grid" :class="hasMany ? 'grid-cols-[4.5rem_minmax(0,1fr)]' : 'grid-cols-1'">
-            <ul v-if="hasMany" class="grid max-h-[36rem] content-start gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" :aria-label="$t('product.gallery.images')">
                 <li v-for="(image, index) in productImages" :key="image.id">
                     <button
                         type="button"
@@ -123,22 +82,57 @@ function step(direction: 1 | -1): void {
                 </li>
             </ul>
 
-            <div class="relative">
-                <NuxtImage
+            <div class="relative -mx-4 sm:mx-0">
+                <div
                     :id="mainImageId"
-                    :src="activeImage?.src || '/images/placeholder.png'"
-                    :alt="imageAlt(activeImageIndex)"
-                    width="1000"
-                    height="1000"
-                    sizes="lg:50vw xl:640px"
-                    loading="eager"
-                    class="aspect-square w-full rounded-2xl border border-slate-200 bg-white object-cover"
-                />
+                    ref="viewport"
+                    class="ui-swipe-viewport sm:rounded-2xl lg:border lg:border-slate-200"
+                    v-bind="swipeHandlers"
+                >
+                    <!-- Thumbnails and arrows can jump several images, so large screens switch without sliding past them. -->
+                    <div
+                        class="ui-swipe-track flex lg:transition-none"
+                        :class="{ 'transition-none': dragging }"
+                        :style="trackStyle"
+                    >
+                        <div v-for="(image, index) in productImages" :key="image.id" class="w-full shrink-0" :aria-hidden="index === activeImageIndex ? undefined : 'true'">
+                            <!-- The images on either side load early, so a swipe never shows a gap, but after the visible one. -->
+                            <NuxtImage
+                                :src="image.src"
+                                :alt="imageAlt(index)"
+                                width="1000"
+                                height="1000"
+                                sizes="xs:100vw sm:100vw md:50vw xl:640px"
+                                :loading="Math.abs(index - activeImageIndex) <= 1 ? 'eager' : 'lazy'"
+                                :fetchpriority="index === 0 ? 'high' : index === activeImageIndex ? 'auto' : 'low'"
+                                class="aspect-square w-full bg-white object-cover"
+                            />
+                        </div>
+                    </div>
+                </div>
                 <template v-if="hasMany">
-                    <CarouselArrow direction="previous" class="left-3" :controls="mainImageId" :label="$t('product.gallery.previous')" @click="step(-1)" />
-                    <CarouselArrow direction="next" class="right-3" :controls="mainImageId" :label="$t('product.gallery.next')" @click="step(1)" />
+                    <span class="absolute right-3 bottom-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs font-semibold text-white lg:hidden" aria-hidden="true">
+                        {{ activeImageIndex + 1 }} / {{ productImages.length }}
+                    </span>
+                    <div class="hidden lg:contents">
+                        <CarouselArrow direction="previous" class="left-3" :controls="mainImageId" :label="$t('product.gallery.previous')" @click="step(-1)" />
+                        <CarouselArrow direction="next" class="right-3" :controls="mainImageId" :label="$t('product.gallery.next')" @click="step(1)" />
+                    </div>
                 </template>
             </div>
+        </div>
+
+        <div v-if="hasMany" class="mt-3 flex justify-center gap-1.5 lg:hidden">
+            <button
+                v-for="(image, index) in productImages"
+                :key="`${image.id}-dot`"
+                type="button"
+                class="h-2 rounded-full transition-all motion-reduce:transition-none"
+                :class="index === activeImageIndex ? 'w-6 bg-slate-900' : 'w-2 bg-slate-300'"
+                :aria-label="$t('product.gallery.showImage', { number: index + 1 })"
+                :aria-current="index === activeImageIndex"
+                @click="emit('select-image', index)"
+            ></button>
         </div>
     </div>
 </template>

@@ -8,7 +8,6 @@ import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 import {
     buildStoreSearchRequest,
     type FacetCount,
-    orderByHits,
     priceFieldFor,
     type ProductSearchFilters,
     type ProductSearchInput,
@@ -20,7 +19,7 @@ import {
     toIndexPriceBounds,
     toShownPriceStats
 } from "#server/utils/product-search"
-import { fetchStoreProducts } from "#server/utils/products"
+import { fetchStoreProducts, fetchStoreProductsByIds } from "#server/utils/products"
 import { parseCountryCode, parseIds, parseListingPage, parsePriceFilter } from "#server/utils/query"
 import { getRequiredRegionId } from "#server/utils/region"
 import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
@@ -131,29 +130,6 @@ async function runSearch(event: H3Event, input: ProductSearchInput) {
     return result
 }
 
-async function fetchProducts(
-    event: H3Event,
-    ids: string[],
-    options: { regionId: string; countryCode: string | null; fields: string }
-): Promise<ProductDTO[]> {
-    if (!ids.length) {
-        return []
-    }
-
-    // Prices and stock always, for the tax factor (readTaxFactor).
-    const fields = [options.fields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].join(",")
-    const searchParams = new URLSearchParams({ fields, region_id: options.regionId, limit: String(ids.length) })
-    for (const id of ids) {
-        searchParams.append("id[]", id)
-    }
-    if (options.countryCode) {
-        searchParams.set("country_code", options.countryCode)
-    }
-
-    const { products } = await fetchStoreProducts<ProductDTO>(event, searchParams)
-    return orderByHits(products ?? [], ids)
-}
-
 // Names for the facet ids. A facet whose names cannot be loaded is left out rather than failing the listing.
 async function labelFacet<T extends { id: string }>(
     event: H3Event,
@@ -215,7 +191,12 @@ export async function fetchProductListing<Item>(event: H3Event, options: Product
     const counts = readFacetCounts(result)
 
     const [products, categories, collections, types, tags] = await Promise.all([
-        fetchProducts(event, hitIds, { regionId, countryCode, fields: view.fields }),
+        fetchStoreProductsByIds<ProductDTO>(event, hitIds, {
+            regionId,
+            countryCode,
+            // Prices and stock always, for the tax factor (readTaxFactor).
+            fields: [view.fields, "*variants.calculated_price", VARIANT_AVAILABILITY_FIELDS].join(",")
+        }),
         labelFacet<{ id: string; name?: string }>(event, counts.categories, "/store/product-categories", "product_categories", "name"),
         labelFacet<{ id: string; title?: string }>(event, counts.collections, "/store/collections", "collections", "title"),
         labelFacet<{ id: string; value?: string }>(event, counts.types, "/store/product-types", "product_types", "value"),

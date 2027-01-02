@@ -13,6 +13,9 @@ export const PostStoreWishlistSchema = z.object({
 
 export type PostStoreWishlistReq = z.infer<typeof PostStoreWishlistSchema>
 
+// The storefront asks for the whole list on every page, so the newest this many are all it knows about.
+const MAX_WISHLIST_ITEMS = 500
+
 export async function GET(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse
@@ -27,9 +30,11 @@ export async function GET(
       customer_id: customerId,
     },
     {
+      select: ["id", "customer_id", "product_id", "created_at"],
       order: {
         created_at: "DESC",
       },
+      take: MAX_WISHLIST_ITEMS,
     }
   )
 

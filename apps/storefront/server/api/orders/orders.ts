@@ -1,6 +1,7 @@
 import type { OrderDTO } from "@medusajs/types"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { parsePositiveInteger } from "#server/utils/query"
 
 type OrdersResponse = {
     orders?: OrderDTO[]
@@ -9,11 +10,9 @@ type OrdersResponse = {
 
 export default defineEventHandler(async (event) => {
     const query = getQuery(event)
-    const pageParam = Array.isArray(query.page) ? query.page[0] : (query.page ?? "1")
-    const limitParam = Array.isArray(query.limit) ? query.limit[0] : (query.limit ?? "10")
-
-    const page = Math.max(1, parseInt(String(pageParam), 10) || 1)
-    const limit = Math.max(1, parseInt(String(limitParam), 10) || 10)
+    const page = Math.max(1, parsePositiveInteger(query.page, 1))
+    // At most the largest page size the account offers (perPageOptions in app/pages/account/orders/index.vue).
+    const limit = Math.max(1, Math.min(parsePositiveInteger(query.limit, 10), 50))
     const offset = (page - 1) * limit
 
     const params = new URLSearchParams({

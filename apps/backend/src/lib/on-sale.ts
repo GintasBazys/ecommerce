@@ -26,6 +26,12 @@ function toAmount(value: number | string | null | undefined): number {
   return value === null || value === undefined || value === "" ? Number.NaN : Number(value);
 }
 
+// The saving in whole percent, rounded down so "up to X% off" never overstates it. The tolerance makes up for floating
+// point: 10.00 to 9.80 works out as 1.9999999999999928. The storefront's discountPercent rounds the same way.
+function wholePercentOff(original: number, calculated: number): number {
+  return Math.floor(((original - calculated) / original) * 100 + 1e-6);
+}
+
 // A product is on sale when at least one variant is priced from a "sale" price list below its original price.
 // This matches the storefront's isSalePrice, so the listing, its badges and "up to X% off" agree.
 export function getSaleSummary(variants: PricedVariant[] | null | undefined): SaleSummary | null {
@@ -46,8 +52,7 @@ export function getSaleSummary(variants: PricedVariant[] | null | undefined): Sa
     const isSalePriceList = variant?.calculated_price?.calculated_price?.price_list_type === "sale";
 
     if (isSalePriceList && Number.isFinite(original) && original > calculated && original > 0) {
-      // Rounded down so "up to X% off" never overstates the saving.
-      discountPercent = Math.max(discountPercent, Math.floor(((original - calculated) / original) * 100));
+      discountPercent = Math.max(discountPercent, wholePercentOff(original, calculated));
     }
   }
 

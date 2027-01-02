@@ -1,13 +1,12 @@
 import type { MaybeRefOrGetter } from "vue"
 import type { WishlistItem } from "~/types/wishlist"
-import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
 
 // Save or remove a product from the signed-in customer's wishlist, with the snackbar feedback every
 // wishlist button gives. Guests are asked to sign in.
-export function useWishlistToggle(product: MaybeRefOrGetter<ProductCardProduct | null>) {
+export function useWishlistToggle(productId: MaybeRefOrGetter<string>) {
     const wishlistStore = useWishlistStore()
     const customerStore = useCustomerStore()
     const { showSnackbar } = useSnackbar()
@@ -23,22 +22,20 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductCardProduct |
     // The client reloads the wishlist right after start, and lazily hydrated cards (the home carousels) hydrate
     // later, so the live store can differ from what the server rendered. Until the button mounts it shows the
     // server's state from the payload, which keeps hydration consistent; the live state follows on mount.
-    function wasSavedOnServer(productId: string | undefined): boolean {
+    function wasSavedOnServer(id: string): boolean {
         const serverItems = (nuxtApp.payload.pinia as { wishlist?: { items?: WishlistItem[] } } | undefined)?.wishlist?.items ?? []
-        return Boolean(productId && serverItems.some((item) => item.product_id === productId))
+        return serverItems.some((item) => item.product_id === id)
     }
 
     const saved = computed<boolean>(() => {
-        const productId = toValue(product)?.id
-        return import.meta.server || isMounted.value ? wishlistStore.isProductSaved(productId) : wasSavedOnServer(productId)
+        const id = toValue(productId)
+        return import.meta.server || isMounted.value ? wishlistStore.isProductSaved(id) : wasSavedOnServer(id)
     })
-    const busy = computed<boolean>(() => wishlistStore.isProductMutating(toValue(product)?.id))
+    const busy = computed<boolean>(() => wishlistStore.isProductMutating(toValue(productId)))
     const label = computed<string>(() => (saved.value ? t("wishlist.remove") : t("wishlist.add")))
 
     async function toggle(): Promise<void> {
-        const current = toValue(product)
-
-        if (!current?.id || busy.value) {
+        if (busy.value) {
             return
         }
 
@@ -48,15 +45,9 @@ export function useWishlistToggle(product: MaybeRefOrGetter<ProductCardProduct |
         }
 
         try {
-            const result = await wishlistStore.toggleProduct(current)
+            const result = await wishlistStore.toggleProduct(toValue(productId))
 
-            if (result === "added") {
-                showSnackbar(t("wishlist.added"), "success")
-            } else if (result === "removed") {
-                showSnackbar(t("wishlist.removed"), "success")
-            } else {
-                showSnackbar(t("wishlist.productFailed"), "error")
-            }
+            showSnackbar(result === "added" ? t("wishlist.added") : t("wishlist.removed"), "success")
         } catch (error) {
             console.error("Wishlist toggle failed", error)
             showSnackbar(apiErrorMessage(error, t("wishlist.failed")), "error")

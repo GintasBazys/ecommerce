@@ -20,6 +20,7 @@ declare module "@medusajs/types" {
             original_amount_with_tax?: number
             currency_code: string
             is_calculated_price_tax_inclusive?: boolean
+            is_original_price_tax_inclusive?: boolean
             calculated_price: {
                 price_list_type: string
             }

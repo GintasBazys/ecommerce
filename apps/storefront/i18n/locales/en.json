@@ -87,8 +87,7 @@
             "signInFailed": "Your account was created, but we couldn't sign you in. Please sign in to continue."
         },
         "catalog": {
-            "categoryNotFound": "Category not found",
-            "noCategories": "No categories found"
+            "categoryNotFound": "Category not found"
         },
         "reviews": {
             "signInRequired": "Please sign in to write a review."
@@ -839,7 +838,6 @@
         "recentlyViewed": "Recently viewed",
         "fallbackTitle": "Product",
         "fallbackDescription": "Explore this product with clear pricing, availability, and checkout details.",
-        "notFound": "Product Not Found",
         "inclTax": "Incl. {tax} tax",
         "imageFallback": "Product image",
         "carouselPrevious": "Previous {title} products",
@@ -957,7 +955,6 @@
         "signIn": "Sign in to save products to your wishlist.",
         "added": "Added to wishlist",
         "removed": "Removed from wishlist",
-        "productFailed": "Could not update this product. Please try again.",
         "failed": "Could not update your wishlist. Please try again."
     },
     "validation": {

@@ -1,18 +1,16 @@
 import { requireSessionToken } from "#server/utils/auth-token"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
+import { parseListingPage } from "#server/utils/query"
 import { LIMIT } from "@/utils/consts"
 
 export default defineEventHandler(async (event) => {
     const accessToken = requireSessionToken(event)
 
-    const query = getQuery(event)
-
-    const limit = query.limit !== undefined && query.limit !== null ? String(query.limit) : LIMIT
-    const offset = query.offset !== undefined && query.offset !== null ? String(query.offset) : "0"
+    const { limit, offset } = parseListingPage(getQuery(event), { defaultLimit: LIMIT, maxLimit: 50 })
 
     return fetchMedusaJson(
         event,
-        `/store/customers/me/addresses?fields=*address_name&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`,
+        `/store/customers/me/addresses?fields=*address_name&limit=${limit}&offset=${offset}`,
         {
             method: "GET",
             headers: { Authorization: `Bearer ${accessToken}` }

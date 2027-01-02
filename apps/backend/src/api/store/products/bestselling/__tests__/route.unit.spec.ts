@@ -14,9 +14,9 @@ const SOLD = [
 const VISIBLE = ["prod_1", "prod_2", "prod_3"]
 
 describe("GET /store/products/bestselling", () => {
-  const get = async (page: { limit: string; offset: string }) => {
-    const graph = jest.fn(async ({ entity, filters }: GraphArgs) => ({
-      data: entity === "region" ? [{ id: "reg_1", currency_code: "eur" }] : VISIBLE.filter((id) => filters?.id?.includes(id)).map((id) => ({ id })),
+  const get = async (page: { limit: number; offset: number }) => {
+    const graph = jest.fn(async ({ filters }: GraphArgs) => ({
+      data: VISIBLE.filter((id) => filters?.id?.includes(id)).map((id) => ({ id })),
     }))
     const services: Record<string, unknown> = {
       [ContainerRegistrationKeys.QUERY]: { graph },
@@ -25,7 +25,8 @@ describe("GET /store/products/bestselling", () => {
     const json = jest.fn()
     const req = {
       scope: { resolve: (key: string) => services[key] },
-      query: { region_id: "reg_1", ...page },
+      validatedQuery: { region_id: "reg_1", ...page },
+      pricingContext: { region_id: "reg_1", currency_code: "eur" },
       publishable_key_context: { sales_channel_ids: ["sc_1"] },
     }
 
@@ -35,7 +36,7 @@ describe("GET /store/products/bestselling", () => {
   }
 
   it("ranks and counts only the products the store may show", async () => {
-    const { graph, answer } = await get({ limit: "2", offset: "0" })
+    const { graph, answer } = await get({ limit: 2, offset: 0 })
 
     expect(graph.mock.calls.map(([args]) => args).find(({ entity }) => entity === "product")).toMatchObject({
       filters: { status: "published", sales_channels: { id: ["sc_1"] } },
@@ -52,7 +53,7 @@ describe("GET /store/products/bestselling", () => {
   })
 
   it("pages through them, and keeps the count past the last page", async () => {
-    expect((await get({ limit: "2", offset: "2" })).answer).toEqual({ products: [{ id: "prod_3", quantity_sold: 1 }], count: 3, limit: 2, offset: 2 })
-    expect((await get({ limit: "2", offset: "4" })).answer).toEqual({ products: [], count: 3, limit: 2, offset: 4 })
+    expect((await get({ limit: 2, offset: 2 })).answer).toEqual({ products: [{ id: "prod_3", quantity_sold: 1 }], count: 3, limit: 2, offset: 2 })
+    expect((await get({ limit: 2, offset: 4 })).answer).toEqual({ products: [], count: 3, limit: 2, offset: 4 })
   })
 })

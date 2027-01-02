@@ -33,10 +33,23 @@ describe("ProductPageGallery", () => {
     it("shows the active image and selects another from its thumbnail", async () => {
         const wrapper = await mountGallery(1)
 
-        expect(wrapper.get('img[alt="Everyday Cotton Shirt, image 2 of 3"][width="1000"]').attributes("src")).toContain("product-side.jpg")
+        const shown = wrapper.get(".ui-swipe-track > :not([aria-hidden]) img")
+        expect(shown.attributes("alt")).toBe("Everyday Cotton Shirt, image 2 of 3")
+        expect(shown.attributes("src")).toContain("product-side.jpg")
 
         await wrapper.findAll('ul[aria-label="Product images"] button')[2]!.trigger("click")
         expect(wrapper.emitted("select-image")?.at(-1)).toEqual([2])
+    })
+
+    it("downloads each large image once, the visible one first", async () => {
+        const wrapper = await mountGallery(0)
+        const large = wrapper.findAll("img:not([alt=''])")
+
+        expect(large.map((image) => [image.attributes("loading"), image.attributes("fetchpriority")])).toEqual([
+            ["eager", "high"],
+            ["eager", "low"],
+            ["lazy", "low"]
+        ])
     })
 
     it("wraps around with the previous and next arrows", async () => {

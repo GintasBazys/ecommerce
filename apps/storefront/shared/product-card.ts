@@ -11,8 +11,7 @@ import { VARIANT_AVAILABILITY_FIELDS } from "~~/shared/variant-availability"
 
 const SUMMARY_LENGTH = 200
 
-// The Medusa product fields toProductCard reads. A whole ProductDTO fits too (the product page's wishlist button);
-// a card does not (it has no `thumbnail`), so a card cannot be run through toProductCard again by mistake.
+// The Medusa product fields toProductCard reads. A card does not fit (it has no `thumbnail`), so it cannot be run through toProductCard again by mistake.
 export type ProductCardSource = {
     id: string
     title?: string | null
@@ -70,8 +69,10 @@ function toCardPrice(price: VariantPrice | null | undefined): VariantPrice | nul
         calculated_amount_with_tax: price.calculated_amount_with_tax,
         calculated_amount_without_tax: price.calculated_amount_without_tax,
         original_amount: price.original_amount,
+        original_amount_with_tax: price.original_amount_with_tax,
         currency_code: price.currency_code,
         is_calculated_price_tax_inclusive: price.is_calculated_price_tax_inclusive,
+        is_original_price_tax_inclusive: price.is_original_price_tax_inclusive,
         calculated_price: { price_list_type: price.calculated_price?.price_list_type ?? null }
     }
 }

@@ -6,14 +6,6 @@ import { LIMIT } from "@/utils/consts"
 
 interface ProductResponse {
     products: ProductCardProduct[]
-    count: number
-    productLimit: number
-    productOffset: number
-}
-
-type ProductFetchOptions = {
-    limit?: number
-    offset?: number
 }
 
 export interface CartResponse {
@@ -24,9 +16,6 @@ export interface CartResponse {
 export const useProductStore = defineStore("product", () => {
     const { $api } = useNuxtApp()
     const products = ref<ProductCardProduct[]>([])
-    const limit = ref<number>(LIMIT)
-    const offset = ref<number>(0)
-    const totalCount = ref<number>(0)
     const bestSellers = ref<ProductCardProduct[]>([])
 
     const setProducts = (newProducts: ProductCardProduct[]) => {
@@ -38,10 +27,6 @@ export const useProductStore = defineStore("product", () => {
         bestSellers.value = newProducts
     }
 
-    const setTotalCount = (count: number) => {
-        totalCount.value = count
-    }
-
     const categories = ref<NavigationCategory[]>([])
 
     const setCategories = (newCategories: NavigationCategory[]) => {
@@ -50,31 +35,21 @@ export const useProductStore = defineStore("product", () => {
         }
     }
 
-    const fetchData = async (regionId?: string, countryCode?: string, options: ProductFetchOptions = {}) => {
-        const regionStore = useRegionStore()
-        if (regionStore.status !== "ready" || !regionId || !countryCode) {
+    const fetchData = async () => {
+        const { status, regionStoreId, selectedCountryCode } = useRegionStore()
+        if (status !== "ready" || !regionStoreId || !selectedCountryCode) {
             return
         }
-
-        const requestLimit = options.limit ?? limit.value
-        const requestOffset = options.offset ?? 0
 
         try {
             const response = await $api<ProductResponse>("/api/products/products", {
                 query: {
-                    limit: requestLimit,
-                    offset: requestOffset,
-                    ...(regionId ? { region_id: regionId } : {}),
-                    ...(countryCode ? { country_code: countryCode } : {})
+                    limit: LIMIT * 2,
+                    region_id: regionStoreId,
+                    country_code: selectedCountryCode
                 }
             })
-            if (response) {
-                const { products: apiProducts, count, productLimit, productOffset } = response
-                limit.value = productLimit
-                offset.value = productOffset
-                setProducts(apiProducts)
-                setTotalCount(count)
-            }
+            setProducts(response.products)
         } catch (error) {
             console.error("Failed to fetch data:", error)
         }
@@ -90,22 +65,17 @@ export const useProductStore = defineStore("product", () => {
             console.error("Failed to fetch categories:", error)
         }
     }
-    const fetchBestSellers = async (regionId?: string, countryCode?: string, options: ProductFetchOptions = {}) => {
-        const regionStore = useRegionStore()
-        if (regionStore.status !== "ready" || !regionId || !countryCode) {
+    const fetchBestSellers = async () => {
+        const { status, regionStoreId, selectedCountryCode } = useRegionStore()
+        if (status !== "ready" || !regionStoreId || !selectedCountryCode) {
             return
         }
-
-        const requestLimit = options.limit ?? limit.value
-        const requestOffset = options.offset ?? 0
 
         try {
             const { products } = await $api<{ products: ProductCardProduct[] }>(`/api/categories/best-selling`, {
                 query: {
-                    limit: requestLimit,
-                    offset: requestOffset,
-                    ...(regionId ? { region_id: regionId } : {}),
-                    ...(countryCode ? { country_code: countryCode } : {})
+                    region_id: regionStoreId,
+                    country_code: selectedCountryCode
                 }
             })
             setBestSellers(products)
@@ -118,9 +88,6 @@ export const useProductStore = defineStore("product", () => {
         products,
         bestSellers,
         categories,
-        limit,
-        offset,
-        totalCount,
         fetchData,
         fetchLinks,
         fetchBestSellers

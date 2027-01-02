@@ -1,8 +1,9 @@
 import { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { z } from "@medusajs/framework/zod"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
-import { listingPage, listRankedProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
+import { listRankedProducts, StoreListingSchema, visibleProductFilters } from "../../../../lib/store-product-listing"
 
 type RankedProductRow = {
   product_id: string
@@ -10,32 +11,22 @@ type RankedProductRow = {
 }
 
 export const GET = async (
-  req: StoreRequestWithContext<unknown, StoreListingQuery>,
+  req: StoreRequestWithContext<unknown, z.infer<typeof StoreListingSchema>>,
   res: MedusaResponse
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const pgConnection = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  const requestQuery = (req.validatedQuery ?? req.query ?? {}) as StoreListingQuery
-  const { region_id } = requestQuery
-  const page = listingPage(requestQuery, { defaultLimit: 20 })
+  const { limit, offset } = req.validatedQuery
+  const page = { limit, offset }
 
-  if (!region_id) {
-    return res.status(400).json({ message: "region_id is required" })
-  }
-
-  const context = await regionPriceContext(req, query, { ...requestQuery, region_id })
-
-  if (!context) {
-    return res.status(400).json({ message: "Invalid region_id" })
-  }
-
+  // Medusa keeps a row per item for every version of an order, so only the current version's count. Returned units don't.
   const ranking = (await pgConnection.raw(`
     SELECT
       oli.product_id,
-      SUM(oi.quantity) AS quantity_sold
+      SUM(oi.quantity - oi.return_received_quantity - oi.return_dismissed_quantity) AS quantity_sold
     FROM order_item oi
     INNER JOIN order_line_item oli ON oi.item_id = oli.id
-    INNER JOIN "order" o ON oi.order_id = o.id
+    INNER JOIN "order" o ON oi.order_id = o.id AND oi.version = o.version
     WHERE
       oi.deleted_at IS NULL
       AND oli.deleted_at IS NULL
@@ -45,6 +36,7 @@ export const GET = async (
       AND o.status != 'canceled'
       AND oli.product_id IS NOT NULL
     GROUP BY oli.product_id
+    HAVING SUM(oi.quantity - oi.return_received_quantity - oi.return_dismissed_quantity) > 0
     ORDER BY quantity_sold DESC, product_id ASC
   `)) as { rows: RankedProductRow[] }
   const quantitySold = new Map(ranking.rows.map((row) => [row.product_id, Number(row.quantity_sold)]))
@@ -58,7 +50,7 @@ export const GET = async (
   })
   const visibleIds = new Set(visibleProducts.map((product) => product.id))
   const rankedIds = soldIds.filter((id) => visibleIds.has(id))
-  const { products, count } = await listRankedProducts(req, query, { context, rankedIds, page })
+  const { products, count } = await listRankedProducts(req, query, { rankedIds, page })
 
   return res.json({
     products: products.map((product) => ({ ...product, quantity_sold: quantitySold.get(product.id) })),

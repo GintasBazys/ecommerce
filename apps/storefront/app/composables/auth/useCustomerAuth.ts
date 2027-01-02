@@ -55,6 +55,8 @@ export function useCustomerAuth() {
     // After signing in or registering: what the shopper put in the cart as a guest becomes theirs.
     async function startCustomerSession(customer: CustomerDTO): Promise<void> {
         customerStore.setCustomer(customer)
+        // A failed load keeps the items it finds, which could be another customer's.
+        wishlistStore.clearWishlist()
 
         if (!cartStore.cart) {
             await cartStore.loadCart()

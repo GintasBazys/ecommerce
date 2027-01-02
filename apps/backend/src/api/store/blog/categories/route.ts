@@ -1,12 +1,12 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { applyTranslations } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { countPostsByCategory } from "../../../../lib/blog";
+import { createStoreListParams } from "../../../../lib/list-params";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
-export const GetStoreBlogCategoriesSchema = createFindParams({ limit: 100 });
+export const GetStoreBlogCategoriesSchema = createStoreListParams({ limit: 100, maxLimit: 100 });
 
 type GetStoreBlogCategoriesQuery = z.infer<typeof GetStoreBlogCategoriesSchema>;
 

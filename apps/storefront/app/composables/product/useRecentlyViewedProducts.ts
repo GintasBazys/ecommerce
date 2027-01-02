@@ -5,19 +5,14 @@ import type { ProductCardProduct } from "~~/shared/product-card"
 
 
 const RECENTLY_VIEWED_PRODUCTS_KEY = "recently-viewed-products"
-const MAX_STORED_HANDLES = 8
+const MAX_STORED_IDS = 8
 
-function normalizeHandle(value: unknown): string | null {
-    if (typeof value !== "string") {
-        return null
-    }
-
-    const handle = value.trim()
-
-    return handle.length ? handle : null
+// Browsers that visited before ids were stored still hold handles; those drop out here.
+function isProductId(value: unknown): value is string {
+    return typeof value === "string" && value.startsWith("prod_")
 }
 
-function readStoredHandles(): string[] {
+function readStoredIds(): string[] {
     if (!import.meta.client) {
         return []
     }
@@ -30,28 +25,28 @@ function readStoredHandles(): string[] {
             return []
         }
 
-        return parsedValue.map(normalizeHandle).filter((handle): handle is string => Boolean(handle)).slice(0, MAX_STORED_HANDLES)
+        return parsedValue.filter(isProductId).slice(0, MAX_STORED_IDS)
     } catch (error) {
         console.error("Recently viewed products could not be read", error)
         return []
     }
 }
 
-function writeStoredHandles(handles: string[]): void {
+function writeStoredIds(ids: string[]): void {
     if (!import.meta.client) {
         return
     }
 
     try {
-        window.localStorage.setItem(RECENTLY_VIEWED_PRODUCTS_KEY, JSON.stringify(handles.slice(0, MAX_STORED_HANDLES)))
+        window.localStorage.setItem(RECENTLY_VIEWED_PRODUCTS_KEY, JSON.stringify(ids.slice(0, MAX_STORED_IDS)))
     } catch (error) {
         console.error("Recently viewed products could not be saved", error)
     }
 }
 
-function rememberHandle(handle: string): void {
-    const handles = readStoredHandles()
-    writeStoredHandles([handle, ...handles.filter((item) => item !== handle)])
+function rememberId(id: string): void {
+    const ids = readStoredIds()
+    writeStoredIds([id, ...ids.filter((item) => item !== id)])
 }
 
 export function useRecentlyViewedProducts(options: {
@@ -65,13 +60,12 @@ export function useRecentlyViewedProducts(options: {
     const error = ref<unknown | null>(null)
     let requestId = 0
 
-    async function fetchProductsByHandles(handles: string[]): Promise<ProductCardProduct[]> {
+    async function fetchProductsByIds(ids: string[]): Promise<ProductCardProduct[]> {
         const response = await $api<ProductListResponse>("/api/products/products", {
             query: {
-                handles: handles.join(","),
+                ids: ids.join(","),
                 region_id: options.regionStoreId.value,
-                country_code: options.selectedCountryCode.value,
-                limit: handles.length
+                country_code: options.selectedCountryCode.value
             }
         })
 
@@ -80,17 +74,17 @@ export function useRecentlyViewedProducts(options: {
 
     async function refreshRecentlyViewedProducts(): Promise<void> {
         const currentRequestId = ++requestId
-        const currentHandle = normalizeHandle(options.product.value?.handle)
+        const currentId = options.product.value?.id
 
-        if (!import.meta.client || !currentHandle || !options.regionStoreId.value || !options.selectedCountryCode.value) {
+        if (!import.meta.client || !currentId || !options.regionStoreId.value || !options.selectedCountryCode.value) {
             products.value = []
             pending.value = false
             return
         }
 
-        const handles = readStoredHandles().filter((handle) => handle !== currentHandle)
+        const ids = readStoredIds().filter((id) => id !== currentId)
 
-        if (!handles.length) {
+        if (!ids.length) {
             products.value = []
             pending.value = false
             error.value = null
@@ -101,7 +95,7 @@ export function useRecentlyViewedProducts(options: {
         error.value = null
 
         try {
-            const fetchedProducts = await fetchProductsByHandles(handles)
+            const fetchedProducts = await fetchProductsByIds(ids)
 
             if (currentRequestId === requestId) {
                 products.value = fetchedProducts.filter((product) => Boolean(product.id))
@@ -119,17 +113,17 @@ export function useRecentlyViewedProducts(options: {
     }
 
     async function showAndRememberCurrentProduct(): Promise<void> {
-        const currentHandle = normalizeHandle(options.product.value?.handle)
+        const currentId = options.product.value?.id
 
         await refreshRecentlyViewedProducts()
 
-        if (currentHandle) {
-            rememberHandle(currentHandle)
+        if (currentId) {
+            rememberId(currentId)
         }
     }
 
     watch(
-        () => [options.product.value?.id, options.product.value?.handle, options.regionStoreId.value, options.selectedCountryCode.value],
+        () => [options.product.value?.id, options.regionStoreId.value, options.selectedCountryCode.value],
         showAndRememberCurrentProduct
     )
 

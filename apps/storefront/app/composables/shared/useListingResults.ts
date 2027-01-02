@@ -1,3 +1,4 @@
+import type { AsyncDataRequestStatus } from "#app"
 import type { Ref } from "vue"
 import type { ActiveCategoryFilterChip, CategoryPriceBounds, ListingFacets } from "~/types/category-listing"
 import type { CategoryListingFilters } from "~/utils/categoryListing"
@@ -10,6 +11,9 @@ import { DEFAULT_CURENCY } from "~/utils/consts"
 type UseListingResultsOptions<Product> = {
     data: Readonly<Ref<ProductListingResponse<Product> | null | undefined>>
     error: Readonly<Ref<unknown>>
+    status: Readonly<Ref<AsyncDataRequestStatus>>
+    // Whether the page has what its request needs: a region, and a category or a long enough search term.
+    canLoad: Readonly<Ref<boolean>>
     filters: Readonly<Ref<CategoryListingFilters>>
     offset: Readonly<Ref<number>>
     // Shown when the listing request fails.
@@ -20,7 +24,7 @@ const EMPTY_FACETS: ListingFacets = { categories: [], collections: [], types: []
 
 // What the category and search pages show from a listing response: products, counts, facets,
 // the price filter's span, the active filter chips and the error, if any.
-export function useListingResults<Product>({ data, error, filters, offset, loadErrorMessage }: UseListingResultsOptions<Product>) {
+export function useListingResults<Product>({ data, error, status, canLoad, filters, offset, loadErrorMessage }: UseListingResultsOptions<Product>) {
     const { t } = useNuxtApp().$i18n
     const { status: regionStatus } = storeToRefs(useRegionStore())
 
@@ -28,6 +32,11 @@ export function useListingResults<Product>({ data, error, filters, offset, loadE
     const totalCount = computed<number>(() => data.value?.count ?? 0)
     const facets = computed<ListingFacets>(() => data.value?.facets ?? EMPTY_FACETS)
     const totalPages = computed<number>(() => Math.max(1, Math.ceil(totalCount.value / LISTING_PAGE_SIZE)))
+    // A page past the last one (an old or hand-edited ?page=). Only loaded results can tell: while they load, `data`
+    // still holds the previous page's, which may have fewer pages.
+    const isPageOutOfRange = computed<boolean>(
+        () => status.value === "success" && canLoad.value && offset.value >= totalPages.value * LISTING_PAGE_SIZE
+    )
 
     const regionUnavailable = computed<boolean>(() => regionStatus.value === "error")
     const errorMessage = computed<string | null>(() => {
@@ -62,6 +71,7 @@ export function useListingResults<Product>({ data, error, filters, offset, loadE
         totalCount,
         facets,
         totalPages,
+        isPageOutOfRange,
         regionUnavailable,
         errorMessage,
         priceBounds,

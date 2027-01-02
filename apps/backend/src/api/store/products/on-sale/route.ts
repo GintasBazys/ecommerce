@@ -1,14 +1,13 @@
 import { MedusaResponse } from "@medusajs/framework/http"
 import { RemoteQueryFunction } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, PriceListStatus, PriceListType } from "@medusajs/framework/utils"
+import { z } from "@medusajs/framework/zod"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 import { getSaleSummary, normalizeOnSaleSort, SaleSummary, sortSaleProducts } from "../../../../lib/on-sale"
-import { listingPage, listRankedProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
+import { listingPriceContext, listRankedProducts, StoreListingSchema, visibleProductFilters } from "../../../../lib/store-product-listing"
 
-type OnSaleProductsQuery = StoreListingQuery & {
-  sort?: string
-}
+export const GetStoreOnSaleProductsSchema = StoreListingSchema.extend({ sort: z.string().optional() })
 
 // A sale candidate's prices, enough to tell whether it is on sale and by how much.
 type PricedProduct = {
@@ -53,25 +52,12 @@ async function findSaleCandidateProductIds(query: Omit<RemoteQueryFunction, symb
 }
 
 export const GET = async (
-  req: StoreRequestWithContext<unknown, OnSaleProductsQuery>,
+  req: StoreRequestWithContext<unknown, z.infer<typeof GetStoreOnSaleProductsSchema>>,
   res: MedusaResponse
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const requestQuery = (req.validatedQuery ?? req.query ?? {}) as OnSaleProductsQuery
-
-  const { region_id } = requestQuery
-  const page = listingPage(requestQuery, { defaultLimit: 20, maxLimit: 48 })
-  const sort = normalizeOnSaleSort(requestQuery.sort)
-
-  if (!region_id) {
-    return res.status(400).json({ message: "region_id is required" })
-  }
-
-  const context = await regionPriceContext(req, query, { ...requestQuery, region_id })
-
-  if (!context) {
-    return res.status(400).json({ message: "Invalid region_id" })
-  }
+  const { limit, offset, sort } = req.validatedQuery
+  const page = { limit, offset }
 
   const candidateProductIds = await findSaleCandidateProductIds(query)
   const saleProducts: (SaleSummary & { id: string; created_at: number })[] = []
@@ -93,7 +79,7 @@ export const GET = async (
         id: candidateProductIds.slice(currentOffset, currentOffset + batchSize),
         ...visibleProductFilters(req),
       },
-      context,
+      context: listingPriceContext(req),
     })
     const products = rawProducts as PricedProduct[]
 
@@ -110,10 +96,10 @@ export const GET = async (
 
   // Newest first, which every sort keeps as its tie-breaker.
   saleProducts.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id))
-  const rankedIds = sortSaleProducts(saleProducts, sort).map((product) => product.id)
+  const rankedIds = sortSaleProducts(saleProducts, normalizeOnSaleSort(sort)).map((product) => product.id)
   // Largest saving across every sale product, for "Up to X% off" headings.
   const maxDiscountPercent = saleProducts.reduce((max, product) => Math.max(max, product.discount_percent), 0)
-  const { products, count } = await listRankedProducts(req, query, { context, rankedIds, page })
+  const { products, count } = await listRankedProducts(req, query, { rankedIds, page })
 
   return res.json({ products, count, max_discount_percent: maxDiscountPercent, ...page })
 }

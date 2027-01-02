@@ -1,12 +1,12 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { applyTranslations } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import { createFindParams } from "@medusajs/medusa/api/utils/validators";
 import { toStoreBlogPostSummary } from "../../../../lib/blog";
+import { createStoreListParams } from "../../../../lib/list-params";
 import { BLOG_MODULE } from "../../../../modules/blog";
 import BlogModuleService from "../../../../modules/blog/service";
 
-export const GetStoreBlogPostsSchema = createFindParams({ limit: 15 }).merge(
+export const GetStoreBlogPostsSchema = createStoreListParams({ limit: 15, maxLimit: 100 }).merge(
   z.object({
     q: z.string().optional(),
     category_id: z.string().optional(),

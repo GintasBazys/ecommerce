@@ -86,14 +86,11 @@ export async function useCategoryListing({ category, childCategories, isAllProdu
         return onlyPageChanged ? "page" : "filters"
     }
 
-    const { products, totalCount, facets, totalPages, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
-        useListingResults({ data, error, filters: state, offset, loadErrorMessage: t("listing.loadError") })
+    const { products, totalCount, facets, totalPages, isPageOutOfRange, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
+        useListingResults({ data, error, status, canLoad, filters: state, offset, loadErrorMessage: t("listing.loadError") })
 
     // Loading also covers waiting for the region, which the first request needs.
     const loading = computed<boolean>(() => status.value === "pending" || (!data.value && !errorMessage.value))
-
-    // A page past the last one (an old or hand-edited ?page=).
-    const isPageOutOfRange = computed<boolean>(() => Boolean(data.value) && currentPage.value > totalPages.value)
 
     const childCategoryFacets = computed<FacetItem[]>(() => {
         const childIds = new Set(childCategories.value.map((child) => child.id))

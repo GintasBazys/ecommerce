@@ -1,13 +1,16 @@
 import type { Review } from "@/types/interfaces"
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
+import type { ProductLoadState } from "~/composables/product/useProductPageData"
 import type { ProductCategorySummary, ProductGalleryImage } from "~/types/product"
 
 import { createBreadcrumbSchema, normalizeSchemaDate, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
 import { DEFAULT_CURENCY } from "~/utils/consts"
+import { shownAmount } from "~~/shared/variant-price"
 
 export function useProductPageSchema(options: {
     product: ComputedRef<ProductDTO | null>
+    loadState: ComputedRef<ProductLoadState>
     productTitle: ComputedRef<string>
     productDescription: ComputedRef<string>
     productPath: ComputedRef<string>
@@ -16,7 +19,6 @@ export function useProductPageSchema(options: {
     selectedVariant: ComputedRef<ProductVariantDTO | null>
     primaryCategory: ComputedRef<ProductCategorySummary | null>
     reviews: ComputedRef<Review[]>
-    reviewAverage: ComputedRef<number>
     displayedReviewAverage: ComputedRef<number | null>
     displayedReviewCount: ComputedRef<number>
     inStock: ComputedRef<boolean>
@@ -24,28 +26,28 @@ export function useProductPageSchema(options: {
     const { siteName, organizationId, absoluteUrl, pageUrl } = useSiteIdentity()
     const { t } = useNuxtApp().$i18n
 
-    useHead(() => ({
-        title: options.product.value ? options.productTitle.value : t("product.notFound"),
-        link: options.product.value ? [{ rel: "canonical", href: options.productUrl.value }] : [],
-        meta: [
-            { name: "description", content: options.productDescription.value },
-            ...(options.product.value ? [] : [{ name: "robots", content: "noindex,follow" }]),
-            {
-                property: "og:title",
-                content: options.product.value ? options.productTitle.value : t("product.notFound")
-            },
-            { property: "og:description", content: options.productDescription.value },
-            ...(options.product.value
-                ? [
-                      { property: "og:type", content: "product" },
-                      { property: "og:url", content: options.productUrl.value },
-                      ...(options.productImages.value[0]?.src
-                          ? [{ property: "og:image", content: absoluteUrl(options.productImages.value[0].src) }]
-                          : [])
-                  ]
-                : [])
-        ]
-    }))
+    // A product that does not exist gets its title, status and noindex from NotFoundPageContent. One that could not be
+    // loaded stays indexable: the page answers 503 (useProductPageData), so crawlers come back for it.
+    useHead(() => {
+        if (!options.product.value) {
+            return { title: options.loadState.value === "error" ? t("product.loadErrorTitle") : options.productTitle.value }
+        }
+
+        const image = options.productImages.value[0]?.src
+
+        return {
+            title: options.productTitle.value,
+            link: [{ rel: "canonical", href: options.productUrl.value }],
+            meta: [
+                { name: "description", content: options.productDescription.value },
+                { property: "og:title", content: options.productTitle.value },
+                { property: "og:description", content: options.productDescription.value },
+                { property: "og:type", content: "product" },
+                { property: "og:url", content: options.productUrl.value },
+                ...(image ? [{ property: "og:image", content: absoluteUrl(image) }] : [])
+            ]
+        }
+    })
 
     const schemaReviews = computed<SchemaNode[]>(() =>
         options.reviews.value.map((review) => ({
@@ -67,7 +69,12 @@ export function useProductPageSchema(options: {
     )
 
     const schemaImages = computed<string[]>(() => options.productImages.value.map((image) => absoluteUrl(image.src)))
-    const schemaPrice = computed<number | null>(() => options.selectedVariant.value?.calculated_price?.calculated_amount ?? null)
+    // The price the page shows, tax included, in whole cents.
+    const schemaPrice = computed<number | null>(() => {
+        const amount = shownAmount(options.selectedVariant.value?.calculated_price)
+
+        return amount === null ? null : Number(amount.toFixed(2))
+    })
     const schemaCurrency = computed<string>(() => options.selectedVariant.value?.calculated_price?.currency_code?.toUpperCase() || DEFAULT_CURENCY)
 
     const productSchema = computed<SchemaNode | null>(() => {
@@ -88,23 +95,17 @@ export function useProductPageSchema(options: {
                 "@type": "Brand",
                 name: siteName.value
             },
-            aggregateRating: options.reviews.value.length
-                ? {
-                      "@type": "AggregateRating",
-                      ratingValue: options.reviewAverage.value,
-                      reviewCount: options.reviews.value.length,
-                      bestRating: 5,
-                      worstRating: 1
-                  }
-                : options.displayedReviewAverage.value && options.displayedReviewCount.value
-                  ? {
-                        "@type": "AggregateRating",
-                        ratingValue: options.displayedReviewAverage.value,
-                        reviewCount: options.displayedReviewCount.value,
-                        bestRating: 5,
-                        worstRating: 1
-                    }
-                  : undefined,
+            // The rating and count the page shows, over every review, not only the loaded ones.
+            aggregateRating:
+                options.displayedReviewAverage.value && options.displayedReviewCount.value
+                    ? {
+                          "@type": "AggregateRating",
+                          ratingValue: options.displayedReviewAverage.value,
+                          reviewCount: options.displayedReviewCount.value,
+                          bestRating: 5,
+                          worstRating: 1
+                      }
+                    : undefined,
             review: schemaReviews.value.length ? schemaReviews.value : undefined
         }
 
