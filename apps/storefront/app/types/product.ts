@@ -6,8 +6,6 @@ import type { ProductCardProduct } from "~~/shared/product-card"
 export type ProductListResponse = {
     products?: ProductCardProduct[]
     count?: number
-    productLimit?: number
-    productOffset?: number
 }
 
 // /api/products/product: the product page's product, null when no product has the handle, and its handle in

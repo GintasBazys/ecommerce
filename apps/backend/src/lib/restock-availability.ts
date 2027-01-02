@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils"
 
-import { uncachedQuery } from "./uncached-query"
+import { freshStockQuery } from "./fresh-stock-query"
 
 export type RestockVariant = {
   id: string
@@ -44,7 +44,7 @@ export async function getRestockVariants(container: MedusaContainer, salesChanne
   if (!eligible.length) {
     return result
   }
-  const availability = await getVariantAvailability(uncachedQuery(query), { variant_ids: eligible.map((variant) => variant.id), sales_channel_id: salesChannelId })
+  const availability = await getVariantAvailability(freshStockQuery(query), { variant_ids: eligible.map((variant) => variant.id), sales_channel_id: salesChannelId })
   for (const variant of eligible) {
     const quantity = availability[variant.id]?.availability
     if (quantity == null) continue

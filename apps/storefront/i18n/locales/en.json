@@ -955,7 +955,6 @@
         "signIn": "Sign in to save products to your wishlist.",
         "added": "Added to wishlist",
         "removed": "Removed from wishlist",
-        "productFailed": "Could not update this product. Please try again.",
         "failed": "Could not update your wishlist. Please try again."
     },
     "validation": {

@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createSetupStore } from '../../utils/stores'
 
-import type { ProductDTO } from '@medusajs/types'
-
 type WishlistStore = ReturnType<typeof import('../../../app/stores/wishlist').useWishlistStore>
 
 const customerState = {
@@ -12,13 +10,6 @@ const customerState = {
 }
 
 let fetchMock: ReturnType<typeof vi.fn>
-
-function product(id: string): ProductDTO {
-    return {
-        id,
-        title: 'Test product',
-    } as ProductDTO
-}
 
 async function createWishlistStore(): Promise<WishlistStore> {
     return createSetupStore<WishlistStore>(() => import('../../../app/stores/wishlist'), 'useWishlistStore', {
@@ -66,7 +57,7 @@ describe('useWishlistStore', () => {
         expect(store.items.value).toEqual([])
     })
 
-    it('clears wishlist and resets loading when loading fails', async () => {
+    it('keeps what it has and says so when loading fails', async () => {
         const failure = new Error('Network failed')
         fetchMock.mockRejectedValueOnce(failure)
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -81,8 +72,8 @@ describe('useWishlistStore', () => {
 
         await store.loadWishlist()
 
-        expect(store.items.value).toEqual([])
-        expect(store.loading.value).toBe(false)
+        expect(store.isProductSaved('prod_stale')).toBe(true)
+        expect(store.loadFailed.value).toBe(true)
         expect(consoleError).toHaveBeenCalledWith('Failed to load wishlist', failure)
     })
 
@@ -106,7 +97,6 @@ describe('useWishlistStore', () => {
         await store.loadWishlist()
 
         expect(store.items.value).toEqual([])
-        expect(store.loading.value).toBe(false)
         expect(consoleError).not.toHaveBeenCalled()
     })
 
@@ -119,9 +109,8 @@ describe('useWishlistStore', () => {
             },
         })
         const store = await createWishlistStore()
-        const nextProduct = product('prod_1')
 
-        await store.addProduct(nextProduct)
+        await store.addProduct('prod_1')
 
         expect(fetchMock).toHaveBeenCalledWith('/api/wishlist', {
             method: 'POST',
@@ -143,7 +132,7 @@ describe('useWishlistStore', () => {
             },
         ]
 
-        await store.addProduct(product('prod_1'))
+        await store.addProduct('prod_1')
 
         expect(fetchMock).not.toHaveBeenCalled()
     })
@@ -157,9 +146,8 @@ describe('useWishlistStore', () => {
                 })
         )
         const store = await createWishlistStore()
-        const nextProduct = product('prod_1')
 
-        const addPromise = store.addProduct(nextProduct)
+        const addPromise = store.addProduct('prod_1')
 
         await vi.waitFor(() => expect(store.isProductMutating('prod_1')).toBe(true))
         resolveAdd({ wishlist_item: { id: 'wish_1', product_id: 'prod_1' } })
@@ -185,19 +173,13 @@ describe('useWishlistStore', () => {
             },
         ]
 
-        await expect(store.toggleProduct(product('prod_1'))).resolves.toBe('removed')
+        await expect(store.toggleProduct('prod_1')).resolves.toBe('removed')
 
         expect(fetchMock).toHaveBeenCalledWith('/api/wishlist/wish_1', {
             method: 'DELETE',
             credentials: 'include',
         })
         expect(store.items.value).toEqual([])
-    })
-
-    it('returns noop when product has no id', async () => {
-        const store = await createWishlistStore()
-
-        await expect(store.toggleProduct({ title: 'Missing id' } as ProductDTO)).resolves.toBe('noop')
     })
 
     it('clears wishlist items and mutation state', async () => {
@@ -217,7 +199,7 @@ describe('useWishlistStore', () => {
                 })
         )
 
-        const addPromise = store.addProduct(product('prod_2'))
+        const addPromise = store.addProduct('prod_2')
         await vi.waitFor(() => expect(store.isProductMutating('prod_2')).toBe(true))
 
         store.clearWishlist()

@@ -47,17 +47,14 @@ export default defineNuxtPlugin({
     const isCartLoadSkipped = useRoute().meta.skipCartLoad === true
 
     if (!import.meta.server) {
-        if (import.meta.client && hasReadyRegionalContext(regionStore)) {
-            window.setTimeout(() => {
-                if (!cartStore.cart && !isCartLoadSkipped) {
-                    void cartStore.loadCart()
-                }
+        window.setTimeout(() => {
+            if (hasReadyRegionalContext(regionStore) && !cartStore.cart && !isCartLoadSkipped) {
+                void cartStore.loadCart()
+            }
 
-                if (customerStore.isAuthenticated) {
-                    void wishlistStore.loadWishlist()
-                }
-            }, 1)
-        }
+            // Again in the browser, in case it could not be loaded while the page was rendered.
+            void wishlistStore.loadWishlist()
+        }, 1)
 
         return
     }
@@ -108,75 +105,59 @@ export default defineNuxtPlugin({
         }
     })()
 
-    const regionResult = await regionPromise
+    await regionPromise
 
-    if (regionResult.success && hasReadyRegionalContext(regionStore)) {
-        const forwardedProto = requestHeaders["x-forwarded-proto"]?.split(",")[0]?.trim().toLowerCase()
-        const requestProtocol = forwardedProto || useRequestURL().protocol.replace(":", "")
-        const cartIdCookie = useCookie<string | null>("cart_id", {
-            sameSite: "lax",
-            path: "/",
-            secure: requestProtocol === "https",
-            maxAge: 60 * 60 * 24 * 30
-        })
+    // Only the cart needs the region.
+    const regionReady = hasReadyRegionalContext(regionStore)
+    const forwardedProto = requestHeaders["x-forwarded-proto"]?.split(",")[0]?.trim().toLowerCase()
+    const requestProtocol = forwardedProto || useRequestURL().protocol.replace(":", "")
+    const cartIdCookie = useCookie<string | null>("cart_id", {
+        sameSite: "lax",
+        path: "/",
+        secure: requestProtocol === "https",
+        maxAge: 60 * 60 * 24 * 30
+    })
 
-        const cartKey = `cart:${regionStore.regionStoreId}:${cartIdCookie.value ?? ""}`
+    const cartKey = `cart:${regionStore.regionStoreId}:${cartIdCookie.value ?? ""}`
 
-        const cartState = useState<CartDTO | null | undefined>(cartKey, () => null)
-        const cartPromise = (async () => {
-            if (!cartIdCookie.value || cartState.value !== null || isCartLoadSkipped) {
-                return
-            }
-
-            try {
-                const { cart } = await $api<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
-                    query: { region_id: regionStore.regionStoreId },
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-publishable-api-key": config.public.publishableKey
-                    }
-                })
-                cartState.value = cart ?? null
-            } catch {
-                cartState.value = null
-            }
-        })()
-
-        await Promise.all([categoriesPromise, customerPromise, cartPromise])
-
-        if (!productStore.categories?.length) {
-            productStore.categories = categoriesState.value
-        }
-        customerStore.setCustomer(customerState.value ?? null)
-
-        if (cartState.value) {
-            cartStore.cart = cartState.value
+    const cartState = useState<CartDTO | null | undefined>(cartKey, () => null)
+    const cartPromise = (async () => {
+        if (!regionReady || !cartIdCookie.value || cartState.value !== null || isCartLoadSkipped) {
+            return
         }
 
-        if (customerState.value) {
-            await cartStore.tryAssignCustomer(customerState.value.id)
+        try {
+            const { cart } = await $api<{ cart: CartDTO | null | undefined }>("/api/cart/cart", {
+                query: { region_id: regionStore.regionStoreId },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-publishable-api-key": config.public.publishableKey
+                }
+            })
+            cartState.value = cart ?? null
+        } catch {
+            cartState.value = null
         }
+    })()
 
-        if (cartStore.cart?.id) {
-            cartIdCookie.value = cartStore.cart.id
-        }
-
-        if (customerStore.isAuthenticated) {
-            await wishlistStore.loadWishlist()
-        } else {
-            wishlistStore.clearWishlist()
-        }
-
-        return
-    }
-
-    await Promise.all([categoriesPromise, customerPromise])
+    await Promise.all([categoriesPromise, customerPromise, cartPromise])
 
     if (!productStore.categories?.length) {
         productStore.categories = categoriesState.value
     }
     customerStore.setCustomer(customerState.value ?? null)
 
-    wishlistStore.clearWishlist()
+    if (cartState.value) {
+        cartStore.cart = cartState.value
+    }
+
+    await Promise.all([
+        regionReady && customerState.value ? cartStore.tryAssignCustomer(customerState.value.id) : undefined,
+        wishlistStore.loadWishlist()
+    ])
+
+    if (cartStore.cart?.id) {
+        cartIdCookie.value = cartStore.cart.id
+    }
     }
 })

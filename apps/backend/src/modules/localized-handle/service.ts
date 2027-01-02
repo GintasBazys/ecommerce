@@ -20,12 +20,12 @@ class LocalizedHandleModuleService extends MedusaService({
    * ones in place. The old rows go first: a handle moved between locales must not trip the unique indexes.
    */
   @InjectManager()
-  async replaceLocalizedHandles(input: HandleReplacement, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<void> {
-    await this.replaceLocalizedHandles_(input, sharedContext);
+  async swapHandleRows(input: HandleReplacement, @MedusaContext() sharedContext: Context<EntityManager> = {}): Promise<void> {
+    await this.swapHandleRows_(input, sharedContext);
   }
 
   @InjectTransactionManager()
-  protected async replaceLocalizedHandles_(
+  protected async swapHandleRows_(
     { deleteIds, create }: HandleReplacement,
     @MedusaContext() sharedContext: Context<EntityManager> = {}
   ): Promise<void> {

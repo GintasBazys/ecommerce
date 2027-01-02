@@ -41,7 +41,7 @@ const hasSelectedVariantPrice = computed<boolean>(() => selectedVariant.value?.c
 
 const canAddSelectedVariantToCart = computed<boolean>(() => isSelectedVariantAvailable.value && hasSelectedVariantPrice.value)
 
-const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, toggle: toggleWishlist } = useWishlistToggle(() => product)
+const { saved: isWishlistSaved, busy: isWishlistLoading, label: wishlistLabel, toggle: toggleWishlist } = useWishlistToggle(() => product.id)
 
 const stockLabel = computed<string>(() => (canAddSelectedVariantToCart.value ? t("product.availableToOrder") : t("product.currentlyUnavailable")))
 

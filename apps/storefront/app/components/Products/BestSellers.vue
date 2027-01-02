@@ -1,20 +1,11 @@
 <script setup lang="ts">
 import ProductCarousel from "~/components/Product/ProductCarousel.vue"
-import { allProductsPath, LIMIT } from "~/utils/consts"
+import { allProductsPath } from "~/utils/consts"
 
-const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 const productStore = useProductStore()
 const { bestSellers } = storeToRefs(productStore)
 
-await callOnce(async () => {
-    if (regionStatus.value !== "ready") {
-        return
-    }
-
-    await productStore.fetchBestSellers(regionStoreId.value ?? "", selectedCountryCode.value ?? "", {
-        limit: LIMIT * 2
-    })
-})
+await callOnce(() => productStore.fetchBestSellers())
 </script>
 
 <template>

@@ -2,115 +2,11 @@ import type { H3Event } from "h3"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
-const DEFAULT_PAGE_SIZE = 200
-const DEFAULT_MAX_FETCH = 3000
-const DEFAULT_FETCH_CONCURRENCY = 4
-
 type StoreProductsResponse<Product> = {
     products?: Product[]
     count?: number
     limit?: number
     offset?: number
-}
-
-type ProductFetchOptions = {
-    pageSize?: number
-    maxFetch?: number
-    endpoint?: string
-    concurrency?: number
-}
-
-async function mapWithConcurrency<Input, Output>(
-    items: Input[],
-    concurrency: number,
-    mapper: (item: Input) => Promise<Output>
-): Promise<Output[]> {
-    const results: Output[] = []
-    let nextIndex = 0
-
-    async function worker(): Promise<void> {
-        while (nextIndex < items.length) {
-            const currentIndex = nextIndex
-            nextIndex++
-            results[currentIndex] = await mapper(items[currentIndex]!)
-        }
-    }
-
-    const workerCount = Math.max(1, Math.min(concurrency, items.length))
-    await Promise.all(Array.from({ length: workerCount }, () => worker()))
-
-    return results
-}
-
-export async function fetchAllStoreProducts<Product>(event: H3Event, searchParams: URLSearchParams, options: ProductFetchOptions = {}) {
-    const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
-    const maxFetch = options.maxFetch ?? DEFAULT_MAX_FETCH
-    const concurrency = options.concurrency ?? DEFAULT_FETCH_CONCURRENCY
-
-    const endpoint = options.endpoint ?? "/store/products"
-    const firstPage = await fetchStoreProductsPage<Product>(event, searchParams, pageSize, 0, endpoint)
-    const firstProducts = firstPage.products
-    const reportedCount = Number(firstPage.count ?? firstProducts.length)
-    const totalCount = Number.isFinite(reportedCount) ? Math.max(reportedCount, firstProducts.length) : firstProducts.length
-    const targetCount = Math.min(totalCount, maxFetch)
-
-    if (firstProducts.length >= targetCount) {
-        return {
-            products: firstProducts.slice(0, targetCount),
-            count: totalCount
-        }
-    }
-
-    if (reportedCount < firstProducts.length) {
-        const products = [...firstProducts]
-        let nextOffset = firstProducts.length
-
-        while (products.length < maxFetch) {
-            const remainingCount = maxFetch - products.length
-            const nextPage = await fetchStoreProductsPage<Product>(
-                event,
-                searchParams,
-                Math.min(pageSize, remainingCount),
-                nextOffset,
-                endpoint
-            )
-
-            if (!nextPage.products.length) {
-                break
-            }
-
-            products.push(...nextPage.products)
-            nextOffset += nextPage.products.length
-
-            if (nextPage.products.length < pageSize) {
-                break
-            }
-        }
-
-        return {
-            products,
-            count: Math.max(totalCount, products.length)
-        }
-    }
-
-    const offsets: number[] = []
-    for (let offset = firstProducts.length; offset < targetCount; offset += pageSize) {
-        offsets.push(offset)
-    }
-
-    const remainingPages = await mapWithConcurrency(offsets, concurrency, (offset) =>
-        fetchStoreProductsPage<Product>(event, searchParams, Math.min(pageSize, targetCount - offset), offset, endpoint)
-    )
-
-    const products = [...firstProducts]
-    for (const page of remainingPages) {
-        products.push(...page.products)
-    }
-
-    return {
-        products: products.slice(0, targetCount),
-        count: totalCount
-    }
 }
 
 export async function fetchStoreProducts<Product>(event: H3Event, searchParams: URLSearchParams, endpoint = "/store/products") {
@@ -142,21 +38,27 @@ export async function fetchStoreProductsByIds<Product extends { id?: string | nu
     return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
-async function fetchStoreProductsPage<Product>(
-    event: H3Event,
-    searchParams: URLSearchParams,
-    limit: number,
-    offset: number,
-    endpoint: string
-) {
-    const pageSearchParams = new URLSearchParams(searchParams)
-    pageSearchParams.set("limit", String(limit))
-    pageSearchParams.set("offset", String(offset))
+const PAGE_SIZE = 200
+const MAX_PRODUCTS = 3000
 
-    const response = await fetchStoreProducts<Product>(event, pageSearchParams, endpoint)
+// Every product the shop sells, up to MAX_PRODUCTS, a page at a time.
+export async function fetchAllStoreProducts<Product>(event: H3Event, searchParams: URLSearchParams): Promise<Product[]> {
+    const all: Product[] = []
+    let count = PAGE_SIZE
 
-    return {
-        products: Array.isArray(response.products) ? response.products : [],
-        count: response.count
+    while (all.length < Math.min(count, MAX_PRODUCTS)) {
+        const pageParams = new URLSearchParams(searchParams)
+        pageParams.set("limit", String(PAGE_SIZE))
+        pageParams.set("offset", String(all.length))
+
+        const page = await fetchStoreProducts<Product>(event, pageParams)
+        if (!page.products?.length) {
+            break
+        }
+
+        all.push(...page.products)
+        count = page.count ?? all.length
     }
+
+    return all
 }

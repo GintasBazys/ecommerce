@@ -23,7 +23,7 @@ import {
   searchPriceField,
   toProductSearchDocument,
 } from "../lib/product-search"
-import { uncachedQuery } from "../lib/uncached-query"
+import { freshStockQuery } from "../lib/fresh-stock-query"
 
 // The storefront's product search (`POST /store/search`, entity "product"), in every language: each
 // product's translations and localized handles are indexed beside its own text. Hits
@@ -123,7 +123,7 @@ async function loadAvailableVariantIds(container: SearchContainer, rows: Product
   }
 
   const available = new Set<string>()
-  const query = uncachedQuery(container.query)
+  const query = freshStockQuery(container.query)
   for (const [salesChannelId, variantIds] of variantsByChannel) {
     const availability = await getVariantAvailability(query, { variant_ids: variantIds, sales_channel_id: salesChannelId })
     for (const [variantId, entry] of Object.entries(availability)) {

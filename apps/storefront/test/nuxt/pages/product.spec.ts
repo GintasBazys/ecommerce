@@ -113,6 +113,11 @@ describe("product page", () => {
         expect(wrapper.text()).toContain("This product could not be loaded")
         expect(productEndpoint).not.toHaveBeenCalled()
         expect(serverEvent.setStatus.mock.calls.map(([, status]) => status)).toEqual([503])
+
+        // What the retry does first: the page must not go blank while the region loads again.
+        useRegionStore().status = "loading"
+        await flushPromises()
+        expect(wrapper.text()).toContain("Loading product")
     })
 
     it("answers 404 and asks not to be indexed when there is no such product", async () => {

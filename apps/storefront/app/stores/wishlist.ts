@@ -1,12 +1,12 @@
 import type { WishlistItem, WishlistMutationResponse, WishlistResponse } from "~/types/wishlist"
-import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { getApiErrorStatus } from "~~/shared/api-errors"
 
 export const useWishlistStore = defineStore("wishlist", () => {
     const { $api } = useNuxtApp()
     const items = ref<WishlistItem[]>([])
-    const loading = ref<boolean>(false)
+    // The last load failed, so no items does not mean that nothing is saved.
+    const loadFailed = ref<boolean>(false)
     const mutatingProductIds = ref<Set<string>>(new Set())
 
     const itemCount = computed<number>(() => items.value.length)
@@ -40,11 +40,9 @@ export const useWishlistStore = defineStore("wishlist", () => {
         const customerStore = useCustomerStore()
 
         if (!customerStore.isAuthenticated) {
-            items.value = []
+            clearWishlist()
             return
         }
-
-        loading.value = true
 
         try {
             const response = await $api<WishlistResponse>("/api/wishlist", {
@@ -52,30 +50,32 @@ export const useWishlistStore = defineStore("wishlist", () => {
             })
 
             items.value = response.wishlist.items ?? []
+            loadFailed.value = false
         } catch (error: unknown) {
-            if (getApiErrorStatus(error) !== 401) {
-                console.error("Failed to load wishlist", error)
+            if (getApiErrorStatus(error) === 401) {
+                clearWishlist()
+                return
             }
 
-            items.value = []
-        } finally {
-            loading.value = false
+            // Keeps what an earlier load found.
+            console.error("Failed to load wishlist", error)
+            loadFailed.value = true
         }
     }
 
-    async function addProduct(product: ProductCardProduct): Promise<void> {
-        if (!product.id || isProductSaved(product.id) || isProductMutating(product.id)) {
+    async function addProduct(productId: string): Promise<void> {
+        if (isProductSaved(productId) || isProductMutating(productId)) {
             return
         }
 
-        setProductMutating(product.id, true)
+        setProductMutating(productId, true)
 
         try {
             const response = await $api<WishlistMutationResponse>("/api/wishlist", {
                 method: "POST",
                 credentials: "include",
                 body: {
-                    product_id: product.id
+                    product_id: productId
                 }
             })
 
@@ -83,7 +83,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
                 items.value = [response.wishlist_item, ...items.value]
             }
         } finally {
-            setProductMutating(product.id, false)
+            setProductMutating(productId, false)
         }
     }
 
@@ -109,30 +109,27 @@ export const useWishlistStore = defineStore("wishlist", () => {
         }
     }
 
-    async function toggleProduct(product: ProductCardProduct): Promise<"added" | "removed" | "noop"> {
-        if (!product.id) {
-            return "noop"
-        }
-
-        const existingItem = findItemByProductId(product.id)
+    async function toggleProduct(productId: string): Promise<"added" | "removed"> {
+        const existingItem = findItemByProductId(productId)
 
         if (existingItem) {
             await removeItem(existingItem.id)
             return "removed"
         }
 
-        await addProduct(product)
+        await addProduct(productId)
         return "added"
     }
 
     function clearWishlist(): void {
         items.value = []
+        loadFailed.value = false
         mutatingProductIds.value = new Set()
     }
 
     return {
         items,
-        loading,
+        loadFailed,
         itemCount,
         productIds,
         isProductSaved,

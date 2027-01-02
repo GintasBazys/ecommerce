@@ -102,7 +102,7 @@ export const setLocalizedHandlesStep = createStep(
       .filter(([localeCode, handle]) => handle && existingByLocale.get(localeCode)?.handle !== handle)
       .map(([locale_code, handle]) => ({ entity_type: input.entity_type, entity_id: input.entity_id, locale_code, handle }));
 
-    await service.replaceLocalizedHandles({ deleteIds: toDelete, create: toCreate });
+    await service.swapHandleRows({ deleteIds: toDelete, create: toCreate });
 
     const compensation: Compensation = {
       entity_type: input.entity_type,
@@ -124,7 +124,7 @@ export const setLocalizedHandlesStep = createStep(
       { select: ["id"] }
     );
 
-    await service.replaceLocalizedHandles({
+    await service.swapHandleRows({
       deleteIds: current.map((row) => row.id),
       create: compensation.previous.map((row) => ({ ...row, entity_type: compensation.entity_type, entity_id: compensation.entity_id })),
     });

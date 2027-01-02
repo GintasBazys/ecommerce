@@ -7,16 +7,23 @@ import type { CustomerDTO } from "@medusajs/types"
 import WishlistPage from "~/pages/account/wishlist.vue"
 import { useCustomerStore } from "~/stores/customer"
 import { useRegionStore } from "~/stores/region"
+import { useWishlistStore } from "~/stores/wishlist"
 import { cleanupMountedWrappers, trackWrapper } from "~~/test/utils/dom"
 
 let saved: string[] = []
+let wishlistFails = false
 // Returns a card per id by default.
 const productsEndpoint = vi.fn()
 
-registerEndpoint("/api/wishlist", () => ({
-    success: true,
-    wishlist: { items: saved.map((id) => ({ id: `wish${id}`, customer_id: "cus_1", product_id: id })) }
-}))
+registerEndpoint("/api/wishlist", () => {
+    if (wishlistFails) {
+        throw createError({ statusCode: 503 })
+    }
+    return {
+        success: true,
+        wishlist: { items: saved.map((id) => ({ id: `wish${id}`, customer_id: "cus_1", product_id: id })) }
+    }
+})
 registerEndpoint("/api/wishlist/wishprod_24", { method: "DELETE", handler: () => ({ success: true, wishlist_item: {} }) })
 registerEndpoint("/api/products/products", (event) => productsEndpoint(String(getQuery(event).ids).split(",")))
 
@@ -40,6 +47,8 @@ describe("account wishlist page", () => {
 
     afterEach(() => {
         cleanupMountedWrappers()
+        wishlistFails = false
+        useWishlistStore().clearWishlist()
         useCustomerStore().clearCustomer()
     })
 
@@ -80,6 +89,19 @@ describe("account wishlist page", () => {
         expect(wrapper.get("[role='alert']").text()).toContain("We could not load products right now")
         expect(wrapper.text()).not.toContain("currently unavailable")
         expect(wrapper.text()).not.toContain("Your wishlist is empty")
+    })
+
+    it("offers a retry, not an empty wishlist, when the wishlist could not be loaded", async () => {
+        saved = ["prod_saved"]
+        wishlistFails = true
+        const wrapper = await openPage()
+
+        expect(wrapper.get("[role='alert']").text()).toContain("We could not load products right now")
+        expect(wrapper.text()).not.toContain("Your wishlist is empty")
+
+        wishlistFails = false
+        await wrapper.get("[role='alert'] button").trigger("click")
+        await vi.waitFor(() => expect(wrapper.findAll("article")).toHaveLength(1))
     })
 
     it("invites shopping when nothing is saved", async () => {

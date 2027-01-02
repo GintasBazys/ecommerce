@@ -39,9 +39,7 @@ const handle = computed<string>(() => routeParamString(route.params.id))
 const {
     product,
     productHandles,
-    productPending,
-    loadFailed,
-    productNotFound,
+    loadState,
     retryLoad,
     productTitle,
     productSubtitle,
@@ -133,7 +131,7 @@ const { adding, errorMessage: addToCartError, addToCart: addSelectedVariantToCar
 
 useProductPageSchema({
     product,
-    loadFailed,
+    loadState,
     productTitle,
     productDescription,
     productPath,
@@ -174,11 +172,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <ProductPageStatus v-if="productPending" status="loading" />
+    <ProductPageStatus v-if="loadState === 'loading' || loadState === 'error'" :status="loadState" @retry="retryLoad" />
 
-    <ProductPageStatus v-else-if="loadFailed" status="error" @retry="retryLoad" />
-
-    <NotFoundPageContent v-else-if="productNotFound" :requested-path="route.path" />
+    <NotFoundPageContent v-else-if="loadState === 'missing'" :requested-path="route.path" />
 
     <div v-else-if="product" class="bg-surface-soft pb-24 md:pb-8">
         <div class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">

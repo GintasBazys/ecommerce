@@ -23,14 +23,14 @@ export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | n
 
     const displayPrice = computed<string>(() => (amountToShow.value != null ? formatPrice(amountToShow.value, currencyCode.value) : ""))
 
-    const originalPrice = computed<string>(() => {
-        const originalAmount = shownOriginalAmount(selectedVariant.value?.calculated_price)
+    const originalAmount = computed<number | null>(() => shownOriginalAmount(selectedVariant.value?.calculated_price))
 
-        if (originalAmount == null || amountToShow.value == null || originalAmount <= amountToShow.value) {
+    const originalPrice = computed<string>(() => {
+        if (originalAmount.value == null || amountToShow.value == null || originalAmount.value <= amountToShow.value) {
             return ""
         }
 
-        return formatPrice(originalAmount, currencyCode.value)
+        return formatPrice(originalAmount.value, currencyCode.value)
     })
 
     const taxLabel = computed<string>(() => {
@@ -52,18 +52,13 @@ export function useProductPrice(selectedVariant: Ref<ProductVariantWithPrice | n
     // Whole-percent saving, rounded down so it never overstates the discount (e.g. −100%). The small tolerance keeps
     // 10 → 9.80 at 2%, which floating point makes 1.99…; the backend's getSaleSummary rounds the same way.
     const discountPercent = computed<number | null>(() => {
-        if (!isOnSale.value) {
+        const original = originalAmount.value
+
+        if (!isOnSale.value || !original || amountToShow.value == null) {
             return null
         }
 
-        const current = Number(selectedVariant.value?.calculated_price?.calculated_amount)
-        const original = Number(selectedVariant.value?.calculated_price?.original_amount)
-
-        if (!(original > 0) || !(current >= 0) || current >= original) {
-            return null
-        }
-
-        const percent = Math.floor(((original - current) / original) * 100 + 1e-6)
+        const percent = Math.floor(((original - amountToShow.value) / original) * 100 + 1e-6)
         return percent >= 1 ? percent : null
     })
 

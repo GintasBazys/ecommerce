@@ -7,6 +7,7 @@ import AlertMessage from "~/components/Shared/AlertMessage.vue"
 import AppPagination from "~/components/Shared/AppPagination.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { useApi } from "~/composables/shared/useApi"
+import { useScrollToListStart } from "~/composables/shared/useScrollToListStart"
 import { allProductsPath } from "~/utils/consts"
 
 definePageMeta({
@@ -18,10 +19,13 @@ const PAGE_SIZE = 24
 const SKELETON_CARDS = 4
 
 const wishlistStore = useWishlistStore()
-const { items } = storeToRefs(wishlistStore)
+const { items, loadFailed } = storeToRefs(wishlistStore)
 const { regionStoreId, selectedCountryCode, status: regionStatus } = storeToRefs(useRegionStore())
 
-await wishlistStore.loadWishlist()
+// On a full page load the init-app plugin has already loaded it.
+if (import.meta.client && !useNuxtApp().isHydrating) {
+    await wishlistStore.loadWishlist()
+}
 
 const page = ref<number>(1)
 const listStart = useTemplateRef<HTMLElement>("listStart")
@@ -50,14 +54,16 @@ watch(totalPages, (last) => {
     page.value = Math.min(page.value, last)
 })
 
-watch(page, async () => {
-    await nextTick()
-    listStart.value?.scrollIntoView({ block: "start" })
-})
+useScrollToListStart(listStart, [page])
 </script>
 
 <template>
-    <section v-if="!items.length" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-wishlist-title">
+    <AlertMessage v-if="loadFailed && !items.length">
+        {{ $t("listing.loadError") }}
+        <BaseButton type="button" class="font-semibold underline underline-offset-2" @click="wishlistStore.loadWishlist()">{{ $t("common.tryAgain") }}</BaseButton>
+    </AlertMessage>
+
+    <section v-else-if="!items.length" class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="empty-wishlist-title">
         <h2 id="empty-wishlist-title" class="text-xl font-bold text-ink-primary">{{ $t("account.wishlist.emptyTitle") }}</h2>
         <p class="mt-2 text-sm leading-6 text-ink-muted">{{ $t("account.wishlist.emptyText") }}</p>
         <NuxtLinkLocale :to="allProductsPath()" class="ui-btn-accent mt-5 px-6">{{ $t("account.home.browseProducts") }}</NuxtLinkLocale>

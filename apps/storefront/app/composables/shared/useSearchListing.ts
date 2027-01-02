@@ -54,12 +54,9 @@ export async function useSearchListing() {
         void refresh()
     })
 
-    const { products, facets, totalPages, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
-        useListingResults({ data, error, filters: state, offset, loadErrorMessage: t("search.loadError") })
+    const { products, facets, totalPages, isPageOutOfRange, regionUnavailable, errorMessage, priceBounds, activeFilterChips, activeFilterCount, countLabel, paginationLabel } =
+        useListingResults({ data, error, status, canLoad, filters: state, offset, loadErrorMessage: t("search.loadError") })
 
-    // A page past the last one; a term too short to search, or a region not yet ready, has no pages to compare against.
-    // Nor do results still loading: `data` holds the previous search's until then.
-    const isPageOutOfRange = computed<boolean>(() => status.value === "success" && canLoad.value && currentPage.value > totalPages.value)
     // Loading also covers waiting for the region, which the first request needs.
     const loading = computed<boolean>(() => hasValidQuery.value && (status.value === "pending" || (!data.value && !errorMessage.value)))
 

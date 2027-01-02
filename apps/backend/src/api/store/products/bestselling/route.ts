@@ -1,8 +1,9 @@
 import { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { z } from "@medusajs/framework/zod"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
-import { listingPage, listRankedProducts, regionPriceContext, StoreListingQuery, visibleProductFilters } from "../../../../lib/store-product-listing"
+import { listRankedProducts, StoreListingSchema, visibleProductFilters } from "../../../../lib/store-product-listing"
 
 type RankedProductRow = {
   product_id: string
@@ -10,24 +11,13 @@ type RankedProductRow = {
 }
 
 export const GET = async (
-  req: StoreRequestWithContext<unknown, StoreListingQuery>,
+  req: StoreRequestWithContext<unknown, z.infer<typeof StoreListingSchema>>,
   res: MedusaResponse
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const pgConnection = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)
-  const requestQuery = (req.validatedQuery ?? req.query ?? {}) as StoreListingQuery
-  const { region_id } = requestQuery
-  const page = listingPage(requestQuery, { defaultLimit: 20 })
-
-  if (!region_id) {
-    return res.status(400).json({ message: "region_id is required" })
-  }
-
-  const context = await regionPriceContext(req, query, { ...requestQuery, region_id })
-
-  if (!context) {
-    return res.status(400).json({ message: "Invalid region_id" })
-  }
+  const { limit, offset } = req.validatedQuery
+  const page = { limit, offset }
 
   // Medusa keeps a row per item for every version of an order, so only the current version's count. Returned units don't.
   const ranking = (await pgConnection.raw(`
@@ -60,7 +50,7 @@ export const GET = async (
   })
   const visibleIds = new Set(visibleProducts.map((product) => product.id))
   const rankedIds = soldIds.filter((id) => visibleIds.has(id))
-  const { products, count } = await listRankedProducts(req, query, { context, rankedIds, page })
+  const { products, count } = await listRankedProducts(req, query, { rankedIds, page })
 
   return res.json({
     products: products.map((product) => ({ ...product, quantity_sold: quantitySold.get(product.id) })),

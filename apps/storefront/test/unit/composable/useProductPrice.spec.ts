@@ -52,6 +52,22 @@ describe('useProductPrice', () => {
         expect(price.taxLabel.value).toBe('')
     })
 
+    it('compares an offer without tax and a regular price with tax as the shopper pays them', () => {
+        const price = (calculated_amount: number, calculated_amount_with_tax: number) =>
+            createVariant({
+                calculated_amount,
+                calculated_amount_with_tax,
+                original_amount: 100,
+                is_calculated_price_tax_inclusive: false,
+                is_original_price_tax_inclusive: true,
+                calculated_price: { price_list_type: 'sale' }
+            })
+
+        expect(getProductPrice(ref(price(85, 102.85))).isOnSale.value).toBe(false)
+        expect(getProductPrice(ref(price(85, 102.85))).discountPercent.value).toBeNull()
+        expect(getProductPrice(ref(price(50, 60.5))).discountPercent.value).toBe(39)
+    })
+
     it('uses calculated amount for tax-inclusive prices', () => {
         const selectedVariant = ref<ProductVariantDTO | null>(
             createVariant({

@@ -14,6 +14,9 @@ import { productPagePath } from "~/utils/consts"
 // Related products shown in the slider; one extra is fetched because the current product may be among them.
 const RELATED_LIMIT = 12
 
+// What the page shows: a placeholder, the load error, "not found" or the product.
+export type ProductLoadState = "loading" | "error" | "missing" | "ready"
+
 function isNonEmptyString(value: unknown): value is string {
     return typeof value === "string" && value.trim().length > 0
 }
@@ -56,11 +59,20 @@ export async function useProductPageData(options: {
     const product = computed<ProductDTO | null>(() => data.value?.product ?? null)
     // The product's handle in every language, for useLocalizedRouteSlug.
     const productHandles = computed<LocalizedHandles | null>(() => (product.value ? (data.value?.handles ?? null) : null))
-    const productNotFound = computed<boolean>(
-        () => options.regionStatus.value === "ready" && !productPending.value && !productError.value && !product.value
-    )
-    // The shop could not say whether the product exists. Without the region the product is not even asked for.
-    const loadFailed = computed<boolean>(() => options.regionStatus.value === "error" || Boolean(productError.value))
+    const loadState = computed<ProductLoadState>(() => {
+        if (productPending.value) {
+            return "loading"
+        }
+        if (options.regionStatus.value === "error" || productError.value) {
+            return "error"
+        }
+        if (product.value) {
+            return "ready"
+        }
+
+        // Without the region the product has not been asked for yet, so it cannot be called missing.
+        return regionReady.value ? "missing" : "loading"
+    })
 
     function retryLoad(): Promise<void> {
         return options.regionStatus.value === "error" ? retryRegion() : refreshProduct()
@@ -173,16 +185,14 @@ export async function useProductPageData(options: {
     await productFetch
 
     // A failed load is a 503, never a 200 or a missing product, so crawlers retry and keep the page they know.
-    if (event && loadFailed.value) {
+    if (event && loadState.value === "error") {
         setResponseStatus(event, 503)
     }
 
     return {
         product,
         productHandles,
-        productPending,
-        loadFailed,
-        productNotFound,
+        loadState,
         retryLoad,
         productTitle,
         productSubtitle,

@@ -19,7 +19,6 @@ type CacheOptions = {
 describe('GET /api/categories/best-selling', () => {
     let handler: Handler
     let options: CacheOptions
-    let cached: ReturnType<typeof vi.fn>
     let query: Record<string, unknown>
     let cookies: Record<string, string>
 
@@ -33,10 +32,9 @@ describe('GET /api/categories/best-selling', () => {
         vi.stubGlobal('setHeader', vi.fn())
         vi.stubGlobal('getQuery', () => query)
         vi.stubGlobal('getCookie', (_event: unknown, name: string) => cookies[name])
-        vi.stubGlobal('defineCachedFunction', (fn: (...args: unknown[]) => unknown, opts: CacheOptions) => {
+        vi.stubGlobal('defineCachedFunction', (fn: unknown, opts: CacheOptions) => {
             options = opts
-            cached = vi.fn(fn)
-            return cached
+            return fn
         })
 
         handler = (await import('../../../../server/api/categories/best-selling')).default as Handler
@@ -52,19 +50,16 @@ describe('GET /api/categories/best-selling', () => {
         expect(path).toContain('country_code=lt')
         expect(requestOptions).toEqual({ cookie: '' })
 
-        const args = { regionId: 'reg_eu', countryCode: 'lt', limit: 8, offset: 0 }
-        expect(options.getKey({}, args)).toBe('lt-LT:reg_eu:lt:8:0')
+        const args = { regionId: 'reg_eu', countryCode: 'lt' }
+        expect(options.getKey({}, args)).toBe('lt-LT:reg_eu:lt')
     })
 
-    it('keys the entry on validated values, so odd spellings of one page share it', async () => {
-        query = { ...query, country_code: 'LT', limit: '08.0', offset: ['0', '0'] }
+    it('always asks for the same page, so made-up limits and offsets cannot fill the cache', async () => {
+        query = { ...query, country_code: 'LT', limit: '48', offset: '96' }
 
         await handler({})
 
-        expect(fetchMedusaJson.mock.calls[0]?.[1]).toContain('limit=8&offset=0&country_code=lt')
-        query = { ...query, limit: '100000' }
-        await handler({})
-        expect(fetchMedusaJson.mock.calls[1]?.[1]).toContain('limit=48')
+        expect(fetchMedusaJson.mock.calls[0]?.[1]).toBe('/store/products/bestselling?region_id=reg_eu&limit=16&country_code=lt')
     })
 
     it('asks Medusa uncached with the session for a signed-in shopper, whose prices can follow their customer group', async () => {
@@ -72,17 +67,6 @@ describe('GET /api/categories/best-selling', () => {
         await handler({})
 
         expect(fetchMedusaJson.mock.calls[0]?.[2]).toEqual({})
-    })
-
-    it('caches only the first page, so made-up offsets cannot fill the cache', async () => {
-        await handler({})
-        expect(cached).toHaveBeenCalledTimes(1)
-
-        query = { ...query, offset: '8' }
-        await handler({})
-        expect(cached).toHaveBeenCalledTimes(1)
-        expect(fetchMedusaJson.mock.calls[1]?.[1]).toContain('offset=8')
-        expect(fetchMedusaJson.mock.calls[1]?.[2]).toEqual({ cookie: '' })
     })
 
     it('refuses a missing region before asking Medusa', async () => {

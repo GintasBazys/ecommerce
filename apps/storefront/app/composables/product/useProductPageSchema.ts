@@ -1,6 +1,7 @@
 import type { Review } from "@/types/interfaces"
 import type { ProductDTO, ProductVariantDTO } from "@medusajs/types"
 import type { ComputedRef } from "vue"
+import type { ProductLoadState } from "~/composables/product/useProductPageData"
 import type { ProductCategorySummary, ProductGalleryImage } from "~/types/product"
 
 import { createBreadcrumbSchema, normalizeSchemaDate, type SchemaNode, useSiteIdentity, useStructuredData } from "~/composables/shared/useStructuredData"
@@ -9,7 +10,7 @@ import { shownAmount } from "~~/shared/variant-price"
 
 export function useProductPageSchema(options: {
     product: ComputedRef<ProductDTO | null>
-    loadFailed: ComputedRef<boolean>
+    loadState: ComputedRef<ProductLoadState>
     productTitle: ComputedRef<string>
     productDescription: ComputedRef<string>
     productPath: ComputedRef<string>
@@ -29,7 +30,7 @@ export function useProductPageSchema(options: {
     // loaded stays indexable: the page answers 503 (useProductPageData), so crawlers come back for it.
     useHead(() => {
         if (!options.product.value) {
-            return { title: options.loadFailed.value ? t("product.loadErrorTitle") : options.productTitle.value }
+            return { title: options.loadState.value === "error" ? t("product.loadErrorTitle") : options.productTitle.value }
         }
 
         const image = options.productImages.value[0]?.src

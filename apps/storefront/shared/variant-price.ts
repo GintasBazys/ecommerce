@@ -28,11 +28,11 @@ export function shownOriginalAmount(price: VariantPrice | null | undefined): num
 }
 
 // Only prices from a "sale" price list that are below the original count as offers; other price lists are
-// regular prices. The backend's getSaleSummary (apps/backend/src/lib/on-sale.ts) applies the same rule.
+// regular prices. The backend's getSaleSummary (apps/backend/src/lib/on-sale.ts) applies the same rule before tax.
 export function isSalePrice(variant: { calculated_price?: VariantPrice | null } | null | undefined): boolean {
     const price = variant?.calculated_price
-    const calculated = Number(price?.calculated_amount)
-    const original = Number(price?.original_amount)
+    const calculated = shownAmount(price) ?? 0
+    const original = shownOriginalAmount(price) ?? 0
 
     return price?.calculated_price?.price_list_type === "sale" && calculated > 0 && original > calculated
 }

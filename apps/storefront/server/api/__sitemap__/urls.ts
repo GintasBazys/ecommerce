@@ -149,7 +149,7 @@ export default defineSitemapEventHandler(async (event) => {
         fetchBlogEntries(event)
     ])
 
-    const productRecords = pairById(products.products, ltProducts.products, (product) => product.handle, (product) => toLastmod(product.updated_at))
+    const productRecords = pairById(products, ltProducts, (product) => product.handle, (product) => toLastmod(product.updated_at))
     const categoryRecords = pairById(
         categories.product_categories || [],
         ltCategories.product_categories || [],

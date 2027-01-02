@@ -955,7 +955,6 @@
         "signIn": "Prisijunkite, kad galėtumėte išsaugoti prekes norų sąraše.",
         "added": "Įtraukta į norų sąrašą",
         "removed": "Pašalinta iš norų sąrašo",
-        "productFailed": "Nepavyko atnaujinti šios prekės. Bandykite dar kartą.",
         "failed": "Nepavyko atnaujinti norų sąrašo. Bandykite dar kartą."
     },
     "validation": {

@@ -7,6 +7,8 @@ type ProductStore = ReturnType<typeof import('../../../app/stores/product').useP
 
 const regionState = {
     status: 'ready',
+    regionStoreId: 'reg_123',
+    selectedCountryCode: 'lt' as string | null,
 }
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -20,6 +22,7 @@ async function createProductStore(): Promise<ProductStore> {
 describe('useProductStore regional guards', () => {
     beforeEach(() => {
         regionState.status = 'ready'
+        regionState.selectedCountryCode = 'lt'
         fetchMock = vi.fn()
         vi.stubGlobal('$fetch', fetchMock)
         vi.stubGlobal('computed', computed)
@@ -29,17 +32,18 @@ describe('useProductStore regional guards', () => {
         regionState.status = 'error'
         const store = await createProductStore()
 
-        await store.fetchData('reg_123', 'lt')
-        await store.fetchBestSellers('reg_123', 'lt')
+        await store.fetchData()
+        await store.fetchBestSellers()
 
         expect(fetchMock).not.toHaveBeenCalled()
     })
 
     it('requires both validated region and country values', async () => {
+        regionState.selectedCountryCode = null
         const store = await createProductStore()
 
-        await store.fetchData('reg_123')
-        await store.fetchBestSellers(undefined, 'lt')
+        await store.fetchData()
+        await store.fetchBestSellers()
 
         expect(fetchMock).not.toHaveBeenCalled()
     })

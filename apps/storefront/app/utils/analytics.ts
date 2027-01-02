@@ -1,3 +1,5 @@
+import { shownAmount, type VariantPrice } from "~~/shared/variant-price"
+
 // Google Analytics 4 event payloads, built from Medusa data. Payloads carry IDs, prices, currency and
 // quantities only: never an email, name or address.
 
@@ -53,7 +55,7 @@ type LineItemLike = {
 type VariantLike = {
     id?: string
     title?: string | null
-    calculated_price?: { calculated_amount?: number | null; calculated_amount_with_tax?: number | null } | null
+    calculated_price?: VariantPrice | null
 }
 
 type ProductLike = { id?: string; title?: string | null }
@@ -110,7 +112,7 @@ export function addToCartParams(
         return null
     }
 
-    const price = toAmount(variant.calculated_price?.calculated_amount_with_tax) ?? toAmount(variant.calculated_price?.calculated_amount)
+    const price = toAmount(shownAmount(variant.calculated_price))
     const items: AnalyticsItem[] = [
         { item_id: itemId, item_name: product?.title || undefined, item_variant: variant.title || undefined, price, quantity }
     ]

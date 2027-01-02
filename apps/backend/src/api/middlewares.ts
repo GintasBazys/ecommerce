@@ -36,10 +36,13 @@ import { PostAdminUpdateBlogPostSchema } from "./admin/blog/posts/[id]/route"
 import { GetAdminBlogCategoriesSchema, PostAdminCreateBlogCategorySchema } from "./admin/blog/categories/route"
 import { PostAdminUpdateBlogCategorySchema } from "./admin/blog/categories/[id]/route"
 import { GetAdminReviewsSchema } from "./admin/reviews/route"
+import { GetStoreCategoryProductsSchema } from "./store/category-products/route"
+import { GetStoreOnSaleProductsSchema } from "./store/products/on-sale/route"
 import { GetStoreBlogPostsSchema } from "./store/blog/posts/route"
 import { GetStoreBlogCategoriesSchema } from "./store/blog/categories/route"
 import { emailpassGuardRoutes } from "../lib/emailpass-guard"
 import { requireStorefrontProxy } from "../lib/storefront-proxy"
+import { storeListingMiddlewares, StoreListingSchema } from "../lib/store-product-listing"
 import { localizeStoreHandles } from "../lib/localized-handles"
 import { translateStoreReturnReasons } from "../lib/return-reason-translations"
 import { GetStoreLocalizedHandleSchema } from "./store/localized-handles/route"
@@ -145,7 +148,7 @@ export default defineMiddlewares({
       middlewares: [authenticate("customer", ["bearer"], { allowUnregistered: true })],
     },
     // Without these, the custom list routes ignore limit, offset and filters (req.validatedQuery is unset). A list's
-    // default page size is set in its schema, createFindParams({ limit }); a defaultLimit here never applies, and
+    // default page size is set in its schema (createStoreListParams); a defaultLimit here never applies, and
     // neither do default fields: the handlers read their modules directly and choose the fields themselves.
     {
       matcher: "/store/blog/posts",
@@ -187,12 +190,21 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostAdminUpdateBlogCategorySchema)],
     },
-    // A signed-in customer sees their customer groups' prices in these listings, as on /store/products.
-    ...["/store/category-products", "/store/products/bestselling", "/store/products/on-sale"].map((matcher) => ({
-      matcher,
-      methods: ["GET" as const],
-      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
-    })),
+    {
+      matcher: "/store/category-products",
+      methods: ["GET"],
+      middlewares: storeListingMiddlewares(GetStoreCategoryProductsSchema),
+    },
+    {
+      matcher: "/store/products/bestselling",
+      methods: ["GET"],
+      middlewares: storeListingMiddlewares(StoreListingSchema),
+    },
+    {
+      matcher: "/store/products/on-sale",
+      methods: ["GET"],
+      middlewares: storeListingMiddlewares(GetStoreOnSaleProductsSchema),
+    },
     {
       matcher: "/store/product-categories",
       middlewares: [allowStoreCategoryImages],
