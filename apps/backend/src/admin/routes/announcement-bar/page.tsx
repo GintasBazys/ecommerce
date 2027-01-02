@@ -100,8 +100,7 @@ const AnnouncementFormFields = ({ formState, onChange }: AnnouncementFormFieldsP
       <div className="flex flex-col gap-2">
         <Label>Link URL</Label>
         <Input
-          type="url"
-          placeholder="https://example.com/collection"
+          placeholder="/special-offers or https://example.com"
           value={formState.link_url}
           onChange={(e) => onChange((current) => ({ ...current, link_url: e.target.value }))}
         />

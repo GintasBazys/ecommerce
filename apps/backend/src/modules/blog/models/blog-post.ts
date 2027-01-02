@@ -1,7 +1,7 @@
 import { model } from "@medusajs/framework/utils";
 
-// Title, excerpt, body and byline are translatable through the Translation Module; a translated body is cleaned
-// by the storefront like the original (sanitizeBlogHtml), since translations are saved outside the blog workflows.
+// Title, excerpt, body and byline are translatable through the Translation Module. Translations are saved outside the
+// blog workflows, which clean the body, so the store route cleans it again (toStoreBlogPost in src/lib/blog.ts).
 const BlogPost = model
   .define("blog_post", {
     id: model.id().primaryKey(),

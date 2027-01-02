@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { SocialProvider } from "~~/shared/social-providers"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
+import SocialSignIn from "~/components/Auth/SocialSignIn.vue"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
 import TurnstileChallenge from "~/components/Forms/TurnstileChallenge.vue"
@@ -111,7 +113,7 @@ async function handleLogin(event: Event): Promise<void> {
     }
 }
 
-async function handleSocialLogin(provider: "google" | "facebook") {
+async function handleSocialLogin(provider: SocialProvider) {
     track("login", { method: provider })
     await auth.startSocialLogin(provider, localePath("/"))
 }
@@ -202,21 +204,7 @@ async function handleReset(event: Event): Promise<void> {
                 </BaseButton>
             </form>
 
-            <div class="relative my-6 text-center text-sm text-ink-subtle">
-                <span class="absolute inset-x-0 top-1/2 border-t border-slate-200" aria-hidden="true"></span>
-                <span class="relative bg-white px-3">{{ $t("auth.or") }}</span>
-            </div>
-
-            <div class="grid gap-3">
-                <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('google')">
-                    <img src="/images/google_login_icon.svg" width="20" height="20" alt="" />
-                    {{ $t("auth.continueWith", { provider: "Google" }) }}
-                </BaseButton>
-                <BaseButton type="button" variant="secondary" class="min-h-12 w-full gap-3" @click="handleSocialLogin('facebook')">
-                    <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" />
-                    {{ $t("auth.continueWith", { provider: "Facebook" }) }}
-                </BaseButton>
-            </div>
+            <SocialSignIn class="mt-6" @select="handleSocialLogin" />
 
             <template #aside>
                 <h2 class="text-lg font-bold text-ink-primary">{{ $t("auth.signin.newCustomer") }}</h2>

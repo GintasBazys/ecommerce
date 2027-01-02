@@ -56,15 +56,6 @@ function hostnameOf(url: string): string {
     }
 }
 
-function getRequestRemoteIp(event: H3Event) {
-    return (
-        getHeader(event, "cf-connecting-ip") ||
-        getHeader(event, "x-forwarded-for")?.split(",")[0]?.trim() ||
-        getRequestIP(event, { xForwardedFor: true }) ||
-        undefined
-    )
-}
-
 function verificationFailed(statusCode = 400) {
     return customerError(statusCode, "api.turnstile.failed", { code: API_ERROR_CODES.verificationFailed })
 }
@@ -98,7 +89,9 @@ async function verifyTurnstileToken(event: H3Event, token: string, action: strin
         secret: turnstileSecretKey,
         response: token
     })
-    const remoteIp = getRequestRemoteIp(event)
+    // Caddy puts the visitor's address, and only that, in X-Forwarded-For (deploy/hetzner/Caddyfile). It passes other
+    // headers such as CF-Connecting-IP on as the client sent them, so they prove nothing here.
+    const remoteIp = getRequestIP(event, { xForwardedFor: true })
 
     if (remoteIp) {
         verificationBody.set("remoteip", remoteIp)

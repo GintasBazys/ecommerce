@@ -1,4 +1,5 @@
 import type { H3Event } from "h3"
+import type { SocialProvider } from "~~/shared/social-providers"
 
 import { serverFailure } from "#server/utils/errors"
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
@@ -8,7 +9,7 @@ import { isSecureRequest } from "#server/utils/request"
 // OAuth `state`, not to whom, so without this cookie a link or form on another site could sign a shopper in to
 // someone else's account.
 const SOCIAL_STATE_COOKIE = "social_auth_state"
-// As long as Medusa keeps a Google state; Facebook's expires sooner.
+// As long as Medusa keeps a state.
 const SOCIAL_STATE_TTL_SECONDS = 20 * 60
 
 const cookieOptions = (event: H3Event) => ({
@@ -19,7 +20,7 @@ const cookieOptions = (event: H3Event) => ({
 })
 
 // Gets the provider's sign-in URL from Medusa and remembers its state. Starting again replaces the state.
-export async function startSocialSignIn(event: H3Event, provider: "google" | "facebook") {
+export async function startSocialSignIn(event: H3Event, provider: SocialProvider) {
     const { location } = await fetchMedusaJson<{ location?: string }>(event, `/auth/customer/${provider}`, { method: "POST" })
     const state = URL.parse(location ?? "")?.searchParams.get("state")
 

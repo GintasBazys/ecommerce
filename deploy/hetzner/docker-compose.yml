@@ -1,5 +1,5 @@
 # Production stack for one Hetzner Cloud server, sized for 4 GB RAM (CX23) with a 2 GB swap file:
-# the memory limits below add up to about 3 GB, leaving the rest for the OS and Docker. On an 8 GB
+# the memory limits below add up to about 3.1 GB, leaving the rest for the OS and Docker. On an 8 GB
 # server (CX33) they can roughly double.
 # with uploaded files on a Hetzner Storage Box. See README.md in this folder. Only Caddy is
 # reachable from the internet; everything else talks over the internal Docker network.
@@ -83,7 +83,8 @@ services:
       WORKER_MODE: shared
       DATABASE_URL: postgres://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
       DATABASE_SSL: "false"
-      CACHE_REDIS_URL: redis://redis:6379
+      CACHE_REDIS_URL: redis://redis-cache:6379
+      # Sessions and the event queue.
       EVENTS_REDIS_URL: redis://redis:6379
       SENTRY_RELEASE: ${IMAGE_TAG}
       NODE_OPTIONS: --max-old-space-size=1024
@@ -99,6 +100,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
     mem_limit: 1400m
     logging: *logging
@@ -134,10 +137,10 @@ services:
     mem_limit: 768m
     logging: *logging
 
+  # Sessions and Medusa's event queue (BullMQ). Neither may have keys evicted, so the cap rejects writes instead.
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    # Medusa's event queue (BullMQ) must never have keys evicted, so the cap rejects writes instead.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
@@ -147,6 +150,23 @@ services:
       timeout: 5s
       retries: 10
     mem_limit: 192m
+    logging: *logging
+
+  # Medusa's cache: query results, and social sign-ins in progress. Every different query is an entry, so shoppers and bots can fill it at will; it has its own
+  # Redis, which makes room instead of refusing writes, and keeps nothing on disk.
+  # volatile-ttl drops what expires soonest: query results (10 minutes, medusa-config.ts) before sign-ins (20 minutes)
+  # and before the tag versions that mark results outdated (a week). Those are rarely read, so LRU would drop them
+  # first, and a changed price would go unnoticed until the result expires.
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "volatile-ttl", "--maxmemory-samples", "10"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 160m
     logging: *logging
 
 volumes:

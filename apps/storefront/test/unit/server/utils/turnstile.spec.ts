@@ -1,3 +1,4 @@
+import { getRequestIP } from "h3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { requireTurnstile } from "../../../../server/utils/turnstile"
@@ -19,7 +20,6 @@ describe("requireTurnstile", () => {
         vi.stubGlobal("createError", createError)
         vi.stubGlobal("useRuntimeConfig", () => runtimeConfig)
         vi.stubGlobal("getSiteConfig", () => ({ url: siteUrl }))
-        vi.stubGlobal("getHeader", () => undefined)
         vi.stubGlobal("getRequestIP", () => undefined)
         vi.stubGlobal("$fetch", siteverify)
         vi.spyOn(console, "warn").mockImplementation(() => {})
@@ -50,6 +50,16 @@ describe("requireTurnstile", () => {
         await expect(requireTurnstile(event, " token ", "newsletter")).resolves.toBeUndefined()
         expect(siteverify.mock.calls[0]?.[1]?.body.get("response")).toBe("token")
         expect(siteverify.mock.calls[0]?.[1]?.timeout).toBeGreaterThan(0)
+    })
+
+    it("sends Cloudflare the address Caddy resolved, not one a client put in CF-Connecting-IP", async () => {
+        const visitor = { path: "/api/subscribe", context: {}, node: { req: { headers: { "x-forwarded-for": "203.0.113.7", "cf-connecting-ip": "198.51.100.9" }, socket: {} } } }
+        vi.stubGlobal("getRequestIP", getRequestIP)
+        siteverify.mockResolvedValue({ success: true, action: "newsletter", hostname: "shop.example.com" })
+
+        await requireTurnstile(visitor as never, "token", "newsletter")
+
+        expect(siteverify.mock.calls[0]?.[1]?.body.get("remoteip")).toBe("203.0.113.7")
     })
 
     it("uses NUXT_TURNSTILE_HOSTNAMES in place of the site URL when set", async () => {

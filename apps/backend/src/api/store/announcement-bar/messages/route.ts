@@ -3,6 +3,7 @@ import { applyTranslations } from "@medusajs/framework/utils";
 import { ANNOUNCEMENT_BAR_MODULE } from "../../../../modules/announcement-bar";
 import AnnouncementBarModuleService from "../../../../modules/announcement-bar/service";
 import { isWithinSchedule } from "../../../../lib/schedule";
+import { isShopLink } from "../../../../lib/shop-link";
 
 // The messages shown now, in the request's locale where translated.
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -28,6 +29,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   await applyTranslations({ localeCode: req.locale, objects: activeMessages, container: req.scope });
 
   res.status(200).json({
-    announcement_messages: activeMessages,
+    announcement_messages: activeMessages.map((message) => ({
+      ...message,
+      link_url: message.link_url && isShopLink(message.link_url) ? message.link_url : null,
+    })),
   });
 }

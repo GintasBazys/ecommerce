@@ -5,6 +5,34 @@ export function gtagScriptUrl(measurementId: string): string {
     return `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
 }
 
+// Query parameters GA may see: campaign tags and the shop's search words. Everything else is dropped, because some
+// addresses hold secrets or personal data (a password reset's token and email, a social sign-in's code and state,
+// a payment's client secret).
+const REPORTED_QUERY_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid", "q"])
+
+// The address as GA may record it. A page opened directly has no referrer, which stays "".
+export function toReportedUrl(href: string): string {
+    if (!href) {
+        return ""
+    }
+
+    const url = new URL(href)
+    for (const key of [...url.searchParams.keys()]) {
+        if (!REPORTED_QUERY_KEYS.has(key)) {
+            url.searchParams.delete(key)
+        }
+    }
+    url.hash = ""
+
+    return url.href
+}
+
+// Without these, gtag.js adds the full address of the page, and of the one before it, to every event. Call it before
+// anything is sent and again on every new page.
+export function setReportedPage(): void {
+    window.gtag?.("set", { page_location: toReportedUrl(window.location.href), page_referrer: toReportedUrl(document.referrer) })
+}
+
 // Defines the gtag queue and configures the tag. Calls made before gtag.js loads wait in dataLayer.
 export function initGtag(measurementId: string): void {
     window.dataLayer = window.dataLayer || []
@@ -20,6 +48,7 @@ export function initGtag(measurementId: string): void {
         ad_user_data: "denied",
         ad_personalization: "denied"
     })
+    setReportedPage()
     window.gtag("js", new Date())
     // No send_page_view: false: gtag.js counts the first page regardless, so the plugin sends only later ones.
     window.gtag("config", measurementId, { allow_google_signals: false, allow_ad_personalization_signals: false })

@@ -8,6 +8,7 @@ type CacheOptions = {
     maxAge: number
     swr: boolean
     getKey: (...args: unknown[]) => string
+    validate: (entry: { value?: unknown; mtime?: number }) => boolean
 }
 
 describe('definePublicCachedFunction', () => {
@@ -27,6 +28,15 @@ describe('definePublicCachedFunction', () => {
         definePublicCachedFunction('regions', async () => [])
 
         expect(options).toMatchObject({ name: 'regions', group: 'medusa', maxAge: 60, swr: true })
+    })
+
+    it('does not serve an entry older than five minutes, however long nobody asked for it', () => {
+        definePublicCachedFunction('regions', async () => [])
+        const minutesAgo = (minutes: number) => Date.now() - minutes * 60 * 1000
+
+        expect(options.validate({ value: [], mtime: minutesAgo(4) })).toBe(true)
+        expect(options.validate({ value: [], mtime: minutesAgo(6) })).toBe(false)
+        expect(options.validate({ mtime: minutesAgo(0) })).toBe(false)
     })
 
     it('keys entries by the allowlisted language and the given parts, escaped', () => {

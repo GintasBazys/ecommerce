@@ -37,6 +37,8 @@ function hasCustomerSessionHint(cookieHeader: string): boolean {
 export default defineNuxtPlugin({
     name: "init-app",
     dependsOn: ["api"],
+    // Each island on a page is rendered by a request of its own. None reads these stores, so none loads them again.
+    env: { islands: false },
     async setup() {
     const cartStore = useCartStore()
     const regionStore = useRegionStore()

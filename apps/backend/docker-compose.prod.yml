@@ -1,3 +1,7 @@
+# Runs the production image on one machine, for trying it out. The real shop runs on deploy/hetzner, which adds HTTPS.
+# This stack speaks plain HTTP and trusts the X-Forwarded-For it is sent, so its port is open to this machine only.
+# Run the migrations before the first start and after every update:
+#   docker compose -f docker-compose.prod.yml run --rm medusa node_modules/.bin/medusa db:migrate
 services:
   postgres:
     image: postgres:16-alpine
@@ -47,7 +51,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     env_file:
       - .env.production
     volumes:

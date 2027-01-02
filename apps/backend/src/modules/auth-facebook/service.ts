@@ -13,7 +13,6 @@ type Options = {
   callbackUrl?: string
   scopes?: string[]
   oauthVersion?: string
-  stateTtl?: number
 }
 
 type OAuthState = {
@@ -83,11 +82,7 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
     const state = crypto.randomBytes(32).toString("hex")
 
     // The Auth Module keeps OAuth state in the Caching Module, as Medusa's Google provider does.
-    await authIdentityProviderService.setState(
-      state,
-      { callbackUrl } satisfies OAuthState,
-      this.options_.stateTtl ?? 600
-    )
+    await authIdentityProviderService.setState(state, { callbackUrl } satisfies OAuthState)
 
     const params = new URLSearchParams({
       client_id: this.options_.clientId,
@@ -179,9 +174,6 @@ export default class FacebookAuthProviderService extends AbstractAuthModuleProvi
           name: profile.name,
           picture: profile.picture?.data?.url,
           facebook_id: profile.id,
-        },
-        provider_metadata: {
-          access_token: accessToken,
         },
       })
     }

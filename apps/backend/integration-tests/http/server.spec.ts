@@ -13,6 +13,7 @@ import { orderGiftCardAccounts } from "../../src/lib/canceled-order-gift-cards"
 import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
 import { INVOICE_MODULE } from "../../src/modules/invoice-generator"
 import type InvoiceGeneratorService from "../../src/modules/invoice-generator/service"
+import deleteFacebookAccessTokens from "../../src/migration-scripts/delete-facebook-access-tokens"
 import { generateInvoicePdfWorkflow } from "../../src/workflows/generate-invoice-pdf"
 import { retryFailedEmailsWorkflow } from "../../src/workflows/retry-failed-emails"
 
@@ -79,6 +80,36 @@ medusaIntegrationTestRunner({
         })
         expect([url, passed.status]).not.toEqual([url, 403])
       }
+    })
+
+    // The only test that may log in as an admin: the limit counts every attempt this server process has seen.
+    it("stops answering an address that keeps trying to log in to the admin", async () => {
+      const logIn = (url: string) => send("POST", url, { email: "admin@example.test", password: "guess" }, {})
+
+      for (let attempt = 1; attempt <= 20; attempt++) {
+        expect([attempt, (await logIn("/auth/user/emailpass")).status]).toEqual([attempt, 401])
+      }
+
+      for (const url of ["/auth/user/emailpass", "/auth/user/%65mailpass", "/auth/user/emailpass/register"]) {
+        const refused = await logIn(url)
+        expect([url, refused.status, Number(refused.headers["retry-after"]) > 0]).toEqual([url, 429, true])
+      }
+    })
+
+    it("deletes the access tokens saved with Facebook logins, and nothing else", async () => {
+      const authModule = getContainer().resolve(Modules.AUTH)
+      const { id } = await authModule.createAuthIdentities({
+        provider_identities: [
+          { provider: "facebook", entity_id: "fb_1", provider_metadata: { access_token: "secret", kept: "yes" } },
+          { provider: "google", entity_id: "g_1", provider_metadata: { access_token: "other" } },
+        ],
+      })
+
+      await deleteFacebookAccessTokens({ container: getContainer(), args: [] })
+
+      const identity = await authModule.retrieveAuthIdentity(id, { relations: ["provider_identities"] })
+      const metadata = identity.provider_identities?.map(({ provider, provider_metadata }) => [provider, provider_metadata])
+      expect(Object.fromEntries(metadata ?? [])).toEqual({ facebook: { kept: "yes" }, google: { access_token: "other" } })
     })
 
     it("puts a customer's store credit on their own cart, sets it again for a new total and takes it off", async () => {

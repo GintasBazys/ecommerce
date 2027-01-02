@@ -11,6 +11,10 @@ const workerMode =
 
 const backendBaseUrl = (normalizeEnv(process.env.MEDUSA_BACKEND_URL) || "http://localhost:9000").replace(/\/$/, "");
 
+// Encrypted connections check the server's certificate. DATABASE_SSL_CA holds the provider's CA certificate (PEM, line
+// breaks may be written as \n) when it isn't one Node already trusts.
+const databaseCa = normalizeEnv(process.env.DATABASE_SSL_CA)?.replace(/\\n/g, "\n");
+
 const databaseDriverOptions =
     process.env.DATABASE_SSL === "false"
         ? {
@@ -20,16 +24,43 @@ const databaseDriverOptions =
         : process.env.DATABASE_SSL === "true"
           ? {
                 ssl: {
-                    rejectUnauthorized: false,
+                    rejectUnauthorized: true,
+                    ca: databaseCa,
                 },
                 sslmode: "require",
             }
           : undefined;
 
+// Sessions and the event queue must not lose keys, so they stay apart from the cache, whose Redis drops keys to make room
+// (deploy/hetzner/docker-compose.yml). One Redis is enough where only CACHE_REDIS_URL is set.
+const durableRedisUrl = process.env.EVENTS_REDIS_URL || process.env.CACHE_REDIS_URL;
+
+// A social sign-in is offered only once its keys are set: its provider refuses to start without them.
+const socialAuthProviders = [
+    {
+        resolve: "@medusajs/medusa/auth-google",
+        id: "google",
+        options: {
+            clientId: normalizeEnv(process.env.GOOGLE_CLIENT_ID),
+            clientSecret: normalizeEnv(process.env.GOOGLE_CLIENT_SECRET),
+            callbackUrl: normalizeEnv(process.env.GOOGLE_CALLBACK_URL),
+        },
+    },
+    {
+        resolve: "./src/modules/auth-facebook",
+        id: "facebook",
+        options: {
+            clientId: normalizeEnv(process.env.FACEBOOK_CLIENT_ID),
+            clientSecret: normalizeEnv(process.env.FACEBOOK_CLIENT_SECRET),
+            callbackUrl: normalizeEnv(process.env.FACEBOOK_CALLBACK_URL), // frontend URL that later calls Medusa's /callback
+        },
+    },
+].filter(({ options }) => options.clientId && options.clientSecret);
+
 module.exports = defineConfig({
     projectConfig: {
         databaseUrl: process.env.DATABASE_URL,
-        redisUrl: process.env.CACHE_REDIS_URL,
+        redisUrl: durableRedisUrl,
         workerMode,
         databaseDriverOptions,
         http: {
@@ -38,6 +69,9 @@ module.exports = defineConfig({
             authCors: process.env.AUTH_CORS!,
             jwtSecret: process.env.JWT_SECRET,
             cookieSecret: process.env.COOKIE_SECRET,
+            // Admins log in by password only. Without this, a social sign-in could create an admin login if
+            // Medusa's default ever changed.
+            authMethodsPerActor: { user: ["emailpass"] },
         },
         sessionOptions: {
             ttl: 7 * 24 * 60 * 60 * 1000, // 7 days
@@ -77,24 +111,7 @@ module.exports = defineConfig({
                         resolve: "@medusajs/medusa/auth-emailpass",
                         id: "emailpass",
                     },
-                    {
-                        resolve: "@medusajs/medusa/auth-google",
-                        id: "google",
-                        options: {
-                            clientId: process.env.GOOGLE_CLIENT_ID,
-                            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-                            callbackUrl: process.env.GOOGLE_CALLBACK_URL,
-                        },
-                    },
-                    {
-                        resolve: "./src/modules/auth-facebook",
-                        id: "facebook",
-                        options: {
-                            clientId: process.env.FACEBOOK_CLIENT_ID,
-                            clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
-                            callbackUrl: process.env.FACEBOOK_CALLBACK_URL, // frontend URL that later calls Medusa's /callback
-                        },
-                    },
+                    ...socialAuthProviders,
                 ],
             },
         },
@@ -127,7 +144,7 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/event-bus-redis",
             options: {
-                redisUrl: process.env.EVENTS_REDIS_URL || process.env.CACHE_REDIS_URL,
+                redisUrl: durableRedisUrl,
                 jobOptions: {
                     removeOnComplete: {
                         age: 3600,
@@ -143,6 +160,9 @@ module.exports = defineConfig({
         {
             resolve: "@medusajs/medusa/caching",
             options: {
+                // Seconds a cached query lives. Social sign-ins in progress are kept in this cache too, for 20 minutes.
+                // Its Redis makes room by dropping what expires soonest, so queries must be the shorter-lived ones.
+                ttl: 600,
                 providers: [
                     {
                         id: "caching-redis",

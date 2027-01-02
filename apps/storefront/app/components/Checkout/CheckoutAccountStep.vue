@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { AuthTab, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { SocialProvider } from "~~/shared/social-providers"
 
+import SocialSignIn from "~/components/Auth/SocialSignIn.vue"
 import CheckoutStepPanel from "~/components/Checkout/CheckoutStepPanel.vue"
 import BaseInput from "~/components/Forms/BaseInput.vue"
 import PasswordInput from "~/components/Forms/PasswordInput.vue"
@@ -39,7 +41,7 @@ const emit = defineEmits<{
     "submit-login": []
     "submit-register": []
     "submit-guest": []
-    "social-login": [provider: "google" | "facebook"]
+    "social-login": [provider: SocialProvider]
     "change-identity": []
 }>()
 
@@ -141,21 +143,7 @@ defineExpose({ loginChallenge, registerChallenge })
                 </BaseButton>
             </form>
 
-            <p class="relative text-center text-sm text-ink-subtle">
-                <span class="absolute inset-x-0 top-1/2 h-px bg-slate-200" aria-hidden="true"></span>
-                <span class="relative bg-white px-3">{{ $t("auth.or") }}</span>
-            </p>
-
-            <div class="grid gap-2 sm:grid-cols-2">
-                <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'google')">
-                    <img src="/images/google_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
-                    {{ $t("auth.continueWith", { provider: "Google" }) }}
-                </BaseButton>
-                <BaseButton variant="secondary" class="gap-2 rounded-xl" @click="emit('social-login', 'facebook')">
-                    <img src="/images/facebook_login_icon.svg" width="20" height="20" alt="" aria-hidden="true" class="h-5 w-5 shrink-0" />
-                    {{ $t("auth.continueWith", { provider: "Facebook" }) }}
-                </BaseButton>
-            </div>
+            <SocialSignIn @select="emit('social-login', $event)" />
         </div>
 
         <form v-else class="mt-5 grid gap-4" novalidate @submit.prevent="submit">

@@ -182,7 +182,7 @@ useStructuredData(() => [articleSchema.value, breadcrumbSchema.value], "blog-pos
                     <BlogToc v-if="showToc" :items="post.toc" variant="inline" />
 
                     <!-- eslint-disable vue/no-v-html -->
-                    <!-- Blog HTML is sanitized by the backend blog workflows on every save; sanitizeBlogHtml adds a best-effort second pass on tags. -->
+                    <!-- Medusa's store route returns the article sanitized. -->
                     <div v-if="post.html" class="richtext max-w-measure" v-html="post.html"></div>
                     <!-- eslint-enable vue/no-v-html -->
                     <p v-else class="text-sm text-ink-muted">{{ $t("blog.noContent") }}</p>

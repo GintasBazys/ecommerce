@@ -2,6 +2,7 @@ import type { ComputedRef, Ref, ShallowRef } from "vue"
 import type { useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import type { CheckoutAccountStepInstance, CheckoutCart, GuestErrors, LoginErrors, RegisterErrors } from "~/types/checkout"
 import type { TurnstileChallengeInstance } from "~/types/forms"
+import type { SocialProvider } from "~~/shared/social-providers"
 
 import { REGISTER_FAILED_MESSAGE } from "~/composables/auth/useCustomerAuth"
 import { useGuestCheckoutEmailCookie } from "~/composables/checkout/useOrderCompletion"
@@ -138,7 +139,7 @@ export function useCheckoutIdentity(options: {
         options.errorMessage.value = options.auth.error.value ?? t("auth.signInFailed")
     }
 
-    async function handleCheckoutSocialLogin(provider: "google" | "facebook"): Promise<void> {
+    async function handleCheckoutSocialLogin(provider: SocialProvider): Promise<void> {
         await options.auth.startSocialLogin(provider, localePath("/checkout"))
     }
 

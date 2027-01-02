@@ -75,8 +75,8 @@ STRIPE_WEBHOOK_SECRET=whsec_... # of the Stripe webhook endpoint /hooks/payment/
 Notes:
 
 - Use a direct PostgreSQL connection string for `DATABASE_URL`.
-- Set `DATABASE_SSL=true` for managed/cloud Postgres and `DATABASE_SSL=false` for local Postgres in Docker.
-- Set `CACHE_REDIS_URL` and optionally `EVENTS_REDIS_URL` to your Redis instance.
+- Set `DATABASE_SSL=true` for managed/cloud Postgres and `DATABASE_SSL=false` for local Postgres in Docker. With `true`, the server's certificate is checked. If the provider signs it with its own CA (Supabase and AWS RDS do), put that CA certificate in `DATABASE_SSL_CA`, on one line with `\n` for line breaks, and leave `sslmode` out of `DATABASE_URL`, which would override both. Left unset, a remote connection is encrypted but not checked.
+- Set `CACHE_REDIS_URL` to your Redis instance. `EVENTS_REDIS_URL` optionally names a second one for sessions and the event queue, which must not evict keys (`noeviction`); the cache can then use its own with `volatile-ttl`.
 - Run with `WORKER_MODE=shared` so the server and worker run in one process.
 - Health check path is `/health`.
 - Set `SENTRY_DSN` to report errors to Sentry, without customer data (`src/lib/error-reporting.ts`). Leave it empty to turn that off.

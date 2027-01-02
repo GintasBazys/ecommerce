@@ -3,13 +3,14 @@ import { jwtDecode } from "jwt-decode"
 
 import type { CustomJwtPayload } from "@/types/interfaces"
 import type { CustomerDTO } from "@medusajs/types"
-import type { IdentityResponse, SocialProvider, SocialStage } from "~/types/auth"
+import type { IdentityResponse, SocialStage } from "~/types/auth"
 
 import AuthPage from "~/components/Auth/AuthPage.vue"
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import { SOCIAL_AUTH_REDIRECT_KEY, SOCIAL_AUTH_PROVIDER_KEY, useCustomerAuth } from "~/composables/auth/useCustomerAuth"
 import { useApiErrorMessage } from "~/composables/shared/useApiErrorMessage"
 import { useSnackbar } from "~/composables/shared/useSnackbar"
+import { isSocialProvider, SOCIAL_PROVIDER_NAMES, type SocialProvider } from "~~/shared/social-providers"
 
 const { $api } = useNuxtApp()
 
@@ -36,30 +37,16 @@ function getStoredProvider(): SocialProvider | null {
 
     const value = sessionStorage.getItem(SOCIAL_AUTH_PROVIDER_KEY)?.toLowerCase()
 
-    if (value === "google" || value === "facebook") {
-        return value
-    }
-
-    return null
+    return isSocialProvider(value) ? value : null
 }
 
 const provider = computed<SocialProvider | null>(() => {
     const queryValue = String(route.query.provider || "").toLowerCase()
 
-    if (queryValue === "google" || queryValue === "facebook") {
-        return queryValue
-    }
-
-    return getStoredProvider()
+    return isSocialProvider(queryValue) ? queryValue : getStoredProvider()
 })
 
-const providerLabel = computed<string>(() => {
-    if (provider.value === "facebook") {
-        return "Facebook"
-    }
-
-    return "Google"
-})
+const providerLabel = computed<string>(() => SOCIAL_PROVIDER_NAMES[provider.value ?? "google"])
 
 const isLoading = computed<boolean>(() => stage.value === "authenticating")
 const statusTitle = computed<string>(() => {

@@ -124,24 +124,40 @@ describe('Google Analytics plugin', () => {
         await finishPage('/category/all-products#reviews')
 
         expect(pageViews()).toEqual([
-            ['event', 'page_view', { page_location: `${window.location.origin}/category/all-products`, page_title: 'All Products', site_language: 'en' }]
+            ['event', 'page_view', { page_title: 'All Products', site_language: 'en' }]
         ])
     })
 
-    it('does not start on an address with a payment secret, but does before the next page is set up', async () => {
+    it('reports every page without the secrets in its address, to page views and to other events', async () => {
+        useCookieConsent().accept()
+        await runPlugin()
+
+        await useRouter().push('/reset-password?token=secret&email=a@example.com')
+        // Every event carries the page last set, so it must already be the new one when that page is set up.
+        expect(gtagCalls().at(-1)).toEqual(['set', expect.objectContaining({ page_location: `${window.location.origin}/reset-password` })])
+
+        expect(JSON.stringify(gtagCalls())).not.toContain('secret')
+    })
+
+    it('deletes cookies left from an earlier consent that ran out or was withdrawn', async () => {
+        document.cookie = '_ga=GA1.1.123; path=/'
+        await runPlugin()
+
+        expect(document.cookie).not.toContain('_ga=')
+        expect(window.gtag).toBeUndefined()
+    })
+
+    it('starts on an address with a payment secret without passing the secret on', async () => {
         await useRouter().push('/payment-return?cart=cart_1&payment_intent_client_secret=pi_1_secret_1')
         useCookieConsent().accept()
         await runPlugin()
 
-        expect(window.gtag).toBeUndefined()
-        expect(gtagScript()).toBeNull()
-
-        await useRouter().push('/order-completed?orderId=order_1')
-
-        expect(window.gtag).toBeDefined()
-        expect(await renderedGtagScript()).toBeTruthy()
-        await useNuxtApp().callHook('page:finish')
-        expect(pageViews()).toEqual([])
+        const calls = gtagCalls()
+        const page = calls.findIndex(([command]) => command === 'set')
+        expect(calls[page]?.[1]).toMatchObject({ page_location: `${window.location.origin}/payment-return` })
+        // GA counts this page itself once it is configured, so the address must be set by then.
+        expect(page).toBeLessThan(calls.findIndex(([command]) => command === 'config'))
+        expect(JSON.stringify(calls)).not.toContain('pi_1_secret_1')
     })
 
     it('starts on Accept, and declining later opts out first, then denies consent and deletes its cookies', async () => {

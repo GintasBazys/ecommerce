@@ -55,28 +55,6 @@ function cleanText(value: unknown) {
     return normalizedValue ? normalizedValue : null
 }
 
-// Best-effort second pass for admin-authored HTML rendered with v-html. The real allowlist sanitizer runs in
-// the backend blog workflows on every save; this only strips the most common dangerous patterns. Attribute
-// patterns run inside opening tags only, so article text such as "style = bold" or an escaped code sample
-// is left alone.
-export function sanitizeBlogHtml(value: unknown): string {
-    const html = cleanText(value)
-
-    if (!html) {
-        return ""
-    }
-
-    return html
-        .replace(/<\s*(script|style|iframe|object|embed|form|input|button|textarea|select)[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-        .replace(/<\s*(script|style|iframe|object|embed|form|input|button|textarea|select)\b[^>]*\/?>/gi, "")
-        .replace(/<[a-z][^>]*>/gi, (tag) =>
-            tag
-                .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-                .replace(/\s+(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, "")
-                .replace(/\s+style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-        )
-}
-
 function toCount(value: unknown) {
     const count = Number(value)
     return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
@@ -253,7 +231,8 @@ export function normalizeBlogPost(rawPost: StoreBlogPost, categoryMap: Map<strin
         return null
     }
 
-    const { html, toc } = addHeadingAnchors(sanitizeBlogHtml(rawPost.content_html))
+    // Medusa's store route returns it sanitized (toStoreBlogPost in the backend).
+    const { html, toc } = addHeadingAnchors(cleanText(rawPost.content_html) ?? "")
 
     return {
         ...summary,

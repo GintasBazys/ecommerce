@@ -1,6 +1,5 @@
 import { useCookieConsent } from "~/composables/shared/useCookieConsent"
-import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled } from "~/utils/google-analytics"
-import { STRIPE_SECRET_QUERY_KEY } from "~/utils/stripePayment"
+import { deleteGaCookies, gtagScriptUrl, initGtag, setGtagDisabled, setReportedPage } from "~/utils/google-analytics"
 
 // Google Analytics 4, only for shoppers who accept analytics cookies in the cookie banner: gtag.js is not
 // even downloaded before that. Declining later (footer "Cookie settings") stops it and deletes its cookies.
@@ -29,20 +28,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     function sendPageView(): void {
         countedPage = currentPage()
         window.gtag?.("event", "page_view", {
-            page_location: window.location.href,
             page_title: document.title,
             site_language: nuxtApp.$i18n.locale.value
         })
     }
 
-    // GA sends the address of the page it starts on by itself, so it does not start where that holds a payment's secret.
-    const isSecretPage = (): boolean => STRIPE_SECRET_QUERY_KEY in router.currentRoute.value.query
-
     function start(): void {
-        if (isSecretPage()) {
-            return
-        }
-
         if (!scriptAdded.value) {
             initGtag(measurementId)
             scriptAdded.value = true
@@ -67,16 +58,15 @@ export default defineNuxtPlugin((nuxtApp) => {
     // purchase) are queued instead of lost.
     if (analyticsAllowed.value) {
         start()
+    } else {
+        // GA's cookies live longer than the consent they were set under.
+        deleteGaCookies()
     }
 
     watch(analyticsAllowed, (allowed) => (allowed ? start() : stop()))
 
-    // Before the next page's setup, so an order confirmation's purchase is counted.
-    const removeGuard = router.afterEach(() => {
-        if (!scriptAdded.value && analyticsAllowed.value) {
-            start()
-        }
-    })
+    // Before the next page's setup, so an event sent there (an order confirmation's purchase) has the right address.
+    const removeGuard = router.afterEach(() => setReportedPage())
     onScopeDispose(removeGuard)
 
     // After the new page has rendered; the timeout lets the head renderer, also deferred, set its title first.

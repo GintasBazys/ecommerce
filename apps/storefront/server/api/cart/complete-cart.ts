@@ -7,7 +7,8 @@ import {
     fetchMedusaResponse,
     forwardSetCookies,
     getSetCookieHeaders,
-    safeJson
+    safeJson,
+    SLOW_REQUEST_TIMEOUT_MS
 } from "#server/utils/medusa-proxy"
 import { grantOrderAccess } from "#server/utils/order-access"
 
@@ -27,7 +28,10 @@ export default defineEventHandler(async (event) => {
     const { cart } = await fetchMedusaJson<{ cart?: { email?: string | null } }>(event, `/store/carts/${trustedCartId}?fields=id,email`)
     assertCartHasEmail(cart)
 
-    const medusaRes = await fetchMedusaResponse(event, `/store/carts/${trustedCartId}/complete`, { method: "POST" })
+    const medusaRes = await fetchMedusaResponse(event, `/store/carts/${trustedCartId}/complete`, {
+        method: "POST",
+        timeoutMs: SLOW_REQUEST_TIMEOUT_MS
+    })
 
     forwardSetCookies(event, getSetCookieHeaders(medusaRes))
     await assertMedusaResponse(medusaRes)

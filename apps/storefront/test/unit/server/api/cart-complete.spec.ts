@@ -71,7 +71,7 @@ describe("complete cart route", () => {
         const handler = (await import("../../../../server/api/cart/complete-cart")).default
 
         await expect(handler({} as never)).resolves.toMatchObject({ order: { id: "order_1" } })
-        expect(fetchMedusaResponse).toHaveBeenCalledWith({}, "/store/carts/cart_1/complete", { method: "POST" })
+        expect(fetchMedusaResponse).toHaveBeenCalledWith({}, "/store/carts/cart_1/complete", { method: "POST", timeoutMs: 60_000 })
         expect(deleteCookie).toHaveBeenCalledWith({}, "cart_id", { path: "/" })
         expect(grantOrderAccess).toHaveBeenCalledWith({}, "order_1")
     })
