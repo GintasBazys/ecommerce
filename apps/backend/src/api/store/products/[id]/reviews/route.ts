@@ -5,9 +5,9 @@ import {
 import { z } from "@medusajs/framework/zod"
 import { PRODUCT_REVIEW_MODULE } from "../../../../../modules/product-review"
 import ProductReviewModuleService from "../../../../../modules/product-review/service"
-import { createFindParams } from "@medusajs/medusa/api/utils/validators"
+import { createStoreListParams } from "../../../../../lib/list-params"
 
-export const GetStoreProductReviewsSchema = createFindParams({ limit: 10 })
+export const GetStoreProductReviewsSchema = createStoreListParams({ limit: 10, maxLimit: 48 })
 
 type GetStoreProductReviewsQuery = z.infer<typeof GetStoreProductReviewsSchema>
 

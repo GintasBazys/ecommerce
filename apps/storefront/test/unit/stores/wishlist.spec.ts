@@ -11,12 +11,6 @@ const customerState = {
     isAuthenticated: true,
 }
 
-const regionState = {
-    regionStoreId: 'reg_123',
-    selectedCountryCode: 'de',
-    status: 'ready',
-}
-
 let fetchMock: ReturnType<typeof vi.fn>
 
 function product(id: string): ProductDTO {
@@ -29,21 +23,17 @@ function product(id: string): ProductDTO {
 async function createWishlistStore(): Promise<WishlistStore> {
     return createSetupStore<WishlistStore>(() => import('../../../app/stores/wishlist'), 'useWishlistStore', {
         useCustomerStore: () => customerState,
-        useRegionStore: () => regionState,
     })
 }
 
 describe('useWishlistStore', () => {
     beforeEach(() => {
         customerState.isAuthenticated = true
-        regionState.regionStoreId = 'reg_123'
-        regionState.selectedCountryCode = 'de'
-        regionState.status = 'ready'
         fetchMock = vi.fn()
         vi.stubGlobal('$fetch', fetchMock)
     })
 
-    it('loads authenticated wishlist with region pricing context', async () => {
+    it('loads which products are saved', async () => {
         fetchMock.mockResolvedValueOnce({
             wishlist: {
                 items: [
@@ -61,7 +51,6 @@ describe('useWishlistStore', () => {
 
         expect(fetchMock).toHaveBeenCalledWith('/api/wishlist', {
             credentials: 'include',
-            query: { region_id: 'reg_123', country_code: 'de' }
         })
         expect(store.itemCount.value).toBe(1)
         expect(store.isProductSaved('prod_1')).toBe(true)
@@ -69,16 +58,6 @@ describe('useWishlistStore', () => {
 
     it('does not fetch wishlist when customer is unauthenticated', async () => {
         customerState.isAuthenticated = false
-        const store = await createWishlistStore()
-
-        await store.loadWishlist()
-
-        expect(fetchMock).not.toHaveBeenCalled()
-        expect(store.items.value).toEqual([])
-    })
-
-    it('does not fetch wishlist before regional context is ready', async () => {
-        regionState.status = 'error'
         const store = await createWishlistStore()
 
         await store.loadWishlist()
@@ -151,7 +130,7 @@ describe('useWishlistStore', () => {
                 product_id: 'prod_1',
             },
         })
-        expect(store.items.value[0]).toMatchObject({ id: 'wish_1', product_id: 'prod_1', product: nextProduct })
+        expect(store.items.value[0]).toMatchObject({ id: 'wish_1', product_id: 'prod_1' })
     })
 
     it('does not add a product that is already saved', async () => {

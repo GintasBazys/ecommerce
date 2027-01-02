@@ -2,10 +2,11 @@ import { MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
-import { listingPage, listStoreProducts, regionPriceContext, StoreListingQuery } from "../../../lib/store-product-listing"
+import { listingOrder, listingPage, listStoreProducts, regionPriceContext, StoreListingQuery } from "../../../lib/store-product-listing"
 
 type CategoryProductsQuery = StoreListingQuery & {
   category_id?: string
+  order?: string
 }
 
 export const GET = async (
@@ -15,7 +16,7 @@ export const GET = async (
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const requestQuery = (req.validatedQuery ?? req.query ?? {}) as CategoryProductsQuery
   const { region_id, category_id } = requestQuery
-  const page = listingPage(requestQuery, { defaultLimit: 200 })
+  const page = listingPage(requestQuery, { defaultLimit: 20 })
 
   if (!region_id) {
     return res.status(400).json({ message: "region_id is required" })
@@ -44,7 +45,11 @@ export const GET = async (
     return res.status(400).json({ message: "Invalid region_id" })
   }
 
-  const { products, count } = await listStoreProducts(req, query, { context, ids: productIds, page })
+  const { products, count } = await listStoreProducts(req, query, {
+    context,
+    ids: productIds,
+    page: { ...page, order: listingOrder(requestQuery.order) },
+  })
 
   return res.json({ products, count, ...page })
 }

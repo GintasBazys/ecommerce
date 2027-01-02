@@ -13,7 +13,7 @@ export const GetStoreLocalizedHandleSchema = z.object({
 
 type GetStoreLocalizedHandleQuery = z.infer<typeof GetStoreLocalizedHandleSchema>;
 
-// Finds the record a URL handle names, by its own handle or by its handle in any locale, and returns the
+// Finds the record a URL handle names, by its own handle first, then by its handle in any locale, and returns the
 // record's handle in every locale that has one. The storefront fetches the record by `handles["en-US"]`
 // (its own handle), redirects to the handle for the page's locale, and links the other languages' pages.
 // The answer has no `id` key on purpose, so localizeStoreHandles leaves it alone.
@@ -23,21 +23,25 @@ export async function GET(req: MedusaRequest<unknown, GetStoreLocalizedHandleQue
   const localizedHandleService: LocalizedHandleModuleService = req.scope.resolve(LOCALIZED_HANDLE_MODULE);
   const source = HANDLE_SOURCES[entity_type];
 
-  const [localized] = await localizedHandleService.listLocalizedHandles(
-    { entity_type, handle },
-    { select: ["entity_id"], take: 1 }
-  );
+  const findVisibleRecord = async (filters: Record<string, string>) => {
+    const { data } = await query.graph({
+      entity: source.entity,
+      fields: ["id", source.field],
+      filters: { ...source.visibleFilters, ...filters },
+      pagination: { take: 1 },
+    });
+    return data[0] as Record<string, string> | undefined;
+  };
 
-  const { data: records } = await query.graph({
-    entity: source.entity,
-    fields: ["id", source.field],
-    filters: {
-      ...source.visibleFilters,
-      ...(localized ? { id: localized.entity_id } : { [source.field]: handle }),
-    },
-    pagination: { take: 1 },
-  });
-  const record = records[0] as Record<string, string> | undefined;
+  let record = await findVisibleRecord({ [source.field]: handle });
+
+  if (!record) {
+    const [localized] = await localizedHandleService.listLocalizedHandles(
+      { entity_type, handle },
+      { select: ["entity_id"], take: 1 }
+    );
+    record = localized && (await findVisibleRecord({ id: localized.entity_id }));
+  }
 
   if (!record) {
     res.status(404).json({ type: "not_found", message: "No record has this handle" });

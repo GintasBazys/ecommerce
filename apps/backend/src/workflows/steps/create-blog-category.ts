@@ -1,6 +1,7 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
 import { BLOG_MODULE } from "../../modules/blog";
 import BlogModuleService from "../../modules/blog/service";
+import { assertOwnHandlesFree } from "../../lib/localized-handles";
 
 export type CreateBlogCategoryStepInput = {
   name: string;
@@ -13,6 +14,8 @@ export type CreateBlogCategoryStepInput = {
 export const createBlogCategoryStep = createStep(
   "create-blog-category",
   async (input: CreateBlogCategoryStepInput, { container }) => {
+    await assertOwnHandlesFree(container, "blog_category", [{ handle: input.slug }]);
+
     const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
     const category = await blogModuleService.createBlogCategories(input);
     return new StepResponse(category, category.id);

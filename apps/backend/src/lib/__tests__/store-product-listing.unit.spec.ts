@@ -1,7 +1,7 @@
 import { getTotalVariantAvailability, getVariantAvailability } from "@medusajs/framework/utils"
 import { wrapProductsWithTaxPrices } from "@medusajs/medusa/api/store/products/helpers"
 
-import { listingPage, listRankedProducts, listStoreProducts, regionPriceContext } from "../store-product-listing"
+import { listingOrder, listingPage, listRankedProducts, listStoreProducts, regionPriceContext } from "../store-product-listing"
 
 jest.mock("@medusajs/framework/utils", () => ({
   ...jest.requireActual("@medusajs/framework/utils"),
@@ -20,7 +20,16 @@ describe("listingPage", () => {
 
   it("rounds down and caps the limit", () => {
     expect(listingPage({ limit: "12.7", offset: 3.2 }, { defaultLimit: 20 })).toEqual({ limit: 12, offset: 3 })
-    expect(listingPage({ limit: 500 }, { defaultLimit: 20, maxLimit: 48 })).toEqual({ limit: 48, offset: 0 })
+    expect(listingPage({ limit: 1000000 }, { defaultLimit: 20 })).toEqual({ limit: 48, offset: 0 })
+  })
+})
+
+describe("listingOrder", () => {
+  it("accepts only the listed orders, newest first otherwise", () => {
+    expect(listingOrder("title")).toEqual({ title: "ASC", id: "ASC" })
+    for (const value of [undefined, "metadata", "toString", ["title"]]) {
+      expect(listingOrder(value)).toEqual({ created_at: "DESC", id: "ASC" })
+    }
   })
 })
 
@@ -40,6 +49,18 @@ describe("regionPriceContext", () => {
     await regionPriceContext(withoutCountry, queryWith({ currency_code: "eur", automatic_taxes: true }), { region_id: "reg_1" })
     expect(withoutCountry.taxContext).toBeUndefined()
   })
+
+  it("adds the customer's groups only when someone is signed in", async () => {
+    const graph = jest.fn(async ({ entity }) => ({ data: entity === "region" ? [{ currency_code: "eur" }] : [{ id: "cusgroup_1" }] }))
+
+    const guest = await regionPriceContext(request(), { graph } as any, { region_id: "reg_1" })
+    expect(guest?.variants.calculated_price).not.toHaveProperty("customer")
+    expect(graph).toHaveBeenCalledTimes(1)
+
+    const customer = await regionPriceContext({ ...request(), auth_context: { actor_id: "cus_1" } }, { graph } as any, { region_id: "reg_1" })
+    expect(customer?.variants.calculated_price).toMatchObject({ customer: { groups: [{ id: "cusgroup_1" }] } })
+    expect(graph).toHaveBeenLastCalledWith(expect.objectContaining({ entity: "customer_group", filters: { customers: { id: "cus_1" } } }))
+  })
 })
 
 describe("listStoreProducts", () => {
@@ -53,11 +74,11 @@ describe("listStoreProducts", () => {
     const result = await listStoreProducts(request(), query, {
       context: {} as any,
       ids: ["p1"],
-      page: { limit: 10, offset: 20 },
+      page: { limit: 10, offset: 20, order: { title: "ASC" } },
     })
 
     expect(query.graph).toHaveBeenCalledWith(
-      expect.objectContaining({ filters: { status: "published", sales_channels: { id: ["sc_1"] }, id: ["p1"] }, pagination: { skip: 20, take: 10 } }),
+      expect.objectContaining({ filters: { status: "published", sales_channels: { id: ["sc_1"] }, id: ["p1"] }, pagination: { skip: 20, take: 10, order: { title: "ASC" } } }),
       { locale: "lt-LT" }
     )
     expect(getVariantAvailability).toHaveBeenCalledWith(query, { variant_ids: ["v1", "v2"], sales_channel_id: "sc_1" })

@@ -25,6 +25,9 @@ import { SHOP_LANGUAGES } from "../lib/locales";
 // Re-running is safe: whatever already exists (matched by handle, title or country) is kept, so
 // settings made in the admin are never overwritten.
 //
+// Prices include VAT, as shoppers in these countries expect: €45 is what they pay. The setting is made for EUR only
+// while the shop has no prices yet, because changing it later changes what shoppers pay for everything.
+//
 // Category handles match the homepage banners (seed-home-content.ts). Images are Medusa's public demo
 // images, which the storefront is allowed to optimize.
 //
@@ -34,7 +37,6 @@ import { SHOP_LANGUAGES } from "../lib/locales";
 
 const CURRENCY = "eur";
 const REGION_NAME = "Europe";
-// Prices include VAT, as shoppers in these countries expect.
 const TAX_RATES: Record<string, number> = { lt: 21, lv: 21, ee: 24, fi: 25.5, pl: 23, de: 19 };
 const COUNTRIES = Object.keys(TAX_RATES);
 const STRIPE_PAYMENT_PROVIDER = "pp_stripe_stripe";
@@ -279,20 +281,26 @@ export default async function seedCatalog({ container }: ExecArgs) {
     ({ currency_code, is_default }) => ({ currency_code, is_default })
   );
   const hasEur = currencies.some((currency) => currency.currency_code === CURRENCY);
-  if (!hasEur || !store.default_sales_channel_id) {
+  const { data: existingPrices } = await query.graph({ entity: "price", fields: ["id"], pagination: { take: 1 } });
+  const hasPrices = existingPrices.length > 0;
+  if (!hasEur || !store.default_sales_channel_id || !hasPrices) {
     await updateStoresWorkflow(container).run({
       input: {
         selector: { id: store.id },
         update: {
           default_sales_channel_id: salesChannelId,
-          supported_currencies: hasEur
+          supported_currencies: (hasEur
             ? currencies
-            : [...currencies, { currency_code: CURRENCY, is_default: currencies.every((currency) => !currency.is_default) }],
+            : [...currencies, { currency_code: CURRENCY, is_default: currencies.every((currency) => !currency.is_default) }]
+          ).map((currency) => (currency.currency_code === CURRENCY && !hasPrices ? { ...currency, is_tax_inclusive: true } : currency)),
         },
       },
     });
     if (!hasEur) {
       created.push("EUR currency");
+    }
+    if (!hasPrices) {
+      created.push("VAT-inclusive EUR prices");
     }
   }
 

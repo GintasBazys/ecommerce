@@ -92,8 +92,9 @@ export async function useCategoryListing({ category, childCategories, isAllProdu
     // Loading also covers waiting for the region, which the first request needs.
     const loading = computed<boolean>(() => status.value === "pending" || (!data.value && !errorMessage.value))
 
-    // A page past the last one (an old or hand-edited ?page=).
-    const isPageOutOfRange = computed<boolean>(() => Boolean(data.value) && currentPage.value > totalPages.value)
+    // A page past the last one (an old or hand-edited ?page=). Only loaded results can tell: while they load, `data`
+    // still holds the previous page's, which may have fewer pages.
+    const isPageOutOfRange = computed<boolean>(() => status.value === "success" && currentPage.value > totalPages.value)
 
     const childCategoryFacets = computed<FacetItem[]>(() => {
         const childIds = new Set(childCategories.value.map((child) => child.id))

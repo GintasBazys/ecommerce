@@ -24,6 +24,12 @@ describe("getSaleSummary", () => {
     expect(getSaleSummary([price(0, 50)])).toBeNull();
   });
 
+  it("does not lose a percent to floating point", () => {
+    expect(getSaleSummary([price(9.8, 10)])?.discount_percent).toBe(2);
+    expect(getSaleSummary([price(9.9, 10)])?.discount_percent).toBe(1);
+    expect(getSaleSummary([price(9.91, 10)])).toBeNull();
+  });
+
   it("only counts prices from a sale price list", () => {
     expect(getSaleSummary([price(50, 100, "override"), price(90, 100)])).toEqual({
       discount_percent: 10,

@@ -8,7 +8,8 @@ import { StoreRequestWithContext } from "@medusajs/medusa/api/store/types"
 
 type Query = Omit<RemoteQueryFunction, symbol>
 
-type StoreRequest = StoreRequestWithContext<unknown, Record<string, unknown>>
+// auth_context is set by the optional customer sign-in these routes have in src/api/middlewares.ts.
+type StoreRequest = StoreRequestWithContext<unknown, Record<string, unknown>> & { auth_context?: { actor_id?: string } }
 
 // The query string every listing takes. region_id is required: prices depend on it.
 export type StoreListingQuery = {
@@ -58,17 +59,37 @@ function nonNegativeInteger(value: string | number | undefined, fallback: number
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
 }
 
-// The page a listing asked for: whole, non-negative numbers, the defaults for anything else.
-export function listingPage(query: StoreListingQuery, { defaultLimit, maxLimit = Infinity }: { defaultLimit: number; maxLimit?: number }) {
+// The most products one request may price, tax and stock-check. The storefront asks for at most 48.
+const MAX_LISTING_LIMIT = 48
+
+// The page a listing asked for: whole, non-negative numbers, the limit capped, the defaults for anything else.
+export function listingPage(query: StoreListingQuery, { defaultLimit }: { defaultLimit: number }) {
   return {
-    limit: Math.min(nonNegativeInteger(query.limit, defaultLimit), maxLimit),
+    limit: Math.min(nonNegativeInteger(query.limit, defaultLimit), MAX_LISTING_LIMIT),
     offset: nonNegativeInteger(query.offset, 0),
   }
 }
 
+// The signed-in customer's groups, whose price lists apply to them. Medusa's own product routes look them up the same way.
+async function customerPriceContext(req: StoreRequest, query: Query) {
+  const customerId = req.auth_context?.actor_id
+
+  if (!customerId) {
+    return {}
+  }
+
+  const { data: groups } = await query.graph({
+    entity: "customer_group",
+    fields: ["id"],
+    filters: { customers: { id: customerId } },
+  })
+
+  return { customer: { groups: groups.map(({ id }) => ({ id })) } }
+}
+
 /**
- * The query.graph context that prices variants in the region (`variants.calculated_price`), or null when the
- * region does not exist. When the region calculates taxes automatically and the country is known, it also sets
+ * The query.graph context that prices variants in the region (`variants.calculated_price`) for the signed-in
+ * customer, or for nobody in particular, or null when the region does not exist. When the region calculates taxes automatically and the country is known, it also sets
  * `req.taxContext`, so listStoreProducts adds tax-inclusive prices.
  */
 export async function regionPriceContext(
@@ -110,6 +131,7 @@ export async function regionPriceContext(
         region_id: String(region_id),
         currency_code: currencyCode,
         ...(country_code ? { country_code: String(country_code) } : {}),
+        ...(await customerPriceContext(req, query)),
       }),
     },
   }
@@ -127,17 +149,34 @@ export function visibleProductFilters(req: StoreRequest) {
   return { status: "published" as const, sales_channels: { id: salesChannelIds } }
 }
 
+export type ListingOrder = Record<string, "ASC" | "DESC">
+
+// Ties are broken by id, so that no product is repeated or skipped between pages.
+const NEWEST_FIRST: ListingOrder = { created_at: "DESC", id: "ASC" }
+const LISTING_ORDERS = new Map<unknown, ListingOrder>([
+  ["-created_at", NEWEST_FIRST],
+  ["created_at", { created_at: "ASC", id: "ASC" }],
+  ["title", { title: "ASC", id: "ASC" }],
+  ["-title", { title: "DESC", id: "ASC" }],
+])
+
+// The order a listing asked for, newest first for anything it does not know.
+export function listingOrder(value: unknown): ListingOrder {
+  return LISTING_ORDERS.get(value) ?? NEWEST_FIRST
+}
+
 /**
  * Products with a product card's fields (STORE_PRODUCT_FIELDS), as /store/products would return them: in the
  * request's language, priced with `context` (tax-inclusive where the region needs it), and each stock-managed
  * variant's `inventory_quantity` set to what can be sold (in the publishable key's sales channel when it has
  * exactly one, otherwise across all locations). Only products the store may show (visibleProductFilters).
- * `ids` limits the products; their order is query.graph's. `count` is the number of matches before pagination.
+ * `ids` limits the products; `page.order` sorts them, and without one their order is query.graph's. `count` is the
+ * number of matches before pagination.
  */
 export async function listStoreProducts(
   req: StoreRequest,
   query: Query,
-  { context, ids, page }: { context: PriceContext; ids?: string[]; page?: { limit: number; offset: number } }
+  { context, ids, page }: { context: PriceContext; ids?: string[]; page?: { limit: number; offset: number; order: ListingOrder } }
 ) {
   const visible = visibleProductFilters(req)
   const { data, metadata } = await query.graph(
@@ -146,7 +185,7 @@ export async function listStoreProducts(
       fields: STORE_PRODUCT_FIELDS,
       filters: { ...visible, ...(ids ? { id: ids } : {}) },
       context,
-      ...(page ? { pagination: { skip: page.offset, take: page.limit } } : {}),
+      ...(page ? { pagination: { skip: page.offset, take: page.limit, order: page.order } } : {}),
     },
     { locale: req.locale }
   )

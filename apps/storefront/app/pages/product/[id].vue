@@ -24,6 +24,7 @@ import { useLocalizedRouteSlug } from "~/composables/shared/useLocalizedRouteSlu
 import { allProductsPath, categoryPagePath } from "~/utils/consts"
 import { findVariantForOptionValue, getProductOptionGroups, getProductOptions, type ProductOptionGroup, type ProductOption } from "~/utils/productOptions"
 import { routeParamString } from "~/utils/routeParams"
+import { defaultVariant } from "~~/shared/default-variant"
 import { toPlainText } from "~~/shared/plainText"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
@@ -39,9 +40,9 @@ const {
     product,
     productHandles,
     productPending,
-    productError,
+    loadFailed,
     productNotFound,
-    refreshProduct,
+    retryLoad,
     productTitle,
     productSubtitle,
     productDescription,
@@ -82,7 +83,7 @@ watch([() => product.value?.id, () => route.query.variant], ([, variant]) => {
 }, { immediate: true })
 
 const selectedVariant = computed<ProductVariantDTO | null>(
-    () => productVariants.value.find((variant) => variant.id === selectedVariantId.value) ?? productVariants.value[0] ?? null
+    () => productVariants.value.find((variant) => variant.id === selectedVariantId.value) ?? defaultVariant(productVariants.value)
 )
 
 const productOptions = computed<ProductOption[]>(() => getProductOptions(product.value, productVariants.value))
@@ -118,7 +119,7 @@ const { displayPrice, originalPrice, taxLabel, isOnSale, discountPercent } = use
 
 const maxStock = computed<number>(() => selectedVariant.value?.manage_inventory === false || selectedVariant.value?.allow_backorder ? 99 : selectedVariant.value?.inventory_quantity ?? 0)
 const inStock = computed<boolean>(() => isVariantAvailable(selectedVariant.value))
-const { reviews, reviewsLoading, reviewAverage, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
+const { reviews, reviewsLoading, displayedReviewAverage, displayedReviewCount, submitReview, submitError } = useProductReviews({
     product,
     productMetadata,
     onSubmitted: () => {
@@ -132,6 +133,7 @@ const { adding, errorMessage: addToCartError, addToCart: addSelectedVariantToCar
 
 useProductPageSchema({
     product,
+    loadFailed,
     productTitle,
     productDescription,
     productPath,
@@ -140,7 +142,6 @@ useProductPageSchema({
     selectedVariant,
     primaryCategory,
     reviews,
-    reviewAverage,
     displayedReviewAverage,
     displayedReviewCount,
     inStock
@@ -175,7 +176,7 @@ onUnmounted(() => {
 <template>
     <ProductPageStatus v-if="productPending" status="loading" />
 
-    <ProductPageStatus v-else-if="productError" status="error" @retry="refreshProduct" />
+    <ProductPageStatus v-else-if="loadFailed" status="error" @retry="retryLoad" />
 
     <NotFoundPageContent v-else-if="productNotFound" :requested-path="route.path" />
 

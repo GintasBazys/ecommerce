@@ -19,6 +19,7 @@ type CacheOptions = {
 describe('GET /api/categories/best-selling', () => {
     let handler: Handler
     let options: CacheOptions
+    let cached: ReturnType<typeof vi.fn>
     let query: Record<string, unknown>
     let cookies: Record<string, string>
 
@@ -32,9 +33,10 @@ describe('GET /api/categories/best-selling', () => {
         vi.stubGlobal('setHeader', vi.fn())
         vi.stubGlobal('getQuery', () => query)
         vi.stubGlobal('getCookie', (_event: unknown, name: string) => cookies[name])
-        vi.stubGlobal('defineCachedFunction', (fn: unknown, opts: CacheOptions) => {
+        vi.stubGlobal('defineCachedFunction', (fn: (...args: unknown[]) => unknown, opts: CacheOptions) => {
             options = opts
-            return fn
+            cached = vi.fn(fn)
+            return cached
         })
 
         handler = (await import('../../../../server/api/categories/best-selling')).default as Handler
@@ -70,6 +72,17 @@ describe('GET /api/categories/best-selling', () => {
         await handler({})
 
         expect(fetchMedusaJson.mock.calls[0]?.[2]).toEqual({})
+    })
+
+    it('caches only the first page, so made-up offsets cannot fill the cache', async () => {
+        await handler({})
+        expect(cached).toHaveBeenCalledTimes(1)
+
+        query = { ...query, offset: '8' }
+        await handler({})
+        expect(cached).toHaveBeenCalledTimes(1)
+        expect(fetchMedusaJson.mock.calls[1]?.[1]).toContain('offset=8')
+        expect(fetchMedusaJson.mock.calls[1]?.[2]).toEqual({ cookie: '' })
     })
 
     it('refuses a missing region before asking Medusa', async () => {

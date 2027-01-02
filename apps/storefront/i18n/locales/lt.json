@@ -87,8 +87,7 @@
             "signInFailed": "Paskyra sukurta, bet nepavyko jūsų prijungti. Prisijunkite, kad galėtumėte tęsti."
         },
         "catalog": {
-            "categoryNotFound": "Kategorija nerasta",
-            "noCategories": "Kategorijų nerasta"
+            "categoryNotFound": "Kategorija nerasta"
         },
         "reviews": {
             "signInRequired": "Norėdami parašyti atsiliepimą, prisijunkite."
@@ -839,7 +838,6 @@
         "recentlyViewed": "Neseniai peržiūrėtos",
         "fallbackTitle": "Prekė",
         "fallbackDescription": "Peržiūrėkite prekės kainą, prieinamumą ir atsiskaitymo informaciją.",
-        "notFound": "Prekė nerasta",
         "inclTax": "Įskaitant {tax} PVM",
         "imageFallback": "Prekės nuotrauka",
         "carouselPrevious": "Ankstesnės prekės: {title}",

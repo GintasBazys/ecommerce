@@ -1,6 +1,6 @@
 import type { MedusaRequestHandler } from "@medusajs/framework/http";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, isObject } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, isObject, MedusaError } from "@medusajs/framework/utils";
 import { LOCALIZED_HANDLE_MODULE } from "../modules/localized-handle";
 import type LocalizedHandleModuleService from "../modules/localized-handle/service";
 import { DEFAULT_SHOP_LANGUAGE } from "./locales";
@@ -23,6 +23,33 @@ export const HANDLE_SOURCES: Record<
   blog_post: { entity: "blog_post", field: "slug", visibleFilters: { status: "published" } },
   blog_category: { entity: "blog_category", field: "slug", visibleFilters: { is_active: true } },
 };
+
+// Refuses records whose own handle is another record's localized one: a URL must name one record. The reverse is
+// checked when a localized handle is saved (src/workflows/steps/set-localized-handles.ts).
+export async function assertOwnHandlesFree(
+  container: MedusaContainer,
+  entityType: LocalizedHandleEntityType,
+  records: { id?: string; handle?: string | null }[]
+): Promise<void> {
+  const handles = records.flatMap(({ handle }) => (handle ? [handle] : []));
+  if (!handles.length) {
+    return;
+  }
+
+  const service: LocalizedHandleModuleService = container.resolve(LOCALIZED_HANDLE_MODULE);
+  const taken = await service.listLocalizedHandles(
+    { entity_type: entityType, handle: handles },
+    { select: ["entity_id", "locale_code", "handle"] }
+  );
+  const clash = taken.find((row) => records.some(({ id, handle }) => handle === row.handle && id !== row.entity_id));
+
+  if (clash) {
+    throw new MedusaError(
+      MedusaError.Types.DUPLICATE_ERROR,
+      `Another ${entityType} already uses the handle "${clash.handle}" in ${clash.locale_code}.`
+    );
+  }
+}
 
 type LocalizedHandleRow = { entity_id: string; handle: string };
 

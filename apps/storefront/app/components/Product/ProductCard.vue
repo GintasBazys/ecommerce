@@ -4,9 +4,10 @@ import type { ProductCardProduct, ProductCardVariant } from "~~/shared/product-c
 import BaseButton from "~/components/Shared/BaseButton.vue"
 import NuxtImage from "~/components/Shared/NuxtImage.vue"
 import { useAddToCart } from "~/composables/cart/useAddToCart"
-import { isSalePrice, useProductPrice } from "~/composables/product/useProductPrice"
+import { useProductPrice } from "~/composables/product/useProductPrice"
 import { useWishlistToggle } from "~/composables/wishlist/useWishlistToggle"
 import { productPagePath } from "~/utils/consts"
+import { defaultVariant } from "~~/shared/default-variant"
 import { isVariantAvailable } from "~~/shared/variant-availability"
 
 const { t, n } = useI18n()
@@ -22,13 +23,7 @@ const { adding, errorMessage, addToCart: addSelectedVariantToCart } = useAddToCa
     product: () => product
 })
 
-// The card shows one variant: an orderable one on sale if there is one (so sale listings show the saving),
-// else any orderable one, else the first.
-const selectedVariant = computed<ProductCardVariant | null>(() => {
-    const variants = product.variants
-    const orderable = variants.filter((variant) => isVariantAvailable(variant) && variant.calculated_price?.calculated_amount != null)
-    return orderable.find(isSalePrice) ?? orderable[0] ?? variants[0] ?? null
-})
+const selectedVariant = computed<ProductCardVariant | null>(() => defaultVariant(product.variants))
 
 const productHref = computed<string>(() => (product.handle ? productPagePath(product.handle) : "#"))
 

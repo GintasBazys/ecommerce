@@ -1,5 +1,4 @@
 import type { H3Event } from "h3"
-import type { VariantPrice } from "~~/shared/variant-price"
 
 import { fetchMedusaJson } from "#server/utils/medusa-proxy"
 
@@ -14,50 +13,11 @@ type StoreProductsResponse<Product> = {
     offset?: number
 }
 
-type ProductVariantPricing = {
-    calculated_price?: VariantPrice | null
-}
-
 type ProductFetchOptions = {
     pageSize?: number
     maxFetch?: number
     endpoint?: string
     concurrency?: number
-}
-
-type ProductPriceField = keyof Pick<VariantPrice, "calculated_amount" | "original_amount">
-type ProductWithUnknownVariants = {
-    variants?: unknown[] | null
-}
-
-function getResolvedVariantPrice(price: VariantPrice | null | undefined, field: ProductPriceField): number | null {
-    if (!price) {
-        return null
-    }
-
-    const baseAmount = price[field]
-
-    if (field === "original_amount") {
-        if (price.is_original_price_tax_inclusive && typeof baseAmount === "number") {
-            return baseAmount
-        }
-
-        if (typeof price.original_amount_with_tax === "number") {
-            return price.original_amount_with_tax
-        }
-
-        return typeof baseAmount === "number" ? baseAmount : null
-    }
-
-    if (price.is_calculated_price_tax_inclusive && typeof baseAmount === "number") {
-        return baseAmount
-    }
-
-    if (typeof price.calculated_amount_with_tax === "number") {
-        return price.calculated_amount_with_tax
-    }
-
-    return typeof baseAmount === "number" ? baseAmount : null
 }
 
 async function mapWithConcurrency<Input, Output>(
@@ -157,6 +117,31 @@ export async function fetchStoreProducts<Product>(event: H3Event, searchParams: 
     return fetchMedusaJson<StoreProductsResponse<Product>>(event, `${endpoint}?${searchParams.toString()}`)
 }
 
+// The products with these ids, in that order, in one request. Any that the shop no longer sells are left out.
+export async function fetchStoreProductsByIds<Product extends { id?: string | null }>(
+    event: H3Event,
+    ids: string[],
+    { regionId, countryCode, fields }: { regionId: string; countryCode: string | null; fields: string }
+): Promise<Product[]> {
+    if (!ids.length) {
+        return []
+    }
+
+    const searchParams = new URLSearchParams({ fields, region_id: regionId, limit: String(ids.length) })
+
+    for (const id of ids) {
+        searchParams.append("id[]", id)
+    }
+    if (countryCode) {
+        searchParams.set("country_code", countryCode)
+    }
+
+    const { products } = await fetchStoreProducts<Product>(event, searchParams)
+    const byId = new Map((products ?? []).map((product) => [product.id, product]))
+
+    return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
 async function fetchStoreProductsPage<Product>(
     event: H3Event,
     searchParams: URLSearchParams,
@@ -174,20 +159,4 @@ async function fetchStoreProductsPage<Product>(
         products: Array.isArray(response.products) ? response.products : [],
         count: response.count
     }
-}
-
-export function getProductPrices(product: ProductWithUnknownVariants, field: ProductPriceField = "calculated_amount") {
-    return (product.variants ?? [])
-        .map((variant) => getResolvedVariantPrice((variant as ProductVariantPricing).calculated_price, field))
-        .filter((value): value is number => typeof value === "number")
-}
-
-export function getAggregatedProductPrice(product: ProductWithUnknownVariants, mode: "min" | "max" = "min", field: ProductPriceField = "calculated_amount") {
-    const prices = getProductPrices(product, field)
-
-    if (!prices.length) {
-        return null
-    }
-
-    return mode === "max" ? Math.max(...prices) : Math.min(...prices)
 }

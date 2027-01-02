@@ -60,7 +60,7 @@ export const GET = async (
   const requestQuery = (req.validatedQuery ?? req.query ?? {}) as OnSaleProductsQuery
 
   const { region_id } = requestQuery
-  const page = listingPage(requestQuery, { defaultLimit: 20, maxLimit: 48 })
+  const page = listingPage(requestQuery, { defaultLimit: 20 })
   const sort = normalizeOnSaleSort(requestQuery.sort)
 
   if (!region_id) {

@@ -70,8 +70,10 @@ function toCardPrice(price: VariantPrice | null | undefined): VariantPrice | nul
         calculated_amount_with_tax: price.calculated_amount_with_tax,
         calculated_amount_without_tax: price.calculated_amount_without_tax,
         original_amount: price.original_amount,
+        original_amount_with_tax: price.original_amount_with_tax,
         currency_code: price.currency_code,
         is_calculated_price_tax_inclusive: price.is_calculated_price_tax_inclusive,
+        is_original_price_tax_inclusive: price.is_original_price_tax_inclusive,
         calculated_price: { price_list_type: price.calculated_price?.price_list_type ?? null }
     }
 }

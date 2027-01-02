@@ -7,6 +7,7 @@ import type { LocalizedHandles } from "~~/shared/localized-handles"
 import type { ProductCardProduct } from "~~/shared/product-card"
 
 import { useApi } from "~/composables/shared/useApi"
+import { useRegionRetry } from "~/composables/shared/useRegionRetry"
 import { useSiteIdentity } from "~/composables/shared/useStructuredData"
 import { productPagePath } from "~/utils/consts"
 
@@ -28,7 +29,9 @@ export async function useProductPageData(options: {
     regionStatus: Ref<"idle" | "loading" | "ready" | "error">
 }) {
     const { $api } = useNuxtApp()
+    const event = useRequestEvent()
     const { pageUrl } = useSiteIdentity()
+    const { retry: retryRegion } = useRegionRetry()
     const { t } = useNuxtApp().$i18n
     const productParams = computed(() => ({
         handle: options.handle.value,
@@ -56,6 +59,13 @@ export async function useProductPageData(options: {
     const productNotFound = computed<boolean>(
         () => options.regionStatus.value === "ready" && !productPending.value && !productError.value && !product.value
     )
+    // The shop could not say whether the product exists. Without the region the product is not even asked for.
+    const loadFailed = computed<boolean>(() => options.regionStatus.value === "error" || Boolean(productError.value))
+
+    function retryLoad(): Promise<void> {
+        return options.regionStatus.value === "error" ? retryRegion() : refreshProduct()
+    }
+
     const productTitle = computed<string>(() => normalizeProductText(product.value?.title, t("product.fallbackTitle")))
     const productSubtitle = computed<string | undefined>(() => (isNonEmptyString(product.value?.subtitle) ? product.value.subtitle.trim() : undefined))
     const productDescription = computed<string>(() =>
@@ -162,13 +172,18 @@ export async function useProductPageData(options: {
 
     await productFetch
 
+    // A failed load is a 503, never a 200 or a missing product, so crawlers retry and keep the page they know.
+    if (event && loadFailed.value) {
+        setResponseStatus(event, 503)
+    }
+
     return {
         product,
         productHandles,
         productPending,
-        productError,
+        loadFailed,
         productNotFound,
-        refreshProduct,
+        retryLoad,
         productTitle,
         productSubtitle,
         productDescription,

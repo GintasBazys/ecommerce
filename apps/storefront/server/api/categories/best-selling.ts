@@ -48,7 +48,15 @@ export default defineEventHandler(async (event) => {
 
     try {
         // Medusa prices a signed-in shopper's products for their customer group, so those go to Medusa uncached.
-        return await (hasSessionCookie(event) ? loadBestSelling(event, bestSellingQuery, { forwardSession: true }) : cachedBestSelling(event, bestSellingQuery))
+        if (hasSessionCookie(event)) {
+            return await loadBestSelling(event, bestSellingQuery, { forwardSession: true })
+        }
+
+        // The shop only shows the first page. Any other offset skips the cache, so that made-up offsets cannot push
+        // everything else out of it.
+        return await (bestSellingQuery.offset === 0
+            ? cachedBestSelling(event, bestSellingQuery)
+            : loadBestSelling(event, bestSellingQuery, { forwardSession: false }))
     } catch (error: unknown) {
         throw toUpstreamError(error, "Failed to fetch products")
     }

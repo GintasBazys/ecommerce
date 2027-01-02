@@ -1,6 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils"
 
+import { uncachedQuery } from "./uncached-query"
+
 export type RestockVariant = {
   id: string
   title: string
@@ -42,17 +44,7 @@ export async function getRestockVariants(container: MedusaContainer, salesChanne
   if (!eligible.length) {
     return result
   }
-  // Medusa's availability helper supplies cache options internally. Force fresh
-  // inventory and channel-location reads so restocks and reservations are seen
-  // immediately by both the subscription check and the notification worker.
-  const freshQuery = new Proxy(query, {
-    get(target, property, receiver) {
-      if (property !== "graph") return Reflect.get(target, property, receiver)
-      return (input: Parameters<typeof query.graph>[0], options?: Parameters<typeof query.graph>[1]) =>
-        target.graph(input, { ...options, cache: { enable: false } })
-    },
-  })
-  const availability = await getVariantAvailability(freshQuery, { variant_ids: eligible.map((variant) => variant.id), sales_channel_id: salesChannelId })
+  const availability = await getVariantAvailability(uncachedQuery(query), { variant_ids: eligible.map((variant) => variant.id), sales_channel_id: salesChannelId })
   for (const variant of eligible) {
     const quantity = availability[variant.id]?.availability
     if (quantity == null) continue

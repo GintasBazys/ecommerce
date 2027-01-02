@@ -120,7 +120,6 @@ export function useProductReviews(options: {
     return {
         reviews,
         reviewsLoading,
-        reviewAverage,
         displayedReviewAverage,
         displayedReviewCount,
         submitReview,

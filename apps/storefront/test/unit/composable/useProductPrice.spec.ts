@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 
-import { isSalePrice, useProductPrice } from '../../../app/composables/product/useProductPrice'
+import { useProductPrice } from '../../../app/composables/product/useProductPrice'
+import { isSalePrice } from '../../../shared/variant-price'
 
 import type { ProductVariantDTO } from '@medusajs/types'
 import type { Ref } from 'vue'
@@ -12,8 +13,10 @@ type TestCalculatedPrice = {
     calculated_amount_with_tax?: number
     calculated_amount_without_tax?: number
     original_amount: number
+    original_amount_with_tax?: number
     currency_code: string
     is_calculated_price_tax_inclusive?: boolean
+    is_original_price_tax_inclusive?: boolean
     calculated_price: {
         price_list_type: string
     }
@@ -100,6 +103,41 @@ describe('useProductPrice', () => {
         expect(price.originalPrice.value).toBe('')
     })
 
+    it('compares and shows both prices with tax when they are entered without it', () => {
+        const price = getProductPrice(
+            ref(createVariant({
+                calculated_amount: 90,
+                calculated_amount_with_tax: 108.9,
+                original_amount: 100,
+                original_amount_with_tax: 121,
+                calculated_price: { price_list_type: 'sale' }
+            }))
+        )
+
+        expect(price.displayPrice.value).toBe('€108.90')
+        expect(price.originalPrice.value).toBe('€121.00')
+        expect(price.discountPercent.value).toBe(10)
+    })
+
+    it('shows prices entered with tax as they were entered', () => {
+        const price = getProductPrice(
+            ref(createVariant({
+                calculated_amount: 45,
+                calculated_amount_with_tax: 45,
+                calculated_amount_without_tax: 37.19,
+                original_amount: 50,
+                original_amount_with_tax: 50,
+                is_calculated_price_tax_inclusive: true,
+                is_original_price_tax_inclusive: true,
+                calculated_price: { price_list_type: 'sale' }
+            }))
+        )
+
+        expect(price.displayPrice.value).toBe('€45.00')
+        expect(price.originalPrice.value).toBe('€50.00')
+        expect(price.taxLabel.value).toBe('Incl. €7.81 tax')
+    })
+
     it('falls back to calculated amount when amount with tax is missing', () => {
         const selectedVariant = ref<ProductVariantDTO | null>(
             createVariant({
@@ -174,6 +212,12 @@ describe('useProductPrice', () => {
         selectedVariant.value = createVariant({ calculated_amount: 99.5, original_amount: 100, calculated_price: { price_list_type: 'sale' } })
         expect(price.isOnSale.value).toBe(true)
         expect(price.discountPercent.value).toBeNull()
+
+        // Floating point makes these 1.99… and 0.99…
+        selectedVariant.value = createVariant({ calculated_amount: 9.8, original_amount: 10, calculated_price: { price_list_type: 'sale' } })
+        expect(price.discountPercent.value).toBe(2)
+        selectedVariant.value = createVariant({ calculated_amount: 9.9, original_amount: 10, calculated_price: { price_list_type: 'sale' } })
+        expect(price.discountPercent.value).toBe(1)
 
         selectedVariant.value = createVariant({ calculated_amount: 50, original_amount: 100 })
         expect(price.isOnSale.value).toBe(false)

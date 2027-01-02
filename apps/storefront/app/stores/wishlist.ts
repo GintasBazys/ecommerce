@@ -38,14 +38,8 @@ export const useWishlistStore = defineStore("wishlist", () => {
 
     async function loadWishlist(): Promise<void> {
         const customerStore = useCustomerStore()
-        const regionStore = useRegionStore()
 
-        if (
-            !customerStore.isAuthenticated ||
-            regionStore.status !== "ready" ||
-            !regionStore.regionStoreId ||
-            !regionStore.selectedCountryCode
-        ) {
+        if (!customerStore.isAuthenticated) {
             items.value = []
             return
         }
@@ -54,8 +48,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
 
         try {
             const response = await $api<WishlistResponse>("/api/wishlist", {
-                credentials: "include",
-                query: { region_id: regionStore.regionStoreId, country_code: regionStore.selectedCountryCode }
+                credentials: "include"
             })
 
             items.value = response.wishlist.items ?? []
@@ -87,7 +80,7 @@ export const useWishlistStore = defineStore("wishlist", () => {
             })
 
             if (response.wishlist_item) {
-                items.value = [{ ...response.wishlist_item, product }, ...items.value]
+                items.value = [response.wishlist_item, ...items.value]
             }
         } finally {
             setProductMutating(product.id, false)

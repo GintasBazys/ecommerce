@@ -1,6 +1,13 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
-import { completeCartWorkflow, createCartCreditLinesWorkflow, createOrderCreditLinesWorkflow } from "@medusajs/medusa/core-flows"
+import {
+  completeCartWorkflow,
+  createCartCreditLinesWorkflow,
+  createOrderCreditLinesWorkflow,
+  createPriceListsWorkflow,
+  createProductsWorkflow,
+  updateProductsWorkflow,
+} from "@medusajs/medusa/core-flows"
 import {
   addGiftCardToCartWorkflow,
   createGiftCardsWorkflow,
@@ -14,8 +21,14 @@ import { STOREFRONT_PROXY_SECRET_HEADER } from "../../src/lib/storefront-proxy"
 import { INVOICE_MODULE } from "../../src/modules/invoice-generator"
 import type InvoiceGeneratorService from "../../src/modules/invoice-generator/service"
 import deleteFacebookAccessTokens from "../../src/migration-scripts/delete-facebook-access-tokens"
+import { WISHLIST_MODULE } from "../../src/modules/wishlist"
+import type WishlistModuleService from "../../src/modules/wishlist/service"
+import seedCatalog from "../../src/scripts/seed-catalog"
 import { generateInvoicePdfWorkflow } from "../../src/workflows/generate-invoice-pdf"
 import { retryFailedEmailsWorkflow } from "../../src/workflows/retry-failed-emails"
+import { setLocalizedHandlesWorkflow } from "../../src/workflows/set-localized-handles"
+import { LOCALIZED_HANDLE_MODULE } from "../../src/modules/localized-handle"
+import type LocalizedHandleModuleService from "../../src/modules/localized-handle/service"
 
 // Includes running every migration, which takes 10 seconds on an idle laptop and over a minute on a busy machine.
 jest.setTimeout(3 * 60 * 1000)
@@ -177,6 +190,205 @@ medusaIntegrationTestRunner({
 
       await cartModule.updateCarts(cart.id, { completed_at: new Date() })
       expect((await setCredit(false, owner.id)).status).toBe(400)
+    })
+
+    // A region and a publishable key that sells the given products (handle to price in EUR), newest last.
+    const openShop = async (prices: Record<string, number>) => {
+      const container = getContainer()
+      const region = await container.resolve(Modules.REGION).createRegions({ name: "Europe", currency_code: "eur", automatic_taxes: false })
+      const channel = await container.resolve(Modules.SALES_CHANNEL).createSalesChannels({ name: "Shop" })
+      const key = await container.resolve(Modules.API_KEY).createApiKeys({ title: "Shop", type: "publishable", created_by: "test" })
+      await container.resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
+      })
+
+      const products: Record<string, { id: string; variant_id: string }> = {}
+      for (const [handle, amount] of Object.entries(prices)) {
+        const { result } = await createProductsWorkflow(container).run({
+          input: {
+            products: [
+              {
+                title: handle,
+                handle,
+                status: "published",
+                options: [{ title: "Size", values: ["One"] }],
+                sales_channels: [{ id: channel.id }],
+                variants: [{ title: "One", options: { Size: "One" }, manage_inventory: false, prices: [{ currency_code: "eur", amount }] }],
+              },
+            ],
+          },
+        })
+        products[handle] = { id: result[0].id, variant_id: result[0].variants[0].id }
+      }
+
+      const get = async (path: string, headers: Record<string, string> = {}) =>
+        (await send("GET", path, undefined, { "x-publishable-api-key": key.token, ...headers })).data
+      const list = (path: string, headers?: Record<string, string>) => get(`${path}${path.includes("?") ? "&" : "?"}region_id=${region.id}`, headers)
+      return { products, get, list }
+    }
+
+    const handlesOf = ({ products }: { products: { handle: string }[] }) => products.map(({ handle }) => handle)
+
+    it("ranks bestsellers by what each order holds now, without what came back", async () => {
+      const container = getContainer()
+      const { products, list } = await openShop({ edited: 10, popular: 10, returned: 10 })
+      const orderModule = container.resolve(Modules.ORDER)
+      const order = (handle: string, quantity: number) =>
+        orderModule.createOrders({
+          currency_code: "eur",
+          items: [{ title: handle, quantity, unit_price: 10, product_id: products[handle].id }],
+        })
+
+      await order("popular", 8)
+      const edited = await order("edited", 3)
+      const extra = { title: "Extra", quantity: 1, unit_price: 1 }
+      for (let edit = 1; edit <= 3; edit++) {
+        const [item] = await orderModule.createOrderLineItems([extra] as never)
+        const change = await orderModule.createOrderChange({
+          order_id: edited.id,
+          actions: [{ action: "ITEM_ADD", reference: "order_line_item", reference_id: item.id, details: { reference_id: item.id, quantity: 1, unit_price: 1 } }],
+        } as never)
+        await orderModule.confirmOrderChange({ id: change.id, confirmed_by: "test" })
+      }
+      const returned = await order("returned", 9)
+      await container
+        .resolve(ContainerRegistrationKeys.PG_CONNECTION)
+        .raw("UPDATE order_item SET return_received_quantity = 9 WHERE order_id = ?", [returned.id])
+
+      const ranked: { products: { handle: string; quantity_sold: number }[] } = await list("/store/products/bestselling")
+
+      expect(ranked.products.map(({ handle, quantity_sold }) => [handle, quantity_sold])).toEqual([
+        ["popular", 8],
+        ["edited", 3],
+      ])
+    })
+
+    it("lists products with the signed-in customer's group prices", async () => {
+      const container = getContainer()
+      const { products, list } = await openShop({ shirt: 20 })
+      const customerModule = container.resolve(Modules.CUSTOMER)
+      const [member, other] = await customerModule.createCustomers([
+        { email: "member@example.test", has_account: true },
+        { email: "other@example.test", has_account: true },
+      ])
+      const group = await customerModule.createCustomerGroups({ name: "Members" })
+      await customerModule.addCustomerToGroup({ customer_id: member.id, customer_group_id: group.id })
+      await createPriceListsWorkflow(container).run({
+        input: {
+          price_lists_data: [
+            {
+              title: "Members",
+              description: "Members only",
+              status: "active",
+              rules: { "customer.groups.id": [group.id] },
+              prices: [{ variant_id: products.shirt.variant_id, currency_code: "eur", amount: 15 }],
+            },
+          ],
+        },
+      })
+
+      const priceOf = async (headers?: Record<string, string>) =>
+        (await list("/store/category-products", headers)).products[0].variants[0].calculated_price.calculated_amount
+
+      expect(await priceOf()).toBe(20)
+      expect(await priceOf(customerHeaders(other.id))).toBe(20)
+      expect(await priceOf(customerHeaders(member.id))).toBe(15)
+      expect((await list("/store/products/on-sale")).count).toBe(0)
+      expect(handlesOf(await list("/store/products/on-sale", customerHeaders(member.id)))).toEqual(["shirt"])
+    })
+
+    it("lists the newest products first, in the order asked for, and never more than a page", async () => {
+      const { get, list } = await openShop({ b: 1, c: 1, a: 1 })
+
+      expect(handlesOf(await list("/store/category-products"))).toEqual(["a", "c", "b"])
+      expect(handlesOf(await list("/store/category-products?order=title"))).toEqual(["a", "b", "c"])
+      expect(handlesOf(await list("/store/category-products?order=metadata"))).toEqual(["a", "c", "b"])
+      expect((await list("/store/category-products?limit=1000000")).limit).toBe(48)
+      expect((await get("/store/blog/posts?limit=1000000")).limit).toBe(100)
+      expect((await get("/store/products/prod_1/reviews?limit=1000000")).limit).toBe(48)
+    })
+
+    it("keeps a URL handle to one product", async () => {
+      const container = getContainer()
+      const { products, get } = await openShop({ shirt: 20, mug: 5 })
+      const service = container.resolve<LocalizedHandleModuleService>(LOCALIZED_HANDLE_MODULE)
+      const setHandle = (entity_id: string, handle: string) =>
+        setLocalizedHandlesWorkflow(container).run({ input: { entity_type: "product", entity_id, handles: { "lt-LT": handle } } })
+      const find = async (handle: string) => (await get(`/store/localized-handles?entity_type=product&handle=${handle}`)).entity_id
+      await setHandle(products.shirt.id, "marskiniai")
+      expect(await find("marskiniai")).toBe(products.shirt.id)
+
+      // Refused on create and on update, and nothing of it stays.
+      const clash = { type: "duplicate_error", message: 'Another product already uses the handle "marskiniai" in lt-LT.' }
+      const create = createProductsWorkflow(container).run({
+        input: { products: [{ title: "Marskiniai", handle: "marskiniai", options: [{ title: "Size", values: ["One"] }] }] },
+      })
+      await expect(create).rejects.toMatchObject(clash)
+      const update = (id: string) => updateProductsWorkflow(container).run({ input: { selector: { id }, update: { handle: "marskiniai" } } })
+      await expect(update(products.mug.id)).rejects.toMatchObject(clash)
+      const productModule = container.resolve(Modules.PRODUCT)
+      expect(await productModule.listProducts({ handle: "marskiniai" })).toEqual([])
+      expect((await productModule.retrieveProduct(products.mug.id)).handle).toBe("mug")
+      await update(products.shirt.id)
+
+      // A clash from before the check: the product whose own handle it is wins.
+      await service.createLocalizedHandles({ entity_type: "product", entity_id: products.shirt.id, locale_code: "de-DE", handle: "mug" })
+      expect(await find("mug")).toBe(products.mug.id)
+
+      // Two saves at once: the one that is refused keeps the handle it had.
+      await setHandle(products.mug.id, "puodelis")
+      const [row] = await service.listLocalizedHandles({ entity_id: products.mug.id })
+      await expect(
+        service.replaceLocalizedHandles({
+          deleteIds: [row.id],
+          create: [{ entity_type: "product", entity_id: products.mug.id, locale_code: "lt-LT", handle: "marskiniai" }],
+        })
+      ).rejects.toThrow()
+      expect(await find("puodelis")).toBe(products.mug.id)
+    })
+
+    it("seeds prices that include VAT, and leaves the setting alone once there are prices", async () => {
+      const container = getContainer()
+      const pricing = container.resolve(Modules.PRICING)
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const seed = () => seedCatalog({ container, args: [] })
+      const eurPreference = async () => (await pricing.listPricePreferences({ attribute: "currency_code", value: "eur" }))[0]
+
+      await seed()
+      expect((await eurPreference()).is_tax_inclusive).toBe(true)
+
+      const key = await container.resolve(Modules.API_KEY).createApiKeys({ title: "Shop", type: "publishable", created_by: "test" })
+      const { data: [store] } = await query.graph({ entity: "store", fields: ["default_sales_channel_id"] })
+      await container.resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: store.default_sales_channel_id },
+      })
+      const { data: [region] } = await query.graph({ entity: "region", fields: ["id"] })
+      const path = `/store/products?limit=1&fields=*variants.calculated_price&country_code=lt&region_id=${region.id}`
+      const { products } = (await send("GET", path, undefined, { "x-publishable-api-key": key.token })).data
+      const price = products[0].variants[0].calculated_price
+      expect(price.calculated_amount_with_tax).toBe(price.calculated_amount)
+      expect(price.calculated_amount_without_tax).toBeCloseTo(price.calculated_amount / 1.21)
+
+      // What the shop's admin chose since stays.
+      await pricing.updatePricePreferences((await eurPreference()).id, { is_tax_inclusive: false })
+      await seed()
+      expect((await eurPreference()).is_tax_inclusive).toBe(false)
+    })
+
+    it("lists a customer's newest saved products, up to a limit", async () => {
+      const container = getContainer()
+      const key = await container.resolve(Modules.API_KEY).createApiKeys({ title: "Shop", type: "publishable", created_by: "test" })
+      const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: "saver@example.com" })
+      const wishlists = container.resolve<WishlistModuleService>(WISHLIST_MODULE)
+      await wishlists.createWishlistItems({ customer_id: customer.id, product_id: "prod_oldest" })
+      await wishlists.createWishlistItems(Array.from({ length: 500 }, (_, index) => ({ customer_id: customer.id, product_id: `prod_${index}` })))
+
+      const response = await send("GET", "/store/wishlists", undefined, { "x-publishable-api-key": key.token, ...customerHeaders(customer.id) })
+      const saved: string[] = response.data.wishlist.items.map(({ product_id }: { product_id: string }) => product_id)
+      expect(saved).toHaveLength(500)
+      expect(saved).not.toContain("prod_oldest")
     })
 
     // Without an email address, so that nothing sends one, unless it is given.

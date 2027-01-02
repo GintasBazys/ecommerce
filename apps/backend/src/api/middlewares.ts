@@ -187,6 +187,12 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [validateAndTransformBody(PostAdminUpdateBlogCategorySchema)],
     },
+    // A signed-in customer sees their customer groups' prices in these listings, as on /store/products.
+    ...["/store/category-products", "/store/products/bestselling", "/store/products/on-sale"].map((matcher) => ({
+      matcher,
+      methods: ["GET" as const],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    })),
     {
       matcher: "/store/product-categories",
       middlewares: [allowStoreCategoryImages],

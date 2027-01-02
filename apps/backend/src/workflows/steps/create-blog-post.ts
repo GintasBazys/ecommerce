@@ -1,6 +1,7 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk";
 import { BLOG_MODULE } from "../../modules/blog";
 import BlogModuleService from "../../modules/blog/service";
+import { assertOwnHandlesFree } from "../../lib/localized-handles";
 import { sanitizeBlogContent } from "../../lib/blog";
 
 export type CreateBlogPostStepInput = {
@@ -25,6 +26,8 @@ export type CreateBlogPostStepInput = {
 export const createBlogPostStep = createStep(
   "create-blog-post",
   async (input: CreateBlogPostStepInput, { container }) => {
+    await assertOwnHandlesFree(container, "blog_post", [{ handle: input.slug }]);
+
     const blogModuleService: BlogModuleService = container.resolve(BLOG_MODULE);
     const { images: _images, deleted_inline_image_file_ids: _deletedInlineImageFileIds, ...postInput } = input;
     const post = await blogModuleService.createBlogPosts({
